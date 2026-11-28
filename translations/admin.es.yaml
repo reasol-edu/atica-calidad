@@ -548,6 +548,8 @@ responsibilities.lists.teachers.flash.off_course_removed: '{0}No había asociaci
 
 responsibilities.lists.bulk.toggle: 'Seleccionar varios'
 responsibilities.lists.bulk.cancel: 'Cancelar selección'
+responsibilities.lists.bulk.checked: '{0}Ninguno marcado|{1}1 marcado|]1,Inf[%count% marcados'
+responsibilities.lists.bulk.uncheck_all: 'Desmarcar todo'
 responsibilities.lists.bulk.count: '%count% elemento(s) seleccionado(s)'
 responsibilities.lists.bulk.assign: 'Asignar'
 responsibilities.lists.bulk.hint: 'Marca los elementos (a mano o por su nombre) a los que quieras añadir, sustituir o quitar las mismas asociaciones, quitarles todas, eliminarlos o moverlos a otro elemento, incluso de otra lista (se llevan consigo sus elementos hijos).'

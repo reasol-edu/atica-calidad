@@ -1137,6 +1137,14 @@ class ListItemTreeComponent extends AbstractController
 
     // ── Bulk selection (the bar is ListItemBulkBarComponent) ─────────────────
 
+    /** «Desmarcar todo»: nothing checked, still selecting (the bar keeps what was chosen in it). */
+    #[LiveAction]
+    public function uncheckAll(): void
+    {
+        $this->bulkSelectedIds = [];
+        $this->deleteBlockers  = [];
+    }
+
     #[LiveAction]
     public function toggleBulkSelectMode(): void
     {

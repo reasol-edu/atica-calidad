@@ -49,6 +49,40 @@ select:not([multiple]):not([size]) {
     }
 }
 
+/* Every live component, while a request of its own is on its way (Symfony UX sets aria-busy="true" on its root): the pointer says
+   so at once, and if the answer takes more than a moment a thin bar runs along the top of the window — so a click that takes a
+   while is never mistaken for one that did nothing. Nothing is disabled: an action clicked meanwhile is queued by the component
+   itself, and a field typed in keeps working. The bar is fixed to the window, so it never moves the component's layout. */
+[data-controller~="live"][aria-busy="true"] {
+    cursor: progress;
+}
+[data-controller~="live"][aria-busy="true"]::after {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 70;
+    height: 3px;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(90deg, transparent, var(--color-forest-500), transparent) no-repeat;
+    background-size: 40% 100%;
+    animation: live-busy-show 0s linear 0.35s forwards, live-busy-run 1.2s ease-in-out 0.35s infinite;
+}
+@keyframes live-busy-show {
+    to { opacity: 1; }
+}
+@keyframes live-busy-run {
+    from { background-position: -40% 0; }
+    to   { background-position: 140% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    /* Still shown (after the same moment), but still: a solid bar instead of one running. */
+    [data-controller~="live"][aria-busy="true"]::after {
+        background: var(--color-forest-500);
+        animation: live-busy-show 0s linear 0.35s forwards;
+    }
+}
+
 /* Consistent visible focus for keyboard navigation (:focus-visible only, not
    on mouse click). Links and buttons that don't declare their own focus:ring
    get this forest ring; inputs/selects keep their own. */
