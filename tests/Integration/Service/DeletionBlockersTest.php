@@ -82,7 +82,7 @@ final class DeletionBlockersTest extends RepositoryTestCase
         $this->plainDocument = (new Document($other, 'Acta de Química'))->setUploadProfile($this->profiles['Jefatura'], $this->items['Química']);
         $this->em->persist($delivered);
         $this->em->persist($this->plainDocument);
-        $this->em->persist(new ActivityCompletion($this->activity, null, $this->profiles['Jefatura'], $this->items['Física'], $teacher, 2026, $this->items['Física'], $this->items['1ª']->getId()->toRfc4122()));
+        $this->em->persist(new ActivityCompletion($this->activity, null, $this->profiles['Jefatura'], $this->items['Física'], $teacher, 2026, $this->items['Física'], [$this->items['1ª']]));
 
         $this->em->flush();
     }

@@ -77,6 +77,11 @@ class FolderController extends AbstractController
         $folder  = $this->requireFolder($folderId, $centre);
         $teacher = $this->requireTeacher();
         $this->denyAccessUnlessGranted(FolderVoter::UPLOAD, $folder);
+        // An activity's folder takes its deliveries through the activity (ActivityController::uploadSubmissions(), which records the
+        // slot each one is for): the tree shows a link there, not a dropzone, and a hand-made request may not go round it.
+        if ($folder->getActivity() !== null) {
+            throw $this->createAccessDeniedException();
+        }
 
         if (!$this->isCsrfTokenValid('folder_upload_' . $folderId, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException();

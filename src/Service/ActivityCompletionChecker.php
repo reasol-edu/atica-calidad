@@ -55,6 +55,7 @@ final class ActivityCompletionChecker implements ResetInterface
         private readonly ActivityDeadlineChecker $deadline,
         private readonly SlotResponsibility $responsibility,
         private readonly ActivityLeafResolver $leaves,
+        private readonly \App\Repository\ListItemRepository $listItems,
     ) {}
 
     /** @return ActivitySubmissionSlot[] every expected submission of $activity. */
@@ -385,8 +386,8 @@ final class ActivityCompletionChecker implements ResetInterface
                 && ($leaf !== null
                     ? ($completionLeaf === null || $completionLeaf->getId()->equals($leaf->getId()))
                     : $completionLeaf === null)
-                // The combination exactly (null only with null): completing the 1ª never completes the 2ª.
-                && $completion->getCombination() === ($combination === '' ? null : $combination)
+                // The combination exactly (none only with none): completing the 1ª never completes the 2ª.
+                && $completion->combinationKey() === ($combination ?? '')
             ) {
                 return $completion;
             }
@@ -415,9 +416,48 @@ final class ActivityCompletionChecker implements ResetInterface
             return false;
         }
 
-        $this->em->persist(new ActivityCompletion($activity, $targetTeacher, $profile, $listItem, $completedBy, $cycleYear, $leaf, $combination));
+        $values = $this->valuesOf($activity, $combination);
+        if ($values === null) {
+            return false;
+        }
+        $this->em->persist(new ActivityCompletion($activity, $targetTeacher, $profile, $listItem, $completedBy, $cycleYear, $leaf, $values));
 
         return true;
+    }
+
+    /**
+     * The values a combination key («id+id», ActivitySubmissionSlot::combinationKey()) names, in its order, read from the leaves of the
+     * activity's dimensions — never any list item an id could name: null when one is not a value of the dimension at its position (the
+     * owner was already checked to owe it, OwnCompletionManager::resolveOwner()).
+     *
+     * @return list<ListItem>|null
+     */
+    private function valuesOf(Activity $activity, ?string $combination): ?array
+    {
+        if ($combination === null || $combination === '') {
+            return [];
+        }
+        $ids        = explode('+', $combination);
+        $dimensions = $activity->getDimensions();
+        if (count($ids) !== count($dimensions)) {
+            return null;
+        }
+        $values = [];
+        foreach ($dimensions as $position => $dimension) {
+            $found = null;
+            foreach ($this->listItems->findLeafDescendants($dimension->getList()) as $leaf) {
+                if ($leaf->getId()->toRfc4122() === $ids[$position]) {
+                    $found = $leaf;
+                    break;
+                }
+            }
+            if ($found === null) {
+                return null;
+            }
+            $values[] = $found;
+        }
+
+        return $values;
     }
 
     /**

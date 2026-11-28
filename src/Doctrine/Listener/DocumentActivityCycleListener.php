@@ -35,6 +35,14 @@ final class DocumentActivityCycleListener
             return;
         }
 
+        // Delivered for a slot: its cycle is the slot's (the one place it is decided, ActivitySubmissionSlotBuilder::cycleKeyFor()).
+        $slot = $document->getActivitySlot();
+        if ($slot !== null) {
+            $document->setActivityCycleYear($slot->getCycleYear());
+
+            return;
+        }
+
         // The dates are the dimension value's, when the activity has a dimension with dates (the evaluation of «… · 1ª»).
         $item = $this->slotBuilder->findDeadlineItemForDocument($activity, $document);
         $document->setActivityCycleYear($this->deadline->currentCycleKey($activity, $item));
