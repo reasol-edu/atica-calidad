@@ -14,11 +14,13 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 #[AsLiveComponent]
 class EducationalCentreListComponent extends AbstractController
 {
+    use AuthorizedOnEveryRequest;
     use DefaultActionTrait;
     use PaginatedListTrait;
 
@@ -35,6 +37,11 @@ class EducationalCentreListComponent extends AbstractController
         private readonly EducationalCentreRepository $centres,
         private readonly AppSettingsInterface $appSettings,
     ) {}
+
+    protected function authorize(): void
+    {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+    }
 
     public function mount(): void
     {

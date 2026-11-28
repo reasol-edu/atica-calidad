@@ -54,6 +54,7 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
+use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
@@ -72,6 +73,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 #[AsLiveComponent]
 class ActivityBrowserComponent extends AbstractController
 {
+    use AuthorizedOnEveryRequest;
     use DefaultActionTrait;
     use ComponentToolsTrait;
     use ActivityCategoryNavigation;
@@ -152,6 +154,12 @@ class ActivityBrowserComponent extends AbstractController
         return $this->versioning->minimum($this->centre);
     }
 
+    /** Working in the centre; managing an activity, delivering or reviewing is still checked by each action. */
+    protected function authorize(): void
+    {
+        $this->denyAccessUnlessGranted(EducationalCentreVoter::MEMBER, $this->centre);
+    }
+
     public function mount(
         EducationalCentre $centre,
         string $initialCategoryId = '',
@@ -160,6 +168,7 @@ class ActivityBrowserComponent extends AbstractController
         string $initialSlotKey = '',
     ): void {
         $this->centre = $centre;
+        $this->authorize();
         // Only a well-formed key (or "next"): it ends up compared, never trusted as an id.
         $this->highlightedSlotKey = $initialSlotKey === 'next' || preg_match('/^[0-9a-f-]{36}(:[0-9a-f-]{0,36}){3}$/', $initialSlotKey) === 1 ? $initialSlotKey : '';
 

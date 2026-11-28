@@ -11,6 +11,8 @@ use App\Service\PendingReviewFinder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use App\Security\Voter\EducationalCentreVoter;
+use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
@@ -23,6 +25,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 class DashboardPendingReviewComponent extends AbstractController
 {
     use DefaultActionTrait;
+    use AuthorizedOnEveryRequest;
 
     private const int MAX_ITEMS = 8;
 
@@ -35,9 +38,15 @@ class DashboardPendingReviewComponent extends AbstractController
         private readonly PendingReviewFinder $pendingReview,
     ) {}
 
+    protected function authorize(): void
+    {
+        $this->denyAccessUnlessGranted(EducationalCentreVoter::MEMBER, $this->centre);
+    }
+
     public function mount(EducationalCentre $centre): void
     {
         $this->centre = $centre;
+        $this->authorize();
     }
 
     public function getSummary(): DocumentReviewDashboardSummary

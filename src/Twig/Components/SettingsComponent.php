@@ -18,12 +18,13 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
-use Symfony\UX\LiveComponent\Attribute\PostHydrate;
+use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 #[AsLiveComponent]
 class SettingsComponent extends AbstractController
 {
+    use AuthorizedOnEveryRequest;
     use DefaultActionTrait;
 
     /** 'global' | 'centre' | 'teacher' */
@@ -59,12 +60,8 @@ class SettingsComponent extends AbstractController
         $this->authorize();
     }
 
-    /**
-     * Who may see and change the settings of this scope, asked again on every request and not only when the page is rendered: the
-     * signed props of a page can be sent back later, by someone who has lost the right since (or has picked another centre).
-     */
-    #[PostHydrate]
-    public function authorize(): void
+    /** Who may see and change the settings of this scope (asked on every request: AuthorizedOnEveryRequest). */
+    protected function authorize(): void
     {
         match ($this->scope) {
             'global'  => $this->denyAccessUnlessGranted('ROLE_ADMIN'),
