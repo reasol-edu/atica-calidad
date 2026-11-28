@@ -15,6 +15,7 @@ use App\Repository\EducationalCentreRepository;
 use App\Repository\SettingDefinitionRepository;
 use App\Repository\TeacherSettingValueRepository;
 use App\Tests\Integration\ControllerTestCase;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 final class SettingsComponentTest extends ControllerTestCase
@@ -37,26 +38,65 @@ final class SettingsComponentTest extends ControllerTestCase
     }
 
     /**
-     * A teacher with no selected centre never actually reaches the component's own centre-null
-     * guard — TenantContextSubscriber intercepts every non-admin request beforehand: it
-     * auto-selects when exactly one centre is accessible, or redirects to the centre-picker
-     * otherwise. This confirms that outer guard, which is what a teacher actually experiences
-     * before this component (mounted with scope=centre) would ever render.
+     * The 'centre' scope edits the centre of the page (/centro/{id}/ajustes), not the one selected in the session: with another one
+     * selected, the component used to show and save that other centre's settings under this one's name.
      */
-    public function testCentreScopeIsUnreachableWithoutASelectedCentre(): void
+    public function testCentreScopeEditsThePagesCentreNotTheSelectedOne(): void
     {
-        $centreA = $this->centre();
-        $centreB = (new EducationalCentre())->setCode('87654321')->setName('Otro')->setCity('Otra ciudad');
+        $centre  = $this->centre();
+        $other   = (new EducationalCentre())->setCode('87654321')->setName('Otro')->setCity('Otra ciudad');
+        $admin   = $this->teacher('director');
+        $centre->getAdmins()->add($admin);
+        $other->getAdmins()->add($admin);
+        $this->persist($centre, $other, $admin, $this->definition('reports.title'));
+
+        $this->loginAs($admin, $other);
+        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre', 'centre' => $centre], $this->client);
+        $component->call('save', ['key' => 'reports.title', 'value' => 'Del centro de la página']);
+
+        self::assertSame('Del centro de la página', $this->storedCentreValue($centre, 'reports.title'));
+        self::assertNull($this->storedCentreValue($other, 'reports.title'), 'the centre selected in the session is left alone');
+    }
+
+    /**
+     * Who may use each scope is asked on every request, not only when the page is rendered: the signed props of a page can be sent
+     * back by someone who is not (or no longer) an administrator of that centre — or of the platform, for the 'global' scope.
+     */
+    public function testEachScopeIsDeniedToWhoeverMayNotUseIt(): void
+    {
+        $centre  = $this->centre();
+        $other   = (new EducationalCentre())->setCode('87654321')->setName('Otro')->setCity('Otra ciudad');
         $teacher = $this->teacher('docente');
-        $centreA->getAdmins()->add($teacher);
-        $centreB->getAdmins()->add($teacher);
-        $this->persist($centreA, $centreB, $teacher);
+        $other->getAdmins()->add($teacher); // an administrator of another centre only
+        $this->persist($centre, $other, $teacher, $this->definition('reports.title'));
+        $this->loginAs($teacher, $centre);
 
-        $this->client->loginUser($teacher);
-        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre'], $this->client);
-        $component->render();
+        foreach ([['scope' => 'centre', 'centre' => $centre], ['scope' => 'global']] as $props) {
+            try {
+                $this->createLiveComponent('SettingsComponent', $props, $this->client)->call('save', ['key' => 'reports.title', 'value' => 'x']);
+                self::fail(\sprintf('the %s scope must be denied', $props['scope']));
+            } catch (AccessDeniedException) {
+            }
+        }
+        self::assertNull($this->storedCentreValue($centre, 'reports.title'));
+    }
 
-        self::assertTrue($this->client->getResponse()->isRedirect('/seleccion/centro'));
+    /** Someone who stops being an administrator of the centre with the page still open can no longer save through it. */
+    public function testAnActionIsDeniedOnceTheRightIsLost(): void
+    {
+        $centre = $this->centre();
+        $admin  = $this->teacher('director');
+        $centre->getAdmins()->add($admin);
+        $this->persist($centre, $admin, $this->definition('reports.title'));
+        $this->loginAs($admin, $centre);
+        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre', 'centre' => $centre], $this->client);
+
+        $centre->getAdmins()->removeElement($admin);
+        $this->em->flush();
+
+        $this->client->catchExceptions(false);
+        $this->expectException(AccessDeniedException::class);
+        $component->call('save', ['key' => 'reports.title', 'value' => 'ya no es suyo']);
     }
 
     public function testTeacherScopeSavesAValueForTheCurrentTeacher(): void
@@ -95,7 +135,7 @@ final class SettingsComponentTest extends ControllerTestCase
         $this->persist($centre, $admin, $def);
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre'], $this->client);
+        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre', 'centre' => $centre], $this->client);
         $component->call('save', ['key' => 'reports.title', 'value' => 'Título del centro']);
 
         $this->em->clear();
@@ -125,7 +165,7 @@ final class SettingsComponentTest extends ControllerTestCase
         $this->persist($centre, $admin, $def);
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre'], $this->client);
+        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre', 'centre' => $centre], $this->client);
         $component->call('save', ['key' => 'documents.min_revision', 'value' => '0']);
 
         $this->em->clear();
@@ -156,7 +196,7 @@ final class SettingsComponentTest extends ControllerTestCase
         $this->persist($centre, $admin, $def);
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre'], $this->client);
+        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre', 'centre' => $centre], $this->client);
         $component->call('save', ['key' => 'reports.count', 'value' => '999']);
 
         $props = json_decode((string) $component->render()->crawler()->filter('[data-live-props-value]')->attr('data-live-props-value'), true, flags: JSON_THROW_ON_ERROR);
@@ -219,7 +259,7 @@ final class SettingsComponentTest extends ControllerTestCase
         $this->persist($centre, $admin, $def);
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre'], $this->client);
+        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre', 'centre' => $centre], $this->client);
         $component->call('save', ['key' => 'ui.compact', 'value' => 'yes']);
 
         $props = json_decode((string) $component->render()->crawler()->filter('[data-live-props-value]')->attr('data-live-props-value'), true, flags: JSON_THROW_ON_ERROR);
@@ -249,7 +289,7 @@ final class SettingsComponentTest extends ControllerTestCase
         $this->persist($centre, $admin, $def);
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre'], $this->client);
+        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre', 'centre' => $centre], $this->client);
         $component->call('toggleLock', ['key' => 'reports.title']);
 
         $this->em->clear();
@@ -277,7 +317,7 @@ final class SettingsComponentTest extends ControllerTestCase
         $this->persist($centre, $admin, $def);
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre'], $this->client);
+        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre', 'centre' => $centre], $this->client);
         $html = (string) $component->render()->crawler()->html();
 
         self::assertStringContainsString('reports.title', $html);
@@ -377,7 +417,7 @@ final class SettingsComponentTest extends ControllerTestCase
         $this->persist($centre, $admin, $pdf);
 
         $this->loginAs($admin, $centre);
-        $crawler = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre'], $this->client)->render()->crawler();
+        $crawler = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre', 'centre' => $centre], $this->client)->render()->crawler();
 
         // The file-drop controller can only show a button that is inside its own element, and it starts hidden.
         $button = $crawler->filter('[data-controller="file-drop"] button[data-file-drop-target="submit"]');
@@ -396,7 +436,7 @@ final class SettingsComponentTest extends ControllerTestCase
         $this->persist($centre, $admin, $this->dayMonthDefinition());
 
         $this->loginAs($admin, $centre);
-        $crawler = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre'], $this->client)->render()->crawler();
+        $crawler = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre', 'centre' => $centre], $this->client)->render()->crawler();
 
         self::assertCount(31, $crawler->filter('[data-setting-save-target="day"] option'));
         self::assertSame('15', $crawler->filter('[data-setting-save-target="day"] option[selected]')->attr('value'));
@@ -412,7 +452,7 @@ final class SettingsComponentTest extends ControllerTestCase
         $this->persist($centre, $admin, $this->dayMonthDefinition());
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre'], $this->client);
+        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre', 'centre' => $centre], $this->client);
         $component->call('save', ['key' => 'academic_year.start_date', 'value' => '08-15']);
 
         $crawler = $component->render()->crawler();
@@ -429,7 +469,7 @@ final class SettingsComponentTest extends ControllerTestCase
         $this->persist($centre, $admin, $this->dayMonthDefinition());
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre'], $this->client);
+        $component = $this->createLiveComponent('SettingsComponent', ['scope' => 'centre', 'centre' => $centre], $this->client);
         $component->call('save', ['key' => 'academic_year.start_date', 'value' => '04-31']);
 
         $html = (string) $component->render()->crawler()->html();
