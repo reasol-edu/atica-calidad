@@ -118,16 +118,7 @@ final class FormSubmissionService
             return $existing;
         }
 
-        $model = $activity->getFormModel();
-        $force = $model === null ? null : $this->modelRevisions->findInForce($model);
-        if ($force === null) {
-            throw new FormException('error.no_model_in_force');
-        }
-
-        $prefill    = $this->prefiller->build($activity, $slot->key(), $cycle, $force);
-        $submission = new FormSubmission($activity, $this->activitySlots->findOrCreate($activity, $slot, $cycle), $force, $prefill['data'] ?? $this->normalizer->initial($this->lists->live($force, [], ActivitySubmissionSlot::deliveredBy($slot->key()))));
-        $submission->setPrefilledFrom($prefill['from'] ?? null);
-        $this->em->persist($submission);
+        $submission = $this->newDraft($activity, $slot, $cycle, $this->revisionInForce($activity) ?? throw new FormException('error.no_model_in_force'));
         $this->em->flush();
 
         return $submission;
@@ -135,26 +126,61 @@ final class FormSubmissionService
 
     /**
      * Creates the draft of every slot of an activity that has none yet (pre-filled as any new draft is), so everybody finds theirs
-     * waiting when the period opens.
+     * waiting when the period opens. In one go: the model in force and what each cycle already has are read once (not per slot), and
+     * the drafts are written in batches.
      *
      * @return int how many drafts were created
      */
     public function createMissingDrafts(Activity $activity): int
     {
-        $created = 0;
-        foreach ($this->slots->buildSlots($activity) as $slot) {
-            if ($this->submissions->findBySlot($activity, $slot->key(), $this->slots->cycleKeyFor($activity, $slot)) !== null) {
-                continue;
-            }
-            try {
-                $this->open($activity, $slot);
-                ++$created;
-            } catch (FormException) {
-                return $created; // no revision in force yet: nothing to create for any slot
-            }
+        $force = $this->revisionInForce($activity);
+        if ($force === null) {
+            return 0; // no revision in force yet: nothing to create for any slot
         }
 
+        $existing = []; // slot keys that already have a form, by cycle
+        $created  = 0;
+        foreach ($this->slots->buildSlots($activity) as $slot) {
+            $cycle = $this->slots->cycleKeyFor($activity, $slot);
+            if (!isset($existing[$cycle])) {
+                $existing[$cycle] = [];
+                foreach ($this->submissions->findByActivityCycle($activity, $cycle) as $submission) {
+                    $existing[$cycle][$submission->getSlotKey()] = true;
+                }
+            }
+            if (isset($existing[$cycle][$slot->key()])) {
+                continue;
+            }
+            $this->newDraft($activity, $slot, $cycle, $force);
+            $existing[$cycle][$slot->key()] = true;
+            if (++$created % self::DRAFT_BATCH === 0) {
+                $this->em->flush();
+            }
+        }
+        $this->em->flush();
+
         return $created;
+    }
+
+    /** How many drafts createMissingDrafts() writes per flush. */
+    private const int DRAFT_BATCH = 50;
+
+    private function revisionInForce(Activity $activity): ?FormModelRevision
+    {
+        $model = $activity->getFormModel();
+
+        return $model === null ? null : $this->modelRevisions->findInForce($model);
+    }
+
+    /** A new draft for the slot, pre-filled as every new draft is — persisted, not flushed. */
+    private function newDraft(Activity $activity, ActivitySubmissionSlot $slot, int $cycle, FormModelRevision $force): FormSubmission
+    {
+        $prefill    = $this->prefiller->build($activity, $slot->key(), $cycle, $force);
+        $submission = new FormSubmission($activity, $this->activitySlots->findOrCreate($activity, $slot, $cycle), $force, $prefill['data'] ?? $this->normalizer->initial($this->lists->live($force, [], ActivitySubmissionSlot::deliveredBy($slot->key()))));
+        $submission->setPrefilledFrom($prefill['from'] ?? null);
+        $this->em->persist($submission);
+
+        return $submission;
     }
 
     /** Throws the typed data of a never-delivered draft away and starts blank, even if it was pre-filled. */

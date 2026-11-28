@@ -36,6 +36,7 @@ use Symfony\Contracts\Service\ResetInterface;
  * than risk comparing a stale, detached entity against a freshly-hydrated one.
  */
 #[AsDoctrineListener(event: Events::postFlush)]
+#[AsDoctrineListener(event: Events::onClear)]
 final class ActivitySubmissionSlotBuilder implements ResetInterface
 {
     /** @var array<string, Teacher[]> */
@@ -63,7 +64,17 @@ final class ActivitySubmissionSlotBuilder implements ResetInterface
         $this->teachersHoldingCache  = [];
         $this->documentsByFolderCycle = [];
         $this->repeatedNames          = [];
+        $this->slotsByActivity        = [];
     }
+
+    /**
+     * The slots of each activity already worked out in this request, by activity and what decides them: a screen listing everybody's
+     * obligations asks for them once per owner and slot (hundreds of times), and each time they cost the walk of its whole list.
+     * Keyed by the activity's settings too, so one edited and not yet saved is worked out again; dropped by any flush.
+     *
+     * @var array<string, ActivitySubmissionSlot[]>
+     */
+    private array $slotsByActivity = [];
 
     /** @return ActivitySubmissionSlot[] */
     public function buildSlots(Activity $activity): array
@@ -73,7 +84,14 @@ final class ActivitySubmissionSlotBuilder implements ResetInterface
             return [];
         }
 
-        return $this->buildSlotsFor(
+        $key = implode('|', [
+            spl_object_id($activity), spl_object_id($folder), $activity->getListItem() === null ? '' : spl_object_id($activity->getListItem()),
+            $activity->getSubmissionScope()->value, (int) $activity->isSubmissionNameFullPath(), (int) $activity->isSplitByElement(),
+            (int) $activity->isTeachersDeliver(),
+            implode(',', array_map(static fn (\App\Entity\ActivityDimension $d): int => spl_object_id($d->getList()), $activity->getDimensions())),
+        ]);
+
+        return $this->slotsByActivity[$key] ??= $this->buildSlotsFor(
             $activity->getListItem(),
             $activity->getSubmissionScope(),
             $this->access->getFolderUploadRows($folder),
@@ -351,11 +369,24 @@ final class ActivitySubmissionSlotBuilder implements ResetInterface
         return $bySlot;
     }
 
-    /** Uploads and deletions change what a slot resolves to: forget the indexed documents after any flush. */
+    /**
+     * The entity manager let go of every entity: what is cached holds them (and is keyed by their object ids, which PHP reuses once
+     * an object is gone), so everything goes — a long command that clears as it goes (a load, an import) never reads a stale slot.
+     */
+    public function onClear(): void
+    {
+        $this->reset();
+    }
+
+    /**
+     * Uploads and deletions change what a slot resolves to, and a renamed element, a new association or a teacher assigned change the
+     * slots themselves: forget the indexed documents and the slots worked out after any flush.
+     */
     public function postFlush(): void
     {
         $this->documentsByFolderCycle = [];
         $this->repeatedNames          = [];
+        $this->slotsByActivity        = [];
     }
 
     /** «1º DAM › Programación» of «1º DAM › Programación · Final 1»: a submission's name without its last $values parts. */
