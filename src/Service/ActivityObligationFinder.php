@@ -41,6 +41,13 @@ final class ActivityObligationFinder implements ResetInterface
      */
     private array $forTeacherMemo = [];
 
+    /**
+     * The slots of each activity grouped by who owes them (ownerSlots()), with what they were built from.
+     *
+     * @var array<string, array{stamp: string, groups: array<string, list<\App\Model\ActivitySubmissionSlot>>}>
+     */
+    private array $slotsByOwner = [];
+
     public function postFlush(): void
     {
         $this->reset();
@@ -49,6 +56,7 @@ final class ActivityObligationFinder implements ResetInterface
     public function reset(): void
     {
         $this->forTeacherMemo = [];
+        $this->slotsByOwner   = [];
     }
 
     private const string SUBMISSION_MISSING   = 'missing';
@@ -230,10 +238,8 @@ final class ActivityObligationFinder implements ResetInterface
         }
 
         $states = [];
-        foreach ($this->completion->getAllSlots($activity) as $slot) {
-            if (ActivityCompletionChecker::slotBelongsTo($slot, $owner['profile'], $owner['listItem'], $owner['teacher'], $owner['leaf'], $owner['combination'])) {
-                $states[] = $this->documentState($this->completion->resolveSlot($activity, $slot));
-            }
+        foreach ($this->ownerSlots($activity, $owner) as $slot) {
+            $states[] = $this->documentState($this->completion->resolveSlot($activity, $slot));
         }
 
         foreach ([self::SUBMISSION_REJECTED, self::SUBMISSION_MISSING, self::SUBMISSION_IN_REVIEW] as $state) {
@@ -260,10 +266,7 @@ final class ActivityObligationFinder implements ResetInterface
         }
 
         $empty = [];
-        foreach ($this->completion->getAllSlots($activity) as $slot) {
-            if (!ActivityCompletionChecker::slotBelongsTo($slot, $owner['profile'], $owner['listItem'], $owner['teacher'], $owner['leaf'], $owner['combination'])) {
-                continue;
-            }
+        foreach ($this->ownerSlots($activity, $owner) as $slot) {
             $document = $this->completion->resolveSlot($activity, $slot);
             if ($document === null) {
                 $empty[] = $slot->key();
@@ -273,6 +276,46 @@ final class ActivityObligationFinder implements ResetInterface
         }
 
         return count($empty) === 1 ? ['mode' => 'new', 'slotKey' => $empty[0], 'documentId' => ''] : $none;
+    }
+
+    /**
+     * The activity's slots that are the owner's obligation (ActivityCompletionChecker::slotBelongsTo()), without going through all of
+     * them for every owner: they are grouped once per activity by who owes them (the teacher, or the profile and subprofile), and only
+     * that group is filtered by element and combination — a screen listing every teacher's obligations would otherwise check each of
+     * its hundreds of slots against each of its hundreds of owners.
+     *
+     * @param array{profile: ?\App\Entity\SpecificProfile, listItem: ?\App\Entity\ListItem, leaf: ?\App\Entity\ListItem, teacher: ?Teacher, label: ?string, key: string, combination: ?string, deadlineItem: ?\App\Entity\ListItem} $owner
+     *
+     * @return list<\App\Model\ActivitySubmissionSlot>
+     */
+    private function ownerSlots(Activity $activity, array $owner): array
+    {
+        $slots = $this->completion->getAllSlots($activity);
+        $id    = $activity->getId()->toRfc4122();
+        // Built again when the slots are not the ones it was built from (worked out anew after a change).
+        $stamp = count($slots) . '|' . ($slots === [] ? 0 : spl_object_id($slots[0]));
+        if (($this->slotsByOwner[$id]['stamp'] ?? null) !== $stamp) {
+            $groups = [];
+            foreach ($slots as $slot) {
+                $groups[self::ownerKey($slot->profile, $slot->listItem, $slot->teacher)][] = $slot;
+                if ($slot->teacher !== null) {
+                    $groups['t:' . spl_object_id($slot->teacher)][] = $slot;
+                }
+            }
+            $this->slotsByOwner[$id] = ['stamp' => $stamp, 'groups' => $groups];
+        }
+        $key = $owner['teacher'] !== null ? 't:' . spl_object_id($owner['teacher']) : self::ownerKey($owner['profile'], $owner['listItem'], null);
+
+        return array_values(array_filter(
+            $this->slotsByOwner[$id]['groups'][$key] ?? [],
+            static fn (\App\Model\ActivitySubmissionSlot $slot): bool => ActivityCompletionChecker::slotBelongsTo($slot, $owner['profile'], $owner['listItem'], $owner['teacher'], $owner['leaf'], $owner['combination']),
+        ));
+    }
+
+    /** The group of a profile-owned slot: its row (profile and subprofile) — never mixed with a teacher's own (see slotBelongsTo()). */
+    private static function ownerKey(?\App\Entity\SpecificProfile $profile, ?\App\Entity\ListItem $listItem, ?Teacher $teacher): string
+    {
+        return $teacher !== null ? 'teacher-slot' : 'p:' . ($profile === null ? '' : spl_object_id($profile)) . ':' . ($listItem === null ? '' : spl_object_id($listItem));
     }
 
     private function documentState(?Document $document): string

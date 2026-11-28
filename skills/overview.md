@@ -105,5 +105,15 @@ make setup        # app:setup (creates admin, default settings)
 php vendor/bin/phpstan analyse --memory-limit=1G   # max level
 ```
 
+**Volume check** (before a release that touches activities, the tree or the catalogue; never on a real database): on a throwaway
+database with the demo (`app:load-demo-data`, plus the optional demo commands), `php -d memory_limit=2G bin/console
+app:load-volume-data` adds a large centre — 150 teachers (`vol.NNN`, password `prueba`; `vol.001`… head departments), 12 departments
+× 10 subjects, the activity «Programaciones (volumen)» (subject × evaluation: 360 deliveries, 70 % delivered) and 3000 documents in
+folders of 100 (~2–3 min on SQLite). Serve it in **prod** mode (`APP_ENV=prod APP_DEBUG=0 php -d variables_order=EGPCS -S … -t
+public`), log in with curl (the CSRF is stateless: send `_csrf_token=csrf-token` with an `Origin:` header) and time the heavy
+screens: activities, «Seguimiento» of the activity, the folders, the catalogue, the reports. Reference (2026-11-28, SQLite, M-series
+Mac): every screen under 0.3 s; the slowest, the master-list XLSX (~0.26 s). Something that grows with teachers × slots (a screen
+asking every teacher's obligations) is what to look for: that is how «Seguimiento» took 0.87 s until `buildSlots()` was memoized.
+
 `CONTRIBUTING.md` defines the commit message format (allowed types and scopes) —
 see `release.md` before committing.
