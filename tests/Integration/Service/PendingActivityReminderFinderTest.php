@@ -22,11 +22,13 @@ use App\Model\ActivityObligationStatus;
 use App\Service\ActivityObligationFinder;
 use App\Service\PendingActivityReminderFinder;
 use App\Tests\Integration\RepositoryTestCase;
+use App\Tests\Support\RecordsDeliveries;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class PendingActivityReminderFinderTest extends RepositoryTestCase
 {
     use ClockSensitiveTrait;
+    use RecordsDeliveries;
 
     private PendingActivityReminderFinder $finder;
 
@@ -182,14 +184,16 @@ final class PendingActivityReminderFinderTest extends RepositoryTestCase
         $activity = (new Activity())->setCategory($category)->setTitle('Con entrega')->setStart(1, 10)->setEnd(31, 10)
             ->setFolder($folder)->setSubmissionScope(ActivitySubmissionScope::ByProfile);
         $assign   = new SpecificProfileAssignment($profile, null, $teacher);
+        $this->persist($category, $section, $folder, $profile, $activity, $assign);
         $document = (new Document($folder, 'Jefatura'))->setUploadProfile($profile);
+        $this->deliverFor($document, $activity);
         $file     = new DocumentFile(hash('sha256', $revisionState), 'x', 'application/pdf', 'x.pdf', 1);
         $revision = new DocumentRevision($document, 1, $file, true, $teacher);
         if ($revisionState === 'rejected') {
             $revision->reject($teacher, null);
         }
         $document->getRevisions()->add($revision);
-        $this->persist($category, $section, $folder, $profile, $activity, $assign, $file, $document, $revision);
+        $this->persist($file, $document, $revision);
     }
 
     /** Already submitted and waiting for approval: the teacher did their part — no "overdue" nagging. */

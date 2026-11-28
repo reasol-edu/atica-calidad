@@ -41,7 +41,7 @@ final class ActivitySubmissionSlotBuilder implements ResetInterface
     /** @var array<string, Teacher[]> */
     private array $teachersHoldingCache = [];
 
-    /** @var array<string, list<Document>> the folder's documents of one cycle year, keyed "folderId|cycleYear" */
+    /** @var array<string, array<string, Document>> the folder's documents of one cycle year by their slot's key, keyed "folderId|cycleYear" */
     private array $documentsByFolderCycle = [];
 
     public function __construct(
@@ -313,9 +313,10 @@ final class ActivitySubmissionSlotBuilder implements ResetInterface
     }
 
     /**
-     * Whether anyone has already uploaded $slot's submission — matched by folder + profile/
-     * subprofile + name(+ first uploader, in Individual scope), for the occurrence of the activity
-     * $reference belongs to ("now" if null). Null if the slot is still empty.
+     * The document already delivered for $slot in the occurrence of the activity $reference belongs to ("now" if null), or null if the
+     * slot is still empty: the one recorded for it (Document::getActivitySlot(), whose key is the slot's — who owes it, its element, the
+     * teacher in the Individual scope, its combination). Never by name: renaming the element, or the activity's naming, does not lose
+     * what was delivered.
      */
     public function resolveSlot(Activity $activity, ActivitySubmissionSlot $slot, ?\DateTimeImmutable $reference = null): ?Document
     {
@@ -326,32 +327,28 @@ final class ActivitySubmissionSlotBuilder implements ResetInterface
 
         $cycleKey = $this->cycleKeyFor($activity, $slot, $reference);
         $key      = $folder->getId()->toRfc4122() . '|' . $cycleKey;
-        // One query per (folder, cycle) instead of one per slot; the match below is the same
-        // identity rule as DocumentRepository::findOneByFolderProfileListItemNameAndFirstUploader().
-        $documents = $this->documentsByFolderCycle[$key] ??= $this->documents->findByFolderAndCycleYearWithRevisions($folder, $cycleKey);
+        // One query per (folder, cycle) instead of one per slot, indexed by the slot's key.
+        $documents = $this->documentsByFolderCycle[$key] ??= self::bySlotKey($this->documents->findByFolderAndCycleYearWithRevisions($folder, $cycleKey));
 
-        $combination = $slot->combinationKey();
+        return $documents[$slot->key()] ?? null;
+    }
+
+    /**
+     * @param list<Document> $documents in upload order
+     *
+     * @return array<string, Document> the first document recorded for each slot, by its key
+     */
+    private static function bySlotKey(array $documents): array
+    {
+        $bySlot = [];
         foreach ($documents as $document) {
-            // With dimensions the combination identifies it (not the values' names, which may be renamed): the name only has to match
-            // in the element's part, before the values. Without, the name — and a document with a combination never matches.
-            $sameName = $combination === ''
-                ? $document->getName() === $slot->displayName && $document->getSlotCombination() === null
-                : $document->getSlotCombination() === $combination
-                    && self::withoutValues($document->getName(), count($slot->combination)) === self::withoutValues($slot->displayName, count($slot->combination));
-            if (!$sameName
-                || $document->getUploadProfile()?->getId()->toRfc4122() !== $slot->profile->getId()->toRfc4122()
-                || $document->getUploadListItem()?->getId()->toRfc4122() !== $slot->listItem?->getId()->toRfc4122()
-            ) {
-                continue;
+            $slotKey = $document->getActivitySlot()?->getSlotKey();
+            if ($slotKey !== null) {
+                $bySlot[$slotKey] ??= $document;
             }
-            if ($slot->teacher !== null && $document->getFirstRevision()?->getUploadedBy()->getId()->toRfc4122() !== $slot->teacher->getId()->toRfc4122()) {
-                continue;
-            }
-
-            return $document;
         }
 
-        return null;
+        return $bySlot;
     }
 
     /** Uploads and deletions change what a slot resolves to: forget the indexed documents after any flush. */
@@ -410,8 +407,8 @@ final class ActivitySubmissionSlotBuilder implements ResetInterface
 
     /**
      * After the naming setting of $activity changed (the caller has already set the new one), the documents already delivered take the
-     * name the new setting gives their leaf, so their slots keep finding them. Only those that carried exactly the old name of a leaf;
-     * the caller flushes.
+     * name the new setting gives their element (the slot's: the name no longer identifies anything, it is only what is shown). Only
+     * those that carried exactly the old name of their element; the caller flushes.
      *
      * @return int how many documents were renamed
      */
@@ -423,19 +420,18 @@ final class ActivitySubmissionSlotBuilder implements ResetInterface
             return 0;
         }
 
-        $newNames = [];
-        foreach ($this->listItems->findLeafDescendants($listItem) as $leaf) {
-            $newNames[$this->submissionName($listItem, $leaf, $wasFullPath)] = $this->submissionName($listItem, $leaf, $activity->isSubmissionNameFullPath());
-        }
-
         $renamed = 0;
         foreach ($this->documents->findByFolder($folder) as $document) {
+            $slot     = $document->getActivitySlot();
+            $leaf     = $slot?->getElement();
+            if ($slot === null || $leaf === null) {
+                continue;
+            }
             // With dimensions only the element's part of the name changes; the values after it stay.
-            $combination = $document->getSlotCombination();
-            $values      = $combination === null ? 0 : count(explode('+', $combination));
-            $element     = self::withoutValues($document->getName(), $values);
-            $to          = $newNames[$element] ?? null;
-            if ($to !== null && $to !== $element) {
+            $element = self::withoutValues($document->getName(), \count($slot->getValues()));
+            $from    = $this->submissionName($listItem, $leaf, $wasFullPath);
+            $to      = $this->submissionName($listItem, $leaf, $activity->isSubmissionNameFullPath());
+            if ($from !== $to && $element === $from) {
                 $document->setName($to . substr($document->getName(), strlen($element)));
                 ++$renamed;
             }

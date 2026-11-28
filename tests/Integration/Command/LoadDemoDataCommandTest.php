@@ -128,8 +128,14 @@ final class LoadDemoDataCommandTest extends RepositoryTestCase
         $this->tester->execute([]);
         self::assertSame(0, $this->tester->getStatusCode());
         $this->em->clear();
-        // The tree the command walked is cached with the entities of before the clear().
+        // The tree the command walked is cached with the entities of before the clear() — and so is what the slot builder read while
+        // the command recorded the slots of its sample deliveries.
         self::getContainer()->get(ListItemRepository::class)->reset();
+        foreach ([\App\Service\ActivitySubmissionSlotBuilder::class, \App\Service\ProfileAssignmentRowBuilder::class, \App\Service\SlotResponsibility::class, \App\Service\LeafTeachers::class, \App\Service\DocumentTreeAccessChecker::class] as $service) {
+            $resettable = self::getContainer()->get($service);
+            self::assertInstanceOf(\Symfony\Contracts\Service\ResetInterface::class, $resettable);
+            $resettable->reset();
+        }
 
         $path = static function (?ListItem $item): string {
             $names = [];

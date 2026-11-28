@@ -20,11 +20,13 @@ use App\Entity\SpecificProfile;
 use App\Entity\Teacher;
 use App\Service\ActivityStatusReportBuilder;
 use App\Tests\Integration\RepositoryTestCase;
+use App\Tests\Support\RecordsDeliveries;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class ActivityStatusReportBuilderTest extends RepositoryTestCase
 {
     use ClockSensitiveTrait;
+    use RecordsDeliveries;
 
     public function testAHiddenActivityIsLeftOutOfTheReport(): void
     {
@@ -65,6 +67,7 @@ final class ActivityStatusReportBuilderTest extends RepositoryTestCase
         $this->persist($centre, $year, $category, $section, $folder, $a, $b, $withFolder, $manual, ...$teachers);
 
         $document = (new Document($folder, 'Perfil A'))->setUploadProfile($a);
+        $this->deliverFor($document, $withFolder);
         $file     = new DocumentFile(hash('sha256', 'memoria'), 'x', 'application/pdf', 'x.pdf', 1);
         $revision = new DocumentRevision($document, 1, $file, false, $teachers[0]);
         $document->getRevisions()->add($revision);

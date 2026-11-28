@@ -21,9 +21,12 @@ use App\Entity\Teacher;
 use App\Model\ActivitySubmissionSlot;
 use App\Service\ActivitySubmissionSlotBuilder;
 use App\Tests\Integration\RepositoryTestCase;
+use App\Tests\Support\RecordsDeliveries;
 
 final class ActivitySubmissionSlotBuilderTest extends RepositoryTestCase
 {
+    use RecordsDeliveries;
+
     private ActivitySubmissionSlotBuilder $builder;
 
     protected function setUp(): void
@@ -201,7 +204,11 @@ final class ActivitySubmissionSlotBuilderTest extends RepositoryTestCase
         self::assertSame([], $this->builder->duplicateLeafNames($ciencias), 'inside one branch the names are all different');
     }
 
-    public function testChangingTheNamingRenamesWhatIsAlreadyDeliveredSoItsSlotStillFindsIt(): void
+    /**
+     * A delivery is found by the slot it was recorded for, not by its name: changing the activity's naming does not lose it (it used to
+     * look undelivered until the documents were renamed); the documents are still renamed, for what they show.
+     */
+    public function testChangingTheNamingKeepsWhatIsDeliveredAndRenamesItsDocuments(): void
     {
         $centre   = $this->centre();
         $category = (new ActivityCategory())->setEducationalCentre($centre)->setName('Categoría');
@@ -219,6 +226,7 @@ final class ActivitySubmissionSlotBuilderTest extends RepositoryTestCase
 
         $document = new Document($folder, 'Ciencias › Física');
         $document->setUploadProfile($profile, null);
+        $this->deliverFor($document, $activity);
         $other    = new Document($folder, 'Un documento cualquiera');
         $file     = new DocumentFile(hash('sha256', 'x'), 'x', 'text/plain', 'f.txt', 1);
         $revision = new DocumentRevision($document, 1, $file, false, $teacher);
@@ -231,7 +239,7 @@ final class ActivitySubmissionSlotBuilderTest extends RepositoryTestCase
         self::assertNotNull($this->builder->resolveSlot($activity, $slotOfFisica($this->builder, $activity)));
 
         $activity->setSubmissionNameFullPath(false);
-        self::assertNull($this->builder->resolveSlot($activity, $slotOfFisica($this->builder, $activity)), 'renamed slot, old name: it would look undelivered');
+        self::assertSame($document, $this->builder->resolveSlot($activity, $slotOfFisica($this->builder, $activity)), 'the slot is renamed, the delivery is still its own');
 
         self::assertSame(1, $this->builder->renameDocumentsForNameMode($activity, true));
         self::assertSame('Física', $document->getName());
@@ -242,6 +250,37 @@ final class ActivitySubmissionSlotBuilderTest extends RepositoryTestCase
         self::assertSame(1, $this->builder->renameDocumentsForNameMode($activity, false), 'back to the path');
         self::assertSame('Ciencias › Física', $document->getName());
         self::assertSame(0, $this->builder->renameDocumentsForNameMode($activity, true), 'nothing to do when the naming did not change');
+    }
+
+    /**
+     * Renaming the element in the catalogue after delivering keeps the delivery: it was recorded for the element itself (a reference),
+     * not for its name — which used to leave it orphaned, invisible in the activity.
+     */
+    public function testRenamingTheElementAfterDeliveringKeepsTheDelivery(): void
+    {
+        $centre   = $this->centre();
+        $category = (new ActivityCategory())->setEducationalCentre($centre)->setName('Categoría');
+        $folder   = $this->folder($centre);
+        $profile  = (new SpecificProfile())->setEducationalCentre($centre)->setName('Jefatura');
+        $folder->addUploadProfile($profile);
+        $materias = (new ListItem())->setEducationalCentre($centre)->setName('Materias');
+        $fisica   = (new ListItem())->setEducationalCentre($centre)->setName('Física')->setParent($materias);
+        $activity = $this->activity($category)->setFolder($folder)->setListItem($materias);
+        $teacher  = $this->teacher('docente');
+        $this->persist($centre, $category, $folder->getDocumentSection(), $folder, $profile, $materias, $fisica, $activity, $teacher);
+
+        $document = new Document($folder, 'Física');
+        $document->setUploadProfile($profile, null);
+        $this->deliverFor($document, $activity);
+        $this->persist($document);
+
+        $fisica->setName('Física y Química');
+        $this->flush();
+        $this->builder->reset();
+
+        $slot = $this->builder->buildSlots($activity)[0];
+        self::assertSame('Física y Química', $slot->displayName, 'the slot takes the new name');
+        self::assertSame($document, $this->builder->resolveSlot($activity, $slot), 'and still finds what was delivered for it');
     }
 
     public function testSlotsNameTheirOwnerOnlyWhenAnElementIsOwedByMoreThanOne(): void
@@ -653,16 +692,20 @@ final class ActivitySubmissionSlotBuilderTest extends RepositoryTestCase
         $activity = $this->activity($category)->setFolder($folder);
         $teacher  = $this->teacher('docente');
 
+        $this->persist($centre, $category, $folder->getDocumentSection(), $folder, $profile, $activity, $teacher);
+        $slot     = new ActivitySubmissionSlot($profile, null, null, 'Entrega', null);
         $document = new Document($folder, 'Entrega');
         $document->setUploadProfile($profile, null);
+        /** @var \App\Service\ActivitySlots $slots */
+        $slots = self::getContainer()->get(\App\Service\ActivitySlots::class);
+        $document->setActivitySlot($slots->findOrCreate($activity, $slot, $this->builder->cycleKeyFor($activity, $slot)));
         $file     = new DocumentFile(hash('sha256', 'x'), 'x', 'text/plain', 'f.txt', 1);
         $revision = new DocumentRevision($document, 1, $file, false, $teacher);
         $document->getRevisions()->add($revision);
         $document->setActiveRevision($revision);
 
-        $this->persist($centre, $category, $folder->getDocumentSection(), $folder, $profile, $activity, $teacher, $document, $file, $revision);
+        $this->persist($document, $file, $revision);
 
-        $slot  = new ActivitySubmissionSlot($profile, null, null, 'Entrega', null);
         $found = $this->builder->resolveSlot($activity, $slot);
 
         self::assertNotNull($found);

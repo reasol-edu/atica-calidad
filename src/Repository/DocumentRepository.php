@@ -116,6 +116,7 @@ class DocumentRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('d')
             ->leftJoin('d.revisions', 'r')->addSelect('r')
             ->leftJoin('r.uploadedBy', 'ub')->addSelect('ub')
+            ->leftJoin('d.activitySlot', 'slot')->addSelect('slot')
             ->where('d.folder = :folder')
             ->andWhere('d.activityCycleYear = :cycleYear')
             ->setParameter('folder', $folder->getId(), 'uuid')
@@ -426,8 +427,9 @@ class DocumentRepository extends ServiceEntityRepository
     {
         /** @var list<Document> $documents */
         $documents = $this->createQueryBuilder('d')
-            ->addSelect('r')
+            ->addSelect('r', 'slot')
             ->leftJoin('d.revisions', 'r')
+            ->leftJoin('d.activitySlot', 'slot')
             ->where('d.folder = :folder')
             ->andWhere('d.activityCycleYear = :cycleYear')
             ->setParameter('folder', $folder->getId(), 'uuid')

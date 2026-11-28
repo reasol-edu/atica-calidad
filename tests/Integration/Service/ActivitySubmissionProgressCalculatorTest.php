@@ -19,11 +19,13 @@ use App\Entity\SpecificProfileAssignment;
 use App\Entity\Teacher;
 use App\Service\ActivitySubmissionProgressCalculator;
 use App\Tests\Integration\RepositoryTestCase;
+use App\Tests\Support\RecordsDeliveries;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class ActivitySubmissionProgressCalculatorTest extends RepositoryTestCase
 {
     use ClockSensitiveTrait;
+    use RecordsDeliveries;
 
     private ActivitySubmissionProgressCalculator $calculator;
 
@@ -46,6 +48,10 @@ final class ActivitySubmissionProgressCalculatorTest extends RepositoryTestCase
     private function submission(Folder $folder, SpecificProfile $profile, string $name, Teacher $uploader, string $state, ?int $cycleYear = null): Document
     {
         $document = (new Document($folder, $name))->setUploadProfile($profile)->setActivityCycleYear($cycleYear);
+        $activity = $folder->getActivity();
+        if ($activity !== null) {
+            $this->deliverFor($document, $activity, null, $uploader, $cycleYear);
+        }
         $file     = new DocumentFile(hash('sha256', $name . $state . $uploader->getUsername() . $cycleYear), 'x', 'application/pdf', 'x.pdf', 1);
         $revision = new DocumentRevision($document, 1, $file, $state !== 'approved', $uploader);
         $document->getRevisions()->add($revision);

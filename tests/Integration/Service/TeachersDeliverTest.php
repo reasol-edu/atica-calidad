@@ -31,6 +31,7 @@ use App\Service\Form\FormModelService;
 use App\Service\Form\FormSlotAccess;
 use App\Service\SlotResponsibility;
 use App\Tests\Integration\ControllerTestCase;
+use App\Tests\Support\RecordsDeliveries;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
@@ -45,6 +46,7 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 final class TeachersDeliverTest extends ControllerTestCase
 {
     use InteractsWithLiveComponents;
+    use RecordsDeliveries;
 
     private EducationalCentre $centre;
     private Folder $modelFolder;
@@ -382,6 +384,7 @@ final class TeachersDeliverTest extends ControllerTestCase
         $slot     = $slots['Programación'];
         $document = new Document($this->folder, 'Programación');
         $document->setUploadProfile($slot->profile, $slot->listItem);
+        $this->deliverForSlot($document, $this->activity, $slot);
         $file     = new DocumentFile(hash('sha256', 'x'), 'x', 'text/plain', 'f.txt', 1);
         $revision = new DocumentRevision($document, 1, $file, false, $this->ana);
         $this->persist($document, $file, $revision);
@@ -406,6 +409,7 @@ final class TeachersDeliverTest extends ControllerTestCase
         // Only the delivery of her own element: the teacher of another one is left out.
         $other = new Document($document->getFolder(), 'Sistemas');
         $other->setUploadProfile($document->getUploadProfile(), $document->getUploadListItem());
+        $this->deliverForSlot($other, $this->activity, $slots['Sistemas']);
         $this->em->persist($other);
         $this->em->flush();
         self::assertFalse($access->canViewDocument($noelia, $other));
@@ -413,30 +417,33 @@ final class TeachersDeliverTest extends ControllerTestCase
         // And whoever left the course cannot open the one of their former element.
         $ffeoe = new Document($document->getFolder(), 'FFEOE');
         $ffeoe->setUploadProfile($document->getUploadProfile(), $document->getUploadListItem());
+        $this->deliverForSlot($ffeoe, $this->activity, $slots['FFEOE']);
         $this->em->persist($ffeoe);
         $this->em->flush();
         self::assertFalse($access->canViewDocument($ricardo, $ffeoe));
         self::assertFalse($access->canManageDocumentAsUploader($ricardo, $ffeoe));
     }
 
+    /**
+     * The leaf of a delivery is the element of the slot it was delivered for — never worked out from its name: a second «Sistemas»
+     * appearing in the catalogue later (which used to make the name ambiguous) changes nothing, and a document delivered for no slot
+     * has no leaf whatever it is called.
+     */
     public function testTheLeafResolverGivesTheLeafTheSlotBuilderDid(): void
     {
         $resolver = self::getContainer()->get(ActivityLeafResolver::class);
         $document = new Document($this->folder, 'Sistemas');
+        $this->deliverForSlot($document, $this->activity, $this->slots()['Sistemas']);
         self::assertSame($this->leaves['Sistemas'], $resolver->findLeafForDocument($this->activity, $document));
-        self::assertNull($resolver->findLeafForDocument($this->activity, new Document($this->folder, 'Inventada')));
+        self::assertNull($resolver->findLeafForDocument($this->activity, new Document($this->folder, 'Sistemas')), 'the name alone is nothing');
 
         $builder = self::getContainer()->get(ActivitySubmissionSlotBuilder::class);
         self::assertSame('Álgebra', $resolver->submissionName($this->subjects, $this->leaves['Álgebra']));
         self::assertSame($builder->submissionName($this->subjects, $this->leaves['Álgebra']), $resolver->submissionName($this->subjects, $this->leaves['Álgebra']));
 
-        // A second «Sistemas» appears in the catalogue after the activity was saved: the name names neither, rather than guessing
-        // (the first one's teachers would open the other's document).
         $twin = (new \App\Entity\ListItem())->setEducationalCentre($this->subjects->getEducationalCentre())->setName('Sistemas')->setParent($this->subjects)->setPosition(99);
         $this->persist($twin);
-        $resolver->reset();
-        self::getContainer()->get(\App\Repository\ListItemRepository::class)->reset();
-        self::assertNull($resolver->findLeafForDocument($this->activity, $document));
+        self::assertSame($this->leaves['Sistemas'], $resolver->findLeafForDocument($this->activity, $document), 'a namesake changes nothing');
     }
 
     public function testTheOutcomeGoesToWhoeverTheTaskBelongsTo(): void
@@ -445,6 +452,7 @@ final class TeachersDeliverTest extends ControllerTestCase
         $slot     = $this->slots()['Programación'];
         $document = new Document($this->folder, 'Programación');
         $document->setUploadProfile($slot->profile, $slot->listItem);
+        $this->deliverForSlot($document, $this->activity, $slot);
         $file     = new DocumentFile(hash('sha256', 'y'), 'x', 'text/plain', 'f.txt', 1);
         $revision = new DocumentRevision($document, 1, $file, false, $this->ana);
         $this->persist($document, $file, $revision);

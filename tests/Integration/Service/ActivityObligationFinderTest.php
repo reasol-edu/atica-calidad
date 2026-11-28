@@ -23,6 +23,7 @@ use App\Model\ActivityObligationStatus;
 use App\Service\ActivityDeadlineChecker;
 use App\Service\ActivityObligationFinder;
 use App\Tests\Integration\RepositoryTestCase;
+use App\Tests\Support\RecordsDeliveries;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 /**
@@ -33,6 +34,7 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 final class ActivityObligationFinderTest extends RepositoryTestCase
 {
     use ClockSensitiveTrait;
+    use RecordsDeliveries;
 
     private ActivityObligationFinder $finder;
 
@@ -116,6 +118,7 @@ final class ActivityObligationFinderTest extends RepositoryTestCase
         if ($revisionState !== null) {
             $document = new Document($folder, 'Jefatura');
             $document->setUploadProfile($profile);
+            $this->deliverFor($document, $activity);
             $file     = new DocumentFile(hash('sha256', $revisionState), 'x', 'application/pdf', 'x.pdf', 1);
             $revision = new DocumentRevision($document, 1, $file, $revisionState !== 'approved', $teacher);
             $document->getRevisions()->add($revision);
