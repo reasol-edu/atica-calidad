@@ -183,13 +183,16 @@ class EducationalCentreController extends AbstractController
         $wasSelected    = $selectedCentre !== null && $selectedCentre->getId()->toRfc4122() === $id;
 
         try {
-            $centre->setActiveAcademicYear(null);
-            $this->em->flush();
-            foreach ($this->years->findByCentreOrderedByName($centre) as $year) {
-                $this->em->remove($year);
-            }
-            $this->em->remove($centre);
-            $this->em->flush();
+            // All or nothing: removing the centre already deletes its slots and completions (ActivitySlotCleanupListener), at once.
+            $this->em->wrapInTransaction(function () use ($centre): void {
+                $centre->setActiveAcademicYear(null);
+                $this->em->flush();
+                foreach ($this->years->findByCentreOrderedByName($centre) as $year) {
+                    $this->em->remove($year);
+                }
+                $this->em->remove($centre);
+                $this->em->flush();
+            });
             $this->addFlash('success', $this->t('centre.flash.deleted'));
 
             if ($wasSelected) {

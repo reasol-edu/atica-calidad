@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\EventListener;
 
+use App\Entity\ActivityCompletion;
 use App\Entity\ActivitySlot;
 use App\Entity\ActivitySlotValue;
 use App\Entity\Document;
@@ -28,8 +29,10 @@ use Symfony\Component\Uid\Uuid;
  * trash loses its slot (it was deleted as far as the screens go; restored, it comes back without its delivery, as it would without
  * its element). A slot with a form, a draft too, is never touched: the removal then fails on the foreign key, as it must.
  *
- * Deleting a centre deletes all its slots first: the centre's lists and its activities both go in the same cascade, and an engine
- * that checks each foreign key at once (InnoDB) would refuse to delete a list item a slot still names before reaching the slot.
+ * Deleting a centre deletes all its slots and its «marcadas como hechas» first: the centre's lists and its activities both go in the
+ * same cascade, and the database (PostgreSQL and InnoDB alike) refuses to delete a list item a slot value or a completion value still
+ * names before the cascade reaches them. That runs at once, outside the flush: the caller must delete the centre in a transaction
+ * (EducationalCentreController::delete()), or a failed flush would leave the centre without its forms.
  */
 #[AsDoctrineListener(event: Events::preRemove)]
 final class ActivitySlotCleanupListener
@@ -95,6 +98,13 @@ final class ActivitySlotCleanupListener
         foreach (array_keys(\App\Repository\IdSet::of($ids)) as $id) {
             $delete->setParameter('id', Uuid::fromString($id), 'uuid')->execute();
         }
+        // The «marcadas como hechas» too, for the same reason: their values (ActivityCompletionValue) name the centre's list items
+        // with no ON DELETE either; their values go with them.
+        $em->createQueryBuilder()->delete(ActivityCompletion::class, 'x')
+            ->where('x.activity IN (SELECT a.id FROM ' . \App\Entity\Activity::class . ' a JOIN a.category c WHERE c.educationalCentre = :centre)')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->getQuery()
+            ->execute();
         $this->slots->reset();
     }
 }

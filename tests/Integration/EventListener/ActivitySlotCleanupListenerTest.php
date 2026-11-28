@@ -144,6 +144,8 @@ final class ActivitySlotCleanupListenerTest extends RepositoryTestCase
     public function testDeletingACentreTakesItsSlotsAndDeliveriesWithIt(): void
     {
         $this->deliver($this->slot($this->teacher));
+        // A completion of a value of the centre's own list: the centre's lists and its activities go in the same cascade.
+        $this->persist(new \App\Entity\ActivityCompletion($this->activity, $this->teacher, $this->profile, null, $this->teacher, 2026, $this->subject, [$this->value]));
 
         $centreId = $this->centre->getId();
         $this->em->remove($this->centre);
