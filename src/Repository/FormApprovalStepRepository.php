@@ -66,4 +66,26 @@ class FormApprovalStepRepository extends ServiceEntityRepository
 
         return $steps;
     }
+
+    /**
+     * The profile of every step of the approval chains of the centre's delivered forms, with its activity, as scalars: a step keeps
+     * the profile that decided (or has to decide) it, which deleting the profile would erase (set null) — for ProfileUsage.
+     *
+     * @return list<array{profile: mixed, activity: mixed, title: string, category: mixed}>
+     */
+    public function findProfileReferences(EducationalCentre $centre): array
+    {
+        /** @var list<array{profile: mixed, activity: mixed, title: string, category: mixed}> */
+        return $this->createQueryBuilder('st')
+            ->select('IDENTITY(st.profile) AS profile', 'a.id AS activity', 'a.title AS title', 'IDENTITY(a.category) AS category')
+            ->join('st.revision', 'r')
+            ->join('r.submission', 's')
+            ->join('s.activity', 'a')
+            ->join('a.category', 'cat')
+            ->where('cat.educationalCentre = :centre')
+            ->andWhere('st.profile IS NOT NULL')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->getQuery()
+            ->getScalarResult();
+    }
 }

@@ -304,11 +304,28 @@ inactivo (el ojo tachado del árbol), y su subperfil «Coordinador/a de Nivel Pr
 Eliminar un elemento **elimina también todos sus hijos**: una rama entera se borra de una vez
 (pide confirmación, y avisa si tiene hijos). Es el caso de quitar «ESO» con sus cinco cursos.
 
-Lo que lo impide es que algo **esté en uso**: si el elemento, o cualquiera de sus descendientes,
-está asociado a un perfil específico, o hay docentes asignados a través de él (ver
-[Perfiles específicos](#perfiles-especificos) más abajo), no se elimina nada —ni siquiera los hijos
-que sí se podrían—, y se explica por qué. En ese caso, lo adecuado es
-[desactivarlo](#elementos-activos-e-inactivos), no eliminarlo.
+Lo que lo impide es que algo **esté en uso**. Si el elemento, o cualquiera de sus descendientes, está en
+alguno de estos casos, no se elimina nada (ni siquiera los hijos que sí se podrían):
+
+- un perfil específico toma de él su lista, o hay docentes asignados a través de él (ver
+  [Perfiles específicos](#perfiles-especificos) más abajo);
+- una actividad está configurada con él: se reparte por esa lista
+  ([Una entrega por](08-actividades.md)), nombra sus entregas con sus elementos o tiene plazos propios
+  para uno de sus valores (la 2ª evaluación, por ejemplo);
+- hay algo entregado para él: un documento subido bajo ese elemento, una entrega de una actividad
+  para ese valor, una tarea marcada como hecha o un formulario, aunque sea un borrador.
+
+Borrarlo dejaría todo eso sin su elemento, y desaparecería de donde se muestra sin avisar. En lugar de
+eso, la pantalla explica **qué lo impide**, agrupado (perfiles, docentes, actividades configuradas,
+actividades con entregas, documentos sueltos), con cuántos registros hay en cada actividad y un
+**enlace a cada actividad o documento**. Los enlaces se abren en una pestaña nueva, de modo que la
+selección se conserva para volver a intentarlo. **Cerrar** retira la lista.
+
+Casi siempre, lo adecuado es [desactivarlo](#elementos-activos-e-inactivos) en lugar de eliminarlo:
+deja de ofrecerse sin perder el historial. Por eso un elemento con entregas de cursos pasados no se
+puede eliminar nunca, pero sí desactivar.
+
+![Intento de eliminar «1ª» de «Evaluación»: no se elimina, y debajo se listan las actividades que se reparten por esa lista o tienen plazos para ella y las que tienen entregas, con su recuento y su enlace](img/responsabilidades-borrado-bloqueado.png)
 
 Las listas también alimentan las opciones de los [modelos de documento](12-modelos-de-documento.md#opciones-desde-listas).
 Eso no impide eliminar, pero la confirmación **avisa cuando el elemento (o algún descendiente) aparece
@@ -348,10 +365,11 @@ existen y se reactivarían (si estaban inactivos) y cuáles ya no aparecen en el
 últimos hay que elegir qué hacer:
 
 - **Eliminar** los que no estén en uso.
-- **Desactivar** en vez de eliminar — los que sí estén en uso (asociados a un perfil específico,
-  con docentes asignados a través de uno, o usados en algún documento entregado) siempre se
-  desactivan, nunca se eliminan, aunque se elija «Eliminar»; un elemento con hijos solo se puede
-  eliminar si todos sus hijos también se pueden eliminar.
+- **Desactivar** en vez de eliminar — los que sí estén en uso (lo mismo que impide
+  [eliminarlos a mano](#eliminar-elementos): un perfil específico, docentes asignados a través de uno,
+  una actividad configurada con ellos o algo entregado para ellos) siempre se desactivan, nunca se
+  eliminan, aunque se elija «Eliminar»; un elemento con hijos solo se puede eliminar si todos sus
+  hijos también se pueden eliminar.
 
 Nada se aplica hasta confirmar la previsualización.
 
@@ -533,9 +551,16 @@ evento del calendario (ver [Asignar perfiles](#asignar-perfiles) y
 ### Ordenar y eliminar perfiles
 
 El botón de ordenar alfabético (junto al listado de perfiles) reordena todos los perfiles
-específicos del centro de una vez. Eliminar un perfil elimina también todas sus asignaciones de
-docentes, directas o a través de subperfiles; como los perfiles específicos ya no tienen jerarquía
-propia, no hace falta comprobar hijos antes de borrar.
+específicos del centro de una vez.
+
+Un perfil **no se puede eliminar** mientras haya docentes que lo tienen asignado (directamente o a
+través de un subperfil) o algo registrado con él: documentos subidos con ese perfil, entregas o tareas
+marcadas como hechas de una actividad, formularios (borradores incluidos) o pasos de una cadena de
+aprobación que decide ese perfil. Como con los elementos de una lista, la pantalla dice qué lo
+impide, con un enlace a cada actividad o documento, y lo adecuado suele ser **desactivarlo**.
+
+Lo que sí se va con el perfil al eliminarlo son sus permisos: las carpetas, actividades, eventos y
+secciones donde podía subir, revisar o ver dejan de mencionarlo. La confirmación lo avisa.
 
 ## Asignar perfiles
 

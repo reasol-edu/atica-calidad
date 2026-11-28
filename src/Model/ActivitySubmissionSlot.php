@@ -76,6 +76,32 @@ final readonly class ActivitySubmissionSlot
     }
 
     /**
+     * The profile read back from a key (its first part): who the slot is owed by. Null for something that is not a key.
+     */
+    public static function profileOf(string $key): ?string
+    {
+        $parts = self::partsOf($key);
+
+        return $parts === null || $parts[0] === '' ? null : $parts[0];
+    }
+
+    /**
+     * Every list item a key names (read back from it): its element (second part), the element it was named after (third) and the
+     * values of its combination (fifth) — what deleting one of them would leave the submission without.
+     *
+     * @return list<string>
+     */
+    public static function listItemsOf(string $key): array
+    {
+        $parts = self::partsOf($key);
+        if ($parts === null) {
+            return [];
+        }
+
+        return array_values(array_unique(array_filter([$parts[1], $parts[2], ...self::combinationOf($key)], static fn (string $id): bool => $id !== '')));
+    }
+
+    /**
      * The ids of the combination read back from a key (its fifth part); empty for a key without one or that is not a key.
      *
      * @return list<string>

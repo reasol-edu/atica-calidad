@@ -1,0 +1,293 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service;
+
+use App\Entity\EducationalCentre;
+use App\Entity\SpecificProfile;
+use App\Model\ActivitySubmissionSlot;
+use App\Repository\ActivityCompletionRepository;
+use App\Repository\ActivityRepository;
+use App\Repository\DocumentRepository;
+use App\Repository\FormApprovalStepRepository;
+use App\Repository\FormSubmissionRepository;
+use App\Repository\IdSet;
+use App\Repository\SpecificProfileAssignmentRepository;
+use App\Repository\SpecificProfileRepository;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+
+/**
+ * What keeps a list item, or a profile, from being deleted — and where to go to deal with it.
+ *
+ * Deleting either cascades (or sets to null) through the database: an activity loses the list it splits its submissions by, or the
+ * dates of a value; a delivered document, a «marcada como hecha», a form (a draft too) or a step of an approval chain loses the
+ * element, the value or the profile it was for, and quietly disappears from where it was shown. So none of that may be left behind:
+ * the deletion is refused, and the screen lists what is in the way (grouped, with a link to each activity or document) so the person
+ * can deal with it — or deactivate the item instead, which keeps the history.
+ *
+ * Every kind of use is read ONCE for the whole centre, as scalars (no entity is loaded), and tested in memory.
+ *
+ * The links open the activity or the document tree, which work on the centre selected in the session: the catalogue's own screens
+ * take their centre from the URL, so with another centre selected a link would open that one (a known limit; it only happens to
+ * someone who manages several centres).
+ *
+ * @phpstan-type Blocker array{group: string, label: string, count: int, url: string}
+ */
+final class DeletionBlockers
+{
+    public function __construct(
+        private readonly ActivityRepository $activities,
+        private readonly DocumentRepository $documents,
+        private readonly ActivityCompletionRepository $completions,
+        private readonly FormSubmissionRepository $submissions,
+        private readonly FormApprovalStepRepository $approvalSteps,
+        private readonly SpecificProfileRepository $profiles,
+        private readonly SpecificProfileAssignmentRepository $assignments,
+        private readonly UrlGeneratorInterface $urls,
+    ) {}
+
+    /**
+     * The list items of the centre its activities are configured with or its deliveries were made for (see the class): what
+     * ListItemUsage::blocking() adds to the profiles and the teachers.
+     *
+     * @return array<string, true> RFC4122 ids
+     */
+    public function listItemsInUseByActivities(EducationalCentre $centre): array
+    {
+        $ids = [];
+        foreach ($this->activityUses($centre) as $use) {
+            foreach ($use['items'] as $id) {
+                $ids[$id] = true;
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * What stands in the way of deleting these items (a branch: the item and all its descendants), as the screen lists it.
+     *
+     * @param list<string> $itemIds RFC4122 ids
+     *
+     * @return list<Blocker>
+     */
+    public function ofListItems(EducationalCentre $centre, array $itemIds): array
+    {
+        $ids     = array_fill_keys($itemIds, true);
+        $centreId = $centre->getId()->toRfc4122();
+        $blockers = [];
+
+        foreach ($this->profiles->findByCentre($centre) as $profile) {
+            $list = $profile->getListItem();
+            if ($list !== null && isset($ids[$list->getId()->toRfc4122()])) {
+                $blockers[] = $this->entry('profiles', $profile->getName(), $this->urls->generate('app_responsibilities_specific_profiles', ['centreId' => $centreId]));
+            }
+        }
+
+        foreach ($this->assignments->findAllForCentre($centre) as $assignment) {
+            $item = $assignment->getListItem();
+            if ($item !== null && isset($ids[$item->getId()->toRfc4122()])) {
+                $label      = \sprintf('%s · %s › %s', $assignment->getTeacher()->getName()->full(), $assignment->getSpecificProfile()->getName(), $item->getName());
+                $blockers[] = $this->entry('teachers', $label, $this->urls->generate('app_responsibilities_assignments', ['centreId' => $centreId]));
+            }
+        }
+
+        $hits      = [];
+        $documents = [];
+        foreach ($this->activityUses($centre) as $use) {
+            if (array_intersect_key(array_flip($use['items']), $ids) === []) {
+                continue;
+            }
+            if ($use['activity'] !== null) {
+                $hits[] = ['group' => $use['kind'] === 'config' ? 'activities' : 'deliveries', 'activity' => $use['activity']];
+            } elseif ($use['document'] !== null) {
+                $documents[] = $use['document'];
+            }
+        }
+
+        return [...$blockers, ...$this->activityEntries($hits), ...$this->documentEntries($documents)];
+    }
+
+    /**
+     * What stands in the way of deleting a profile: the teachers who hold it, and the history recorded under it — the documents
+     * delivered under it, its «marcadas como hechas», the forms owed by it (drafts too) and the steps of approval chains it decides.
+     * Not what it is merely given permission for (folders, activities, events…): those rows go with it by design.
+     *
+     * @return list<Blocker>
+     */
+    public function ofProfile(SpecificProfile $profile): array
+    {
+        $centre    = $profile->getEducationalCentre();
+        $centreId  = $centre->getId()->toRfc4122();
+        $profileId = $profile->getId()->toRfc4122();
+        $blockers  = [];
+
+        foreach ($this->assignments->findAllForCentre($centre) as $assignment) {
+            if ($assignment->getSpecificProfile() === $profile) {
+                $item       = $assignment->getListItem();
+                $label      = $assignment->getTeacher()->getName()->full() . ($item !== null ? ' › ' . $item->getName() : '');
+                $blockers[] = $this->entry('teachers', $label, $this->urls->generate('app_responsibilities_assignments', ['centreId' => $centreId]));
+            }
+        }
+
+        $activities = []; // one per delivery, document, completion, draft or approval step recorded under the profile
+        $documents  = [];
+        foreach ($this->documents->findListItemAndProfileReferences($centre) as $row) {
+            if (self::id($row['profile']) === $profileId) {
+                $activity = self::activityOf($row);
+                if ($activity !== null) {
+                    $activities[] = $activity;
+                } else {
+                    $documents[] = self::documentOf($row);
+                }
+            }
+        }
+        foreach ($this->completions->findListItemAndProfileReferences($centre) as $row) {
+            if (self::id($row['profile']) === $profileId) {
+                $activities[] = self::activityOf($row);
+            }
+        }
+        foreach ($this->submissions->findSlotKeysByCentre($centre) as $row) {
+            // A delivered form is already counted by its document; only the drafts are left.
+            if (self::id($row['document']) === '' && ActivitySubmissionSlot::profileOf($row['slotKey']) === $profileId) {
+                $activities[] = self::activityOf($row);
+            }
+        }
+        foreach ($this->approvalSteps->findProfileReferences($centre) as $row) {
+            if (self::id($row['profile']) === $profileId) {
+                $activities[] = self::activityOf($row);
+            }
+        }
+        $hits = [];
+        foreach (array_filter($activities) as $activity) {
+            $hits[] = ['group' => 'deliveries', 'activity' => $activity];
+        }
+
+        return [...$blockers, ...$this->activityEntries($hits), ...$this->documentEntries($documents)];
+    }
+
+    /**
+     * Every use of the centre's list items by its activities: their configuration ('config': the lists they split by, their list of
+     * elements, the values with dates of their own) and their deliveries ('delivery': documents — of an activity or not —, «marcadas
+     * como hechas», forms, drafts included). Each with the ids it names and its activity (or, for a document outside any activity, the
+     * document).
+     *
+     * @return list<array{kind: 'config'|'delivery', items: list<string>, activity: ?array{id: string, title: string, category: string}, document: ?array{id: string, name: string, folder: string, section: string}}>
+     */
+    private function activityUses(EducationalCentre $centre): array
+    {
+        $uses = [];
+        foreach ($this->activities->findListItemUses($centre) as $row) {
+            $uses[] = ['kind' => 'config', 'items' => [self::id($row['item'])], 'activity' => self::activityOf($row), 'document' => null];
+        }
+        foreach ($this->documents->findListItemAndProfileReferences($centre) as $row) {
+            $items = array_values(array_filter([self::id($row['item']), ...self::split($row['combination'])], static fn (string $id): bool => $id !== ''));
+            if ($items !== []) {
+                $activity = self::activityOf($row);
+                $uses[]   = ['kind' => 'delivery', 'items' => $items, 'activity' => $activity, 'document' => $activity === null ? self::documentOf($row) : null];
+            }
+        }
+        foreach ($this->completions->findListItemAndProfileReferences($centre) as $row) {
+            $items = array_values(array_filter([self::id($row['item']), self::id($row['leaf']), ...self::split($row['combination'])], static fn (string $id): bool => $id !== ''));
+            if ($items !== []) {
+                $uses[] = ['kind' => 'delivery', 'items' => $items, 'activity' => self::activityOf($row), 'document' => null];
+            }
+        }
+        foreach ($this->submissions->findSlotKeysByCentre($centre) as $row) {
+            // A delivered form is already counted by its document (same element, same combination); only the drafts are left.
+            $items = self::id($row['document']) === '' ? ActivitySubmissionSlot::listItemsOf($row['slotKey']) : [];
+            if ($items !== []) {
+                $uses[] = ['kind' => 'delivery', 'items' => $items, 'activity' => self::activityOf($row), 'document' => null];
+            }
+        }
+
+        return $uses;
+    }
+
+    /**
+     * One entry per activity and group — the activities configured with what is deleted ('activities'), then the ones with deliveries
+     * for it ('deliveries', with how many) —, linked to the activity.
+     *
+     * @param list<array{group: string, activity: array{id: string, title: string, category: string}}> $hits
+     *
+     * @return list<Blocker>
+     */
+    private function activityEntries(array $hits): array
+    {
+        /** @var array<string, Blocker> $entries */
+        $entries = [];
+        foreach ($hits as ['group' => $group, 'activity' => $activity]) {
+            $key = $group . '|' . $activity['id'];
+            if (isset($entries[$key])) {
+                // How many deliveries; an activity configured with the item several ways (a dimension and dates) is just itself.
+                $entries[$key]['count'] += $group === 'deliveries' ? 1 : 0;
+
+                continue;
+            }
+            $url           = $this->urls->generate('app_activities', ['category' => $activity['category'], 'activity' => $activity['id']]);
+            $entries[$key] = ['group' => $group, 'label' => $activity['title'], 'count' => 1, 'url' => $url];
+        }
+        usort($entries, static fn (array $a, array $b): int => [$a['group'] === 'deliveries', $a['label']] <=> [$b['group'] === 'deliveries', $b['label']]);
+
+        return $entries;
+    }
+
+    /**
+     * One entry per document outside any activity, linked to where it is in the document tree.
+     *
+     * @param list<array{id: string, name: string, folder: string, section: string}> $documents
+     *
+     * @return list<Blocker>
+     */
+    private function documentEntries(array $documents): array
+    {
+        $entries = [];
+        foreach ($documents as $document) {
+            $url       = $this->urls->generate('app_document_tree', ['section' => $document['section'], 'folder' => $document['folder'], 'document' => $document['id']]);
+            $entries[] = $this->entry('documents', $document['name'], $url);
+        }
+
+        return $entries;
+    }
+
+    /** @return Blocker */
+    private function entry(string $group, string $label, string $url): array
+    {
+        return ['group' => $group, 'label' => $label, 'count' => 1, 'url' => $url];
+    }
+
+    /**
+     * @param array{activity: mixed, title: ?string, category: mixed} $row
+     *
+     * @return array{id: string, title: string, category: string}|null
+     */
+    private static function activityOf(array $row): ?array
+    {
+        $id = self::id($row['activity']);
+
+        return $id === '' ? null : ['id' => $id, 'title' => (string) $row['title'], 'category' => self::id($row['category'])];
+    }
+
+    /**
+     * @param array{id: mixed, name: string, folder: mixed, section: mixed} $row
+     *
+     * @return array{id: string, name: string, folder: string, section: string}
+     */
+    private static function documentOf(array $row): array
+    {
+        return ['id' => self::id($row['id']), 'name' => $row['name'], 'folder' => self::id($row['folder']), 'section' => self::id($row['section'])];
+    }
+
+    /** An id as a scalar query returns it (Uuid, raw bytes or text, see IdSet), as RFC4122 text; '' for none. */
+    private static function id(mixed $raw): string
+    {
+        return $raw === null ? '' : (string) array_key_first(IdSet::of([$raw]));
+    }
+
+    /** @return list<string> the ids of a combination («id+id»), '' or null for none */
+    private static function split(?string $combination): array
+    {
+        return $combination === null || $combination === '' ? [] : explode('+', $combination);
+    }
+}

@@ -325,7 +325,14 @@
                         {% if can_write %}
                             <div class="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4">
                                 <span class="ml-auto"></span>
-                                {% if confirmingDelete %}
+                                {% if errors.delete is defined %}
+                                    <span class="text-xs text-red-600">{{ errors.delete }}</span>
+                                    <button type="button" data-action="live#action" data-live-action-param="cancelDelete"
+                                            class="inline-flex items-center rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                                        {{ 'responsibilities.lists.detail.close'|trans({}, 'admin') }}
+                                    </button>
+                                    {% include 'components/Admin/_deletion_blockers.html.twig' with {blockers: deleteBlockers, hint: 'deletion_blockers.hint_profile'} %}
+                                {% elseif confirmingDelete %}
                                     <span class="text-xs text-gray-600">{{ 'responsibilities.specific_profiles.delete_confirm'|trans({}, 'admin') }}</span>
                                     <button type="button" data-action="live#action" data-live-action-param="deleteSelected"
                                             class="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700 transition-colors">
