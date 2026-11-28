@@ -27,6 +27,15 @@ a [Semantic Versioning](https://semver.org/lang/es/).
   actividad para pedirlo de la otra forma.
 - Administración: un docente con documentos rellenados o borradores propios no se puede eliminar, y el aviso dice ahora
   en qué actividades están, en lugar de un error genérico.
+- Todas las pantallas que se actualizan sin recargar indican que están trabajando: el puntero cambia al momento y, si la
+  respuesta tarda, una barra fina recorre la parte superior de la ventana. Antes, un clic que tardaba parecía no haber
+  hecho nada.
+- Catálogo, selección múltiple: junto a «Cancelar selección» se ve siempre cuántos elementos hay marcados (la barra queda
+  debajo del árbol, fuera de la vista en una lista larga), con **«Desmarcar todo»** para empezar de nuevo sin salir del
+  modo.
+- Rendimiento con centros grandes: el seguimiento de una actividad con cientos de entregas pasa de casi un segundo a menos de
+  una décima, y las actividades de quien tiene muchas entregas a su cargo cargan en la mitad de tiempo. Crear de golpe los
+  borradores de una actividad lee el modelo y lo existente una sola vez y los guarda por tandas.
 
 ### Fixed
 

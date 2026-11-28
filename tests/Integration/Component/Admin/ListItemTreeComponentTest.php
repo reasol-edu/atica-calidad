@@ -583,6 +583,29 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         self::assertSame([], $this->props($tree)['bulkSelectedIds']);
     }
 
+    public function testHowManyAreCheckedStaysInTheHeaderAndCanBeUncheckedWithoutLeavingTheMode(): void
+    {
+        $centre = $this->centre();
+        $list   = (new ListItem())->setEducationalCentre($centre)->setName('Materia');
+        $item   = (new ListItem())->setEducationalCentre($centre)->setName('Física')->setParent($list);
+        $admin  = $this->admin();
+        $centre->getAdmins()->add($admin);
+        $this->persist($centre, $list, $item, $admin);
+
+        $this->loginAs($admin, $centre);
+        $tree = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre, 'root' => $list], $this->client);
+        $tree->call('toggleBulkSelectMode');
+        $tree->call('replaceBulkSelection', ['ids' => [$item->getId()->toRfc4122()]]);
+        self::assertStringContainsString('1 marcado', $tree->render()->crawler()->filter('[data-testid="bulk-checked-chip"]')->first()->text());
+
+        $tree->call('uncheckAll');
+        self::assertSame([], $this->props($tree)['bulkSelectedIds']);
+        self::assertTrue((bool) $this->props($tree)['bulkSelectMode'], 'still selecting');
+        $crawler = $tree->render()->crawler();
+        self::assertStringContainsString('Ninguno marcado', $crawler->filter('[data-testid="bulk-checked-chip"]')->first()->text());
+        self::assertCount(0, $crawler->filter('[data-testid="bulk-uncheck-all"]'));
+    }
+
     public function testBulkReplaceChangesOnlyTheAssociationsOfTheSameList(): void
     {
         $centre   = $this->centre();

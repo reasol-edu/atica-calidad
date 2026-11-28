@@ -225,7 +225,9 @@ avisaría de nada que falte.
 
 **Varios elementos a la vez.** **Seleccionar varios** —junto al título en pantallas grandes, o junto
 al contador de elementos en pequeñas— sustituye el botón de cada elemento por una casilla; la
-selección no se limita a los hijos de un mismo elemento. Con uno o más marcados, la barra de abajo
+selección no se limita a los hijos de un mismo elemento. Junto al botón, que pasa a ser **Cancelar
+selección**, se ve en todo momento cuántos hay marcados («3 marcados»), aunque la barra quede fuera
+de la vista en una lista larga, y **Desmarcar todo** los desmarca sin salir del modo. Con uno o más marcados, la barra de abajo
 ofrece el mismo buscador y qué hacer con lo elegido: **Añadir** (se suma a lo que tenga cada
 elemento), **Sustituir las de esa lista** (las asociaciones de cada elemento con esa lista pasan a ser
 las elegidas; las de las otras listas no se tocan, y los perfiles sin lista cuentan como una lista más:
