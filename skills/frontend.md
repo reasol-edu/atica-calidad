@@ -55,6 +55,25 @@ FormActions,Submissions,Completion,Revisions,Search}`). A trait carries its own 
 component's private services (`$this->em`, `$this->access`…) directly. Put new code in the trait
 that owns that area, not back in the class; a trait over ~600 lines is a signal to split it.
 
+## Live Components: a child component with its own state (the catalogue's bulk bar)
+
+When a part of a screen has a lot of state of its own, it is a **child component**, not more props on
+the parent: the catalogue's bulk-selection bar is `ListItemBulkBarComponent`, rendered by
+`ListItemTreeComponent` only in bulk mode. The rules it follows:
+
+- **Who owns what.** What the parent's own markup writes stays in the parent: the checkboxes are in
+  the tree's nodes, so `bulkSelectedIds` is the tree's. The child receives it as a prop with
+  `#[LiveProp(updateFromParent: true)]` (never writable from the browser) and is re-rendered by
+  every parent render.
+- **Child → parent: events.** The child `emitUp()`s (`EVENT_SELECT` with the new ids, `EVENT_DONE`
+  after an action that changed the items) and the parent has a `#[LiveListener]` for each — the
+  listener's arguments are `#[LiveArg]`s, so filter them (`array_filter($ids, 'is_string')`).
+- **Shared logic goes to a service** (`ListItemEditor`), never duplicated in both components.
+- **Each component authorizes itself** (`AuthorizedOnEveryRequest`): a child is reached by its own
+  requests.
+- **Tests:** create the child directly with its props; check its events with
+  `assertComponentEmitEvent()`, and call the parent's listener as an action.
+
 ## Live Components: `checked` state on radios/checkboxes
 
 On selection radios or checkboxes inside a Live Component, always use

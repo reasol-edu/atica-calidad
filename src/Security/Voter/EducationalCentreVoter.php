@@ -56,15 +56,33 @@ final class EducationalCentreVoter extends Voter
         }
 
         /** @var EducationalCentre $subject */
-        if ($user->isAdmin() || $subject->getAdmins()->contains($user)) {
+        if ($user->isAdmin() || self::isIn($subject->getAdmins(), $user)) {
             return true;
         }
 
         return match ($attribute) {
             self::MEMBER           => $this->centres->isAccessibleByTeacher($subject, $user),
-            self::RESPONSIBILITIES => $subject->getQualityManagers()->contains($user),
-            self::REPORTS          => $subject->getQualityManagers()->contains($user) || $subject->getInternalAuditors()->contains($user),
+            self::RESPONSIBILITIES => self::isIn($subject->getQualityManagers(), $user),
+            self::REPORTS          => self::isIn($subject->getQualityManagers(), $user) || self::isIn($subject->getInternalAuditors(), $user),
             default                => false,
         };
+    }
+
+    /**
+     * Whether $teacher is one of $teachers — by who they are (the user identifier, the unique username), not by object: the user of the
+     * session and the one a collection holds can be two instances of the same teacher (loaded by different managers, or before and
+     * after a clear()), and contains() would say no.
+     *
+     * @param iterable<Teacher> $teachers
+     */
+    private static function isIn(iterable $teachers, Teacher $teacher): bool
+    {
+        foreach ($teachers as $candidate) {
+            if ($candidate === $teacher || $candidate->getUserIdentifier() === $teacher->getUserIdentifier()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

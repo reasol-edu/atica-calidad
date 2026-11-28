@@ -10,6 +10,7 @@ use App\Entity\ListItem;
 use App\Entity\PersonName;
 use App\Entity\Teacher;
 use App\Tests\Integration\ControllerTestCase;
+use App\Twig\Components\Admin\ListItemBulkBarComponent;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 
@@ -76,6 +77,26 @@ final class ListItemTreeTeachersTest extends ControllerTestCase
         $this->loginAs($this->admin, $this->centre);
 
         return $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $this->centre, 'root' => $this->root], $this->client);
+    }
+
+    /**
+     * The bulk-selection bar of the list, as the tree draws it in bulk mode, with these items checked.
+     *
+     * @param list<string> $selectedIds
+     */
+    private function bar(array $selectedIds): TestLiveComponent
+    {
+        $this->loginAs($this->admin, $this->centre);
+
+        return $this->createLiveComponent('Admin:ListItemBulkBarComponent', ['centre' => $this->centre, 'root' => $this->root, 'selectedIds' => $selectedIds], $this->client);
+    }
+
+    private function summaryOf(TestLiveComponent $bar): ?string
+    {
+        $component = $bar->component();
+        self::assertInstanceOf(ListItemBulkBarComponent::class, $component);
+
+        return $component->getBulkTeacherSummary();
     }
 
     private function id(object $entity): string
@@ -158,52 +179,45 @@ final class ListItemTreeTeachersTest extends ControllerTestCase
 
     public function testBulkAddRemoveAndReplaceTheTeachersOfTheCheckedItems(): void
     {
-        $component = $this->component();
-        $component->call('toggleBulkSelectMode');
-        $checked = [$this->id($this->sistemas), $this->id($this->dam)];
-
         // Add: they are added to what each has.
-        $component->set('bulkSelectedIds', $checked)->set('bulkTeacherIds', [$this->id($this->marcos)])->set('bulkTeacherMode', 'add');
-        self::assertSame('Se añadirá a Marcos Docente en 2 elementos.', $component->component()->getBulkTeacherSummary());
+        $component = $this->bar([$this->id($this->sistemas), $this->id($this->dam)]);
+        $component->set('bulkTeacherIds', [$this->id($this->marcos)])->set('bulkTeacherMode', 'add');
+        self::assertSame('Se añadirá a Marcos Docente en 2 elementos.', $this->summaryOf($component));
         $component->call('bulkApplyTeachers');
         self::assertSame(['m.pardo'], $this->ownTeachers($this->sistemas));
         self::assertSame(['m.pardo'], $this->ownTeachers($this->dam));
         // The picker comes back empty for the next action: a new wrapper key, so the page swaps in a fresh one.
         self::assertSame(1, $this->propsOf($component)['bulkTeacherRound']);
 
-        // Remove (leaving bulk mode and entering it again forgets what was checked).
-        $component->call('toggleBulkSelectMode')->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$this->id($this->sistemas)])->set('bulkTeacherIds', [$this->id($this->marcos)])->set('bulkTeacherMode', 'remove')->call('bulkApplyTeachers');
+        // Remove.
+        $this->bar([$this->id($this->sistemas)])->set('bulkTeacherIds', [$this->id($this->marcos)])->set('bulkTeacherMode', 'remove')->call('bulkApplyTeachers');
         self::assertSame([], $this->ownTeachers($this->sistemas));
         self::assertSame(['m.pardo'], $this->ownTeachers($this->dam), 'the others are not touched');
 
         // Replace: what each had goes, only the picked ones stay.
-        $component->call('toggleBulkSelectMode')->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$this->id($this->dam), $this->id($this->daw)])->set('bulkTeacherIds', [$this->id($this->noelia)])->set('bulkTeacherMode', 'replace')->call('bulkApplyTeachers');
+        $this->bar([$this->id($this->dam), $this->id($this->daw)])->set('bulkTeacherIds', [$this->id($this->noelia)])->set('bulkTeacherMode', 'replace')->call('bulkApplyTeachers');
         self::assertSame(['n.bravo'], $this->ownTeachers($this->dam));
         self::assertSame(['n.bravo'], $this->ownTeachers($this->daw));
     }
 
     public function testTheSummaryIsInTheSingularForOneItem(): void
     {
-        $component = $this->component();
-        $component->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$this->id($this->sistemas)])->set('bulkTeacherIds', [$this->id($this->noelia)]);
+        $component = $this->bar([$this->id($this->sistemas)]);
+        $component->set('bulkTeacherIds', [$this->id($this->noelia)]);
 
-        self::assertSame('Se añadirá a Noelia Docente en 1 elemento.', $component->component()->getBulkTeacherSummary());
+        self::assertSame('Se añadirá a Noelia Docente en 1 elemento.', $this->summaryOf($component));
         $component->set('bulkTeacherMode', 'replace');
-        self::assertSame('Los docentes propios de 1 elemento pasarán a ser: Noelia Docente.', $component->component()->getBulkTeacherSummary());
+        self::assertSame('Los docentes propios de 1 elemento pasarán a ser: Noelia Docente.', $this->summaryOf($component));
     }
 
     /** A branch that would inherit other teachers once moved (who delivers in the activities that use them) asks for confirmation first. */
     public function testMovingABranchAsksForConfirmationWhenTheTeachersItInheritsChange(): void
     {
-        $component = $this->component();
-        $component->call('toggleBulkSelectMode');
         // 1º DAM inherits Noelia from «Programación»: under the root it would not.
-        $component->set('bulkSelectedIds', [$this->id($this->dam)])->set('bulkMoveTargetId', $this->id($this->root))->call('bulkMoveSelected');
+        $component = $this->bar([$this->id($this->dam)]);
+        $component->set('bulkMoveTargetId', $this->id($this->root))->call('bulkMoveSelected');
         self::assertNotSame('', $this->propsOf($component)['bulkMoveConfirmKey'], 'it loses Noelia: confirmation requested');
-        self::assertStringContainsString('docentes asociados', $component->render()->crawler()->filter('.js-list-item-tree')->text());
+        self::assertStringContainsString('docentes asociados', $component->render()->crawler()->filter('[data-testid="bulk-bar"]')->text());
 
         // Cancelled, nothing moved.
         $component->call('cancelBulkMove');
@@ -211,20 +225,19 @@ final class ListItemTreeTeachersTest extends ControllerTestCase
         self::assertNotNull($parent);
 
         // A leaf that has no teacher above it and is moved under another with none does not ask.
-        $component->set('bulkSelectedIds', [$this->sistemas->getId()->toRfc4122()])->set('bulkMoveTargetId', $this->id($this->root))->call('bulkMoveSelected');
+        $component = $this->bar([$this->sistemas->getId()->toRfc4122()]);
+        $component->set('bulkMoveTargetId', $this->id($this->root))->call('bulkMoveSelected');
         self::assertSame('', $this->propsOf($component)['bulkMoveConfirmKey'], 'same chain of teachers: it just moves');
     }
 
     public function testBulkActionsDoNothingWithNothingCheckedOrPicked(): void
     {
-        $component = $this->component();
-        $component->call('toggleBulkSelectMode');
+        $component = $this->bar([]);
         $component->set('bulkTeacherIds', [$this->id($this->noelia)])->call('bulkApplyTeachers');
         self::assertSame([], $this->ownTeachers($this->sistemas));
-        self::assertNull($component->component()->getBulkTeacherSummary(), 'nothing checked, nothing to say');
+        self::assertNull($this->summaryOf($component), 'nothing checked, nothing to say');
 
-        $component->call('toggleBulkSelectMode')->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$this->id($this->sistemas)])->set('bulkTeacherMode', 'replace')->call('bulkApplyTeachers');
+        $this->bar([$this->id($this->sistemas)])->set('bulkTeacherMode', 'replace')->call('bulkApplyTeachers');
         self::assertSame([], $this->ownTeachers($this->sistemas), 'replacing with nobody picked does not wipe anything');
     }
 

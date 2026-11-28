@@ -11,6 +11,7 @@ use App\Entity\SpecificProfile;
 use App\Entity\Teacher;
 use App\Repository\ListItemRepository;
 use App\Tests\Integration\ControllerTestCase;
+use App\Twig\Components\Admin\ListItemBulkBarComponent;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
@@ -495,17 +496,19 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre, 'root' => $subjects], $this->client);
         self::assertStringNotContainsString('sin Departamento', $component->render()->toString(), 'no leaf has one yet: the list does not need the counter');
 
-        $component->call('toggleBulkSelectMode');
-        $component->set('markName', 'Itinerario Personal para la Empleabilidad I')->call('markByName');
-        $checked = $this->props($component)['bulkSelectedIds'];
+        $bar = $this->bar($centre, [], $subjects);
+        $bar->set('markName', 'Itinerario Personal para la Empleabilidad I')->call('markByName');
+        $checked = $this->props($bar)['selectedIds'];
         self::assertIsArray($checked);
         sort($checked);
         $expected = [$ipeDam->getId()->toRfc4122(), $ipeDaw->getId()->toRfc4122()];
         sort($expected);
         self::assertSame($expected, $checked, 'case and accents aside, in every course');
+        $this->assertComponentEmitEvent($bar, ListItemBulkBarComponent::EVENT_SELECT)->withData(['ids' => $this->props($bar)['selectedIds']]);
 
-        $component->set('bulkAssociationKeys', ['l:' . $fol->getId()->toRfc4122()])->call('bulkSaveAssociation');
-        $html = $component->render()->toString();
+        $this->bar($centre, $expected, $subjects)->set('bulkAssociationKeys', ['l:' . $fol->getId()->toRfc4122()])->call('bulkSaveAssociation');
+        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre, 'root' => $subjects], $this->client);
+        $html      = $component->render()->toString();
         self::assertStringContainsString('1 sin Departamento', $html, 'most leaves have one now: the counter shows the one left, «Programación»');
 
         $component->call('toggleOnlyWithoutLink', ['listId' => $depts->getId()->toRfc4122()]);
@@ -534,24 +537,50 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         $this->persist($centre, $depts, $fol, $subjects, $dam, $ipe1, $ipe2, $prog, $admin);
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre, 'root' => $subjects], $this->client);
-        $component->call('toggleBulkSelectMode');
+        $component = $this->bar($centre, [], $subjects);
 
         $component->set('markName', 'Programación')->call('markByName');
         $component->set('markName', 'empleabilidad')->call('markByName');
-        self::assertSame([], $this->props($component)['bulkSelectedIds'], 'not an exact name: nothing marked, and «Programación» no longer either');
+        self::assertSame([], $this->props($component)['selectedIds'], 'not an exact name: nothing marked, and «Programación» no longer either');
 
         $component->set('markPartial', true)->call('markByName');
-        $checked = $this->props($component)['bulkSelectedIds'];
+        $checked = $this->props($component)['selectedIds'];
         self::assertIsArray($checked);
         sort($checked);
         $expected = [$ipe1->getId()->toRfc4122(), $ipe2->getId()->toRfc4122()];
         sort($expected);
         self::assertSame($expected, $checked, 'partial: both «Empleabilidad», case and accents aside');
 
+        $component = $this->bar($centre, $expected, $subjects);
         self::assertStringContainsString('id="bulk-association-picker-0"', $component->render()->toString());
         $component->set('bulkAssociationKeys', ['l:' . $fol->getId()->toRfc4122()])->call('bulkSaveAssociation');
         self::assertStringContainsString('id="bulk-association-picker-1"', $component->render()->toString(), 'a fresh, empty picker after «Asignar»');
+        $this->assertComponentEmitEvent($component, ListItemBulkBarComponent::EVENT_DONE);
+    }
+
+    /**
+     * The tree holds the selection and the bar acts on it: «Marcar por nombre» replaces it (EVENT_SELECT) and an action empties it
+     * (EVENT_DONE) — what the tree does when the bar tells it.
+     */
+    public function testTheTreeFollowsWhatTheBarTellsIt(): void
+    {
+        $centre = $this->centre();
+        $list   = (new ListItem())->setEducationalCentre($centre)->setName('Materia');
+        $item   = (new ListItem())->setEducationalCentre($centre)->setName('Física')->setParent($list);
+        $admin  = $this->admin();
+        $centre->getAdmins()->add($admin);
+        $this->persist($centre, $list, $item, $admin);
+        $itemId = $item->getId()->toRfc4122();
+
+        $this->loginAs($admin, $centre);
+        $tree = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre, 'root' => $list], $this->client);
+        $tree->call('toggleBulkSelectMode');
+        $tree->call('replaceBulkSelection', ['ids' => [$itemId, 42]]);
+        self::assertSame([$itemId], $this->props($tree)['bulkSelectedIds'], 'only ids are kept');
+        self::assertCount(1, $tree->render()->crawler()->filter('[data-testid="bulk-bar"]'), 'the bar is drawn inside the tree in bulk mode');
+
+        $tree->call('afterBulkAction');
+        self::assertSame([], $this->props($tree)['bulkSelectedIds']);
     }
 
     public function testBulkReplaceChangesOnlyTheAssociationsOfTheSameList(): void
@@ -570,9 +599,7 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         $subjectId = $subject->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre, 'root' => $subjects], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$subjectId])->set('bulkAssociationMode', 'replace')
+        $this->bar($centre, [$subjectId], $subjects)->set('bulkAssociationMode', 'replace')
             ->set('bulkAssociationKeys', ['l:' . $fol->getId()->toRfc4122()])->call('bulkSaveAssociation');
 
         $this->em->clear();
@@ -582,7 +609,7 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         sort($names);
         self::assertSame(['1ª', 'FOL'], $names, 'Informática is replaced, the evaluation stays');
 
-        $component->set('bulkSelectedIds', [$subjectId])->set('bulkAssociationMode', 'remove')
+        $this->bar($centre, [$subjectId], $subjects)->set('bulkAssociationMode', 'remove')
             ->set('bulkAssociationKeys', ['l:' . $first->getId()->toRfc4122()])->call('bulkSaveAssociation');
         $this->em->clear();
         $items->reset();
@@ -647,10 +674,7 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         $idB = $itemB->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component
-            ->set('bulkSelectedIds', [$idA, $idB])
+        $this->bar($centre, [$idA, $idB])
             ->set('bulkAssociationKeys', ['p:' . $profile->getId()->toRfc4122()])
             ->call('bulkSaveAssociation');
 
@@ -682,9 +706,7 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         $id2 = $item2->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$id1, $id2])->set('bulkAssociationKeys', ['p:' . $b->getId()->toRfc4122()])->call('bulkSaveAssociation');
+        $this->bar($centre, [$id1, $id2])->set('bulkAssociationKeys', ['p:' . $b->getId()->toRfc4122()])->call('bulkSaveAssociation');
 
         $this->em->clear();
         /** @var ListItemRepository $items */
@@ -709,9 +731,7 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         $idB = $itemB->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$idA, $idB])->call('bulkClearAssociations');
+        $this->bar($centre, [$idA, $idB])->call('bulkClearAssociations');
 
         $this->em->clear();
         /** @var ListItemRepository $items */
@@ -731,9 +751,7 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         $itemId = $item->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component->set('bulkAssociationKeys', ['p:' . $profile->getId()->toRfc4122()])->call('bulkSaveAssociation');
+        $this->bar($centre)->set('bulkAssociationKeys', ['p:' . $profile->getId()->toRfc4122()])->call('bulkSaveAssociation');
 
         $this->em->clear();
         /** @var ListItemRepository $items */
@@ -751,8 +769,7 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         $this->persist($centre, $admin);
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('toggleBulkSelectMode');
+        $component = $this->bar($centre);
         $component->call('askBulkDelete');
 
         self::assertFalse((bool) $this->props($component)['confirmingBulkDelete']);
@@ -775,10 +792,10 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         $untouchedId = $untouched->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$idA, $idB])->call('askBulkDelete');
+        $component = $this->bar($centre, [$idA, $idB]);
+        $component->call('askBulkDelete');
         $component->call('bulkDeleteSelected');
+        $this->assertComponentEmitEvent($component, ListItemBulkBarComponent::EVENT_DONE);
 
         $this->em->clear();
         /** @var ListItemRepository $items */
@@ -803,9 +820,7 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         $childId  = $child->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$parentId, $childId])->call('bulkDeleteSelected');
+        $this->bar($centre, [$parentId, $childId])->call('bulkDeleteSelected');
 
         $this->em->clear();
         /** @var ListItemRepository $items */
@@ -830,11 +845,12 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         $branchId = $branch->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$freeId, $branchId])->call('bulkDeleteSelected');
+        $component = $this->bar($centre, [$freeId, $branchId]);
+        $component->call('bulkDeleteSelected');
 
         self::assertArrayHasKey('bulkDelete', $this->props($component)['errors']);
+        self::assertStringContainsString('Perfil', $component->render()->crawler()->filter('[data-testid="deletion-blockers"]')->text(), 'what is in the way is listed');
+        $this->assertComponentNotEmitEvent($component, ListItemBulkBarComponent::EVENT_DONE);
 
         $this->em->clear();
         /** @var ListItemRepository $items */
@@ -859,10 +875,7 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         $idB      = $itemB->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component
-            ->set('bulkSelectedIds', [$idA, $idB])
+        $this->bar($centre, [$idA, $idB])
             ->set('bulkMoveTargetId', $targetId)
             ->call('bulkMoveSelected');
 
@@ -891,9 +904,7 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         $itemId = $item->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$itemId])->call('bulkMoveSelected');
+        $this->bar($centre, [$itemId])->call('bulkMoveSelected');
 
         $this->em->clear();
         /** @var ListItemRepository $items */
@@ -918,9 +929,8 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         $branchId = $branch->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$branchId])->set('bulkMoveTargetId', $withAssoc->getId()->toRfc4122())->call('bulkMoveSelected');
+        $component = $this->bar($centre, [$branchId]);
+        $component->set('bulkMoveTargetId', $withAssoc->getId()->toRfc4122())->call('bulkMoveSelected');
 
         self::assertNotSame('', $this->props($component)['bulkMoveConfirmKey'], 'the branch would inherit the association: confirmation requested');
         $this->em->clear();
@@ -998,9 +1008,8 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         $branchId = $branch->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$branchId])->set('bulkMoveTargetId', $to->getId()->toRfc4122())->call('bulkMoveSelected');
+        $component = $this->bar($centre, [$branchId]);
+        $component->set('bulkMoveTargetId', $to->getId()->toRfc4122())->call('bulkMoveSelected');
 
         self::assertSame('', $this->props($component)['bulkMoveConfirmKey'], 'nothing changes for any node: no confirmation');
         $this->em->clear();
@@ -1046,10 +1055,7 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         $childId  = $child->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component
-            ->set('bulkSelectedIds', [$branchId, $childId])
+        $this->bar($centre, [$branchId, $childId])
             ->set('bulkMoveTargetId', $targetId)
             ->call('bulkMoveSelected');
 
@@ -1083,10 +1089,8 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         $childId  = $child->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('toggleBulkSelectMode');
+        $component = $this->bar($centre, [$branchId]);
         $component
-            ->set('bulkSelectedIds', [$branchId])
             ->set('bulkMoveTargetId', $childId)
             ->call('bulkMoveSelected');
 
@@ -1114,12 +1118,8 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         $branchId = $branch->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$branchId]);
+        $component = $this->bar($centre, [$branchId]);
 
-        // Scoped to the move picker's own <select>, not the whole page: the checked branch's name
-        // legitimately still appears elsewhere (its own checkbox row in the item list).
         $optionLabels = $component->render()->crawler()
             ->filter('select[data-model="norender|bulkMoveTargetId"] option')
             ->each(static fn ($node) => trim($node->text()));
@@ -1301,6 +1301,16 @@ final class ListItemTreeComponentTest extends ControllerTestCase
     }
 
     /** @return array<string, mixed> */
+    /**
+     * The bulk-selection bar as the tree draws it in bulk mode: with these items checked (the tree's selection, passed in).
+     *
+     * @param list<string> $selectedIds
+     */
+    private function bar(EducationalCentre $centre, array $selectedIds = [], ?ListItem $root = null): TestLiveComponent
+    {
+        return $this->createLiveComponent('Admin:ListItemBulkBarComponent', ['centre' => $centre, 'root' => $root, 'selectedIds' => $selectedIds], $this->client);
+    }
+
     private function props(TestLiveComponent $component): array
     {
         $value = $component->render()->crawler()->filter('[data-live-props-value]')->attr('data-live-props-value');

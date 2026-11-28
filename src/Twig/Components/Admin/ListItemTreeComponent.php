@@ -6,15 +6,12 @@ namespace App\Twig\Components\Admin;
 
 use App\Entity\EducationalCentre;
 use App\Entity\ListItem;
-use App\Entity\SpecificProfile;
 use App\Entity\Teacher;
 use App\Model\ListItemAssociation;
-use App\Repository\SpecificProfileRepository;
 use App\Repository\ListItemRepository;
-use App\Repository\TeacherRepository;
 use App\Security\Voter\EducationalCentreVoter;
-use App\Service\DeletionBlockers;
 use App\Service\LeafTeachers;
+use App\Service\ListItemEditor;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,6 +20,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
+use Symfony\UX\LiveComponent\Attribute\LiveListener;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
 use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
@@ -120,21 +118,6 @@ class ListItemTreeComponent extends AbstractController
     #[LiveProp(writable: true)]
     public string $onlyWithoutLinkTo = '';
 
-    /** «Marcar por nombre»: the name, and the branch it looks in ('' = the whole list). */
-    #[LiveProp(writable: true)]
-    public string $markName = '';
-
-    #[LiveProp(writable: true)]
-    public string $markWithinId = '';
-
-    /** «Búsqueda parcial»: the name only has to appear inside the leaf's («Empleabilidad» finds «… para la Empleabilidad I» and «… II»). */
-    #[LiveProp(writable: true)]
-    public bool $markPartial = false;
-
-    /** What the bulk association does with the picked ones on the checked items: 'add', 'replace' (those of the same lists) or 'remove'. */
-    #[LiveProp(writable: true)]
-    public string $bulkAssociationMode = 'add';
-
     /** @var array<string, string> */
     #[LiveProp]
     public array $errors = [];
@@ -143,38 +126,22 @@ class ListItemTreeComponent extends AbstractController
     public bool $confirmingDelete = false;
 
     /**
-     * Whether checkboxes are showing instead of the normal select/rename controls, to assign one
-     * profile/subprofile to several items in a single action instead of one at a time. Deliberately
-     * NOT scoped to "the current level"/"the current branch" — a checked item stays checked while
-     * navigating (either view), so a selection can span siblings across different parents too.
+     * Whether checkboxes are showing instead of the normal select/rename controls, with the bulk-selection bar
+     * (ListItemBulkBarComponent) to act on several items at once. Deliberately NOT scoped to "the current level"/"the current
+     * branch" — a checked item stays checked while navigating (either view), so a selection can span different parents too.
      */
     #[LiveProp(writable: true)]
     public bool $bulkSelectMode = false;
 
     /**
-     * Ids of the items currently checked in bulk-select mode. Deliberately NOT `norender`: the
-     * "N seleccionados" count and the action bar's visibility need to update as items are (un)checked.
+     * Ids of the items currently checked in bulk-select mode: the checkboxes of this tree's nodes write them, the bar receives them
+     * (and replaces them, «Marcar por nombre», or empties them after an action — by its events). Deliberately NOT `norender`: the bar's
+     * count and buttons follow every (un)check.
      *
      * @var string[]
      */
     #[LiveProp(writable: true)]
     public array $bulkSelectedIds = [];
-
-    /**
-     * Same key format as $associationKeys, but for the bulk action bar's own picker — kept separate
-     * so the two never interfere with each other.
-     *
-     * @var string[]
-     */
-    #[LiveProp(writable: true)]
-    public array $bulkAssociationKeys = [];
-
-    /**
-     * Bumped after each bulk association action, like $bulkTeacherRound: the picker is data-live-ignore, so emptying
-     * $bulkAssociationKeys alone left the previous profiles on screen, and the next pick sent them again with the new one.
-     */
-    #[LiveProp]
-    public int $bulkAssociationRound = 0;
 
     /**
      * Ids of the teachers associated with the selected item as its own (not the ones it inherits): what the «Docentes» picker of the
@@ -185,24 +152,6 @@ class ListItemTreeComponent extends AbstractController
     #[LiveProp(writable: true)]
     public array $teacherIds = [];
 
-    /**
-     * The bulk action bar's own teacher picker, and what it does with them on the checked items: 'add', 'remove' or 'replace'.
-     *
-     * @var string[]
-     */
-    #[LiveProp(writable: true)]
-    public array $bulkTeacherIds = [];
-
-    #[LiveProp(writable: true)]
-    public string $bulkTeacherMode = 'add';
-
-    /**
-     * Bumped after each bulk teacher action: the picker lives in a data-live-ignore wrapper keyed by it, so a new key makes the
-     * page swap in a fresh, empty picker instead of keeping the teachers chosen for the previous action.
-     */
-    #[LiveProp]
-    public int $bulkTeacherRound = 0;
-
     /** The tree shows only the leaves with no teacher in the course (and the branches leading to them), to find what is missing. */
     #[LiveProp(writable: true)]
     public bool $onlyWithoutTeacher = false;
@@ -211,56 +160,22 @@ class ListItemTreeComponent extends AbstractController
     #[LiveProp(writable: true)]
     public bool $confirmingRemoveOffYearTeachers = false;
 
-    #[LiveProp(writable: true)]
-    public bool $confirmingBulkDelete = false;
-
     /**
-     * What stood in the way of the last deletion (single or bulk), for the screen to list it with a link to each activity or
-     * document (DeletionBlockers::ofListItems()); empty once anything else happens.
+     * What stood in the way of the last deletion of the selected item, for the screen to list it with a link to each activity or
+     * document (DeletionBlockers::ofListItems()); empty once anything else happens. (The bulk bar keeps its own.)
      *
      * @var list<array{group: string, label: string, count: int, url: string}>
      */
     #[LiveProp]
     public array $deleteBlockers = [];
 
-    /** '' = root level (no parent). Destination picker for bulk moving — the bulk action bar's own tree dropdown. */
-    #[LiveProp(writable: true)]
-    public string $bulkMoveTargetId = '';
-
-    /** Set by a bulk move that would change the profiles applying to the moved items (see getBulkMoveKey()): the move waits for a confirmation. '' = nothing pending. */
-    #[LiveProp(writable: true)]
-    public string $bulkMoveConfirmKey = '';
-
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly TranslatorInterface $translator,
         private readonly ListItemRepository $items,
-        private readonly SpecificProfileRepository $profiles,
-        private readonly \App\Repository\FormValueRepository $formValues,
-        private readonly \App\Service\ListItemUsage $usage,
-        private readonly TeacherRepository $teachers,
         private readonly LeafTeachers $leafTeachers,
-        private readonly DeletionBlockers $deletionBlockers,
+        private readonly ListItemEditor $editor,
     ) {}
-
-    /**
-     * Every item of the centre by id, in ONE fresh query (not the repository's per-request tree, which an action that has just removed
-     * or moved items leaves stale): what the loops over many checked ids use instead of a query per id.
-     *
-     * @return array<string, ListItem>
-     */
-    private function itemIndex(): array
-    {
-        $index = [];
-        foreach ($this->items->findAllByCentre($this->centre) as $item) {
-            $index[$item->getId()->toRfc4122()] = $item;
-        }
-
-        return $index;
-    }
-
-    /** @var array<string, true>|null the items a profile takes its list from, read once per request when first needed */
-    private ?array $profileListIds = null;
 
     /**
      * How many delivered documents (of the models filled in online) have an answer that is one of the items about to be deleted —
@@ -268,44 +183,28 @@ class ListItemTreeComponent extends AbstractController
      */
     public function getFormUsage(): int
     {
-        if ($this->confirmingDelete) {
-            $selected = $this->getSelected();
-            $roots    = $selected === null ? [] : [$selected];
-        } elseif ($this->confirmingBulkDelete) {
-            $roots = $this->topLevelSelectedItems();
-        } else {
-            return 0;
-        }
+        $selected = $this->confirmingDelete ? $this->getSelected() : null;
 
-        return $this->formUsageOf($roots);
+        return $selected === null ? 0 : $this->editor->formUsageOf([$selected]);
     }
 
     /**
-     * What a pending move would change: whether the profiles that apply to the moved items change, and in how many delivered documents of
-     * the models filled in online they appear (a moved item stops being offered by the fields that take their options from the list it
-     * leaves, and starts being offered by those of the list it joins).
+     * «Marcar por nombre» in the bar replaced the selection: these are the ones checked now.
      *
-     * @return array{profiles: bool, forms: int}
+     * @param array<mixed> $ids
      */
-    public function getMoveImpact(): array
+    #[LiveListener(ListItemBulkBarComponent::EVENT_SELECT)]
+    public function replaceBulkSelection(#[LiveArg] array $ids): void
     {
-        $roots  = array_values($this->topLevelSelectedItems());
-        $target = $this->bulkMoveTargetId === '' ? null : $this->items->findByIdAndCentre($this->bulkMoveTargetId, $this->centre);
-
-        return ['profiles' => $roots !== [] && $this->moveChangesProfiles($roots, $target), 'forms' => $this->formUsageOf($roots)];
+        $this->bulkSelectedIds = array_values(array_filter($ids, 'is_string'));
     }
 
-    /** @param iterable<ListItem> $roots branches */
-    private function formUsageOf(iterable $roots): int
+    /** An action of the bar changed the items: nothing stays checked, and the tree (with its counters) is drawn again. */
+    #[LiveListener(ListItemBulkBarComponent::EVENT_DONE)]
+    public function afterBulkAction(): void
     {
-        $ids = [];
-        foreach ($roots as $root) {
-            foreach ($this->items->findSubtree($root) as $node) {
-                $ids[$node->getId()->toRfc4122()] = true;
-            }
-        }
-
-        return $ids === [] ? 0 : $this->formValues->countDocumentsUsingItems(array_keys($ids));
+        $this->bulkSelectedIds = [];
+        $this->offCourseMemo   = null;
     }
 
     protected function authorize(): void
@@ -643,16 +542,11 @@ class ListItemTreeComponent extends AbstractController
      */
     private function blockedDeletion(array $nodes, string $errorKey, string $message): bool
     {
-        $ids      = array_values(array_map(static fn (ListItem $node): string => $node->getId()->toRfc4122(), $nodes));
-        $blocking = $this->usage->blocking($this->centre);
-        if (array_filter($ids, static fn (string $id): bool => isset($blocking[$id])) === []) {
-            $this->deleteBlockers = [];
-
+        $this->deleteBlockers = $this->editor->deletionBlockers($this->centre, $nodes);
+        if ($this->deleteBlockers === []) {
             return false;
         }
-
-        $this->errors         = [$errorKey => $this->t($message)];
-        $this->deleteBlockers = $this->deletionBlockers->ofListItems($this->centre, $ids);
+        $this->errors = [$errorKey => $this->t($message)];
 
         return true;
     }
@@ -803,7 +697,7 @@ class ListItemTreeComponent extends AbstractController
         }
 
         // The centre's tree is read once for all the siblings (not one query per id).
-        $index = $this->itemIndex();
+        $index = $this->editor->itemIndex($this->centre);
         foreach ($orderedIds as $position => $siblingId) {
             $sibling = $siblingId === $id ? $target : ($index[(string) $siblingId] ?? null);
             $sibling?->setPosition($position);
@@ -848,111 +742,16 @@ class ListItemTreeComponent extends AbstractController
         return $this->root ?? $this->getSelected()?->getRoot();
     }
 
-    /**
-     * What an element of the managed list can be associated with: every node of each list it declares associated (a node stands for
-     * every leaf under it), labelled with its path inside that list, then the active plain profiles (those without a list). Grouped
-     * by list for the picker.
-     *
-     * @return list<array{key: string, label: string, group: string}>
-     */
+    /** @return list<array{key: string, label: string, group: string}> what an element of the managed list can be associated with (ListItemEditor) */
     public function getAssociationOptions(): array
     {
-        $options = [];
-        foreach ($this->managedList()?->getLinkedLists() ?? [] as $linkedList) {
-            foreach ($this->items->findSubtree($linkedList) as $node) {
-                if ($node === $linkedList) {
-                    continue;
-                }
-                $association = ListItemAssociation::link($node);
-                $options[]   = ['key' => $association->key(), 'label' => self::pathBelow($node, $linkedList), 'group' => $linkedList->getName()];
-            }
-        }
-        foreach ($this->plainProfiles() as $profile) {
-            $options[] = ['key' => ListItemAssociation::profile($profile)->key(), 'label' => $profile->getName(), 'group' => $this->t('responsibilities.lists.association.profiles_group')];
-        }
-
-        return $options;
+        return $this->editor->associationOptions($this->centre, $this->managedList());
     }
 
-    /** @return list<array{name: string, options: list<array{key: string, label: string, group: string}>}> getAssociationOptions() by list, for the pickers' groups */
+    /** @return list<array{name: string, options: list<array{key: string, label: string, group: string}>}> the same, by list, for the picker's groups */
     public function getAssociationGroups(): array
     {
-        $groups = [];
-        foreach ($this->getAssociationOptions() as $option) {
-            $groups[$option['group']] ??= ['name' => $option['group'], 'options' => []];
-            $groups[$option['group']]['options'][] = $option;
-        }
-
-        return array_values($groups);
-    }
-
-    /** @return list<SpecificProfile> the active profiles of the centre that have no list, by name */
-    private function plainProfiles(): array
-    {
-        $profiles = array_values(array_filter(
-            $this->profiles->findByCentre($this->centre),
-            static fn (SpecificProfile $p): bool => $p->isActive() && $p->getListItem() === null,
-        ));
-        usort($profiles, static fn (SpecificProfile $a, SpecificProfile $b): int => strnatcasecmp($a->getName(), $b->getName()));
-
-        return $profiles;
-    }
-
-    /** «FP › Informática» for an element of «Departamento»: the path below the list's root. */
-    private static function pathBelow(ListItem $node, ListItem $list): string
-    {
-        $names = [];
-        for ($n = $node; $n !== null && $n !== $list; $n = $n->getParent()) {
-            array_unshift($names, $n->getName());
-        }
-
-        return implode(' › ', $names);
-    }
-
-    /**
-     * The associations $keys name (`l:<item id>`, `p:<profile id>`), in the order given — stale or tampered keys (no such option any
-     * more) are dropped.
-     *
-     * @param  string[]                  $keys
-     * @return list<ListItemAssociation>
-     */
-    private function associationsFor(array $keys): array
-    {
-        $known = [];
-        foreach ($this->getAssociationOptions() as $option) {
-            $known[$option['key']] = true;
-        }
-        $index    = null;
-        $profiles = null;
-        $result   = [];
-        foreach (array_unique(array_filter($keys, 'is_string')) as $key) {
-            if (!isset($known[$key])) {
-                continue;
-            }
-            $id = substr($key, 2);
-            if (str_starts_with($key, 'l:')) {
-                $index ??= $this->itemIndex();
-                if (isset($index[$id])) {
-                    $result[] = ListItemAssociation::link($index[$id]);
-                }
-            } else {
-                $profiles ??= array_column(array_map(static fn (SpecificProfile $p): array => [$p->getId()->toRfc4122(), $p], $this->plainProfiles()), 1, 0);
-                if (isset($profiles[$id])) {
-                    $result[] = ListItemAssociation::profile($profiles[$id]);
-                }
-            }
-        }
-
-        return $result;
-    }
-
-    private static function associate(ListItem $item, ListItemAssociation $association): void
-    {
-        if ($association->linked !== null) {
-            $item->addLink($association->linked);
-        } elseif ($association->profile !== null) {
-            $item->addProfileAssociation($association->profile);
-        }
+        return $this->editor->associationGroups($this->centre, $this->managedList());
     }
 
     #[LiveAction]
@@ -964,10 +763,10 @@ class ListItemTreeComponent extends AbstractController
         }
 
         // The item ends up with exactly the picked ones.
-        $associations = $this->associationsFor($this->associationKeys);
+        $associations = $this->editor->associationsFor($this->centre, $this->managedList(), $this->associationKeys);
         $selected->clearAssociations();
         foreach ($associations as $association) {
-            self::associate($selected, $association);
+            ListItemEditor::associate($selected, $association);
         }
         $this->save();
         $this->flashSuccess($this->t($associations === [] ? 'responsibilities.lists.association.flash.cleared' : 'responsibilities.lists.association.flash.saved'));
@@ -1187,65 +986,6 @@ class ListItemTreeComponent extends AbstractController
         ], $item->getAssociations());
     }
 
-    // ── Marking by name (bulk mode) ──────────────────────────────────────────
-
-    /** @return list<array{id: string, label: string}> where «Marcar por nombre» looks: the list, or one of its branches */
-    public function getMarkWithinOptions(): array
-    {
-        if ($this->root === null) {
-            return [];
-        }
-        $options = [['id' => '', 'label' => $this->root->getName()]];
-        foreach ($this->items->findSubtree($this->root) as $node) {
-            if ($node !== $this->root && !$node->isLeaf()) {
-                $options[] = ['id' => $node->getId()->toRfc4122(), 'label' => $this->root->getName() . ' › ' . self::pathBelow($node, $this->root)];
-            }
-        }
-
-        return $options;
-    }
-
-    /**
-     * Checks every leaf under the chosen branch whose name is $markName — exactly or, with $markPartial, containing it —, ignoring case
-     * and accents («Itinerario Personal para la Empleabilidad I» in every course). The found ones REPLACE what was checked: adding
-     * them on top left the leaves of earlier searches checked (often in collapsed branches, out of sight), and the next «Asignar»
-     * reached them too.
-     */
-    #[LiveAction]
-    public function markByName(): void
-    {
-        $name = self::comparable($this->markName);
-        if ($name === '' || $this->root === null) {
-            return;
-        }
-        $within = $this->markWithinId === '' ? $this->root : $this->items->findByIdAndCentre($this->markWithinId, $this->centre);
-        if ($within === null || !$within->isUnder($this->root)) {
-            return;
-        }
-
-        $ids = [];
-        foreach ($this->items->findLeafDescendants($within) as $leaf) {
-            $leafName = self::comparable($leaf->getName());
-            if ($this->markPartial ? str_contains($leafName, $name) : $leafName === $name) {
-                $ids[] = $leaf->getId()->toRfc4122();
-            }
-        }
-        $count                 = \count($ids);
-        $this->bulkSelectedIds = $ids;
-        $this->flashSuccess($this->translator->trans('responsibilities.lists.bulk.mark.flash', ['%count%' => $count], 'admin'));
-    }
-
-    /** Lowercase, without accents nor repeated spaces: how «Marcar por nombre» compares. */
-    private static function comparable(string $name): string
-    {
-        $plain = \Normalizer::normalize(mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $name))), \Normalizer::FORM_D);
-        if (!is_string($plain)) {
-            return '';
-        }
-
-        return (string) preg_replace('/\p{Mn}/u', '', $plain);
-    }
-
     // ── Associated teachers ──────────────────────────────────────────────────
 
     /** @var list<Teacher>|null the teachers of the active course by name, read once per request when first needed */
@@ -1257,15 +997,7 @@ class ListItemTreeComponent extends AbstractController
      */
     public function getTeacherOptions(): array
     {
-        $year = $this->centre->getActiveAcademicYear();
-        if ($year === null) {
-            return [];
-        }
-
-        return $this->courseTeachers ??= array_values(array_filter(
-            $this->teachers->findByAcademicYearOrderedByName($year),
-            static fn (Teacher $teacher): bool => $teacher->isActive(),
-        ));
+        return $this->courseTeachers ??= $this->editor->teacherOptions($this->centre);
     }
 
     /**
@@ -1312,53 +1044,6 @@ class ListItemTreeComponent extends AbstractController
         return ['own' => $own, 'inherited' => $inherited, 'count' => \count($names), 'names' => implode(', ', $names), 'allOutOfCourse' => $all !== [] && $outOfCourse === \count($all)];
     }
 
-    /**
-     * Resolves picked ids to teachers that may be associated: a teacher of the course or one of $already (those the item has now, so
-     * keeping an out-of-course one is possible). Unknown or tampered ids are dropped.
-     *
-     * @param  array<mixed>  $ids
-     * @param  list<Teacher> $already
-     * @return list<Teacher>
-     */
-    private function teachersFor(array $ids, array $already = []): array
-    {
-        $allowed = [];
-        foreach ([...$this->getTeacherOptions(), ...$already] as $teacher) {
-            $allowed[$teacher->getId()->toRfc4122()] = $teacher;
-        }
-
-        $result = [];
-        foreach (array_unique(array_filter($ids, 'is_string')) as $id) {
-            if (isset($allowed[$id])) {
-                $result[] = $allowed[$id];
-            }
-        }
-
-        return $result;
-    }
-
-    /**
-     * Makes $item's own teachers exactly $teachers, touching only what changes (no row is deleted and inserted again).
-     *
-     * @param list<Teacher> $teachers
-     */
-    private function setTeachers(ListItem $item, array $teachers): void
-    {
-        $wanted = [];
-        foreach ($teachers as $teacher) {
-            $wanted[$teacher->getId()->toRfc4122()] = $teacher;
-        }
-        foreach ($item->getTeachers() as $current) {
-            if (!isset($wanted[$current->getId()->toRfc4122()])) {
-                $item->removeTeacher($current);
-            }
-        }
-        foreach ($wanted as $teacher) {
-            $item->addTeacher($teacher);
-        }
-        $this->offCourseMemo = null;
-    }
-
     #[LiveAction]
     public function saveTeachers(): void
     {
@@ -1367,69 +1052,10 @@ class ListItemTreeComponent extends AbstractController
             return;
         }
 
-        $this->setTeachers($selected, $this->teachersFor($this->teacherIds, $selected->getTeachers()));
+        ListItemEditor::setTeachers($selected, ListItemEditor::teachersFor($this->getTeacherOptions(), $this->teacherIds, $selected->getTeachers()));
         $this->save();
         $this->teacherIds = array_map(static fn (Teacher $t): string => $t->getId()->toRfc4122(), $selected->getTeachers());
         $this->flashSuccess($this->t('responsibilities.lists.teachers.flash.saved'));
-    }
-
-    /**
-     * What the bulk teachers action would do, said in words before it is pressed («Se añadirá a Noelia Bravo Escudero en 6 elementos.»);
-     * null with nothing picked or nothing checked.
-     */
-    public function getBulkTeacherSummary(): ?string
-    {
-        $teachers = $this->teachersFor($this->bulkTeacherIds);
-        if ($teachers === [] || $this->bulkSelectedIds === []) {
-            return null;
-        }
-
-        $mode = \in_array($this->bulkTeacherMode, ['add', 'remove', 'replace'], true) ? $this->bulkTeacherMode : 'add';
-
-        return $this->translator->trans('responsibilities.lists.teachers.bulk.summary.' . $mode, [
-            '%names%' => implode(', ', array_map(static fn (Teacher $t): string => $t->getName()->full(), $teachers)),
-            '%count%' => \count($this->bulkSelectedIds),
-        ], 'admin');
-    }
-
-    /** Adds, removes or replaces the teachers of $bulkTeacherIds on every checked item (their own: the inherited ones are not theirs to touch). */
-    #[LiveAction]
-    public function bulkApplyTeachers(): void
-    {
-        $teachers = $this->teachersFor($this->bulkTeacherIds);
-        if ($this->bulkSelectedIds === [] || $teachers === []) {
-            return;
-        }
-        $mode = \in_array($this->bulkTeacherMode, ['add', 'remove', 'replace'], true) ? $this->bulkTeacherMode : 'add';
-
-        $count = 0;
-        $index = $this->itemIndex();
-        foreach ($this->bulkSelectedIds as $id) {
-            $item = $index[(string) $id] ?? null;
-            if ($item === null) {
-                continue;
-            }
-
-            if ($mode === 'replace') {
-                $this->setTeachers($item, $teachers);
-            } else {
-                foreach ($teachers as $teacher) {
-                    if ($mode === 'remove') {
-                        $item->removeTeacher($teacher);
-                    } else {
-                        $item->addTeacher($teacher);
-                    }
-                }
-            }
-            ++$count;
-        }
-
-        $this->offCourseMemo = null;
-        $this->save();
-        $this->bulkSelectedIds = [];
-        $this->bulkTeacherIds  = [];
-        ++$this->bulkTeacherRound;
-        $this->flashSuccess($this->translator->trans('responsibilities.lists.teachers.bulk.flash.' . $mode, ['%count%' => $count], 'admin'));
     }
 
     /**
@@ -1509,452 +1135,17 @@ class ListItemTreeComponent extends AbstractController
         return $this->onlyWithoutTeacher || $this->withoutLinkList() !== null;
     }
 
-    // ── Bulk association ─────────────────────────────────────────────────────
+    // ── Bulk selection (the bar is ListItemBulkBarComponent) ─────────────────
 
     #[LiveAction]
     public function toggleBulkSelectMode(): void
     {
-        $this->bulkSelectMode       = !$this->bulkSelectMode;
-        $this->bulkSelectedIds      = [];
-        $this->bulkAssociationKeys  = [];
-        $this->bulkTeacherIds       = [];
-        $this->bulkTeacherMode      = 'add';
-        $this->confirmingBulkDelete = false;
-        $this->deleteBlockers       = [];
-        $this->bulkMoveTargetId     = '';
-        $this->errors               = [];
-        // Editing one item's own detail panel while bulk-selecting several others would be a
-        // confusing overlap — close it.
-        $this->selectedId           = '';
-    }
-
-    /**
-     * Applies the associations in $bulkAssociationKeys to every checked item at once, as $bulkAssociationMode says: 'add' them on top
-     * of what each has, 'replace' what each has of the same lists with them — the plain profiles count as one more list: picking one
-     * replaces all of an item's plain profiles, as picking an element of «Departamento» replaces its departments —, or 'remove' them. Only the
-     * items' own ones: what they inherit is their ancestors'.
-     */
-    #[LiveAction]
-    public function bulkSaveAssociation(): void
-    {
-        $associations = $this->associationsFor($this->bulkAssociationKeys);
-        if ($this->bulkSelectedIds === [] || $associations === []) {
-            return;
-        }
-        $mode = in_array($this->bulkAssociationMode, ['add', 'replace', 'remove'], true) ? $this->bulkAssociationMode : 'add';
-
-        $count = 0;
-        $index = $this->itemIndex();
-        foreach ($this->bulkSelectedIds as $id) {
-            $item = $index[(string) $id] ?? null;
-            if ($item === null) {
-                continue;
-            }
-
-            if ($mode === 'replace') {
-                foreach ($associations as $association) {
-                    $list = $association->list();
-                    if ($list !== null) {
-                        $item->clearLinks($list);
-                    } else {
-                        foreach ($item->getProfileAssociations()->toArray() as $own) {
-                            $item->removeProfileAssociation($own);
-                        }
-                    }
-                }
-            }
-            foreach ($associations as $association) {
-                if ($mode === 'remove') {
-                    if ($association->linked !== null) {
-                        $item->removeLink($association->linked);
-                    }
-                    foreach ($item->getProfileAssociations()->toArray() as $own) {
-                        if ($association->profile !== null && $own->getSpecificProfile()->getId()->equals($association->profile->getId())) {
-                            $item->removeProfileAssociation($own);
-                        }
-                    }
-                } else {
-                    self::associate($item, $association);
-                }
-            }
-            ++$count;
-        }
-
-        $this->save();
-        $this->bulkSelectedIds     = [];
-        $this->bulkAssociationKeys = [];
-        ++$this->bulkAssociationRound;
-        $this->flashSuccess($this->translator->trans('responsibilities.lists.bulk.flash.saved', ['%count%' => $count], 'admin'));
-    }
-
-    /** Removes every association from every checked item (their own: what they inherit from an ancestor is not theirs to remove). */
-    #[LiveAction]
-    public function bulkClearAssociations(): void
-    {
-        if ($this->bulkSelectedIds === []) {
-            return;
-        }
-
-        $count = 0;
-        $index = $this->itemIndex();
-        foreach ($this->bulkSelectedIds as $id) {
-            $item = $index[(string) $id] ?? null;
-            if ($item === null) {
-                continue;
-            }
-
-            $item->clearAssociations();
-            ++$count;
-        }
-
-        $this->save();
-        $this->bulkSelectedIds     = [];
-        $this->bulkAssociationKeys = [];
-        ++$this->bulkAssociationRound;
-        $this->flashSuccess($this->translator->trans('responsibilities.lists.bulk.flash.cleared', ['%count%' => $count], 'admin'));
-    }
-
-    #[LiveAction]
-    public function askBulkDelete(): void
-    {
-        if ($this->bulkSelectedIds === []) {
-            return;
-        }
-        $this->confirmingBulkDelete = true;
-        $this->errors               = [];
-        $this->deleteBlockers       = [];
-    }
-
-    #[LiveAction]
-    public function cancelBulkDelete(): void
-    {
-        $this->confirmingBulkDelete = false;
-        $this->deleteBlockers       = [];
-    }
-
-    /**
-     * Deletes every checked item at once, each along with its own subtree (see deleteSelected()) —
-     * same "delete the whole branch" semantics, just for several branches in one action. Checking
-     * both a branch and one of its own descendants is fine: only the ancestor is actually removed
-     * (removing it already takes the descendant with it), so nothing is double-deleted.
-     *
-     * Blocked as a whole, with nothing removed, if the item or descendant is in use anywhere in
-     * the combined set of branches — a partial bulk delete would leave the survivors' selection
-     * state confusing to recover from.
-     */
-    #[LiveAction]
-    public function bulkDeleteSelected(): void
-    {
-        $this->confirmingBulkDelete = false;
-        $roots = $this->topLevelSelectedItems();
-        if ($roots === []) {
-            $this->bulkSelectedIds = [];
-
-            return;
-        }
-
-        $subtree = [];
-        foreach ($roots as $root) {
-            foreach ($this->items->findSubtree($root) as $node) {
-                $subtree[$node->getId()->toRfc4122()] = $node;
-            }
-        }
-
-        if ($this->blockedDeletion(array_values($subtree), 'bulkDelete', 'responsibilities.lists.bulk.error.delete_in_use')) {
-            return;
-        }
-
-        // Remove deepest descendants first, same reasoning as deleteSelected(): $subtree is built
-        // one root's whole (pre-order) findSubtree() at a time, and roots never overlap (see
-        // topLevelSelectedItems()), so reversing the combined list still removes every node only
-        // after all of its own descendants already are.
-        foreach (array_reverse($subtree) as $node) {
-            $this->em->remove($node);
-        }
-        $this->save();
-
-        $count                 = count($roots);
+        $this->bulkSelectMode  = !$this->bulkSelectMode;
         $this->bulkSelectedIds = [];
-        $this->flashSuccess($this->translator->trans('responsibilities.lists.bulk.flash.deleted', ['%count%' => $count], 'admin'));
-    }
-
-    /**
-     * The checked items themselves, minus any that is a descendant of another checked item —
-     * deleting the ancestor already deletes its whole subtree, so keeping both would try to remove
-     * the same row twice and would break the disjoint-subtrees assumption bulkDeleteSelected()
-     * relies on to reverse-order its combined removal list correctly.
-     *
-     * @return array<string, ListItem> keyed by id
-     */
-    private function topLevelSelectedItems(): array
-    {
-        $checked = [];
-        $index   = $this->itemIndex();
-        foreach ($this->bulkSelectedIds as $id) {
-            $item = $index[(string) $id] ?? null;
-            if ($item !== null) {
-                $checked[$item->getId()->toRfc4122()] = $item;
-            }
-        }
-
-        return array_filter($checked, static function (ListItem $item) use ($checked): bool {
-            for ($ancestor = $item->getParent(); $ancestor !== null; $ancestor = $ancestor->getParent()) {
-                if (isset($checked[$ancestor->getId()->toRfc4122()])) {
-                    return false;
-                }
-            }
-
-            return true;
-        });
-    }
-
-    // ── Bulk move (reparent) ────────────────────────────────────────────────
-
-    /**
-     * The whole centre's tree, flattened depth-first for the bulk-move destination picker, minus
-     * every checked item's own subtree — moving a branch into itself, or into one of its own
-     * descendants, is never valid, so those options are never even offered (setParent() would also
-     * reject it, but hiding it from the dropdown is the friendlier failure mode).
-     *
-     * @return array<int, array{id: string, label: string}>
-     */
-    public function getBulkMoveTargetOptions(): array
-    {
-        $excluded = [];
-        foreach ($this->topLevelSelectedItems() as $root) {
-            foreach ($this->items->findSubtree($root) as $node) {
-                $excluded[$node->getId()->toRfc4122()] = true;
-            }
-        }
-
-        // Own $byParent map rather than reusing getTree()'s nested structure: PHPStan can express
-        // "a flat map of siblings, keyed by parent id" (see buildNodes()) but not a genuinely
-        // self-referential tree shape, and flattening a nested structure back out would need one
-        // anyway.
-        $byParent = [];
-        foreach ($this->items->findAllByCentre($this->centre) as $item) {
-            $key              = $item->getParent()?->getId()->toRfc4122() ?? '';
-            $byParent[$key][] = $item;
-        }
-
-        $options = [];
-        $this->collectMoveOptions('', 0, $byParent, $excluded, $options);
-
-        return $options;
-    }
-
-    /**
-     * @param array<string, ListItem[]>                     $byParent
-     * @param array<string, true>                           $excluded
-     * @param array<int, array{id: string, label: string}>  $options
-     */
-    private function collectMoveOptions(string $parentKey, int $depth, array $byParent, array $excluded, array &$options): void
-    {
-        foreach ($byParent[$parentKey] ?? [] as $item) {
-            $id = $item->getId()->toRfc4122();
-            if (isset($excluded[$id])) {
-                continue;
-            }
-
-            $options[] = ['id' => $id, 'label' => str_repeat('— ', $depth) . $item->getName()];
-            $this->collectMoveOptions($id, $depth + 1, $byParent, $excluded, $options);
-        }
-    }
-
-    /**
-     * Moves every checked item at once into $bulkMoveTargetId ('' = root level), keeping the
-     * hierarchy each one already has: only the top-level checked items (see
-     * topLevelSelectedItems()) are actually reparented — a checked descendant of another checked
-     * item just travels along with its own parent, exactly like it would with a single drag-and-drop
-     * move. Relative order among the moved items (by their current position) is preserved; they're
-     * appended after the destination's existing children.
-     */
-    #[LiveAction]
-    public function bulkMoveSelected(): void
-    {
-        $this->moveSelected(false);
-    }
-
-    /** Moves for real after the warning bulkMoveSelected() raised — only if the selection and target are still the ones warned about. */
-    #[LiveAction]
-    public function confirmBulkMove(): void
-    {
-        $this->moveSelected($this->bulkMoveConfirmKey !== '' && $this->bulkMoveConfirmKey === $this->getBulkMoveKey());
-    }
-
-    #[LiveAction]
-    public function cancelBulkMove(): void
-    {
-        $this->bulkMoveConfirmKey = '';
-    }
-
-    /** Identifies the pending move (destination + checked items), so a confirmation never carries over to a different one. */
-    public function getBulkMoveKey(): string
-    {
-        $ids = array_map('strval', $this->bulkSelectedIds);
-        sort($ids);
-
-        return $this->bulkMoveTargetId . '|' . implode(',', $ids);
-    }
-
-    private function moveSelected(bool $confirmed): void
-    {
-        $this->bulkMoveConfirmKey = '';
-        $roots                    = $this->topLevelSelectedItems();
-        if ($roots === []) {
-            return;
-        }
-
-        $target = $this->bulkMoveTargetId === '' ? null : $this->items->findByIdAndCentre($this->bulkMoveTargetId, $this->centre);
-        if ($this->bulkMoveTargetId !== '' && $target === null) {
-            return;
-        }
-
-        $ordered = array_values($roots);
-        usort($ordered, static fn (ListItem $a, ListItem $b): int => $a->getPosition() <=> $b->getPosition());
-
-        if (!$confirmed && ($this->moveChangesProfiles($ordered, $target) || $this->formUsageOf($ordered) > 0)) {
-            $this->bulkMoveConfirmKey = $this->getBulkMoveKey();
-            $this->errors             = [];
-
-            return;
-        }
-
-        foreach ($ordered as $item) {
-            try {
-                $item->setParent($target);
-            } catch (\LogicException) {
-                $this->errors = ['bulkMove' => $this->t('responsibilities.lists.bulk.error.move_invalid')];
-
-                return;
-            }
-        }
-
-        $position = $target === null ? $this->items->nextRootPosition($this->centre) : $this->items->nextChildPosition($target);
-        foreach ($ordered as $item) {
-            $item->setPosition($position);
-            ++$position;
-        }
-
-        $this->save();
-
-        $count                  = count($ordered);
-        $this->bulkSelectedIds  = [];
-        $this->bulkMoveTargetId = '';
-        $this->flashSuccess($target === null
-            ? $this->translator->trans('responsibilities.lists.bulk.flash.moved_to_root', ['%count%' => $count], 'admin')
-            : $this->translator->trans('responsibilities.lists.bulk.flash.moved', ['%count%' => $count, '%target%' => $target->getName()], 'admin'));
-    }
-
-    /**
-     * Whether moving these branches under $target changes which profiles — or which teachers — apply to anything in them:
-     * everything in the branch inherits the associations and the teachers of all its ancestors, and a profile's
-     * subprofiles are the descendants of the item it takes its list from — either one differs once
-     * the branch has a different chain of ancestors.
-     *
-     * @param ListItem[] $roots
-     */
-    private function moveChangesProfiles(array $roots, ?ListItem $target): bool
-    {
-        $targetKeys     = $this->associationKeysOfChain($target);
-        $targetTeachers = $this->teacherIdsOfChain($target);
-        $targetLists    = $this->profileListAncestors($target);
-        /** @var array<string, array<string, true>> $chains the chain of each current parent, computed once */
-        $chains = [];
-        /** @var array<string, array<string, true>> $teacherChains same, for the teachers */
-        $teacherChains = [];
-
-        foreach ($roots as $root) {
-            $parent = $root->getParent();
-            if ($this->profileListAncestors($parent) !== $targetLists) {
-                return true;
-            }
-
-            $chain      = $chains[$parent?->getId()->toRfc4122() ?? ''] ??= $this->associationKeysOfChain($parent);
-            $differing  = array_diff_key($chain, $targetKeys) + array_diff_key($targetKeys, $chain);
-            $teacherChain = $teacherChains[$parent?->getId()->toRfc4122() ?? ''] ??= $this->teacherIdsOfChain($parent);
-            $differingTeachers = array_diff_key($teacherChain, $targetTeachers) + array_diff_key($targetTeachers, $teacherChain);
-            if ($differing === [] && $differingTeachers === []) {
-                continue;
-            }
-
-            // A node's own associations (and teachers), and those of its ancestors inside the branch, are
-            // there before and after: only a node missing some of the keys that differ changes.
-            $base         = [];
-            $baseTeachers = [];
-            foreach ($this->items->findSubtree($root) as $node) {
-                $parentId = spl_object_id($node->getParent() ?? $node);
-                $mine     = $node === $root ? [] : ($base[$parentId] ?? []);
-                foreach ($node->getAssociations() as $association) {
-                    $mine[$association->key()] = true;
-                }
-                $base[spl_object_id($node)] = $mine;
-
-                $mineTeachers = $node === $root ? [] : ($baseTeachers[$parentId] ?? []);
-                foreach ($node->getTeachers() as $teacher) {
-                    $mineTeachers[$teacher->getId()->toRfc4122()] = true;
-                }
-                $baseTeachers[spl_object_id($node)] = $mineTeachers;
-
-                if (array_diff_key($differing, $mine) !== [] || array_diff_key($differingTeachers, $mineTeachers) !== []) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * The ids of the teachers of $item and of all its ancestors: who a branch hung under $item inherits.
-     *
-     * @return array<string, true>
-     */
-    private function teacherIdsOfChain(?ListItem $item): array
-    {
-        $ids = [];
-        foreach ($item?->getEffectiveTeachers() ?? [] as $teacher) {
-            $ids[$teacher->getId()->toRfc4122()] = true;
-        }
-
-        return $ids;
-    }
-
-    /**
-     * The (profile, subprofile) keys of $item's and all its ancestors' associations: what a branch
-     * hung under $item inherits.
-     *
-     * @return array<string, true>
-     */
-    private function associationKeysOfChain(?ListItem $item): array
-    {
-        $keys = [];
-        if ($item !== null) {
-            foreach ($item->getEffectiveAssociations() as $association) {
-                $keys[$association->key()] = true;
-            }
-        }
-
-        return $keys;
-    }
-
-    /**
-     * Ids of $item and its ancestors that a profile takes its list from, in a stable order.
-     *
-     * @return string[]
-     */
-    private function profileListAncestors(?ListItem $item): array
-    {
-        $this->profileListIds ??= $this->usage->profileLists($this->centre);
-        $ids = [];
-        for ($node = $item; $node !== null; $node = $node->getParent()) {
-            if (isset($this->profileListIds[$node->getId()->toRfc4122()])) {
-                $ids[] = $node->getId()->toRfc4122();
-            }
-        }
-        sort($ids);
-
-        return $ids;
+        $this->deleteBlockers  = [];
+        $this->errors          = [];
+        // Editing one item's own detail panel while bulk-selecting several others would be a confusing overlap — close it.
+        $this->selectedId = '';
     }
 
     private function t(string $key): string
