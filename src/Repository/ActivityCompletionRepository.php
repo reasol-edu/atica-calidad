@@ -87,8 +87,8 @@ class ActivityCompletionRepository extends ServiceEntityRepository
         }
 
         // The activities × the cycle years asked for: a superset when they have different cycle
-        // years (a handful at most), which the caller sorts out by occurrence.
-        $qb           = $this->createQueryBuilder('c');
+        // years (a handful at most), which the caller sorts out by occurrence. With the values of their combination (no query each).
+        $qb           = $this->createQueryBuilder('c')->leftJoin('c.values', 'v')->addSelect('v');
         $placeholders = [];
         foreach ($occurrences as $i => [$activity]) {
             $placeholders[] = ':activity' . $i;

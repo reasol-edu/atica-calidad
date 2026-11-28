@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\ActivitySlot;
 use App\Entity\Document;
 use App\Entity\DocumentFile;
 use App\Entity\DocumentRevision;
@@ -83,18 +84,18 @@ final class DocumentCreationService
         UploadedFile $file,
         Teacher $uploader,
         ?int $version = null,
-        string $slotCombination = '',
+        ?ActivitySlot $slot = null,
     ): Document {
         $content      = (string) file_get_contents($file->getPathname());
         $documentFile = $this->storeFile($content, $file->getMimeType() ?? 'application/octet-stream', $file->getClientOriginalName());
 
-        return $this->createFromStoredFile($folder, $name, $profile, $listItem, $documentFile, $uploader, $version, false, $slotCombination);
+        return $this->createFromStoredFile($folder, $name, $profile, $listItem, $documentFile, $uploader, $version, false, $slot);
     }
 
     /**
-     * The same as createWithFirstRevision() for a file already stored (the PDF a filled document generates). $slotCombination is the
-     * combination of the activity submission it is (ActivitySubmissionSlot::combinationKey()), set before persisting: the cycle it is
-     * stamped with follows the dimension value with dates (DocumentActivityCycleListener).
+     * The same as createWithFirstRevision() for a file already stored (the PDF a filled document generates). $slot is the activity
+     * submission it is (ActivitySlots::findOrCreate()), set before persisting: the document takes its cycle from it
+     * (DocumentActivityCycleListener).
      */
     public function createFromStoredFile(
         Folder $folder,
@@ -105,13 +106,17 @@ final class DocumentCreationService
         Teacher $uploader,
         ?int $version = null,
         bool $forceReview = false,
-        string $slotCombination = '',
+        ?ActivitySlot $slot = null,
     ): Document {
         $version ??= $this->versioning->minimum($folder->getEducationalCentre());
 
         $document = new Document($folder, $name);
         $document->setUploadProfile($profile, $listItem);
-        $document->setSlotCombination($slotCombination);
+        if ($slot !== null) {
+            $document->setActivitySlot($slot);
+            // Still written while the readers move to the slot (the column goes in a later migration).
+            $document->setSlotCombination(implode('+', array_map(static fn (ListItem $v): string => $v->getId()->toRfc4122(), $slot->getValues())));
+        }
         $document->setPosition($this->documents->nextPositionInFolder($folder));
         $this->em->persist($document);
 

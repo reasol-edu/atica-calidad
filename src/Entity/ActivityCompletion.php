@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Repository\ActivityCompletionRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
 
@@ -74,12 +76,18 @@ class ActivityCompletion
     #[ORM\Column(length: 400, nullable: true)]
     private ?string $combination = null;
 
-    /** The slot this completes (who owed it, its element, its combination, its cycle) — see ActivitySlot. */
-    #[ORM\ManyToOne]
-    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
-    private ?ActivitySlot $activitySlot = null;
+    /**
+     * For an activity with dimensions: the combination this completes, one value of each dimension in their order
+     * (ActivityCompletionValue) — completing the 1ª never completes the 2ª. Empty otherwise, and only then.
+     *
+     * @var Collection<int, ActivityCompletionValue>
+     */
+    #[ORM\OneToMany(targetEntity: ActivityCompletionValue::class, mappedBy: 'completion', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['position' => 'ASC'])]
+    private Collection $values;
 
-    public function __construct(Activity $activity, ?Teacher $teacher, ?SpecificProfile $profile, ?ListItem $listItem, Teacher $completedBy, int $cycleYear, ?ListItem $leafListItem = null, ?string $combination = null)
+    /** @param list<ListItem> $values the combination (see $values) */
+    public function __construct(Activity $activity, ?Teacher $teacher, ?SpecificProfile $profile, ?ListItem $listItem, Teacher $completedBy, int $cycleYear, ?ListItem $leafListItem = null, array $values = [])
     {
         $this->activity     = $activity;
         $this->cycleYear    = $cycleYear;
@@ -87,21 +95,26 @@ class ActivityCompletion
         $this->profile      = $profile;
         $this->listItem     = $listItem;
         $this->leafListItem = $leafListItem;
-        $this->combination  = $combination === '' ? null : $combination;
         $this->completedBy  = $completedBy;
         $this->completedAt  = now();
+        $this->values       = new ArrayCollection();
+        foreach ($values as $position => $value) {
+            $this->values->add(new ActivityCompletionValue($this, $position, $value));
+        }
+        // Still written while the readers move to $values (the column goes in a later migration).
+        $this->combination = $values === [] ? null : implode('+', array_map(static fn (ListItem $v): string => $v->getId()->toRfc4122(), $values));
     }
 
-    public function getActivitySlot(): ?ActivitySlot
+    /** @return list<ListItem> the combination this completes, in the dimensions' order (empty without dimensions) */
+    public function getValues(): array
     {
-        return $this->activitySlot;
+        return array_map(static fn (ActivityCompletionValue $v): ListItem => $v->getListItem(), array_values($this->values->toArray()));
     }
 
-    public function setActivitySlot(?ActivitySlot $activitySlot): static
+    /** The combination as ActivitySubmissionSlot::combinationKey() spells it («id+id», '' without one): what an obligation is matched by in memory. */
+    public function combinationKey(): string
     {
-        $this->activitySlot = $activitySlot;
-
-        return $this;
+        return implode('+', array_map(static fn (ListItem $v): string => $v->getId()->toRfc4122(), $this->getValues()));
     }
 
     public function getCombination(): ?string

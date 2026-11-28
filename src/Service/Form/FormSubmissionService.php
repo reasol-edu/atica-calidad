@@ -60,6 +60,7 @@ final class FormSubmissionService
         private readonly TranslatorInterface $translator,
         private readonly LoggerInterface $errors,
         private readonly FormDeliveredRows $deliveredRows,
+        private readonly \App\Service\ActivitySlots $activitySlots,
     ) {}
 
     /**
@@ -125,6 +126,7 @@ final class FormSubmissionService
 
         $prefill    = $this->prefiller->build($activity, $slot->key(), $cycle, $force);
         $submission = new FormSubmission($activity, $slot->key(), $cycle, $force, $prefill['data'] ?? $this->normalizer->initial($this->lists->live($force, [], ActivitySubmissionSlot::deliveredBy($slot->key()))));
+        $submission->setActivitySlot($this->activitySlots->findOrCreate($activity, $slot, $cycle));
         $submission->setPrefilledFrom($prefill['from'] ?? null);
         $this->em->persist($submission);
         $this->em->flush();
@@ -457,7 +459,8 @@ final class FormSubmissionService
         $document = $submission->getDocument();
         if ($document === null) {
             // Same identity rule as an uploaded file: whoever is assigned to an individual slot is its uploader.
-            $document = $this->documents->createFromStoredFile($folder, $slot->displayName, $slot->profile, $slot->listItem, $file, $slot->teacher ?? $by, null, $hasChain, $slot->combinationKey());
+            $identity = $submission->getActivitySlot() ?? $this->activitySlots->findOrCreate($activity, $slot, $submission->getCycleYear());
+            $document = $this->documents->createFromStoredFile($folder, $slot->displayName, $slot->profile, $slot->listItem, $file, $slot->teacher ?? $by, null, $hasChain, $identity);
             $submission->setDocument($document);
             $revision = $document->getRevisions()->first();
             if ($revision === false) {
