@@ -8,21 +8,15 @@ use App\Entity\Activity;
 use App\Entity\Document;
 use App\Entity\ListItem;
 use App\Repository\ListItemRepository;
-use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
-use Doctrine\ORM\Events;
-use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * How the submissions of an activity pinned to a catalogue element are named after their leaf, and the way back: which leaf a delivered
- * document was named after. Dependent only on the list tree (its one memo is dropped by any flush), so that both ActivitySubmissionSlotBuilder (which builds the
- * slots) and DocumentTreeAccessChecker (which the slot builder itself depends on) can use it without depending on each other.
+ * How the submissions of an activity pinned to a catalogue element are named after their leaf, and which leaf (and which value with
+ * dates) a delivered document was for — read from the slot it was delivered for (ActivitySlot), never from its name. Dependent only on
+ * the list tree, so that both ActivitySubmissionSlotBuilder (which builds the slots) and DocumentTreeAccessChecker (which the slot
+ * builder itself depends on) can use it without depending on each other.
  */
-#[AsDoctrineListener(event: Events::postFlush)]
-final class ActivityLeafResolver implements ResetInterface
+final class ActivityLeafResolver
 {
-    /** @var array<string, array<string, ListItem>> the leaves of an element by submission name, see findLeafForDocument() */
-    private array $leavesByName = [];
-
     public function __construct(
         private readonly ListItemRepository $listItems,
     ) {}
@@ -50,44 +44,31 @@ final class ActivityLeafResolver implements ResetInterface
     }
 
     /**
-     * The leaf of $activity's own list item that a persisted $document was named after — matched
-     * by recomputing submissionName() for every leaf and comparing against $document's own name,
-     * the same naming rule the slot builder uses, just backwards. Used wherever something about
-     * $document needs to know which leaf (if any) it belongs to — e.g. stamping its cycle year at
-     * creation time with that leaf's own deadline override, or deciding whether it's a past
-     * occurrence's submission. Deliberately light: it never touches the folder's upload-row/profile
-     * resolution, which runs from a Doctrine entity listener (see DocumentActivityCycleListener)
-     * where other entities in the same flush may not have their id assigned yet. Null when the
-     * activity has no list item, or $document's name matches no current leaf (the list item changed
-     * after it was uploaded).
+     * The leaf of $activity's own list item a persisted $document was delivered for: the element of its slot. Used wherever something
+     * about $document needs to know which leaf (if any) it belongs to — the teachers of that element, deciding whether it's a past
+     * occurrence's submission. Null when the activity has no list item, for a grouped submission and for a document with no slot.
      */
     public function findLeafForDocument(Activity $activity, Document $document): ?ListItem
     {
-        $listItem = $activity->getListItem();
-        if ($listItem === null) {
-            return null;
-        }
-
-        // The access checks ask this once per document of a folder: the names of the leaves are worked out once per element and
-        // naming rule, not once per document. Keyed by object, not id: this also runs from an entity listener in the middle of a flush.
-        $key    = spl_object_id($listItem) . '|' . ($activity->isSubmissionNameFullPath() ? '1' : '0');
-        $byName = $this->leavesByName[$key] ??= $this->namesOf($listItem, $activity->isSubmissionNameFullPath());
-
-        // With dimensions the name ends in the values («… · Final 1»): only the part before them names the element. A grouped
-        // submission («Informática · 1ª») has no element: its name is only values, and matches no leaf.
-        $combination = $document->getSlotCombination();
-        $name        = $combination === null ? $document->getName() : ActivitySubmissionSlotBuilder::withoutValues($document->getName(), count(explode('+', $combination)));
-
-        return $byName[$name] ?? null;
+        // The element of the slot it was delivered for — a reference, never worked out from the name (which a rename changes). Null
+        // for a grouped submission («Informática · 1ª»: only values) and for a document delivered for no slot.
+        return $activity->getListItem() === null ? null : $document->getActivitySlot()?->getElement();
     }
 
     /**
      * The catalogue element whose dates $document's submission follows: the value of the activity's dimension with dates in its
-     * combination, or else the element it was named after (findLeafForDocument()). What its cycle is stamped with.
+     * slot's combination, or else the element it was delivered for (findLeafForDocument()).
      */
     public function findDeadlineItemForDocument(Activity $activity, Document $document): ?ListItem
     {
-        return $this->datedValueOf($activity, $document->getSlotCombination()) ?? $this->findLeafForDocument($activity, $document);
+        $values = $document->getActivitySlot()?->getValues() ?? [];
+        foreach ($activity->getDimensions() as $index => $dimension) {
+            if ($dimension->isDated() && isset($values[$index])) {
+                return $values[$index];
+            }
+        }
+
+        return $this->findLeafForDocument($activity, $document);
     }
 
     /**
@@ -115,35 +96,4 @@ final class ActivityLeafResolver implements ResetInterface
         return null;
     }
 
-    /** Any flush may have renamed, moved or added elements: the names are worked out again. */
-    public function postFlush(): void
-    {
-        $this->leavesByName = [];
-    }
-
-    public function reset(): void
-    {
-        $this->leavesByName = [];
-    }
-
-    /**
-     * Each leaf under $listItem by its submission name. A name two leaves share (possible with «solo el nombre del elemento» when the
-     * catalogue changes after the activity was saved) names neither: guessing would give one element's teachers the other's document.
-     *
-     * @return array<string, ListItem>
-     */
-    private function namesOf(ListItem $listItem, bool $fullPath): array
-    {
-        $byName = [];
-        $shared = [];
-        foreach ($this->listItems->findLeafDescendants($listItem) as $leaf) {
-            $name = $this->submissionName($listItem, $leaf, $fullPath);
-            if (isset($byName[$name])) {
-                $shared[$name] = true;
-            }
-            $byName[$name] = $leaf;
-        }
-
-        return array_diff_key($byName, $shared);
-    }
 }

@@ -135,6 +135,8 @@ class LoadDemoDataCommand extends Command
         private readonly ManagementReviewBuilder $reviewBuilder,
         private readonly AcademicYearRepository $yearRepository,
         private readonly ImprovementActionRepository $actionRepository,
+        private readonly \App\Service\ActivitySubmissionSlotBuilder $slotBuilder,
+        private readonly \App\Service\ActivitySlots $activitySlots,
     ) {
         parent::__construct();
     }
@@ -1414,6 +1416,26 @@ class LoadDemoDataCommand extends Command
         return $pdf;
     }
 
+    /**
+     * In an activity's folder, the slot a sample is delivered for — the one named $name and owed by $profile/$listItem (and by the
+     * uploader, in the Individual scope) —, as an upload records it (ActivitySlots::findOrCreate()); null in any other folder.
+     */
+    private function slotOf(Folder $folder, string $name, ?SpecificProfile $profile, ?ListItem $listItem, Teacher $uploader): ?\App\Entity\ActivitySlot
+    {
+        $activity = $folder->getActivity();
+        if ($activity === null) {
+            return null;
+        }
+        $this->em->flush();
+        foreach ($this->slotBuilder->buildSlots($activity) as $slot) {
+            if ($slot->displayName === $name && $slot->profile === $profile && $slot->listItem === $listItem && ($slot->teacher === null || $slot->teacher === $uploader)) {
+                return $this->activitySlots->findOrCreate($activity, $slot, $this->slotBuilder->cycleKeyFor($activity, $slot));
+            }
+        }
+
+        throw new \LogicException(\sprintf('The demo activity «%s» has no slot «%s».', $activity->getTitle(), $name));
+    }
+
     private function uploadSample(
         Folder $folder,
         string $name,
@@ -1428,7 +1450,7 @@ class LoadDemoDataCommand extends Command
         file_put_contents($path, $this->demoPdf($name));
         $file = new UploadedFile($path, $name . '.pdf', 'application/pdf', null, true);
 
-        $document = $this->documentCreation->createWithFirstRevision($folder, $name, $profile, $listItem, $file, $uploader);
+        $document = $this->documentCreation->createWithFirstRevision($folder, $name, $profile, $listItem, $file, $uploader, null, $this->slotOf($folder, $name, $profile, $listItem, $uploader));
 
         if ($state === 'approved' && $reviewer !== null) {
             $revision = $document->getPendingRevision();

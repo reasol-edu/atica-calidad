@@ -10,6 +10,7 @@ use App\Entity\FormModel;
 use App\Entity\FormSubmission;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<FormSubmission>
@@ -21,13 +22,19 @@ class FormSubmissionRepository extends ServiceEntityRepository
         parent::__construct($registry, FormSubmission::class);
     }
 
-    /** @return list<FormSubmission> every cycle of a slot, the most recent first */
+    /** @return list<FormSubmission> every cycle of a slot (by its key, ActivitySlot::getSlotKey()), the most recent first */
     public function findByActivitySlot(Activity $activity, string $slotKey): array
     {
-        /** @var list<FormSubmission> $found */
-        $found = $this->findBy(['activity' => $activity, 'slotKey' => $slotKey], ['cycleYear' => 'DESC']);
-
-        return $found;
+        /** @var list<FormSubmission> */
+        return $this->createQueryBuilder('s')
+            ->join('s.activitySlot', 'slot')->addSelect('slot')
+            ->where('s.activity = :activity')
+            ->andWhere('slot.slotKey = :key')
+            ->setParameter('activity', $activity->getId(), 'uuid')
+            ->setParameter('key', $slotKey)
+            ->orderBy('s.cycleYear', SortDirection::Descending)
+            ->getQuery()
+            ->getResult();
     }
 
     /** @return list<FormSubmission> the submissions (drafts and delivered) of every activity filled with the model */
@@ -44,18 +51,34 @@ class FormSubmissionRepository extends ServiceEntityRepository
         return $found;
     }
 
-    /** @return list<FormSubmission> every submission of an activity in one academic-year cycle */
+    /** @return list<FormSubmission> every submission of an activity in one academic-year cycle, with its slot (its key is read for each) */
     public function findByActivityCycle(Activity $activity, int $cycleYear): array
     {
-        /** @var list<FormSubmission> $found */
-        $found = $this->findBy(['activity' => $activity, 'cycleYear' => $cycleYear]);
-
-        return $found;
+        /** @var list<FormSubmission> */
+        return $this->createQueryBuilder('s')
+            ->leftJoin('s.activitySlot', 'slot')->addSelect('slot')
+            ->where('s.activity = :activity')
+            ->andWhere('s.cycleYear = :cycle')
+            ->setParameter('activity', $activity->getId(), 'uuid')
+            ->setParameter('cycle', $cycleYear)
+            ->getQuery()
+            ->getResult();
     }
 
+    /** The form of a slot (by its key, ActivitySlot::getSlotKey()) in one cycle, if it was opened. */
     public function findBySlot(Activity $activity, string $slotKey, int $cycleYear): ?FormSubmission
     {
-        return $this->findOneBy(['activity' => $activity, 'slotKey' => $slotKey, 'cycleYear' => $cycleYear]);
+        /** @var FormSubmission|null */
+        return $this->createQueryBuilder('s')
+            ->join('s.activitySlot', 'slot')->addSelect('slot')
+            ->where('s.activity = :activity')
+            ->andWhere('slot.slotKey = :key')
+            ->andWhere('slot.cycleYear = :cycle')
+            ->setParameter('activity', $activity->getId(), 'uuid')
+            ->setParameter('key', $slotKey)
+            ->setParameter('cycle', $cycleYear)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 
     /**

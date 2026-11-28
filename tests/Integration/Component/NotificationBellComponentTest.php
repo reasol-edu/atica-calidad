@@ -24,6 +24,7 @@ final class NotificationBellComponentTest extends ControllerTestCase
 {
     use ClockSensitiveTrait;
     use InteractsWithLiveComponents;
+    use \App\Tests\Support\RecordsDeliveries;
 
     private function centre(): EducationalCentre
     {
@@ -257,11 +258,13 @@ final class NotificationBellComponentTest extends ControllerTestCase
         $future    = (new Activity())->setCategory($category)->setTitle('Aún no abierta')->setStart(1, 12)->setEnd(20, 12);
         $teacher   = $this->teacher('docente');
         $assign    = new SpecificProfileAssignment($profile, null, $teacher);
+        $this->persist($centre, $category, $section, $folder, $profile, $submitted, $future, $teacher, $assign);
         $document  = (new Document($folder, 'Jefatura'))->setUploadProfile($profile);
+        $this->deliverFor($document, $submitted);
         $file      = new DocumentFile(hash('sha256', 'entrega'), 'x', 'application/pdf', 'x.pdf', 1);
         $revision  = new DocumentRevision($document, 1, $file, true, $teacher);
         $document->getRevisions()->add($revision);
-        $this->persist($centre, $category, $section, $folder, $profile, $submitted, $future, $teacher, $assign, $file, $document, $revision);
+        $this->persist($file, $document, $revision);
 
         $this->loginAs($teacher, $centre);
         $component = $this->createLiveComponent('NotificationBellComponent', [], $this->client);

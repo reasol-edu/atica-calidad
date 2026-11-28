@@ -118,9 +118,10 @@ class FormSubmission
         return $this;
     }
 
+    /** The key of the slot it is for (ActivitySlot::getSlotKey(): derived once from its references) — what it is looked up by. */
     public function getSlotKey(): string
     {
-        return $this->slotKey;
+        return $this->activitySlot?->getSlotKey() ?? $this->slotKey;
     }
 
     public function getCycleYear(): int

@@ -35,6 +35,7 @@ use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 final class ActivityBrowserComponentTest extends ControllerTestCase
 {
     use InteractsWithLiveComponents;
+    use \App\Tests\Support\RecordsDeliveries;
     use ClockSensitiveTrait;
 
     /** Cycle key of $activity's occurrence "now" — what a completion made at this point would be stored against. */
@@ -1065,11 +1066,15 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
 
         $managedFolder = $this->em->find(Folder::class, $folder->getId());
         self::assertNotNull($managedFolder);
-        $document = new Document($managedFolder, 'Ciencias › Física');
-        $this->persist($document);
         $managedCategory = $this->em->find(ActivityCategory::class, $category->getId());
         self::assertNotNull($managedCategory);
         $activity = self::getContainer()->get(\App\Repository\ActivityRepository::class)->findByCategory($managedCategory)[0];
+        $slots    = self::getContainer()->get(\App\Service\ActivitySubmissionSlotBuilder::class)->buildSlots($activity);
+        $slot     = array_values(array_filter($slots, static fn ($s): bool => $s->nameListItem?->getName() === 'Física'))[0];
+        $document = new Document($managedFolder, 'Ciencias › Física');
+        $document->setUploadProfile($slot->profile, $slot->listItem);
+        $this->deliverForSlot($document, $activity, $slot);
+        $this->persist($document);
 
         $component->call('startEditActivity', ['id' => $activity->getId()->toRfc4122()])->set('formNameFullPath', false)->call('saveActivity');
         self::assertSame([], $component->component()->errors);
@@ -2067,14 +2072,16 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
         $teacher    = $this->teacher('docente');
         $assignment = new SpecificProfileAssignment($profile, null, $teacher);
 
+        $this->persist($centre, $category, $folder->getDocumentSection(), $folder, $profile, $reviewerProfile, $activity, $teacher, $assignment);
         $document = new Document($folder, 'Perfil');
         $document->setUploadProfile($profile, null);
+        $this->deliverFor($document, $activity);
         $file     = new DocumentFile(hash('sha256', 'x'), 'x', 'text/plain', 'f.txt', 1);
         $revision = new DocumentRevision($document, 1, $file, false, $teacher);
         $document->getRevisions()->add($revision);
         $document->setActiveRevision($revision);
 
-        $this->persist($centre, $category, $folder->getDocumentSection(), $folder, $profile, $reviewerProfile, $activity, $teacher, $assignment, $document, $file, $revision);
+        $this->persist($document, $file, $revision);
 
         $this->loginAs($teacher, $centre);
         $component = $this->createLiveComponent('ActivityBrowserComponent', [
@@ -2098,14 +2105,16 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
         $activity = $this->activity($category)->setFolder($folder);
 
         $admin = $this->admin();
+        $this->persist($centre, $category, $folder->getDocumentSection(), $folder, $profile, $activity, $admin);
         $document = new Document($folder, 'Perfil');
         $document->setUploadProfile($profile, null);
+        $this->deliverFor($document, $activity);
         $file     = new DocumentFile(hash('sha256', 'x'), 'x', 'text/plain', 'f.txt', 1);
         $revision = new DocumentRevision($document, 1, $file, false, $admin);
         $document->getRevisions()->add($revision);
         $document->setActiveRevision($revision);
 
-        $this->persist($centre, $category, $folder->getDocumentSection(), $folder, $profile, $activity, $admin, $document, $file, $revision);
+        $this->persist($document, $file, $revision);
 
         $this->loginAs($admin, $centre);
         $component = $this->createLiveComponent('ActivityBrowserComponent', [
@@ -2149,14 +2158,16 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
         $uploader  = $this->teacher('subidor');
         $reviewAssignment = new SpecificProfileAssignment($reviewProfile, null, $reviewer);
 
+        $this->persist($centre, $category, $folder->getDocumentSection(), $folder, $uploadProfile, $reviewProfile, $activity, $reviewer, $uploader, $reviewAssignment);
         $document = new Document($folder, 'Ajeno');
         $document->setUploadProfile($uploadProfile, null);
+        $this->deliverFor($document, $activity);
         $file     = new DocumentFile(hash('sha256', 'y'), 'y', 'text/plain', 'f.txt', 1);
         $revision = new DocumentRevision($document, 1, $file, false, $uploader);
         $document->getRevisions()->add($revision);
         $document->setActiveRevision($revision);
 
-        $this->persist($centre, $category, $folder->getDocumentSection(), $folder, $uploadProfile, $reviewProfile, $activity, $reviewer, $uploader, $reviewAssignment, $document, $file, $revision);
+        $this->persist($document, $file, $revision);
 
         $this->loginAs($reviewer, $centre);
         $component = $this->createLiveComponent('ActivityBrowserComponent', [
@@ -2407,9 +2418,11 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
         $activity = $this->activity($category)->setFolder($folder);
 
         $admin = $this->admin();
+        $this->persist($centre, $category, $folder->getDocumentSection(), $folder, $profileA, $profileB, $activity, $admin);
 
         $documentA = new Document($folder, 'Alfa');
         $documentA->setUploadProfile($profileA, null);
+        $this->deliverFor($documentA, $activity);
         $fileA     = new DocumentFile(hash('sha256', 'a'), 'a', 'text/plain', 'a.txt', 1);
         $revisionA = new DocumentRevision($documentA, 1, $fileA, false, $admin);
         $documentA->getRevisions()->add($revisionA);
@@ -2417,15 +2430,13 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
 
         $documentB = new Document($folder, 'Beta');
         $documentB->setUploadProfile($profileB, null);
+        $this->deliverFor($documentB, $activity);
         $fileB     = new DocumentFile(hash('sha256', 'b'), 'b', 'text/plain', 'b.txt', 1);
         $revisionB = new DocumentRevision($documentB, 1, $fileB, false, $admin);
         $documentB->getRevisions()->add($revisionB);
         $documentB->setActiveRevision($revisionB);
 
-        $this->persist(
-            $centre, $category, $folder->getDocumentSection(), $folder, $profileA, $profileB, $activity, $admin,
-            $documentA, $fileA, $revisionA, $documentB, $fileB, $revisionB,
-        );
+        $this->persist($documentA, $fileA, $revisionA, $documentB, $fileB, $revisionB);
 
         $this->loginAs($admin, $centre);
         $component = $this->createLiveComponent('ActivityBrowserComponent', [
@@ -3686,14 +3697,16 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
         $activity = $this->activity($category, 'Memoria')->setStart(1, 10)->setEnd(31, 10)->setFolder($folder)->setSubmissionScope(ActivitySubmissionScope::ByProfile);
         $coordinator = $this->teacher('coordinador');
         $uploader    = $this->teacher('subidor');
+        $this->persist(
+            $centre, $category, $folder->getDocumentSection(), $folder, $a, $b, $manager, $activity, $coordinator, $uploader,
+            new SpecificProfileAssignment($manager, null, $coordinator),
+        );
         $document    = (new Document($folder, 'Perfil A'))->setUploadProfile($a);
+        $this->deliverFor($document, $activity);
         $file        = new DocumentFile(hash('sha256', 'memoria'), 'x', 'application/pdf', 'x.pdf', 1);
         $revision    = new DocumentRevision($document, 1, $file, true, $uploader);
         $document->getRevisions()->add($revision);
-        $this->persist(
-            $centre, $category, $folder->getDocumentSection(), $folder, $a, $b, $manager, $activity, $coordinator, $uploader,
-            new SpecificProfileAssignment($manager, null, $coordinator), $file, $document, $revision,
-        );
+        $this->persist($file, $document, $revision);
 
         return [$centre, $category, $folder, $coordinator];
     }
@@ -3758,12 +3771,14 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
         $year     = (new \App\Entity\AcademicYear())->setName('2025-2026')->setEducationalCentre($centre);
         $centre->setActiveAcademicYear($year);
         $year->addTeacher($author);
+        $this->persist($centre, $year, $category, $folder->getDocumentSection(), $folder, $a, $activity, $author, $reviewer, new SpecificProfileAssignment($a, null, $author));
         $document = (new Document($folder, 'Perfil A'))->setUploadProfile($a);
+        $this->deliverFor($document, $activity, null, $author);
         $file     = new DocumentFile(hash('sha256', 'm'), 'x', 'application/pdf', 'm.pdf', 1);
         $revision = new DocumentRevision($document, 1, $file, true, $author);
         $revision->reject($reviewer, 'Falta la firma de la dirección');
         $document->getRevisions()->add($revision);
-        $this->persist($centre, $year, $category, $folder->getDocumentSection(), $folder, $a, $activity, $author, $reviewer, new SpecificProfileAssignment($a, null, $author), $file, $document, $revision);
+        $this->persist($file, $document, $revision);
 
         /** @var \App\Service\DocumentTreeAccessChecker $access */
         $access = self::getContainer()->get(\App\Service\DocumentTreeAccessChecker::class);

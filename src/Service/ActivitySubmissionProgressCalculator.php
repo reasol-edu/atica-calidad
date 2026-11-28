@@ -48,7 +48,8 @@ final class ActivitySubmissionProgressCalculator
 
         // One query per distinct cycle: a list element with its own deadline override can belong to
         // a different academic-year occurrence than the activity's own (see ActivityDeadlineChecker).
-        /** @var array<int, array<string, list<Document>>> $byCycle */
+        // The documents of a cycle by the key of the slot they were delivered for (the first one, as resolveSlot() takes it).
+        /** @var array<int, array<string, Document>> $byCycle */
         $byCycle = [];
         foreach ($slots as $slot) {
             $cycle = $this->slotBuilder->cycleKeyFor($activity, $slot);
@@ -57,7 +58,10 @@ final class ActivitySubmissionProgressCalculator
             }
             $byCycle[$cycle] = [];
             foreach ($this->documents->findSubmissionsWithRevisions($folder, $cycle) as $document) {
-                $byCycle[$cycle][$this->key($document->getUploadProfile()?->getId()->toRfc4122(), $document->getUploadListItem()?->getId()->toRfc4122(), self::identity($document->getName(), $document->getSlotCombination() ?? ''))][] = $document;
+                $slotKey = $document->getActivitySlot()?->getSlotKey();
+                if ($slotKey !== null) {
+                    $byCycle[$cycle][$slotKey] ??= $document;
+                }
             }
         }
 
@@ -65,7 +69,7 @@ final class ActivitySubmissionProgressCalculator
         $total = $delivered = $accepted = $inReview = $rejected = $overdue = 0;
         foreach ($slots as $slot) {
             ++$total;
-            $document = $this->match($slot, $byCycle[$this->slotBuilder->cycleKeyFor($activity, $slot)] ?? []);
+            $document = $byCycle[$this->slotBuilder->cycleKeyFor($activity, $slot)][$slot->key()] ?? null;
             $pending  = $document === null || (!$document->isPendingApproval() && $document->getActiveRevision() === null);
             if ($pending && $now > $this->deadline->currentCycleEndDate($activity, $slot->deadlineItem($activity))) {
                 ++$overdue;
@@ -84,34 +88,4 @@ final class ActivitySubmissionProgressCalculator
         return new ActivitySubmissionProgress($total, $delivered, $accepted, $inReview, $rejected, $overdue, $period?->getName());
     }
 
-    /** @param array<string, list<Document>> $byKey */
-    private function match(ActivitySubmissionSlot $slot, array $byKey): ?Document
-    {
-        $candidates = $byKey[$this->key($slot->profile->getId()->toRfc4122(), $slot->listItem?->getId()->toRfc4122(), self::identity($slot->displayName, $slot->combinationKey()))] ?? [];
-        if ($slot->teacher === null) {
-            return $candidates[0] ?? null;
-        }
-
-        foreach ($candidates as $document) {
-            if ($document->getFirstRevision()?->getUploadedBy() === $slot->teacher) {
-                return $document;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * What tells a submission apart besides its row: its name, or — with dimensions — the element's part of it and the combination,
-     * the same rule as ActivitySubmissionSlotBuilder::resolveSlot().
-     */
-    private static function identity(string $name, string $combination): string
-    {
-        return $combination === '' ? $name : ActivitySubmissionSlotBuilder::withoutValues($name, count(explode('+', $combination))) . '|' . $combination;
-    }
-
-    private function key(?string $profileId, ?string $listItemId, string $name): string
-    {
-        return ($profileId ?? '') . '|' . ($listItemId ?? '') . '|' . $name;
-    }
 }

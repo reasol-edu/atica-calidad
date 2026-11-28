@@ -22,11 +22,13 @@ use App\Entity\SpecificProfileAssignment;
 use App\Entity\Teacher;
 use App\Service\ActivityCompletionChecker;
 use App\Tests\Integration\RepositoryTestCase;
+use App\Tests\Support\RecordsDeliveries;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class ActivityCompletionCheckerTest extends RepositoryTestCase
 {
     use ClockSensitiveTrait;
+    use RecordsDeliveries;
 
     private ActivityCompletionChecker $checker;
 
@@ -484,6 +486,7 @@ final class ActivityCompletionCheckerTest extends RepositoryTestCase
         $teacher  = $this->teacher('docente');
         $document = new Document($folder, 'Secretario/a');
         $document->setUploadProfile($profile, null);
+        $this->deliverFor($document, $activity);
         $file     = new DocumentFile(hash('sha256', 'x'), 'x', 'text/plain', 'f.txt', 1);
         $revision = new DocumentRevision($document, 1, $file, false, $teacher);
         $document->getRevisions()->add($revision);
@@ -668,6 +671,7 @@ final class ActivityCompletionCheckerTest extends RepositoryTestCase
         $teacher  = $this->teacher('docente');
         $document = new Document($folder, 'Secretario/a');
         $document->setUploadProfile($profile, null);
+        $this->deliverFor($document, $activity);
         $file     = new DocumentFile(hash('sha256', 'x'), 'x', 'text/plain', 'f.txt', 1);
         $revision = new DocumentRevision($document, 1, $file, false, $teacher);
         $document->getRevisions()->add($revision);
