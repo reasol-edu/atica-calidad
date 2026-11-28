@@ -74,6 +74,11 @@ class ActivityCompletion
     #[ORM\Column(length: 400, nullable: true)]
     private ?string $combination = null;
 
+    /** The slot this completes (who owed it, its element, its combination, its cycle) — see ActivitySlot. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    private ?ActivitySlot $activitySlot = null;
+
     public function __construct(Activity $activity, ?Teacher $teacher, ?SpecificProfile $profile, ?ListItem $listItem, Teacher $completedBy, int $cycleYear, ?ListItem $leafListItem = null, ?string $combination = null)
     {
         $this->activity     = $activity;
@@ -85,6 +90,18 @@ class ActivityCompletion
         $this->combination  = $combination === '' ? null : $combination;
         $this->completedBy  = $completedBy;
         $this->completedAt  = now();
+    }
+
+    public function getActivitySlot(): ?ActivitySlot
+    {
+        return $this->activitySlot;
+    }
+
+    public function setActivitySlot(?ActivitySlot $activitySlot): static
+    {
+        $this->activitySlot = $activitySlot;
+
+        return $this;
     }
 
     public function getCombination(): ?string
