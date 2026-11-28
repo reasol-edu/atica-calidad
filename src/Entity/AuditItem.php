@@ -54,7 +54,7 @@ class AuditItem
 
     /** @var Collection<int, QualityAttachment> */
     #[ORM\OneToMany(targetEntity: QualityAttachment::class, mappedBy: 'auditItem')]
-    #[ORM\OrderBy(['uploadedAt' => 'ASC'])]
+    #[ORM\OrderBy(['uploadedAt' => \SortDirection::Ascending])]
     private Collection $attachments;
 
     public function __construct(Audit $audit, int $position, ?string $clause, string $question, ?string $guidance)

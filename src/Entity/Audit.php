@@ -77,7 +77,7 @@ class Audit
 
     /** @var Collection<int, AuditItem> its checklist */
     #[ORM\OneToMany(targetEntity: AuditItem::class, mappedBy: 'audit', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => 'ASC'])]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending])]
     private Collection $items;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]

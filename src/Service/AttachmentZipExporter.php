@@ -94,11 +94,7 @@ class AttachmentZipExporter
         }
 
         $response = new BinaryFileResponse($zipPath);
-        $response->setContentDisposition(
-            ResponseHeaderBag::DISPOSITION_ATTACHMENT,
-            $zipFilename,
-            $this->asciiFilenameFallback($zipFilename),
-        );
+        $response->headers->set('Content-Disposition', DownloadFilename::disposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $zipFilename, 'descarga.zip'));
         $response->headers->set('Content-Type', 'application/zip');
         $response->deleteFileAfterSend(true);
 
@@ -141,16 +137,4 @@ class AttachmentZipExporter
         return $candidate;
     }
 
-    /**
-     * makeDisposition() requires an ASCII fallback name — same approach as
-     * AttachmentDownloadResponder: the readable name comes from user-entered folder/profile text
-     * and may contain accents or other non-ASCII characters.
-     */
-    private function asciiFilenameFallback(string $filename): string
-    {
-        $ascii = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $filename);
-        $ascii = preg_replace('/[^A-Za-z0-9 ._-]/', '', $ascii === false ? $filename : $ascii);
-
-        return $ascii === '' || $ascii === null ? 'descarga.zip' : $ascii;
-    }
 }

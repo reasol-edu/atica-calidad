@@ -37,6 +37,7 @@ class EducationalCentreController extends AbstractController
         private readonly TenantContext $tenantContext,
         private readonly ClockInterface $clock,
         private readonly CentreProvisioner $centreProvisioner,
+        private readonly \Psr\Log\LoggerInterface $logger,
     ) {}
 
     #[Route('', name: 'app_admin_centres_index')]
@@ -206,7 +207,8 @@ class EducationalCentreController extends AbstractController
                     }
                 }
             }
-        } catch (\Exception) {
+        } catch (\Exception $e) {
+            $this->logger->error('Centre deletion failed (rolled back): {reason}', ['reason' => $e->getMessage(), 'exception' => $e]);
             $this->addFlash('error', $this->t('centre.flash.delete_error'));
         }
 

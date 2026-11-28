@@ -91,7 +91,7 @@ class AuditChecklistController extends AbstractController
 
         $response = new Response($this->library->export($list), 200, ['Content-Type' => 'application/json; charset=utf-8']);
         $filename = $name . '.json';
-        $response->headers->set('Content-Disposition', HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $filename, self::asciiFallback($filename)));
+        $response->headers->set('Content-Disposition', \App\Service\DownloadFilename::disposition(HeaderUtils::DISPOSITION_ATTACHMENT, $filename, 'listas.json'));
 
         return $response;
     }
@@ -177,14 +177,6 @@ class AuditChecklistController extends AbstractController
             'rows'     => $rows,
             'errors'   => $errors,
         ], new Response(status: $errors === [] ? 200 : 422));
-    }
-
-    /** ASCII only: the Content-Disposition fallback name can't carry accents. */
-    private static function asciiFallback(string $filename): string
-    {
-        $ascii = iconv('UTF-8', 'ASCII//TRANSLIT', $filename);
-
-        return preg_replace('/[^A-Za-z0-9._-]+/', '-', $ascii === false ? 'listas.json' : $ascii) ?? 'listas.json';
     }
 
     private function checkToken(Request $request, string $id): void

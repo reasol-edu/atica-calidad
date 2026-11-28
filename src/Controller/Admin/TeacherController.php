@@ -31,6 +31,7 @@ class TeacherController extends AbstractController
         private readonly UserPasswordHasherInterface $hasher,
         private readonly TranslatorInterface $translator,
         private readonly \App\Repository\FormSubmissionRepository $formSubmissions,
+        private readonly \Psr\Log\LoggerInterface $logger,
     ) {}
 
     #[Route('', name: 'app_admin_teachers_index')]
@@ -237,7 +238,9 @@ class TeacherController extends AbstractController
             $this->em->flush();
 
             $this->addFlash('success', $this->t('teacher.flash.deleted'));
-        } catch (\Exception) {
+        } catch (\Exception $e) {
+            // Usually data of theirs that is kept (revisions uploaded…): said generically, but recorded with what it was.
+            $this->logger->notice('Teacher deletion refused: {reason}', ['reason' => $e->getMessage(), 'exception' => $e]);
             $this->addFlash('error', $this->t('teacher.flash.delete_error'));
         }
 

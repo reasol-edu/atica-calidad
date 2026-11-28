@@ -76,7 +76,7 @@ class ActivityCompletion
      * @var Collection<int, ActivityCompletionValue>
      */
     #[ORM\OneToMany(targetEntity: ActivityCompletionValue::class, mappedBy: 'completion', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => 'ASC'])]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending])]
     private Collection $values;
 
     /** @param list<ListItem> $values the combination (see $values) */

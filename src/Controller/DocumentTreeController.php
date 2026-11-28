@@ -29,6 +29,7 @@ class DocumentTreeController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly ActivityLogger $activityLogger,
         private readonly UploadLimits $uploadLimits,
+        private readonly \Psr\Log\LoggerInterface $logger,
     ) {}
 
     #[Route('/arbol-documental', name: 'app_document_tree')]
@@ -85,7 +86,8 @@ class DocumentTreeController extends AbstractController
                 throw new \InvalidArgumentException('Root must be an object.');
             }
             $stats = $this->importer->import($data, $centre);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            $this->logger->warning('Document tree import refused: {reason}', ['reason' => $e->getMessage(), 'exception' => $e]);
             $this->addFlash('error', $this->t('document_section.import.error.invalid_file'));
 
             return $this->render('document_tree/import.html.twig', ['centre' => $centre]);

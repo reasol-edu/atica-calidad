@@ -38,7 +38,7 @@ class XlsxExporter
         $writer->close();
 
         $response = new BinaryFileResponse($tempPath);
-        $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $filename);
+        $response->headers->set('Content-Disposition', DownloadFilename::disposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $filename, 'informe.xlsx'));
         $response->headers->set('Content-Type', self::CONTENT_TYPE);
         $response->deleteFileAfterSend(true);
 
