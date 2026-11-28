@@ -18,6 +18,8 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class ActivityCompletionRepository extends ServiceEntityRepository
 {
+    use TrashQueryTrait;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, ActivityCompletion::class);
@@ -215,20 +217,23 @@ class ActivityCompletionRepository extends ServiceEntityRepository
      *
      * One row per completion and value of its combination ($value null without one).
      *
-     * @return list<array{id: mixed, item: mixed, leaf: mixed, value: mixed, profile: mixed, activity: mixed, title: string, category: mixed}>
+     * With the trash in: the values of a completion of an activity in the trash still name their list items ($trashed: when the
+     * activity went to the trash, null if it is not there).
+     *
+     * @return list<array{id: mixed, item: mixed, leaf: mixed, value: mixed, profile: mixed, activity: mixed, title: string, category: mixed, trashed: mixed}>
      */
     public function findListItemAndProfileReferences(EducationalCentre $centre): array
     {
-        /** @var list<array{id: mixed, item: mixed, leaf: mixed, value: mixed, profile: mixed, activity: mixed, title: string, category: mixed}> */
-        return $this->createQueryBuilder('c')
+        /** @var list<array{id: mixed, item: mixed, leaf: mixed, value: mixed, profile: mixed, activity: mixed, title: string, category: mixed, trashed: mixed}> */
+        return $this->withTrash(fn (): array => $this->createQueryBuilder('c')
             ->select('c.id AS id', 'IDENTITY(c.listItem) AS item', 'IDENTITY(c.leafListItem) AS leaf', 'IDENTITY(v.listItem) AS value', 'IDENTITY(c.profile) AS profile')
-            ->addSelect('a.id AS activity', 'a.title AS title', 'IDENTITY(a.category) AS category')
+            ->addSelect('a.id AS activity', 'a.title AS title', 'IDENTITY(a.category) AS category', 'a.deletedAt AS trashed')
             ->leftJoin('c.values', 'v')
             ->join('c.activity', 'a')
             ->join('a.category', 'cat')
             ->where('cat.educationalCentre = :centre')
             ->setParameter('centre', $centre->getId(), 'uuid')
             ->getQuery()
-            ->getScalarResult();
+            ->getScalarResult());
     }
 }

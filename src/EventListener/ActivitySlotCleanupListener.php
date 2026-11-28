@@ -13,7 +13,6 @@ use App\Entity\FormSubmission;
 use App\Entity\ListItem;
 use App\Entity\SpecificProfile;
 use App\Entity\Teacher;
-use App\Service\ActivitySlots;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PreRemoveEventArgs;
@@ -37,8 +36,6 @@ use Symfony\Component\Uid\Uuid;
 #[AsDoctrineListener(event: Events::preRemove)]
 final class ActivitySlotCleanupListener
 {
-    public function __construct(private readonly ActivitySlots $slots) {}
-
     public function preRemove(PreRemoveEventArgs $args): void
     {
         $entity = $args->getObject();
@@ -74,9 +71,6 @@ final class ActivitySlotCleanupListener
         foreach ($unused as $slot) {
             $em->remove($slot);
         }
-        if ($unused !== []) {
-            $this->slots->reset();
-        }
     }
 
     /**
@@ -85,6 +79,23 @@ final class ActivitySlotCleanupListener
      * the database does.
      */
     private function removeOfCentre(EntityManagerInterface $em, EducationalCentre $centre): void
+    {
+        // The activities in the trash too (TrashFilter would hide them, and their slots and completions would be left in the way).
+        $filters = $em->getFilters();
+        $enabled = $filters->isEnabled(\App\Doctrine\TrashFilter::NAME);
+        if ($enabled) {
+            $filters->disable(\App\Doctrine\TrashFilter::NAME);
+        }
+        try {
+            $this->deleteOfCentre($em, $centre);
+        } finally {
+            if ($enabled) {
+                $filters->enable(\App\Doctrine\TrashFilter::NAME);
+            }
+        }
+    }
+
+    private function deleteOfCentre(EntityManagerInterface $em, EducationalCentre $centre): void
     {
         $ids = $em->createQueryBuilder()->select('s.id')->from(ActivitySlot::class, 's')
             ->join('s.activity', 'a')
@@ -105,6 +116,5 @@ final class ActivitySlotCleanupListener
             ->setParameter('centre', $centre->getId(), 'uuid')
             ->getQuery()
             ->execute();
-        $this->slots->reset();
     }
 }

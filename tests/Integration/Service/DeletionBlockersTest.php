@@ -148,6 +148,22 @@ final class DeletionBlockersTest extends RepositoryTestCase
         self::assertStringContainsString('activity=' . $this->activity->getId()->toRfc4122(), $blockers[0]['url']);
     }
 
+    public function testAnActivityInTheTrashStillHoldsWhatWasDeliveredForItAndLinksToTheTrash(): void
+    {
+        $teacher = $this->em->getRepository(Teacher::class)->findOneBy(['username' => 'a.ruiz']);
+        self::assertNotNull($teacher);
+        self::getContainer()->get(\App\Service\TrashService::class)->trashActivity($this->activity, $teacher);
+
+        $blockers = $this->ofItems(['1ª']);
+        $trash    = array_values(array_filter($blockers, static fn (array $b): bool => $b['group'] === 'trash'));
+
+        self::assertSame(['trash: Revisión (1)'], self::summary($trash), 'its «marcada como hecha» keeps the value until the activity is deleted for good');
+        self::assertStringContainsString('/papelera', $trash[0]['url']);
+        /** @var ListItemUsage $usage */
+        $usage = self::getContainer()->get(ListItemUsage::class);
+        self::assertArrayHasKey($this->items['1ª']->getId()->toRfc4122(), $usage->blocking($this->centre));
+    }
+
     public function testAValueWithDatesOfItsOwnListsTheActivity(): void
     {
         self::assertSame(['activities: Revisión (1)'], self::summary($this->ofItems(['2ª'])));

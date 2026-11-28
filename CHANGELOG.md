@@ -20,7 +20,13 @@ a [Semantic Versioning](https://semver.org/lang/es/).
   registrado con él (documentos, entregas, tareas marcadas como hechas, formularios o pasos de aprobación) o algo se
   quede sin responsable (modelos con un paso de aprobación que decide ese perfil, indicadores y acciones de mejora); la
   pantalla lista qué lo impide, con enlaces, como en el catálogo. Antes se eliminaba sin más comprobación, con todas sus
-  asignaciones.
+  asignaciones. Una actividad en la papelera también cuenta mientras no se elimine definitivamente: aparece aparte, con
+  un enlace a la papelera.
+- Actividades: con entregas o borradores este curso ya **no se puede cambiar el ámbito de entrega** (por perfil o
+  individual), igual que no se puede cambiar cómo se reparten: lo ya entregado dejaría de encontrarse. Se duplica la
+  actividad para pedirlo de la otra forma.
+- Administración: un docente con documentos rellenados o borradores propios no se puede eliminar, y el aviso dice ahora
+  en qué actividades están, en lugar de un error genérico.
 
 ### Fixed
 

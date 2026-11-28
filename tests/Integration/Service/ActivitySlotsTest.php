@@ -70,4 +70,29 @@ final class ActivitySlotsTest extends RepositoryTestCase
         self::assertNull($this->slots()->find($this->activity, $this->slot, 2027), 'another cycle is another slot');
         self::assertSame(1, $this->em->getRepository(ActivitySlot::class)->count([]));
     }
+
+    public function testTwoFirstDeliveriesAtOnceShareTheRowTheFirstOneWrote(): void
+    {
+        $connection = $this->em->getConnection();
+        $connection->beginTransaction();
+        try {
+            // This request read the occurrence (nothing there)…
+            self::assertNull($this->slots()->find($this->activity, $this->slot, 2026));
+            // …another one wrote the slot meanwhile (its own service: it never saw what this one read)…
+            $other = new ActivitySlots($this->em->getRepository(ActivitySlot::class), $this->em);
+            $theirs = $other->findOrCreate($this->activity, $this->slot, 2026);
+
+            // …and this one, inserting too, loses on the unique key — inside a transaction that must still be usable.
+            $mine = $this->slots()->findOrCreate($this->activity, $this->slot, 2026);
+            self::assertSame($theirs->getId()->toRfc4122(), $mine->getId()->toRfc4122());
+            self::assertSame(1, $this->em->getRepository(ActivitySlot::class)->count([]));
+            $this->em->flush();
+            $connection->commit();
+        } catch (\Throwable $e) {
+            $connection->rollBack();
+
+            throw $e;
+        }
+        self::assertTrue($this->em->isOpen());
+    }
 }

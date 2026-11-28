@@ -169,6 +169,12 @@ si la carpeta tiene **perfiles de subida** configurados, con qué perfil se etiq
 es responsable de la carpeta puede elegir libremente entre todos ellos; quien solo tiene permiso de
 subida solo puede etiquetar con su propio perfil o subperfil.
 
+En la carpeta de una [actividad](08-actividades.md) no hay zona de subida: en su lugar, un aviso
+enlaza con la actividad, porque cada documento de esa carpeta es la entrega de alguien y se sube
+desde allí, donde queda registrado para quién es. Una guía, una plantilla o cualquier otro documento
+de apoyo se guarda en otra carpeta y se enlaza desde la actividad como
+[documento relacionado](08-actividades.md).
+
 Cada documento subido nace con su primera revisión, **versión 1** (o **versión 0**, si el centro numera
 así la edición inicial: ver [Número mínimo de revisión](#numero-minimo-de-revision)). Si la carpeta tiene perfiles de
 revisión configurados, esa primera revisión queda **pendiente de visto bueno** hasta que se apruebe

@@ -248,6 +248,38 @@ final class TeacherControllerTest extends ControllerTestCase
         self::assertNull($teachers->findById($teacherId));
     }
 
+    public function testATeacherWithAFormOfTheirOwnIsNotDeletedAndTheScreenSaysWhere(): void
+    {
+        $centre  = $this->centre();
+        $teacher = $this->teacher('docente');
+        $admin   = $this->admin();
+        $profile = (new \App\Entity\SpecificProfile())->setEducationalCentre($centre)->setName('Tutoría');
+        $section = (new \App\Entity\DocumentSection())->setEducationalCentre($centre)->setName('Sección');
+        $folder  = (new \App\Entity\Folder())->setDocumentSection($section)->setName('Informes');
+        $category = (new \App\Entity\ActivityCategory())->setEducationalCentre($centre)->setName('Tutoría');
+        $activity = (new \App\Entity\Activity())->setCategory($category)->setTitle('Informe de tutoría')->setStart(1, 9)->setEnd(30, 6)->setFolder($folder);
+        $modelDocument = new \App\Entity\Document($folder, 'Modelo');
+        $file     = new \App\Entity\DocumentFile(hash('sha256', 'modelo'), 'modelo', 'application/pdf', 'modelo.pdf', 6);
+        $revision = new \App\Entity\DocumentRevision($modelDocument, 1, $file, false, $admin);
+        $model    = new \App\Entity\FormModel($modelDocument, []);
+        $force    = new \App\Entity\FormModelRevision($model, $revision, []);
+        $slot     = new \App\Entity\ActivitySlot($activity, 2026, $profile, null, null, $teacher, [], 'clave-docente');
+        $this->persist($centre, $teacher, $admin, $profile, $section, $folder, $category, $activity, $modelDocument, $file, $revision, $model, $force, $slot, new \App\Entity\FormSubmission($activity, $slot, $force, []));
+        $teacherId = $teacher->getId()->toRfc4122();
+
+        $this->loginAs($admin);
+        $this->client->request('POST', "/admin/docentes/{$teacherId}/eliminar", [
+            '_token' => $this->csrfToken('delete_teacher_' . $teacherId),
+        ]);
+        $this->client->followRedirect();
+
+        self::assertSelectorTextContains('body', 'Informe de tutoría');
+        $this->em->clear();
+        /** @var TeacherRepository $teachers */
+        $teachers = self::getContainer()->get(TeacherRepository::class);
+        self::assertNotNull($teachers->findById($teacherId));
+    }
+
     public function testDeletePreventsAnAdminFromDeletingThemselves(): void
     {
         $admin = $this->admin();
