@@ -27,6 +27,15 @@ final class EmailNotificationLogListComponentTest extends ControllerTestCase
         return (new Teacher(new PersonName('Nombre', $username)))->setUsername($username);
     }
 
+    /** The log is the centre administrators' (its page asks EducationalCentreVoter::SECTION, and so does the component). */
+    private function adminOf(EducationalCentre $centre): Teacher
+    {
+        $admin = $this->teacher('director');
+        $centre->getAdmins()->add($admin);
+
+        return $admin;
+    }
+
     private function log(EducationalCentre $centre, string $recipientName, string $eventKey, string $subject, bool $success, string $sentAt): EmailNotificationLog
     {
         return new EmailNotificationLog($centre, null, $recipientName, $eventKey, $subject, $success, $success ? null : 'Error de envío', new \DateTimeImmutable($sentAt));
@@ -37,7 +46,7 @@ final class EmailNotificationLogListComponentTest extends ControllerTestCase
         $centre    = $this->centre();
         $matching  = $this->log($centre, 'Ana García', 'password_reset', 'Restablecer contraseña', true, '2025-09-15 10:00:00');
         $other     = $this->log($centre, 'Luis Pérez', 'email_verification', 'Verifica tu email', true, '2025-09-15 11:00:00');
-        $admin     = $this->teacher('director');
+        $admin     = $this->adminOf($centre);
         $this->persist($centre, $matching, $other, $admin);
 
         $this->loginAs($admin, $centre);
@@ -54,7 +63,7 @@ final class EmailNotificationLogListComponentTest extends ControllerTestCase
         $centre  = $this->centre();
         $ok      = $this->log($centre, 'Ana García', 'password_reset', 'Correcto', true, '2025-09-15 10:00:00');
         $failed  = $this->log($centre, 'Luis Pérez', 'password_reset', 'Fallido', false, '2025-09-15 11:00:00');
-        $admin   = $this->teacher('director');
+        $admin   = $this->adminOf($centre);
         $this->persist($centre, $ok, $failed, $admin);
 
         $this->loginAs($admin, $centre);
@@ -71,7 +80,7 @@ final class EmailNotificationLogListComponentTest extends ControllerTestCase
         $centre       = $this->centre();
         $passwordLog  = $this->log($centre, 'Ana García', 'password_reset', 'Restablecer', true, '2025-09-15 10:00:00');
         $verifyLog    = $this->log($centre, 'Luis Pérez', 'email_verification', 'Verificar', true, '2025-09-15 11:00:00');
-        $admin        = $this->teacher('director');
+        $admin        = $this->adminOf($centre);
         $this->persist($centre, $passwordLog, $verifyLog, $admin);
 
         $this->loginAs($admin, $centre);
@@ -89,7 +98,7 @@ final class EmailNotificationLogListComponentTest extends ControllerTestCase
         $first  = $this->log($centre, 'Ana García', 'password_reset', 'A', true, '2025-09-15 10:00:00');
         $second = $this->log($centre, 'Luis Pérez', 'password_reset', 'B', true, '2025-09-15 11:00:00');
         $third  = $this->log($centre, 'Marta Ruiz', 'email_verification', 'C', true, '2025-09-15 12:00:00');
-        $admin  = $this->teacher('director');
+        $admin  = $this->adminOf($centre);
         $this->persist($centre, $first, $second, $third, $admin);
 
         $this->loginAs($admin, $centre);
@@ -103,7 +112,7 @@ final class EmailNotificationLogListComponentTest extends ControllerTestCase
     public function testHasActiveFiltersReflectsWhetherAnyFilterIsSet(): void
     {
         $centre = $this->centre();
-        $admin  = $this->teacher('director');
+        $admin  = $this->adminOf($centre);
         $this->persist($centre, $admin);
 
         $this->loginAs($admin, $centre);
@@ -121,7 +130,7 @@ final class EmailNotificationLogListComponentTest extends ControllerTestCase
     public function testClearFiltersResetsEveryFilterAndThePage(): void
     {
         $centre = $this->centre();
-        $admin  = $this->teacher('director');
+        $admin  = $this->adminOf($centre);
         $this->persist($centre, $admin);
 
         $this->loginAs($admin, $centre);
@@ -144,7 +153,7 @@ final class EmailNotificationLogListComponentTest extends ControllerTestCase
         self::mockTime('2025-09-20 12:00:00');
 
         $centre = $this->centre();
-        $admin  = $this->teacher('director');
+        $admin  = $this->adminOf($centre);
         $this->persist($centre, $admin);
 
         $this->loginAs($admin, $centre);
@@ -162,7 +171,7 @@ final class EmailNotificationLogListComponentTest extends ControllerTestCase
         $centre  = $this->centre();
         $inRange = $this->log($centre, 'Ana García', 'password_reset', 'Dentro', true, '2025-09-15 10:00:00');
         $outside = $this->log($centre, 'Luis Pérez', 'password_reset', 'Fuera', true, '2025-01-01 10:00:00');
-        $admin   = $this->teacher('director');
+        $admin   = $this->adminOf($centre);
         $this->persist($centre, $inRange, $outside, $admin);
 
         $this->loginAs($admin, $centre);

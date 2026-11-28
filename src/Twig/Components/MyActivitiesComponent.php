@@ -19,6 +19,8 @@ use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
+use App\Security\Voter\EducationalCentreVoter;
+use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
@@ -38,6 +40,7 @@ class MyActivitiesComponent extends AbstractController
 {
     use ComponentToolsTrait;
     use DefaultActionTrait;
+    use AuthorizedOnEveryRequest;
     use MarksActivitiesDoneTrait;
 
     private const array GROUP_MODES = ['deadline', 'profile', 'category', 'status'];
@@ -88,9 +91,15 @@ class MyActivitiesComponent extends AbstractController
         private readonly ActivityRepository $activities,
     ) {}
 
+    protected function authorize(): void
+    {
+        $this->denyAccessUnlessGranted(EducationalCentreVoter::MEMBER, $this->centre);
+    }
+
     public function mount(EducationalCentre $centre): void
     {
         $this->centre = $centre;
+        $this->authorize();
     }
 
     #[LiveAction]

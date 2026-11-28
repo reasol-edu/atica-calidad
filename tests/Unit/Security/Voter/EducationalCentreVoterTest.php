@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Security\Voter;
 use App\Entity\EducationalCentre;
 use App\Entity\PersonName;
 use App\Entity\Teacher;
+use App\Repository\EducationalCentreRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
@@ -16,9 +17,14 @@ final class EducationalCentreVoterTest extends TestCase
 {
     private EducationalCentreVoter $voter;
 
+    /** Who EducationalCentreRepository::isAccessibleByTeacher() lets in: only MEMBER asks it. */
+    private ?Teacher $accessible = null;
+
     protected function setUp(): void
     {
-        $this->voter = new EducationalCentreVoter();
+        $centres = self::createStub(EducationalCentreRepository::class);
+        $centres->method('isAccessibleByTeacher')->willReturnCallback(fn (EducationalCentre $c, Teacher $t): bool => $t === $this->accessible);
+        $this->voter = new EducationalCentreVoter($centres);
     }
 
     private function centre(): EducationalCentre
@@ -127,5 +133,20 @@ final class EducationalCentreVoterTest extends TestCase
         self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($auditor, EducationalCentreVoter::REPORTS, $centre));
         self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote($plain, EducationalCentreVoter::REPORTS, $centre));
         self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote($auditor, EducationalCentreVoter::SECTION, $centre), 'an auditor gets the reports, not the centre management');
+    }
+
+    public function testMemberFollowsWhoMayPickTheCentre(): void
+    {
+        $centre  = $this->centre();
+        $admin   = $this->teacher('director');
+        $member  = $this->teacher('docente');
+        $outside = $this->teacher('ajeno');
+        $centre->getAdmins()->add($admin);
+        $this->accessible = $member;
+
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($admin, EducationalCentreVoter::MEMBER, $centre));
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($member, EducationalCentreVoter::MEMBER, $centre));
+        self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote($outside, EducationalCentreVoter::MEMBER, $centre));
+        self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote($member, EducationalCentreVoter::SECTION, $centre), 'working in the centre is not managing it');
     }
 }

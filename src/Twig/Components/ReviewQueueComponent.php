@@ -20,6 +20,8 @@ use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
+use App\Security\Voter\EducationalCentreVoter;
+use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
@@ -33,6 +35,7 @@ class ReviewQueueComponent extends AbstractController
 {
     use ComponentToolsTrait;
     use DefaultActionTrait;
+    use AuthorizedOnEveryRequest;
 
     #[LiveProp]
     public EducationalCentre $centre;
@@ -64,9 +67,15 @@ class ReviewQueueComponent extends AbstractController
      * but others do: "Las mías" saying "¡Todo revisado!" while the dashboard counts pending reviews
      * read as a contradiction.
      */
+    protected function authorize(): void
+    {
+        $this->denyAccessUnlessGranted(EducationalCentreVoter::MEMBER, $this->centre);
+    }
+
     public function mount(EducationalCentre $centre): void
     {
         $this->centre = $centre;
+        $this->authorize();
 
         if ($this->canSeeAll() && $this->queue->build($this->teacher(), $centre, false) === [] && $this->getOthersCount() > 0) {
             $this->scope = 'all';

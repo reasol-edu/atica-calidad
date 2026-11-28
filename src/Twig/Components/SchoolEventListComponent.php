@@ -16,11 +16,13 @@ use App\Service\TenantContext;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 #[AsLiveComponent]
 class SchoolEventListComponent extends AbstractController
 {
+    use AuthorizedOnEveryRequest;
     use DefaultActionTrait;
     use PaginatedListTrait;
 
@@ -39,6 +41,11 @@ class SchoolEventListComponent extends AbstractController
         private readonly TenantContext $tenantContext,
         private readonly AppSettingsInterface $appSettings,
     ) {}
+
+    protected function authorize(): void
+    {
+        $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $this->centre);
+    }
 
     public function mount(EducationalCentre $centre): void
     {

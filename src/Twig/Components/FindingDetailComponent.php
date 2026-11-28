@@ -29,6 +29,7 @@ use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
+use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
@@ -43,6 +44,7 @@ class FindingDetailComponent extends AbstractController
 {
     use ComponentToolsTrait;
     use DefaultActionTrait;
+    use AuthorizedOnEveryRequest;
 
     private const int WHYS = 5;
 
@@ -138,6 +140,11 @@ class FindingDetailComponent extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
     ) {}
+
+    protected function authorize(): void
+    {
+        $this->denyAccessUnlessGranted(QualityVoter::FINDING_VIEW, $this->finding);
+    }
 
     public function mount(Finding $finding): void
     {

@@ -21,6 +21,7 @@ use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
+use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
@@ -35,6 +36,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 #[AsLiveComponent]
 class SpecificProfileTreeComponent extends AbstractController
 {
+    use AuthorizedOnEveryRequest;
     use DefaultActionTrait;
     use ComponentToolsTrait;
 
@@ -79,6 +81,11 @@ class SpecificProfileTreeComponent extends AbstractController
         private readonly ListItemRepository $listItems,
         private readonly TeacherRepository $teachers,
     ) {}
+
+    protected function authorize(): void
+    {
+        $this->denyAccessUnlessGranted(EducationalCentreVoter::RESPONSIBILITIES, $this->centre);
+    }
 
     public function mount(EducationalCentre $centre): void
     {

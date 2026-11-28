@@ -17,6 +17,10 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 - Ajustes: guardar o bloquear un ajuste comprueba en cada acción que quien lo hace administra ese centro (o la plataforma, en
   los ajustes globales). Hasta ahora solo se comprobaba al abrir la pantalla, y quien administraba otro centro podía cambiar
   los de uno en el que solo es docente.
+- Las pantallas que se actualizan sin recargar (catálogo, perfiles, árbol documental, actividades, hallazgos, eventos,
+  registros, panel de inicio…) comprueban en cada acción, y no solo al abrirse, que quien las usa sigue teniendo permiso:
+  una página que se quedó abierta deja de funcionar para quien ha dejado de ser responsable de calidad, administrador o
+  docente de ese centro.
 - Dependencias actualizadas (Symfony 8.1.12–8.1.13, Symfony UX 3.8, Twig 3.31): `composer audit` vuelve a quedar sin avisos.
   Cierran, entre otros, una forma de saltarse la autorización de los componentes en vivo, varios XSS en los iconos SVG y una
   rebaja de TLS al enviar correo.

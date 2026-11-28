@@ -24,6 +24,7 @@ use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
+use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
@@ -38,6 +39,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 #[AsLiveComponent]
 class ListItemTreeComponent extends AbstractController
 {
+    use AuthorizedOnEveryRequest;
     use DefaultActionTrait;
     use ComponentToolsTrait;
 
@@ -293,6 +295,11 @@ class ListItemTreeComponent extends AbstractController
         }
 
         return $ids === [] ? 0 : $this->formValues->countDocumentsUsingItems(array_keys($ids));
+    }
+
+    protected function authorize(): void
+    {
+        $this->denyAccessUnlessGranted(EducationalCentreVoter::RESPONSIBILITIES, $this->centre);
     }
 
     public function mount(EducationalCentre $centre, ?ListItem $root = null): void

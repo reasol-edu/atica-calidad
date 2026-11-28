@@ -17,6 +17,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
+use App\Security\Voter\EducationalCentreVoter;
+use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
@@ -31,6 +33,7 @@ class DashboardActivitySummaryComponent extends AbstractController
 {
     use ComponentToolsTrait;
     use DefaultActionTrait;
+    use AuthorizedOnEveryRequest;
     use MarksActivitiesDoneTrait;
 
     #[LiveProp]
@@ -47,9 +50,15 @@ class DashboardActivitySummaryComponent extends AbstractController
         private readonly TranslatorInterface $translator,
     ) {}
 
+    protected function authorize(): void
+    {
+        $this->denyAccessUnlessGranted(EducationalCentreVoter::MEMBER, $this->centre);
+    }
+
     public function mount(EducationalCentre $centre): void
     {
         $this->centre = $centre;
+        $this->authorize();
     }
 
     public function getSummary(): ActivityDashboardSummary

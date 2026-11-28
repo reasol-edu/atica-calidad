@@ -16,11 +16,14 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use App\Security\Voter\EducationalCentreVoter;
+use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 #[AsLiveComponent]
 class EmailNotificationLogListComponent extends AbstractController
 {
+    use AuthorizedOnEveryRequest;
     use DefaultActionTrait;
     use PaginatedListTrait;
 
@@ -48,9 +51,16 @@ class EmailNotificationLogListComponent extends AbstractController
         private readonly AppSettingsInterface $appSettings,
     ) {}
 
+    /** The same as its page (EmailNotificationLogController): the log holds the e-mail addresses of the centre's teachers. */
+    protected function authorize(): void
+    {
+        $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $this->centre);
+    }
+
     public function mount(EducationalCentre $centre): void
     {
         $this->centre = $centre;
+        $this->authorize();
     }
 
     /** @return Paginator<EmailNotificationLog> */

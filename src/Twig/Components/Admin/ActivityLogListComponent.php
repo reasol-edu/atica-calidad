@@ -17,11 +17,13 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 #[AsLiveComponent]
 class ActivityLogListComponent extends AbstractController
 {
+    use AuthorizedOnEveryRequest;
     use DefaultActionTrait;
     use PaginatedListTrait;
 
@@ -52,6 +54,11 @@ class ActivityLogListComponent extends AbstractController
         private readonly AppSettingsInterface $appSettings,
         private readonly ClockInterface $clock,
     ) {}
+
+    protected function authorize(): void
+    {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+    }
 
     public function mount(): void
     {

@@ -40,6 +40,7 @@ use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
+use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
@@ -54,6 +55,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 #[AsLiveComponent]
 class SectionBrowserComponent extends AbstractController
 {
+    use AuthorizedOnEveryRequest;
     use DefaultActionTrait;
     use ComponentToolsTrait;
     use SectionNavigation;
@@ -107,6 +109,12 @@ class SectionBrowserComponent extends AbstractController
         return $this->previewable[$id] ??= $this->downloadResponder->isPreviewable($this->revisions->findMimeType($revision) ?? '');
     }
 
+    /** Working in the centre; what each section, folder and document shows is still checked one by one (DocumentTreeAccessChecker). */
+    protected function authorize(): void
+    {
+        $this->denyAccessUnlessGranted(EducationalCentreVoter::MEMBER, $this->centre);
+    }
+
     public function mount(
         EducationalCentre $centre,
         string $initialSectionId = '',
@@ -116,6 +124,7 @@ class SectionBrowserComponent extends AbstractController
         string $initialHighlightDocumentId = '',
     ): void {
         $this->centre = $centre;
+        $this->authorize();
         $this->applyLocation($initialSectionId, $initialFolderId, $initialDocumentId, $initialSettingsFolderId, $initialHighlightDocumentId);
     }
 
