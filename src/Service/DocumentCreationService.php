@@ -112,11 +112,7 @@ final class DocumentCreationService
 
         $document = new Document($folder, $name);
         $document->setUploadProfile($profile, $listItem);
-        if ($slot !== null) {
-            $document->setActivitySlot($slot);
-            // Still written while the readers move to the slot (the column goes in a later migration).
-            $document->setSlotCombination(implode('+', array_map(static fn (ListItem $v): string => $v->getId()->toRfc4122(), $slot->getValues())));
-        }
+        $document->setActivitySlot($slot);
         $document->setPosition($this->documents->nextPositionInFolder($folder));
         $this->em->persist($document);
 

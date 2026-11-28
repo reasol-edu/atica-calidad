@@ -277,8 +277,11 @@ final class FormAttachmentTest extends ControllerTestCase
         $folder = (new Folder())->setDocumentSection($mine->getFolder()?->getDocumentSection())->setName('Otras entregas');
         $other  = (new Activity())->setCategory($mine->getCategory())->setTitle('Otra')->setStart(1, 9)->setEnd(30, 6)->setFolder($folder)->setFormModel($mine->getFormModel());
         $this->persist($folder, $other);
-        $sub = new FormSubmission($other, 'otra:::', 2026, $this->submission()->getModelRevision(), []);
-        $this->persist($sub);
+        $profile = $this->em->getRepository(SpecificProfile::class)->find($this->profile->getId());
+        self::assertNotNull($profile);
+        $slot = new \App\Entity\ActivitySlot($other, 2026, $profile, null, null, null, [], $profile->getId()->toRfc4122() . ':::');
+        $sub  = new FormSubmission($other, $slot, $this->submission()->getModelRevision(), []);
+        $this->persist($slot, $sub);
 
         return $sub;
     }

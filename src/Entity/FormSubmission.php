@@ -18,7 +18,7 @@ use function Symfony\Component\Clock\now;
  * FormSubmissionRevision. `draftData` is null while nobody is working on a new version.
  */
 #[ORM\Entity(repositoryClass: FormSubmissionRepository::class)]
-#[ORM\UniqueConstraint(name: 'uq_form_submission_slot', columns: ['activity_id', 'slot_key', 'cycle_year'])]
+#[ORM\UniqueConstraint(name: 'uq_form_submission_slot', columns: ['activity_slot_id'])]
 class FormSubmission
 {
     #[ORM\Id]
@@ -31,17 +31,17 @@ class FormSubmission
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Activity $activity;
 
-    /** ActivitySubmissionSlot::key() (up to five parts: with the dimensions' combination it outgrows 255) */
-    #[ORM\Column(length: 400)]
-    private string $slotKey;
-
+    /** The cycle of its slot, kept here too for the queries by occurrence. */
     #[ORM\Column]
     private int $cycleYear;
 
-    /** The slot this form is for (who owes it, its element, its combination, its cycle) — see ActivitySlot. */
+    /**
+     * The slot this form is for (who owes it, its element, its combination, its cycle) — see ActivitySlot; one form per slot. Null only
+     * for a form of before the slots that named something already gone (Version20261128110000 could not give it one): unreachable.
+     */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
-    private ?ActivitySlot $activitySlot = null;
+    private ?ActivitySlot $activitySlot;
 
     /** The model revision the draft (and the next delivery) is written against. */
     #[ORM\ManyToOne]
@@ -86,11 +86,11 @@ class FormSubmission
     private ?Teacher $updatedBy = null;
 
     /** @param array<string, mixed> $data */
-    public function __construct(Activity $activity, string $slotKey, int $cycleYear, FormModelRevision $modelRevision, array $data)
+    public function __construct(Activity $activity, ActivitySlot $slot, FormModelRevision $modelRevision, array $data)
     {
         $this->activity      = $activity;
-        $this->slotKey       = $slotKey;
-        $this->cycleYear     = $cycleYear;
+        $this->activitySlot  = $slot;
+        $this->cycleYear     = $slot->getCycleYear();
         $this->modelRevision = $modelRevision;
         $this->draftData     = $data;
         $this->updatedAt     = now();
@@ -111,17 +111,10 @@ class FormSubmission
         return $this->activitySlot;
     }
 
-    public function setActivitySlot(?ActivitySlot $activitySlot): static
-    {
-        $this->activitySlot = $activitySlot;
-
-        return $this;
-    }
-
     /** The key of the slot it is for (ActivitySlot::getSlotKey(): derived once from its references) — what it is looked up by. */
     public function getSlotKey(): string
     {
-        return $this->activitySlot?->getSlotKey() ?? $this->slotKey;
+        return $this->activitySlot?->getSlotKey() ?? '';
     }
 
     public function getCycleYear(): int

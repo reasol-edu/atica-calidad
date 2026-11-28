@@ -6,10 +6,10 @@ namespace App\Service;
 
 use App\Entity\EducationalCentre;
 use App\Entity\SpecificProfile;
-use App\Model\ActivitySubmissionSlot;
 use App\Service\Form\FormDefinition;
 use App\Repository\ActivityCompletionRepository;
 use App\Repository\ActivityRepository;
+use App\Repository\ActivitySlotRepository;
 use App\Repository\DocumentRepository;
 use App\Repository\FormApprovalStepRepository;
 use App\Repository\FormModelRepository;
@@ -48,6 +48,7 @@ final class DeletionBlockers
         private readonly DocumentRepository $documents,
         private readonly ActivityCompletionRepository $completions,
         private readonly FormSubmissionRepository $submissions,
+        private readonly ActivitySlotRepository $slots,
         private readonly FormApprovalStepRepository $approvalSteps,
         private readonly SpecificProfileRepository $profiles,
         private readonly SpecificProfileAssignmentRepository $assignments,
@@ -155,14 +156,15 @@ final class DeletionBlockers
                 }
             }
         }
-        foreach ($this->completions->findListItemAndProfileReferences($centre) as $row) {
+        foreach (self::byCompletion($this->completions->findListItemAndProfileReferences($centre)) as $row) {
             if (self::id($row['profile']) === $profileId) {
                 $activities[] = self::activityOf($row);
             }
         }
-        foreach ($this->submissions->findSlotKeysByCentre($centre) as $row) {
+        $slots = $this->slotReferences($centre);
+        foreach ($this->submissions->findSlotsByCentre($centre) as $row) {
             // A delivered form is already counted by its document; only the drafts are left.
-            if (self::id($row['document']) === '' && ActivitySubmissionSlot::profileOf($row['slotKey']) === $profileId) {
+            if (self::id($row['document']) === '' && ($slots[self::id($row['slot'])]['profile'] ?? '') === $profileId) {
                 $activities[] = self::activityOf($row);
             }
         }
@@ -224,32 +226,87 @@ final class DeletionBlockers
      */
     private function activityUses(EducationalCentre $centre): array
     {
-        $uses = [];
+        $uses  = [];
+        $slots = $this->slotReferences($centre);
         foreach ($this->activities->findListItemUses($centre) as $row) {
             $uses[] = ['kind' => 'config', 'items' => [self::id($row['item'])], 'activity' => self::activityOf($row), 'document' => null];
         }
         foreach ($this->documents->findListItemAndProfileReferences($centre) as $row) {
-            $items = array_values(array_filter([self::id($row['item']), ...self::split($row['combination'])], static fn (string $id): bool => $id !== ''));
+            $items = self::nonEmpty([self::id($row['item']), ...($slots[self::id($row['slot'])]['items'] ?? [])]);
             if ($items !== []) {
                 $activity = self::activityOf($row);
                 $uses[]   = ['kind' => 'delivery', 'items' => $items, 'activity' => $activity, 'document' => $activity === null ? self::documentOf($row) : null];
             }
         }
-        foreach ($this->completions->findListItemAndProfileReferences($centre) as $row) {
-            $items = array_values(array_filter([self::id($row['item']), self::id($row['leaf']), ...self::split($row['combination'])], static fn (string $id): bool => $id !== ''));
+        foreach (self::byCompletion($this->completions->findListItemAndProfileReferences($centre)) as $row) {
+            $items = self::nonEmpty([self::id($row['item']), self::id($row['leaf']), ...$row['values']]);
             if ($items !== []) {
                 $uses[] = ['kind' => 'delivery', 'items' => $items, 'activity' => self::activityOf($row), 'document' => null];
             }
         }
-        foreach ($this->submissions->findSlotKeysByCentre($centre) as $row) {
-            // A delivered form is already counted by its document (same element, same combination); only the drafts are left.
-            $items = self::id($row['document']) === '' ? ActivitySubmissionSlot::listItemsOf($row['slotKey']) : [];
+        foreach ($this->submissions->findSlotsByCentre($centre) as $row) {
+            // A delivered form is already counted by its document (same slot); only the drafts are left.
+            $items = self::id($row['document']) === '' ? ($slots[self::id($row['slot'])]['items'] ?? []) : [];
             if ($items !== []) {
                 $uses[] = ['kind' => 'delivery', 'items' => $items, 'activity' => self::activityOf($row), 'document' => null];
             }
         }
 
         return $uses;
+    }
+
+    /**
+     * What each slot of the centre names: its profile and the list items — subprofile, element, values of its combination.
+     *
+     * @return array<string, array{profile: string, items: list<string>}> by slot id
+     */
+    private function slotReferences(EducationalCentre $centre): array
+    {
+        $slots = [];
+        foreach ($this->slots->findReferencesByCentre($centre) as $row) {
+            $id = self::id($row['slot']);
+            if (!isset($slots[$id])) {
+                $slots[$id] = ['profile' => self::id($row['profile']), 'items' => self::nonEmpty([self::id($row['item']), self::id($row['element'])])];
+            }
+            $value = self::id($row['value']);
+            if ($value !== '' && !in_array($value, $slots[$id]['items'], true)) {
+                $slots[$id]['items'][] = $value;
+            }
+        }
+
+        return $slots;
+    }
+
+    /**
+     * The completion rows (one per value of its combination) folded into one per completion, with its values.
+     *
+     * @param list<array{id: mixed, item: mixed, leaf: mixed, value: mixed, profile: mixed, activity: mixed, title: string, category: mixed}> $rows
+     *
+     * @return list<array{item: mixed, leaf: mixed, values: list<string>, profile: mixed, activity: mixed, title: string, category: mixed}>
+     */
+    private static function byCompletion(array $rows): array
+    {
+        $completions = [];
+        foreach ($rows as $row) {
+            $id                  = self::id($row['id']);
+            $completions[$id]  ??= ['item' => $row['item'], 'leaf' => $row['leaf'], 'values' => [], 'profile' => $row['profile'], 'activity' => $row['activity'], 'title' => $row['title'], 'category' => $row['category']];
+            $value               = self::id($row['value']);
+            if ($value !== '') {
+                $completions[$id]['values'][] = $value;
+            }
+        }
+
+        return array_values($completions);
+    }
+
+    /**
+     * @param list<string> $ids
+     *
+     * @return list<string> without the empty ones, each once
+     */
+    private static function nonEmpty(array $ids): array
+    {
+        return array_values(array_unique(array_filter($ids, static fn (string $id): bool => $id !== '')));
     }
 
     /**
@@ -330,11 +387,5 @@ final class DeletionBlockers
     private static function id(mixed $raw): string
     {
         return $raw === null ? '' : (string) array_key_first(IdSet::of([$raw]));
-    }
-
-    /** @return list<string> the ids of a combination («id+id»), '' or null for none */
-    private static function split(?string $combination): array
-    {
-        return $combination === null || $combination === '' ? [] : explode('+', $combination);
     }
 }

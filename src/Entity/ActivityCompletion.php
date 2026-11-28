@@ -70,13 +70,6 @@ class ActivityCompletion
     private int $cycleYear;
 
     /**
-     * For an activity with dimensions: the combination of the submission this completes (ActivitySubmissionSlot::combinationKey()), so
-     * completing the 1ª never completes the 2ª. Null otherwise, and only then.
-     */
-    #[ORM\Column(length: 400, nullable: true)]
-    private ?string $combination = null;
-
-    /**
      * For an activity with dimensions: the combination this completes, one value of each dimension in their order
      * (ActivityCompletionValue) — completing the 1ª never completes the 2ª. Empty otherwise, and only then.
      *
@@ -101,8 +94,6 @@ class ActivityCompletion
         foreach ($values as $position => $value) {
             $this->values->add(new ActivityCompletionValue($this, $position, $value));
         }
-        // Still written while the readers move to $values (the column goes in a later migration).
-        $this->combination = $values === [] ? null : implode('+', array_map(static fn (ListItem $v): string => $v->getId()->toRfc4122(), $values));
     }
 
     /** @return list<ListItem> the combination this completes, in the dimensions' order (empty without dimensions) */
@@ -115,11 +106,6 @@ class ActivityCompletion
     public function combinationKey(): string
     {
         return implode('+', array_map(static fn (ListItem $v): string => $v->getId()->toRfc4122(), $this->getValues()));
-    }
-
-    public function getCombination(): ?string
-    {
-        return $this->combination;
     }
 
     public function getId(): Uuid

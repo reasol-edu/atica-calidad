@@ -52,14 +52,6 @@ class Document implements Trashable
     private int $position = 0;
 
     /**
-     * For the submission of an activity with dimensions («una entrega por materia y evaluación»): the ids of its combination, the fifth
-     * part of the slot's key (ActivitySubmissionSlot::combinationKey()). Part of what identifies the submission (resolveSlot()), so
-     * renaming a value never orphans it. Null for any other document — and for one of an activity without dimensions.
-     */
-    #[ORM\Column(length: 400, nullable: true)]
-    private ?string $slotCombination = null;
-
-    /**
      * For an activity submission: the slot it was delivered for (who owed it, its element, its combination, its cycle) — see ActivitySlot.
      * Null for any other document. Set null if the slot goes (only with its activity): the document stays in its folder.
      */
@@ -165,18 +157,6 @@ class Document implements Trashable
     public function setActivitySlot(?ActivitySlot $activitySlot): static
     {
         $this->activitySlot = $activitySlot;
-
-        return $this;
-    }
-
-    public function getSlotCombination(): ?string
-    {
-        return $this->slotCombination;
-    }
-
-    public function setSlotCombination(?string $slotCombination): static
-    {
-        $this->slotCombination = $slotCombination === '' ? null : $slotCombination;
 
         return $this;
     }

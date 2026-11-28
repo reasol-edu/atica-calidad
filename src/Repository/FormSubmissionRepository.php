@@ -82,16 +82,17 @@ class FormSubmissionRepository extends ServiceEntityRepository
     }
 
     /**
-     * The slot key of every form of the centre — drafts too — with its activity, as scalars: the key holds the profile, the element and
-     * the combination it is for (ActivitySubmissionSlot::key()), what ListItemUsage reads to tell which a deletion would orphan.
+     * The slot of every form of the centre — drafts too — with its activity, as scalars: the slot names the profile, the element and
+     * the combination it is for (ActivitySlotRepository::findReferencesByCentre()), what DeletionBlockers reads to tell which a deletion
+     * would orphan.
      *
-     * @return list<array{slotKey: string, document: mixed, activity: mixed, title: string, category: mixed}>
+     * @return list<array{slot: mixed, document: mixed, activity: mixed, title: string, category: mixed}>
      */
-    public function findSlotKeysByCentre(EducationalCentre $centre): array
+    public function findSlotsByCentre(EducationalCentre $centre): array
     {
-        /** @var list<array{slotKey: string, document: mixed, activity: mixed, title: string, category: mixed}> */
+        /** @var list<array{slot: mixed, document: mixed, activity: mixed, title: string, category: mixed}> */
         return $this->createQueryBuilder('s')
-            ->select('s.slotKey AS slotKey', 'IDENTITY(s.document) AS document', 'a.id AS activity', 'a.title AS title', 'IDENTITY(a.category) AS category')
+            ->select('IDENTITY(s.activitySlot) AS slot', 'IDENTITY(s.document) AS document', 'a.id AS activity', 'a.title AS title', 'IDENTITY(a.category) AS category')
             ->join('s.activity', 'a')
             ->join('a.category', 'cat')
             ->where('cat.educationalCentre = :centre')

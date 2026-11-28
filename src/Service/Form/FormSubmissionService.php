@@ -125,8 +125,7 @@ final class FormSubmissionService
         }
 
         $prefill    = $this->prefiller->build($activity, $slot->key(), $cycle, $force);
-        $submission = new FormSubmission($activity, $slot->key(), $cycle, $force, $prefill['data'] ?? $this->normalizer->initial($this->lists->live($force, [], ActivitySubmissionSlot::deliveredBy($slot->key()))));
-        $submission->setActivitySlot($this->activitySlots->findOrCreate($activity, $slot, $cycle));
+        $submission = new FormSubmission($activity, $this->activitySlots->findOrCreate($activity, $slot, $cycle), $force, $prefill['data'] ?? $this->normalizer->initial($this->lists->live($force, [], ActivitySubmissionSlot::deliveredBy($slot->key()))));
         $submission->setPrefilledFrom($prefill['from'] ?? null);
         $this->em->persist($submission);
         $this->em->flush();

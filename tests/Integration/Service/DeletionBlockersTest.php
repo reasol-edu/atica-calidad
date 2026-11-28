@@ -77,8 +77,10 @@ final class DeletionBlockersTest extends RepositoryTestCase
             $this->em->persist($entity);
         }
 
+        $slot      = new \App\Entity\ActivitySlot($this->activity, 2026, $this->profiles['Jefatura'], $this->items['Matemáticas'], null, null, [$this->items['1ª']], 'jefatura:matematicas:::1');
         $delivered = (new Document($folder, 'Revisión - Matemáticas - 1ª'))->setUploadProfile($this->profiles['Jefatura'], $this->items['Matemáticas'])
-            ->setSlotCombination($this->items['1ª']->getId()->toRfc4122());
+            ->setActivitySlot($slot);
+        $this->em->persist($slot);
         $this->plainDocument = (new Document($other, 'Acta de Química'))->setUploadProfile($this->profiles['Jefatura'], $this->items['Química']);
         $this->em->persist($delivered);
         $this->em->persist($this->plainDocument);
