@@ -434,6 +434,13 @@ trait ActivityFormActions
 
                 return;
             }
+            // Who each submission is owed by (a profile, or each teacher) is part of what identifies it (ActivitySlot): switching the
+            // scope would leave everything already delivered or drafted this year unfound.
+            if ($activity->getSubmissionScope() !== $scope && $this->isFormSplitLocked()) {
+                $this->errors = ['scope' => $this->t('activity.error.scope_locked')];
+
+                return;
+            }
         }
         // Taken before anything is touched: the history records what this save changes.
         $before = $activity === null ? null : $this->changeRecorder->snapshot($activity);

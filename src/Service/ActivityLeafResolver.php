@@ -85,11 +85,48 @@ final class ActivityLeafResolver
         $ids = explode('+', $combination);
         foreach ($activity->getDimensions() as $index => $dimension) {
             if ($dimension->isDated() && isset($ids[$index])) {
-                foreach ($this->listItems->findLeafDescendants($dimension->getList()) as $value) {
-                    if ($value->getId()->toRfc4122() === $ids[$index]) {
-                        return $value;
-                    }
-                }
+                return $this->valueOf($dimension, $ids[$index]);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The values a combination key («id+id», ActivitySubmissionSlot::combinationKey()) names, in its order, read from the leaves of
+     * the activity's dimensions — never any list item an id could name: [] without one, null when one is not a value of the dimension
+     * at its position (or the key has another number of parts).
+     *
+     * @return list<ListItem>|null
+     */
+    public function valuesOf(Activity $activity, ?string $combination): ?array
+    {
+        if ($combination === null || $combination === '') {
+            return [];
+        }
+        $ids        = explode('+', $combination);
+        $dimensions = $activity->getDimensions();
+        if (count($ids) !== count($dimensions)) {
+            return null;
+        }
+        $values = [];
+        foreach ($dimensions as $position => $dimension) {
+            $value = $this->valueOf($dimension, $ids[$position]);
+            if ($value === null) {
+                return null;
+            }
+            $values[] = $value;
+        }
+
+        return $values;
+    }
+
+    /** THE lookup of a combination's id: the leaf of the dimension's list with that id (RFC4122), null if it is not one of them. */
+    private function valueOf(\App\Entity\ActivityDimension $dimension, string $id): ?ListItem
+    {
+        foreach ($this->listItems->findLeafDescendants($dimension->getList()) as $value) {
+            if ($value->getId()->toRfc4122() === $id) {
+                return $value;
             }
         }
 

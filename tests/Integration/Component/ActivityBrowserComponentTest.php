@@ -988,6 +988,14 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
         self::assertCount(1, $component->render()->crawler()->filter('[data-testid="dimensions-locked"]'));
         $component->call('removeFormDimension', ['id' => $evals->getId()->toRfc4122()])->call('saveActivity');
         self::assertStringContainsString('no se puede cambiar cómo se reparten', $component->component()->errors['dimensions'] ?? '');
+
+        // Nor who each submission is owed by: every one already recorded would stop being found.
+        $component->call('startEditActivity', ['id' => $activity->getId()->toRfc4122()]);
+        $component->set('formScope', 'individual')->call('saveActivity');
+        self::assertStringContainsString('no se puede cambiar el ámbito de entrega', $component->component()->errors['scope'] ?? '');
+        self::assertCount(1, $component->render()->crawler()->filter('[data-testid="scope-locked"]'));
+        $this->em->clear();
+        self::assertSame(\App\Entity\ActivitySubmissionScope::ByProfile, $this->em->find(Activity::class, $activity->getId())?->getSubmissionScope());
         unset($category);
     }
 

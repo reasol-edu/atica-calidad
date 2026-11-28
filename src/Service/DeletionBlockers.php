@@ -31,9 +31,10 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * the deletion is refused, and the screen lists what is in the way (grouped, with a link to each activity or document) so the person
  * can deal with it — or deactivate the item instead, which keeps the history.
  *
- * Every kind of use is read ONCE for the whole centre, as scalars (no entity is loaded), and tested in memory. What is in the trash
- * does not count (TrashFilter hides it from these queries too): it is deleted as far as the screens go, and a link to it would lead
- * nowhere — restored later, it simply comes back without the element or the profile.
+ * Every kind of use is read ONCE for the whole centre, as scalars (no entity is loaded), and tested in memory. A DOCUMENT in the trash
+ * does not count (TrashFilter hides it): it is deleted as far as the screens go, and restored later it simply comes back without the
+ * element or the profile (ActivitySlotCleanupListener drops its slot). An ACTIVITY in the trash does count: its slots, forms and
+ * completions keep their foreign keys until it is deleted for good, so they are listed apart ('trash'), linked to the trash.
  *
  * The links open the activity or the document tree, which work on the centre selected in the session: the catalogue's own screens
  * take their centre from the URL, so with another centre selected a link would open that one (a known limit; it only happens to
@@ -118,7 +119,7 @@ final class DeletionBlockers
             }
         }
 
-        return [...$blockers, ...$this->activityEntries($hits), ...$this->documentEntries($documents)];
+        return [...$blockers, ...$this->activityEntries($hits, $centreId), ...$this->documentEntries($documents)];
     }
 
     /**
@@ -178,7 +179,7 @@ final class DeletionBlockers
             $hits[] = ['group' => 'deliveries', 'activity' => $activity];
         }
 
-        return [...$blockers, ...$this->activityEntries($hits), ...$this->documentEntries($documents), ...$this->ownedBy($profile)];
+        return [...$blockers, ...$this->activityEntries($hits, $centreId), ...$this->documentEntries($documents), ...$this->ownedBy($profile)];
     }
 
     /**
@@ -222,7 +223,7 @@ final class DeletionBlockers
      * como hechas», forms, drafts included). Each with the ids it names and its activity (or, for a document outside any activity, the
      * document).
      *
-     * @return list<array{kind: 'config'|'delivery', items: list<string>, activity: ?array{id: string, title: string, category: string}, document: ?array{id: string, name: string, folder: string, section: string}}>
+     * @return list<array{kind: 'config'|'delivery', items: list<string>, activity: ?array{id: string, title: string, category: string, trashed: bool}, document: ?array{id: string, name: string, folder: string, section: string}}>
      */
     private function activityUses(EducationalCentre $centre): array
     {
@@ -280,16 +281,16 @@ final class DeletionBlockers
     /**
      * The completion rows (one per value of its combination) folded into one per completion, with its values.
      *
-     * @param list<array{id: mixed, item: mixed, leaf: mixed, value: mixed, profile: mixed, activity: mixed, title: string, category: mixed}> $rows
+     * @param list<array{id: mixed, item: mixed, leaf: mixed, value: mixed, profile: mixed, activity: mixed, title: string, category: mixed, trashed: mixed}> $rows
      *
-     * @return list<array{item: mixed, leaf: mixed, values: list<string>, profile: mixed, activity: mixed, title: string, category: mixed}>
+     * @return list<array{item: mixed, leaf: mixed, values: list<string>, profile: mixed, activity: mixed, title: string, category: mixed, trashed: mixed}>
      */
     private static function byCompletion(array $rows): array
     {
         $completions = [];
         foreach ($rows as $row) {
             $id                  = self::id($row['id']);
-            $completions[$id]  ??= ['item' => $row['item'], 'leaf' => $row['leaf'], 'values' => [], 'profile' => $row['profile'], 'activity' => $row['activity'], 'title' => $row['title'], 'category' => $row['category']];
+            $completions[$id]  ??= ['item' => $row['item'], 'leaf' => $row['leaf'], 'values' => [], 'profile' => $row['profile'], 'activity' => $row['activity'], 'title' => $row['title'], 'category' => $row['category'], 'trashed' => $row['trashed']];
             $value               = self::id($row['value']);
             if ($value !== '') {
                 $completions[$id]['values'][] = $value;
@@ -311,28 +312,35 @@ final class DeletionBlockers
 
     /**
      * One entry per activity and group — the activities configured with what is deleted ('activities'), then the ones with deliveries
-     * for it ('deliveries', with how many) —, linked to the activity.
+     * for it ('deliveries', with how many) —, linked to the activity. An activity in the trash still holds what was delivered for it
+     * (until it is deleted for good): its deliveries go apart ('trash'), linked to the centre's trash, where it can be deleted.
      *
-     * @param list<array{group: string, activity: array{id: string, title: string, category: string}}> $hits
+     * @param list<array{group: string, activity: array{id: string, title: string, category: string, trashed: bool}}> $hits
      *
      * @return list<Blocker>
      */
-    private function activityEntries(array $hits): array
+    private function activityEntries(array $hits, string $centreId): array
     {
         /** @var array<string, Blocker> $entries */
         $entries = [];
         foreach ($hits as ['group' => $group, 'activity' => $activity]) {
+            if ($activity['trashed']) {
+                $group = 'trash';
+            }
             $key = $group . '|' . $activity['id'];
             if (isset($entries[$key])) {
                 // How many deliveries; an activity configured with the item several ways (a dimension and dates) is just itself.
-                $entries[$key]['count'] += $group === 'deliveries' ? 1 : 0;
+                $entries[$key]['count'] += $group === 'activities' ? 0 : 1;
 
                 continue;
             }
-            $url           = $this->urls->generate('app_activities', ['category' => $activity['category'], 'activity' => $activity['id']]);
+            $url           = $group === 'trash'
+                ? $this->urls->generate('app_trash_index', ['centreId' => $centreId])
+                : $this->urls->generate('app_activities', ['category' => $activity['category'], 'activity' => $activity['id']]);
             $entries[$key] = ['group' => $group, 'label' => $activity['title'], 'count' => 1, 'url' => $url];
         }
-        usort($entries, static fn (array $a, array $b): int => [$a['group'] === 'deliveries', $a['label']] <=> [$b['group'] === 'deliveries', $b['label']]);
+        $order = ['activities' => 0, 'deliveries' => 1, 'trash' => 2];
+        usort($entries, static fn (array $a, array $b): int => [$order[$a['group']] ?? 3, $a['label']] <=> [$order[$b['group']] ?? 3, $b['label']]);
 
         return $entries;
     }
@@ -362,15 +370,15 @@ final class DeletionBlockers
     }
 
     /**
-     * @param array{activity: mixed, title: ?string, category: mixed} $row
+     * @param array{activity: mixed, title: ?string, category: mixed, trashed?: mixed} $row $trashed: when the activity went to the trash
      *
-     * @return array{id: string, title: string, category: string}|null
+     * @return array{id: string, title: string, category: string, trashed: bool}|null
      */
     private static function activityOf(array $row): ?array
     {
         $id = self::id($row['activity']);
 
-        return $id === '' ? null : ['id' => $id, 'title' => (string) $row['title'], 'category' => self::id($row['category'])];
+        return $id === '' ? null : ['id' => $id, 'title' => (string) $row['title'], 'category' => self::id($row['category']), 'trashed' => ($row['trashed'] ?? null) !== null];
     }
 
     /**

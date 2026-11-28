@@ -147,6 +147,14 @@ final class ActivitySlotCleanupListenerTest extends RepositoryTestCase
         // A completion of a value of the centre's own list: the centre's lists and its activities go in the same cascade.
         $this->persist(new \App\Entity\ActivityCompletion($this->activity, $this->teacher, $this->profile, null, $this->teacher, 2026, $this->subject, [$this->value]));
 
+        // And an activity in the trash, with a delivery and a completion of its own: TrashFilter must not hide them from the cleanup.
+        $trashed = (new Activity())->setCategory($this->activity->getCategory())->setTitle('En la papelera')->setStart(1, 9)->setEnd(30, 6);
+        $this->persist($trashed);
+        $this->persist(new ActivitySlot($trashed, 2026, $this->profile, null, $this->subject, null, [$this->value], 'clave-papelera'));
+        $this->persist(new \App\Entity\ActivityCompletion($trashed, $this->teacher, $this->profile, null, $this->teacher, 2026, $this->subject, [$this->value]));
+        $trashed->moveToTrash(new \DateTimeImmutable(), $this->teacher);
+        $this->flush();
+
         $centreId = $this->centre->getId();
         $this->em->remove($this->centre);
         $this->flush();

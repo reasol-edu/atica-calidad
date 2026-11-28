@@ -30,6 +30,7 @@ class TeacherController extends AbstractController
         private readonly TeacherRepository $teachers,
         private readonly UserPasswordHasherInterface $hasher,
         private readonly TranslatorInterface $translator,
+        private readonly \App\Repository\FormSubmissionRepository $formSubmissions,
     ) {}
 
     #[Route('', name: 'app_admin_teachers_index')]
@@ -219,6 +220,14 @@ class TeacherController extends AbstractController
         $currentUser = $this->getUser();
         if ($currentUser instanceof Teacher && $currentUser->getId()->toRfc4122() === $id) {
             $this->addFlash('error', $this->t('teacher.flash.delete_self_error'));
+
+            return $this->redirectToRoute('app_admin_teachers_index');
+        }
+
+        // Their own forms (Individual scope, drafts too) hold them by a foreign key: say which, rather than the generic error.
+        $owed = $this->formSubmissions->findActivitiesOwedBy($teacher);
+        if ($owed !== []) {
+            $this->addFlash('error', str_replace('%activities%', implode('; ', $owed), $this->t('teacher.flash.delete_has_forms')));
 
             return $this->redirectToRoute('app_admin_teachers_index');
         }
