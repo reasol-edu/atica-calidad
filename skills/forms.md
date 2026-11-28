@@ -17,9 +17,18 @@ this file records what the code does and the traps already hit. Phase 1 is imple
   when the folder requires review and `FolderVoter::REVIEW` holds — today every model editor, as admins and quality managers manage any
   folder) posts `approve=1` to the same send action: `sendToReview(..., notify: false)` then `DocumentRevisionReviewer::approve()`, the
   single approval entry point (version in force, blank PDF remade with its date, log, outcome e-mail).
-- A filled document is **not a Document while it is a draft**: `FormSubmission` is keyed by (activity, slot key, cycle year), holds
-  `draftData`, and only **delivering** creates the `Document` (named and owned by the slot, exactly as an uploaded file would be, so
-  `ActivitySubmissionSlotBuilder::resolveSlot()` finds it) or its next revision. The PDF is the revision's file; the data is frozen in
+- A filled document is **not a Document while it is a draft**: `FormSubmission` is one per `ActivitySlot` (see below), holds
+  `draftData`, and only **delivering** creates the `Document` (named and owned by the slot, and pointing to the same `ActivitySlot`, so
+  `ActivitySubmissionSlotBuilder::resolveSlot()` finds it) or its next revision.
+- **Delivery identity = `ActivitySlot`** (a row created lazily, `ActivitySlots::findOrCreate()`, the first time something is recorded
+  for a slot: upload, form opened/delivered; readers use `find()`, which never inserts): activity, cycle, profile, subprofile, element,
+  teacher and the combination's values (`ActivitySlotValue`) as REAL foreign keys; `slotKey` is derived once from them, only to look
+  slots up. Documents and forms point to it (`activitySlot`) — never match a delivery by its document's name (renaming the element must
+  keep it). Completions are NOT slots (a teacher without profile, a null leaf covers all): `ActivityCompletionValue` holds their
+  combination. The references have NO `ON DELETE` on purpose (deleting a profile/item/teacher must never cascade into forms):
+  `DeletionBlockers` refuses what holds a delivery, and `ActivitySlotCleanupListener` (preRemove) removes only slots with nothing
+  recorded (no form, no document outside the trash); a centre's slots are deleted before the centre. Any code that creates an activity
+  document directly (the demo commands too) must pass the slot to `DocumentCreationService`. The PDF is the revision's file; the data is frozen in
   a `FormSubmissionRevision`. A half-filled draft therefore never counts as delivered and never shows in the tree.
 - `Activity::$submissionMode` (`file`|`form`) + `$formModel`. `Activity::isForm()` is what the templates ask. One mode per activity.
 - Who may fill a slot = who may upload to it (`FormSlotAccess`, which delegates to `SlotResponsibility::canFill()`); the activity's

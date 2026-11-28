@@ -92,7 +92,9 @@ class FormSubmissionRepository extends ServiceEntityRepository
     {
         /** @var list<array{slot: mixed, document: mixed, activity: mixed, title: string, category: mixed}> */
         return $this->createQueryBuilder('s')
-            ->select('IDENTITY(s.activitySlot) AS slot', 'IDENTITY(s.document) AS document', 'a.id AS activity', 'a.title AS title', 'IDENTITY(a.category) AS category')
+            // Its document through a join, not IDENTITY(): one in the trash (TrashFilter) reads as none, so the form counts as a draft.
+            ->select('IDENTITY(s.activitySlot) AS slot', 'd.id AS document', 'a.id AS activity', 'a.title AS title', 'IDENTITY(a.category) AS category')
+            ->leftJoin('s.document', 'd')
             ->join('s.activity', 'a')
             ->join('a.category', 'cat')
             ->where('cat.educationalCentre = :centre')

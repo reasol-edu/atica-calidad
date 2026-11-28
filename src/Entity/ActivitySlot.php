@@ -64,7 +64,7 @@ class ActivitySlot
     private string $slotKey;
 
     /** @var Collection<int, ActivitySlotValue> */
-    #[ORM\OneToMany(targetEntity: ActivitySlotValue::class, mappedBy: 'slot', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OneToMany(targetEntity: ActivitySlotValue::class, mappedBy: 'slot', cascade: ['persist', 'remove'], orphanRemoval: true)]
     #[ORM\OrderBy(['position' => 'ASC'])]
     private Collection $values;
 

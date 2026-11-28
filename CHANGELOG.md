@@ -24,6 +24,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Fixed
 
+- Actividades: **renombrar un elemento del catálogo** ya no deja sin encontrar lo que se había entregado para él. Las
+  entregas se reconocían por el nombre del documento, y al cambiar el del elemento (o el de su rama, con la ruta completa)
+  la entrega aparecía como pendiente y su documento quedaba suelto en la carpeta. Ahora cada entrega, formulario y tarea
+  marcada como hecha recuerda a qué elemento, perfil, docente y valores corresponde; al actualizar, las que ya existían se
+  enlazan solas con lo que les corresponde.
 - Ajustes del centro: la pantalla mostraba y guardaba los ajustes del centro **seleccionado** en la sesión, no los del centro
   que se estaba viendo, cuando ambos no coincidían (por ejemplo, un administrador que entra en los ajustes de otro centro).
 
