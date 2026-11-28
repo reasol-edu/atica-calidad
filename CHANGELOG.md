@@ -7,6 +7,20 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+
+- Responsabilidades: un elemento del catálogo **no se puede eliminar** si una actividad está configurada con él (se
+  reparte por esa lista, nombra sus entregas con sus elementos o tiene plazos propios para ese valor) o si hay algo
+  entregado para él (documentos, entregas, tareas marcadas como hechas, formularios y borradores). Hasta ahora solo lo
+  impedían los perfiles y los docentes asignados, y borrarlo dejaba esas entregas huérfanas e invisibles. La pantalla
+  lista **qué lo impide**, agrupado y con un enlace a cada actividad o documento, y propone desactivarlo en su lugar. Lo
+  mismo vale al eliminar varios a la vez, y para lo que una importación (de Séneca o de un fichero) conserva desactivado
+  en vez de borrarlo.
+- Responsabilidades: un **perfil específico** no se puede eliminar mientras tenga docentes asignados o haya algo
+  registrado con él (documentos, entregas, tareas marcadas como hechas, formularios o pasos de aprobación); la pantalla
+  lista qué lo impide, con enlaces, como en el catálogo. Antes se eliminaba sin más comprobación, con todas sus
+  asignaciones.
+
 ### Fixed
 
 - Ajustes del centro: la pantalla mostraba y guardaba los ajustes del centro **seleccionado** en la sesión, no los del centro

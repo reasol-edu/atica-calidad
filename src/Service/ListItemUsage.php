@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\EducationalCentre;
-use App\Repository\DocumentRepository;
 use App\Repository\SpecificProfileAssignmentRepository;
 use App\Repository\SpecificProfileRepository;
 
@@ -18,7 +17,7 @@ final class ListItemUsage
     public function __construct(
         private readonly SpecificProfileRepository $profiles,
         private readonly SpecificProfileAssignmentRepository $assignments,
-        private readonly DocumentRepository $documents,
+        private readonly DeletionBlockers $blockers,
     ) {}
 
     /** @return array<string, true> items a profile takes its list from */
@@ -28,22 +27,25 @@ final class ListItemUsage
     }
 
     /**
-     * Items that block a deletion: a profile takes its list from them, or a teacher is assigned through them.
+     * Items that block a deletion: a profile takes its list from them, a teacher is assigned through them, an activity is configured
+     * with them or something was delivered for them (DeletionBlockers, which also says which, for the screen).
      *
      * @return array<string, true>
      */
     public function blocking(EducationalCentre $centre): array
     {
-        return $this->profiles->findListItemIdsInUse($centre) + $this->assignments->findAssignedListItemIds($centre);
+        return $this->profiles->findListItemIdsInUse($centre) + $this->assignments->findAssignedListItemIds($centre)
+            + $this->blockers->listItemsInUseByActivities($centre);
     }
 
     /**
-     * Items that cannot be deleted (only deactivated) by an import: the blocking ones and the ones documents were uploaded under.
+     * Items that cannot be deleted (only deactivated) by an import: the blocking ones — which include the ones documents were uploaded
+     * under, and everything else delivered for them.
      *
      * @return array<string, true>
      */
     public function keptByImports(EducationalCentre $centre): array
     {
-        return $this->blocking($centre) + $this->documents->findUploadListItemIds($centre);
+        return $this->blocking($centre);
     }
 }

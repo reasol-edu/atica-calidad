@@ -619,18 +619,25 @@ class DocumentRepository extends ServiceEntityRepository
     }
 
     /**
-     * The ids of the list items some document of the centre was uploaded under, in ONE query (what `isListItemUsedByDocument()` asks per item).
+     * What every document of the centre that hangs from a list item or a profile says about them — the element or subprofile it was
+     * uploaded under, the combination of an activity's dimensions, the profile — with where it is and the activity of its folder (if
+     * any), as scalars: what ListItemUsage reads to tell which of them a deletion would leave without its element or its profile.
      *
-     * @return array<string, true> RFC4122 ids
+     * @return list<array{id: mixed, name: string, item: mixed, combination: ?string, profile: mixed, folder: mixed, section: mixed, activity: mixed, title: ?string, category: mixed}>
      */
-    public function findUploadListItemIds(\App\Entity\EducationalCentre $centre): array
+    public function findListItemAndProfileReferences(EducationalCentre $centre): array
     {
-        return \App\Repository\IdSet::of($this->createQueryBuilder('d')
-            ->select('DISTINCT li.id')
-            ->join('d.uploadListItem', 'li')
-            ->where('li.educationalCentre = :centre')
+        /** @var list<array{id: mixed, name: string, item: mixed, combination: ?string, profile: mixed, folder: mixed, section: mixed, activity: mixed, title: ?string, category: mixed}> */
+        return $this->createQueryBuilder('d')
+            ->select('d.id AS id', 'd.name AS name', 'IDENTITY(d.uploadListItem) AS item', 'd.slotCombination AS combination', 'IDENTITY(d.uploadProfile) AS profile')
+            ->addSelect('f.id AS folder', 'IDENTITY(f.documentSection) AS section', 'a.id AS activity', 'a.title AS title', 'IDENTITY(a.category) AS category')
+            ->join('d.folder', 'f')
+            ->join('f.documentSection', 's')
+            ->leftJoin('f.activity', 'a')
+            ->where('s.educationalCentre = :centre')
+            ->andWhere('d.uploadListItem IS NOT NULL OR d.slotCombination IS NOT NULL OR d.uploadProfile IS NOT NULL')
             ->setParameter('centre', $centre->getId(), 'uuid')
             ->getQuery()
-            ->getSingleColumnResult());
+            ->getScalarResult();
     }
 }

@@ -318,6 +318,7 @@
                        losing this selection to dismiss the error would cost a lot of re-checking. #}
                     {% if errors.bulkDelete is defined %}
                         <span class="text-xs text-red-600">{{ errors.bulkDelete }}</span>
+                        {% include 'components/Admin/_deletion_blockers.html.twig' with {blockers: deleteBlockers, hint: 'deletion_blockers.hint_item'} %}
                     {% endif %}
                     <button type="button" data-action="live#action" data-live-action-param="askBulkDelete"
                             {{ bulkSelectedIds is empty ? 'disabled' : '' }}
@@ -610,6 +611,11 @@
 
                     {% if errors.delete is defined %}
                         <span class="text-xs text-red-600">{{ errors.delete }}</span>
+                        <button type="button" data-action="live#action" data-live-action-param="cancelDelete"
+                                class="inline-flex items-center rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                            {{ 'responsibilities.lists.detail.close'|trans({}, 'admin') }}
+                        </button>
+                        {% include 'components/Admin/_deletion_blockers.html.twig' with {blockers: deleteBlockers, hint: 'deletion_blockers.hint_item'} %}
                     {% elseif confirmingDelete %}
                         <span class="text-xs text-gray-600">{{ (sel.leaf ? 'responsibilities.lists.delete_confirm' : 'responsibilities.lists.delete_confirm_with_children')|trans({}, 'admin') }}
                             {% set usage = this.formUsage %}{% if usage > 0 %}<strong class="text-amber-800" data-testid="form-usage">{{ 'responsibilities.lists.form_usage'|trans({'%count%': usage}, 'admin') }}</strong>{% endif %}</span>

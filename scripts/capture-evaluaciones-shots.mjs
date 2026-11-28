@@ -186,4 +186,22 @@ const finalTable = finalHead.locator('text=Cumplimiento por evaluación').first(
 await clipTo(finalHead, finalTable, 'modelos-tabla-entregas-por-valor', 900);
 await finalHead.context().close();
 
+// ── 11. Chapter 06: deleting «1ª» of «Evaluación» is refused, with what is in the way (read-only: nothing is deleted) ──
+const catalogue = await login('direccion', 'direccion');
+const centreId  = uuid(sql("SELECT hex(educational_centre_id) FROM list_item WHERE name = 'Evaluación' AND parent_id IS NULL"));
+await catalogue.goto(`${baseUrl}/centro/${centreId}/responsabilidades/listas`);
+await settle(catalogue);
+await catalogue.locator('li:has(a[href*="/responsabilidades/listas/"])', { hasText: 'Evaluación' }).first().locator('a').first().click();
+await settle(catalogue);
+await catalogue.waitForTimeout(1000);   // let the Live Component connect
+await catalogue.locator('button:visible', { hasText: /^\s*1ª\s*$/ }).first().click();
+await catalogue.waitForSelector('button[data-live-action-param="askDelete"]');
+await catalogue.locator('button[data-live-action-param="askDelete"]').click();
+await catalogue.locator('button[data-live-action-param="deleteSelected"]').click();
+const blockers = catalogue.locator('[data-testid="deletion-blockers"]');
+await blockers.waitFor();
+await settle(catalogue);
+await clipTo(catalogue, blockers.locator('xpath=ancestor::*[contains(@class, "border-t")][1]'), 'responsabilidades-borrado-bloqueado', 900);
+await catalogue.context().close();
+
 await browser.close();

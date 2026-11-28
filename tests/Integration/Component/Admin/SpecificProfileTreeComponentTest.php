@@ -125,6 +125,30 @@ final class SpecificProfileTreeComponentTest extends ControllerTestCase
         self::assertNull($profiles->findByIdAndCentre($profileId, $centre));
     }
 
+    /** A profile a teacher holds cannot be deleted (it would take their responsibility away, silently): the screen says who. */
+    public function testDeleteIsRefusedWhileATeacherHoldsTheProfile(): void
+    {
+        [$centre, $year, $admin] = $this->centreWithAdminAndActiveYear();
+        $profile = (new SpecificProfile())->setEducationalCentre($centre)->setName('Orientación');
+        $teacher = $this->teacher('m.gil');
+        $this->persist($centre, $year, $admin, $profile, $teacher, new SpecificProfileAssignment($profile, null, $teacher));
+        $profileId = $profile->getId()->toRfc4122();
+
+        $this->loginAs($admin, $centre);
+        $component = $this->createLiveComponent('Admin:SpecificProfileTreeComponent', ['centre' => $centre], $this->client);
+        $component->call('selectProfile', ['id' => $profileId]);
+        $component->call('deleteSelected');
+
+        $blockers = $component->render()->crawler()->filter('[data-testid="deletion-blockers"]');
+        self::assertCount(1, $blockers);
+        self::assertStringContainsString($teacher->getName()->full(), $blockers->text());
+
+        $this->em->clear();
+        /** @var SpecificProfileRepository $profiles */
+        $profiles = self::getContainer()->get(SpecificProfileRepository::class);
+        self::assertNotNull($profiles->findByIdAndCentre($profileId, $centre));
+    }
+
     public function testPickListItemAssociatesTheProfileAndInvalidatesExistingAssignments(): void
     {
         [$centre, $year, $admin] = $this->centreWithAdminAndActiveYear();

@@ -13,6 +13,7 @@ use App\Repository\SpecificProfileRepository;
 use App\Repository\ListItemRepository;
 use App\Repository\TeacherRepository;
 use App\Security\Voter\EducationalCentreVoter;
+use App\Service\DeletionBlockers;
 use App\Service\LeafTeachers;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -213,6 +214,15 @@ class ListItemTreeComponent extends AbstractController
     #[LiveProp(writable: true)]
     public bool $confirmingBulkDelete = false;
 
+    /**
+     * What stood in the way of the last deletion (single or bulk), for the screen to list it with a link to each activity or
+     * document (DeletionBlockers::ofListItems()); empty once anything else happens.
+     *
+     * @var list<array{group: string, label: string, count: int, url: string}>
+     */
+    #[LiveProp]
+    public array $deleteBlockers = [];
+
     /** '' = root level (no parent). Destination picker for bulk moving — the bulk action bar's own tree dropdown. */
     #[LiveProp(writable: true)]
     public string $bulkMoveTargetId = '';
@@ -230,6 +240,7 @@ class ListItemTreeComponent extends AbstractController
         private readonly \App\Service\ListItemUsage $usage,
         private readonly TeacherRepository $teachers,
         private readonly LeafTeachers $leafTeachers,
+        private readonly DeletionBlockers $deletionBlockers,
     ) {}
 
     /**
@@ -533,6 +544,7 @@ class ListItemTreeComponent extends AbstractController
     {
         $this->errors           = [];
         $this->confirmingDelete = false;
+        $this->deleteBlockers   = [];
         $selected                = $this->getSelected();
         $this->editName          = $selected?->getName() ?? '';
         $this->editActive        = $selected?->isActive() ?? true;
@@ -623,24 +635,51 @@ class ListItemTreeComponent extends AbstractController
         $this->flashSuccess($this->t('responsibilities.lists.flash.saved'));
     }
 
+    /**
+     * Whether something stands in the way of deleting these items (a whole branch, or several); if so, the error under $errorKey says so
+     * and $deleteBlockers lists what, to deal with it or deactivate the item instead.
+     *
+     * @param array<ListItem> $nodes
+     */
+    private function blockedDeletion(array $nodes, string $errorKey, string $message): bool
+    {
+        $ids      = array_values(array_map(static fn (ListItem $node): string => $node->getId()->toRfc4122(), $nodes));
+        $blocking = $this->usage->blocking($this->centre);
+        if (array_filter($ids, static fn (string $id): bool => isset($blocking[$id])) === []) {
+            $this->deleteBlockers = [];
+
+            return false;
+        }
+
+        $this->errors         = [$errorKey => $this->t($message)];
+        $this->deleteBlockers = $this->deletionBlockers->ofListItems($this->centre, $ids);
+
+        return true;
+    }
+
     #[LiveAction]
     public function askDelete(): void
     {
         $this->confirmingDelete = true;
+        $this->deleteBlockers   = [];
     }
 
+    /** Also closes what a refused deletion showed (its error and what was in the way). */
     #[LiveAction]
     public function cancelDelete(): void
     {
         $this->confirmingDelete = false;
+        $this->deleteBlockers   = [];
+        unset($this->errors['delete']);
     }
 
     /**
      * Deletes the selected item, along with its whole subtree if it has children — a list item is
      * just a node in a tree the centre defines for itself, so "delete this branch" is a normal,
      * expected operation, not something that should force clearing out every child by hand first.
-     * Blocked only if the item itself or ANY descendant is still in use (a profile's list source, or
-     * a teacher's assignment to it) — deleting through that would silently orphan it.
+     * Blocked if the item itself or ANY descendant is still in use (ListItemUsage::blocking(): a profile's list source, a teacher's
+     * assignment, an activity's configuration, a delivery) — deleting through that would silently orphan it; the screen then lists
+     * what is in the way (blockedDeletion()).
      */
     #[LiveAction]
     public function deleteSelected(): ?Response
@@ -652,14 +691,8 @@ class ListItemTreeComponent extends AbstractController
         }
 
         $subtree = $this->items->findSubtree($selected);
-
-        $blocking = $this->usage->blocking($this->centre);
-        foreach ($subtree as $node) {
-            if (isset($blocking[$node->getId()->toRfc4122()])) {
-                $this->errors = ['delete' => $this->t('responsibilities.lists.error.delete_in_use')];
-
-                return null;
-            }
+        if ($this->blockedDeletion($subtree, 'delete', 'responsibilities.lists.error.delete_in_use')) {
+            return null;
         }
 
         // Deleting the managed list itself leaves this screen with nothing to show: back to the lists.
@@ -1487,6 +1520,7 @@ class ListItemTreeComponent extends AbstractController
         $this->bulkTeacherIds       = [];
         $this->bulkTeacherMode      = 'add';
         $this->confirmingBulkDelete = false;
+        $this->deleteBlockers       = [];
         $this->bulkMoveTargetId     = '';
         $this->errors               = [];
         // Editing one item's own detail panel while bulk-selecting several others would be a
@@ -1588,12 +1622,14 @@ class ListItemTreeComponent extends AbstractController
         }
         $this->confirmingBulkDelete = true;
         $this->errors               = [];
+        $this->deleteBlockers       = [];
     }
 
     #[LiveAction]
     public function cancelBulkDelete(): void
     {
         $this->confirmingBulkDelete = false;
+        $this->deleteBlockers       = [];
     }
 
     /**
@@ -1624,13 +1660,8 @@ class ListItemTreeComponent extends AbstractController
             }
         }
 
-        $blocking = $this->usage->blocking($this->centre);
-        foreach ($subtree as $node) {
-            if (isset($blocking[$node->getId()->toRfc4122()])) {
-                $this->errors = ['bulkDelete' => $this->t('responsibilities.lists.bulk.error.delete_in_use')];
-
-                return;
-            }
+        if ($this->blockedDeletion(array_values($subtree), 'bulkDelete', 'responsibilities.lists.bulk.error.delete_in_use')) {
+            return;
         }
 
         // Remove deepest descendants first, same reasoning as deleteSelected(): $subtree is built

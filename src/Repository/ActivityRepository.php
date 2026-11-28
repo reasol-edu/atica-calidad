@@ -6,6 +6,8 @@ namespace App\Repository;
 
 use App\Entity\Activity;
 use App\Entity\ActivityCategory;
+use App\Entity\ActivityDimension;
+use App\Entity\ActivityListItemDeadline;
 use App\Entity\EducationalCentre;
 use App\Entity\Folder;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -246,5 +248,32 @@ class ActivityRepository extends ServiceEntityRepository
             ->setParameter('category', $category->getId(), 'uuid')
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    /**
+     * Every list item the centre's activities are configured with, which a deletion would silently take from them: the lists they
+     * split their submissions by ('dimension', cascade: the activity loses the dimension and every key changes), the list of elements
+     * they name their submissions after ('element', set null: the activity stops being split) and the values with dates of their own
+     * ('deadline', cascade: those dates are lost). Scalar rows, three queries, for ListItemUsage.
+     *
+     * @return list<array{kind: 'dimension'|'element'|'deadline', item: mixed, activity: mixed, title: string, category: mixed}>
+     */
+    public function findListItemUses(EducationalCentre $centre): array
+    {
+        $em   = $this->getEntityManager();
+        $rows = [];
+        foreach ([
+            'dimension' => 'SELECT IDENTITY(x.list) AS item, a.id AS activity, a.title AS title, IDENTITY(a.category) AS category FROM ' . ActivityDimension::class . ' x JOIN x.activity a JOIN a.category c WHERE c.educationalCentre = :centre',
+            'element'   => 'SELECT IDENTITY(a.listItem) AS item, a.id AS activity, a.title AS title, IDENTITY(a.category) AS category FROM ' . Activity::class . ' a JOIN a.category c WHERE c.educationalCentre = :centre AND a.listItem IS NOT NULL',
+            'deadline'  => 'SELECT IDENTITY(x.listItem) AS item, a.id AS activity, a.title AS title, IDENTITY(a.category) AS category FROM ' . ActivityListItemDeadline::class . ' x JOIN x.activity a JOIN a.category c WHERE c.educationalCentre = :centre',
+        ] as $kind => $dql) {
+            /** @var list<array{item: mixed, activity: mixed, title: string, category: mixed}> $found */
+            $found = $em->createQuery($dql)->setParameter('centre', $centre->getId(), 'uuid')->getScalarResult();
+            foreach ($found as $row) {
+                $rows[] = ['kind' => $kind] + $row;
+            }
+        }
+
+        return $rows;
     }
 }

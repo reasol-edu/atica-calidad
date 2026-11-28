@@ -263,6 +263,46 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         self::assertStringContainsString('Física', $html);
     }
 
+    /**
+     * A value an activity has dates of its own for cannot be deleted (the dates would go with it, silently): the screen says what is in
+     * the way, with a link to the activity, and «Cerrar» puts it away. A value nothing holds is deleted as before.
+     */
+    public function testDeleteIsRefusedWithWhatIsInTheWayAndALinkToIt(): void
+    {
+        $centre   = $this->centre();
+        $terms    = (new ListItem())->setEducationalCentre($centre)->setName('Evaluación');
+        $second   = (new ListItem())->setEducationalCentre($centre)->setName('2ª')->setParent($terms);
+        $third    = (new ListItem())->setEducationalCentre($centre)->setName('3ª')->setParent($terms);
+        $category = (new \App\Entity\ActivityCategory())->setEducationalCentre($centre)->setName('Evaluación');
+        $activity = (new \App\Entity\Activity())->setCategory($category)->setTitle('Revisión de la programación')->setStart(1, 9)->setEnd(30, 6);
+        $activity->setDeadlineOverride($second, 1, 2, 28, 2);
+        $admin = $this->admin();
+        $centre->getAdmins()->add($admin);
+        $this->persist($centre, $terms, $second, $third, $category, $activity, $admin);
+
+        $this->loginAs($admin, $centre);
+        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre, 'root' => $terms], $this->client);
+        $component->call('selectItem', ['id' => $second->getId()->toRfc4122()]);
+        $component->call('deleteSelected');
+
+        $blockers = $component->render()->crawler()->filter('[data-testid="deletion-blockers"]');
+        self::assertCount(1, $blockers);
+        self::assertStringContainsString('Revisión de la programación', $blockers->text());
+        self::assertStringContainsString('activity=' . $activity->getId()->toRfc4122(), (string) $blockers->filter('a')->attr('href'));
+
+        $component->call('cancelDelete');
+        self::assertCount(0, $component->render()->crawler()->filter('[data-testid="deletion-blockers"]'), '«Cerrar» puts it away');
+
+        $component->call('selectItem', ['id' => $third->getId()->toRfc4122()]);
+        $component->call('deleteSelected');
+
+        $this->em->clear();
+        /** @var ListItemRepository $items */
+        $items = self::getContainer()->get(ListItemRepository::class);
+        self::assertNotNull($items->findByIdAndCentre($second->getId()->toRfc4122(), $centre), 'the value with dates of its own is still there');
+        self::assertNull($items->findByIdAndCentre($third->getId()->toRfc4122(), $centre), 'the free one is deleted');
+    }
+
     public function testDeleteSelectedRemovesALeafItem(): void
     {
         $centre = $this->centre();

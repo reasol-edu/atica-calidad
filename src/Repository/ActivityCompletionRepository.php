@@ -208,4 +208,24 @@ class ActivityCompletionRepository extends ServiceEntityRepository
             ->getQuery()
             ->getSingleScalarResult();
     }
+
+    /**
+     * The list items and the profile every «marcada como hecha» of the centre was recorded for (its element, its leaf, the combination
+     * of the activity's dimensions), with its activity, as scalars: what ListItemUsage reads to tell which a deletion would orphan.
+     *
+     * @return list<array{item: mixed, leaf: mixed, combination: ?string, profile: mixed, activity: mixed, title: string, category: mixed}>
+     */
+    public function findListItemAndProfileReferences(EducationalCentre $centre): array
+    {
+        /** @var list<array{item: mixed, leaf: mixed, combination: ?string, profile: mixed, activity: mixed, title: string, category: mixed}> */
+        return $this->createQueryBuilder('c')
+            ->select('IDENTITY(c.listItem) AS item', 'IDENTITY(c.leafListItem) AS leaf', 'c.combination AS combination', 'IDENTITY(c.profile) AS profile')
+            ->addSelect('a.id AS activity', 'a.title AS title', 'IDENTITY(a.category) AS category')
+            ->join('c.activity', 'a')
+            ->join('a.category', 'cat')
+            ->where('cat.educationalCentre = :centre')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->getQuery()
+            ->getScalarResult();
+    }
 }

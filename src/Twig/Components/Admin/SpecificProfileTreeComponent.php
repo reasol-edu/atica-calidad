@@ -13,6 +13,7 @@ use App\Repository\SpecificProfileAssignmentRepository;
 use App\Repository\SpecificProfileRepository;
 use App\Repository\TeacherRepository;
 use App\Security\Voter\EducationalCentreVoter;
+use App\Service\DeletionBlockers;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -62,6 +63,15 @@ class SpecificProfileTreeComponent extends AbstractController
     #[LiveProp(writable: true)]
     public bool $confirmingDelete = false;
 
+    /**
+     * What stood in the way of the last deletion, for the screen to list it with a link to each activity or document
+     * (DeletionBlockers::ofProfile()); empty once anything else happens.
+     *
+     * @var list<array{group: string, label: string, count: int, url: string}>
+     */
+    #[LiveProp]
+    public array $deleteBlockers = [];
+
     /** Picker for choosing which list element a profile is associated with. */
     #[LiveProp(writable: true)]
     public bool $pickerActive = false;
@@ -80,6 +90,7 @@ class SpecificProfileTreeComponent extends AbstractController
         private readonly SpecificProfileAssignmentRepository $assignments,
         private readonly ListItemRepository $listItems,
         private readonly TeacherRepository $teachers,
+        private readonly DeletionBlockers $deletionBlockers,
     ) {}
 
     protected function authorize(): void
@@ -145,6 +156,7 @@ class SpecificProfileTreeComponent extends AbstractController
     {
         $this->errors         = [];
         $this->confirmingDelete = false;
+        $this->deleteBlockers   = [];
         $this->pickerActive     = false;
         $this->selectedLeafId   = '';
         $selected                = $this->getSelected();
@@ -203,14 +215,24 @@ class SpecificProfileTreeComponent extends AbstractController
     public function askDelete(): void
     {
         $this->confirmingDelete = true;
+        $this->deleteBlockers   = [];
     }
 
+    /** Also closes what a refused deletion showed (its error and what was in the way). */
     #[LiveAction]
     public function cancelDelete(): void
     {
         $this->confirmingDelete = false;
+        $this->deleteBlockers   = [];
+        unset($this->errors['delete']);
     }
 
+    /**
+     * Deletes the selected profile — unless teachers hold it or something was recorded under it (DeletionBlockers::ofProfile()):
+     * deleting would take the teachers' responsibility away and leave those deliveries, «marcadas como hechas», drafts and approval
+     * steps without the profile they were for. The screen then lists what is in the way, to deal with it or deactivate the profile.
+     * What it is merely given permission for (folders, activities, events…) goes with it, as the confirmation says.
+     */
     #[LiveAction]
     public function deleteSelected(): void
     {
@@ -218,6 +240,13 @@ class SpecificProfileTreeComponent extends AbstractController
         $this->confirmingDelete = false;
         $selected               = $this->getSelected();
         if ($selected === null) {
+            return;
+        }
+
+        $this->deleteBlockers = $this->deletionBlockers->ofProfile($selected);
+        if ($this->deleteBlockers !== []) {
+            $this->errors = ['delete' => $this->t('responsibilities.specific_profiles.error.delete_in_use')];
+
             return;
         }
 

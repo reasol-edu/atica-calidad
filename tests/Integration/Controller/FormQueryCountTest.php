@@ -167,7 +167,7 @@ final class FormQueryCountTest extends ControllerTestCase
         $centre = fn (): EducationalCentre => $this->em->getRepository(EducationalCentre::class)->find($this->centre->getId());
         $found  = $centre();
         $few    = $this->queriesOf(static fn () => $usage->keptByImports($found));
-        self::assertSame(3, $few, 'profiles, assignments and documents: one query each');
+        self::assertSame(8, $few, 'profiles, assignments, the three ways activities are configured with items, documents, completions and forms: one query each');
 
         for ($i = 0; $i < 30; ++$i) {
             $this->list(5, 'Lista ' . $i);
@@ -175,7 +175,7 @@ final class FormQueryCountTest extends ControllerTestCase
         $this->flush();
         $found = $centre();
         self::assertSame($few, $this->queriesOf(static fn () => $usage->keptByImports($found)));
-        self::assertSame(2, $this->queriesOf(static fn () => $usage->blocking($found)));
+        self::assertSame($few, $this->queriesOf(static fn () => $usage->blocking($found)), 'an import keeps what a deletion is refused for');
     }
 
     public function testTheModelsScreenCostsTheSameForOneModelAndForTen(): void

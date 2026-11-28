@@ -1,0 +1,33 @@
+{# What stood in the way of a deletion (DeletionBlockers), shared by the catalogue and the profiles: grouped, at most ten per group
+   (then «y N más»), each activity or document linked — in a new tab, so the screen keeps the selection to retry after dealing with
+   it —, and how to keep the history instead (deactivate).
+   blockers: list<{group, label, count, url}>; hint: translation key (admin) of the closing advice. #}
+{% if blockers is not empty %}
+    {% set groups = [] %}
+    {% for blocker in blockers %}
+        {% if blocker.group not in groups %}{% set groups = groups|merge([blocker.group]) %}{% endif %}
+    {% endfor %}
+    <div class="basis-full rounded-lg border border-red-200 bg-red-50/60 px-3 py-2 text-xs text-gray-700" data-testid="deletion-blockers">
+        {% for group in groups %}
+            {% set entries = blockers|filter(b => b.group == group) %}
+            <p class="{{ loop.first ? '' : 'mt-2' }} font-semibold text-red-800" data-testid="deletion-blockers-group">{{ ('deletion_blockers.group.' ~ group)|trans({}, 'admin') }}</p>
+            <ul class="ml-4 mt-0.5 list-disc space-y-0.5">
+                {% for blocker in entries|slice(0, 10) %}
+                    <li>
+                        {% if blocker.url %}
+                            <a href="{{ blocker.url }}" target="_blank" rel="noopener" title="{{ 'deletion_blockers.open'|trans({}, 'admin') }}"
+                               class="font-medium text-forest-700 underline decoration-forest-300 hover:text-forest-900">{{ blocker.label }}</a>
+                        {% else %}
+                            {{ blocker.label }}
+                        {% endif %}
+                        {% if blocker.count > 1 %}<span class="text-gray-500">({{ 'deletion_blockers.count'|trans({'%count%': blocker.count}, 'admin') }})</span>{% endif %}
+                    </li>
+                {% endfor %}
+                {% if entries|length > 10 %}
+                    <li class="list-none text-gray-500">{{ 'deletion_blockers.more'|trans({'%count%': entries|length - 10}, 'admin') }}</li>
+                {% endif %}
+            </ul>
+        {% endfor %}
+        <p class="mt-2 text-gray-600">{{ hint|trans({}, 'admin') }}</p>
+    </div>
+{% endif %}
