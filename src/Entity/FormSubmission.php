@@ -38,6 +38,11 @@ class FormSubmission
     #[ORM\Column]
     private int $cycleYear;
 
+    /** The slot this form is for (who owes it, its element, its combination, its cycle) — see ActivitySlot. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    private ?ActivitySlot $activitySlot = null;
+
     /** The model revision the draft (and the next delivery) is written against. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
@@ -99,6 +104,18 @@ class FormSubmission
     public function getActivity(): Activity
     {
         return $this->activity;
+    }
+
+    public function getActivitySlot(): ?ActivitySlot
+    {
+        return $this->activitySlot;
+    }
+
+    public function setActivitySlot(?ActivitySlot $activitySlot): static
+    {
+        $this->activitySlot = $activitySlot;
+
+        return $this;
     }
 
     public function getSlotKey(): string

@@ -60,6 +60,14 @@ class Document implements Trashable
     private ?string $slotCombination = null;
 
     /**
+     * For an activity submission: the slot it was delivered for (who owed it, its element, its combination, its cycle) — see ActivitySlot.
+     * Null for any other document. Set null if the slot goes (only with its activity): the document stays in its folder.
+     */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?ActivitySlot $activitySlot = null;
+
+    /**
      * For an activity submission (a document in a folder backing an Activity): the cycle key of
      * the occurrence it was submitted for (first calendar year of its academic year, 2026 for
      * 2026-2027 — see ActivityDeadlineChecker::currentCycleKey()), so next year's occurrence of
@@ -147,6 +155,18 @@ class Document implements Trashable
     public function getActivityCycleYear(): ?int
     {
         return $this->activityCycleYear;
+    }
+
+    public function getActivitySlot(): ?ActivitySlot
+    {
+        return $this->activitySlot;
+    }
+
+    public function setActivitySlot(?ActivitySlot $activitySlot): static
+    {
+        $this->activitySlot = $activitySlot;
+
+        return $this;
     }
 
     public function getSlotCombination(): ?string
