@@ -21,7 +21,7 @@ use Symfony\Component\Uid\Uuid;
  * - the cycle (first calendar year of the occurrence's academic year: 2026 for 2026-2027).
  *
  * Nothing about it may be deleted from under it (no ON DELETE on those references): what holds a delivery is not deletable
- * (DeletionBlockers says why), and a slot left with nothing recorded is cleared away before (ActivitySlots::removeUnused()). It goes
+ * (DeletionBlockers says why), and a slot left with nothing recorded is cleared away before (ActivitySlotCleanupListener). It goes
  * with its activity.
  *
  * $slotKey is ActivitySubmissionSlot::key() — derived from those references when the row is created, never parsed back: only what
