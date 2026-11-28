@@ -94,6 +94,10 @@ El nombre de un elemento no puede contener « › » ni « · » (con sus espaci
 para componer rutas («Ciencias › Física») y nombres de entregas («Física · 1ª»). Al crear, renombrar
 o importar un elemento se cambian solos por « - » («Física · Química» queda «Física - Química»).
 
+Renombrar un elemento no afecta a lo que ya se entregó para él: cada entrega de una actividad
+recuerda **a qué elemento** corresponde, no su nombre, así que sigue en su fila con el nombre nuevo
+(el documento ya subido conserva el nombre con el que se entregó).
+
 En la pantalla de una lista, en pantallas grandes se muestra su árbol completo: cada elemento se
 renombra, reordena o mueve a otro padre de la misma lista **arrastrándolo** (icono ⣿ a su
 izquierda), igual que las secciones del árbol documental. El botón **+** junto al título añade un
@@ -326,6 +330,10 @@ selección se conserva para volver a intentarlo. **Cerrar** retira la lista.
 Casi siempre, lo adecuado es [desactivarlo](#elementos-activos-e-inactivos) en lugar de eliminarlo:
 deja de ofrecerse sin perder el historial. Por eso un elemento con entregas de cursos pasados no se
 puede eliminar nunca, pero sí desactivar.
+
+Lo que está en la [papelera](07-arbol-documental.md) no cuenta: si la única entrega de un elemento es
+un documento en la papelera, el elemento se puede eliminar, y ese documento, si después se restaura,
+vuelve como un documento más de la carpeta, ya no como la entrega de ese elemento.
 
 ![Intento de eliminar «1ª» de «Evaluación»: no se elimina, y debajo se listan las actividades que se reparten por esa lista o tienen plazos para ella y las que tienen entregas, con su recuento y su enlace](img/responsabilidades-borrado-bloqueado.png)
 
