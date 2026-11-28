@@ -213,14 +213,17 @@ class ActivityCompletionRepository extends ServiceEntityRepository
      * The list items and the profile every «marcada como hecha» of the centre was recorded for (its element, its leaf, the combination
      * of the activity's dimensions), with its activity, as scalars: what ListItemUsage reads to tell which a deletion would orphan.
      *
-     * @return list<array{item: mixed, leaf: mixed, combination: ?string, profile: mixed, activity: mixed, title: string, category: mixed}>
+     * One row per completion and value of its combination ($value null without one).
+     *
+     * @return list<array{id: mixed, item: mixed, leaf: mixed, value: mixed, profile: mixed, activity: mixed, title: string, category: mixed}>
      */
     public function findListItemAndProfileReferences(EducationalCentre $centre): array
     {
-        /** @var list<array{item: mixed, leaf: mixed, combination: ?string, profile: mixed, activity: mixed, title: string, category: mixed}> */
+        /** @var list<array{id: mixed, item: mixed, leaf: mixed, value: mixed, profile: mixed, activity: mixed, title: string, category: mixed}> */
         return $this->createQueryBuilder('c')
-            ->select('IDENTITY(c.listItem) AS item', 'IDENTITY(c.leafListItem) AS leaf', 'c.combination AS combination', 'IDENTITY(c.profile) AS profile')
+            ->select('c.id AS id', 'IDENTITY(c.listItem) AS item', 'IDENTITY(c.leafListItem) AS leaf', 'IDENTITY(v.listItem) AS value', 'IDENTITY(c.profile) AS profile')
             ->addSelect('a.id AS activity', 'a.title AS title', 'IDENTITY(a.category) AS category')
+            ->leftJoin('c.values', 'v')
             ->join('c.activity', 'a')
             ->join('a.category', 'cat')
             ->where('cat.educationalCentre = :centre')

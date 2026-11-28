@@ -32,4 +32,25 @@ class ActivitySlotRepository extends ServiceEntityRepository
             ->getQuery()
             ->getOneOrNullResult();
     }
+
+    /**
+     * What every slot of the centre names — its profile, its subprofile, its element and the values of its combination —, as scalars
+     * (one row per slot and value; $value null for a slot without dimensions): what DeletionBlockers reads to tell which slots a
+     * deletion would leave pointing at nothing.
+     *
+     * @return list<array{slot: mixed, profile: mixed, item: mixed, element: mixed, value: mixed}>
+     */
+    public function findReferencesByCentre(\App\Entity\EducationalCentre $centre): array
+    {
+        /** @var list<array{slot: mixed, profile: mixed, item: mixed, element: mixed, value: mixed}> */
+        return $this->createQueryBuilder('s')
+            ->select('s.id AS slot', 'IDENTITY(s.profile) AS profile', 'IDENTITY(s.listItem) AS item', 'IDENTITY(s.element) AS element', 'IDENTITY(v.listItem) AS value')
+            ->leftJoin('s.values', 'v')
+            ->join('s.activity', 'a')
+            ->join('a.category', 'cat')
+            ->where('cat.educationalCentre = :centre')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->getQuery()
+            ->getScalarResult();
+    }
 }

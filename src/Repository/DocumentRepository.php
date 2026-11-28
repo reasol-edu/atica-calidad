@@ -622,22 +622,23 @@ class DocumentRepository extends ServiceEntityRepository
 
     /**
      * What every document of the centre that hangs from a list item or a profile says about them — the element or subprofile it was
-     * uploaded under, the combination of an activity's dimensions, the profile — with where it is and the activity of its folder (if
-     * any), as scalars: what ListItemUsage reads to tell which of them a deletion would leave without its element or its profile.
+     * uploaded under, the activity slot it was delivered for (ActivitySlotRepository::findReferencesByCentre() says what that names),
+     * the profile — with where it is and the activity of its folder (if any), as scalars: what ListItemUsage reads to tell which of
+     * them a deletion would leave without its element or its profile.
      *
-     * @return list<array{id: mixed, name: string, item: mixed, combination: ?string, profile: mixed, folder: mixed, section: mixed, activity: mixed, title: ?string, category: mixed}>
+     * @return list<array{id: mixed, name: string, item: mixed, slot: mixed, profile: mixed, folder: mixed, section: mixed, activity: mixed, title: ?string, category: mixed}>
      */
     public function findListItemAndProfileReferences(EducationalCentre $centre): array
     {
-        /** @var list<array{id: mixed, name: string, item: mixed, combination: ?string, profile: mixed, folder: mixed, section: mixed, activity: mixed, title: ?string, category: mixed}> */
+        /** @var list<array{id: mixed, name: string, item: mixed, slot: mixed, profile: mixed, folder: mixed, section: mixed, activity: mixed, title: ?string, category: mixed}> */
         return $this->createQueryBuilder('d')
-            ->select('d.id AS id', 'd.name AS name', 'IDENTITY(d.uploadListItem) AS item', 'd.slotCombination AS combination', 'IDENTITY(d.uploadProfile) AS profile')
+            ->select('d.id AS id', 'd.name AS name', 'IDENTITY(d.uploadListItem) AS item', 'IDENTITY(d.activitySlot) AS slot', 'IDENTITY(d.uploadProfile) AS profile')
             ->addSelect('f.id AS folder', 'IDENTITY(f.documentSection) AS section', 'a.id AS activity', 'a.title AS title', 'IDENTITY(a.category) AS category')
             ->join('d.folder', 'f')
             ->join('f.documentSection', 's')
             ->leftJoin('f.activity', 'a')
             ->where('s.educationalCentre = :centre')
-            ->andWhere('d.uploadListItem IS NOT NULL OR d.slotCombination IS NOT NULL OR d.uploadProfile IS NOT NULL')
+            ->andWhere('d.uploadListItem IS NOT NULL OR d.activitySlot IS NOT NULL OR d.uploadProfile IS NOT NULL')
             ->setParameter('centre', $centre->getId(), 'uuid')
             ->getQuery()
             ->getScalarResult();

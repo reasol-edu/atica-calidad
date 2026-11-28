@@ -167,7 +167,7 @@ final class FormQueryCountTest extends ControllerTestCase
         $centre = fn (): EducationalCentre => $this->em->getRepository(EducationalCentre::class)->find($this->centre->getId());
         $found  = $centre();
         $few    = $this->queriesOf(static fn () => $usage->keptByImports($found));
-        self::assertSame(8, $few, 'profiles, assignments, the three ways activities are configured with items, documents, completions and forms: one query each');
+        self::assertSame(9, $few, 'profiles, assignments, the three ways activities are configured with items, the slots, documents, completions and forms: one query each');
 
         for ($i = 0; $i < 30; ++$i) {
             $this->list(5, 'Lista ' . $i);
@@ -244,8 +244,11 @@ final class FormQueryCountTest extends ControllerTestCase
             $file     = new DocumentFile(hash('sha256', (string) $this->delivered), (string) $this->delivered, 'text/plain', 'f.txt', 1);
             $revision = new DocumentRevision($document, 1, $file, false, $admin);
             $this->persist($document, $file, $revision);
-            $submission = new FormSubmission($activity, 'slot-' . $this->delivered, $this->formCycle, $force, []);
-            $this->persist($submission);
+            // One slot per delivery (a form per slot): the profile does not matter here, only that each is its own.
+            $profile    = $this->em->getRepository(\App\Entity\SpecificProfile::class)->findOneBy([]) ?? (new \App\Entity\SpecificProfile())->setEducationalCentre($this->em->getRepository(EducationalCentre::class)->find($this->centre->getId()))->setName('Perfil');
+            $slot       = new \App\Entity\ActivitySlot($activity, $this->formCycle, $profile, null, null, null, [], 'slot-' . $this->delivered);
+            $submission = new FormSubmission($activity, $slot, $force, []);
+            $this->persist($profile, $slot, $submission);
             $filled = new FormSubmissionRevision($submission, $revision, $force, ['fields' => [$field => $chosen]]);
             $this->persist($filled);
             $this->flush();

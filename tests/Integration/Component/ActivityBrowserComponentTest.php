@@ -981,7 +981,8 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
         $model->sendToReview($form, $admin, null);
         $revision = self::getContainer()->get(\App\Repository\FormModelRevisionRepository::class)->findInForce($form);
         self::assertNotNull($revision);
-        $this->persist(new \App\Entity\FormSubmission($managedActivity, $slot->key(), $deadline->currentCycleKey($managedActivity), $revision, []));
+        $identity = self::getContainer()->get(\App\Service\ActivitySlots::class)->findOrCreate($managedActivity, $slot, $deadline->currentCycleKey($managedActivity));
+        $this->persist(new \App\Entity\FormSubmission($managedActivity, $identity, $revision, []));
 
         $component->call('startEditActivity', ['id' => $activity->getId()->toRfc4122()]);
         self::assertCount(1, $component->render()->crawler()->filter('[data-testid="dimensions-locked"]'));

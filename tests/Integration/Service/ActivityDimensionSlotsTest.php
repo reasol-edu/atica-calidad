@@ -185,7 +185,7 @@ final class ActivityDimensionSlotsTest extends RepositoryTestCase
         $document = $creation->createFromStoredFile($folder, $first->displayName, $first->profile, $first->listItem, $file, $uploader, null, false, $identity);
         $this->em->flush();
 
-        self::assertSame($first->combinationKey(), $document->getSlotCombination());
+        self::assertSame([$this->items['Evaluación/1ª']], $document->getActivitySlot()?->getValues());
         self::assertSame($document, $builder->resolveSlot($activity, $first));
         self::assertNull($builder->resolveSlot($activity, $second), 'the 2ª is another submission');
         self::assertSame($this->items['Materia/Programación'], $builder->findLeafForDocument($activity, $document));
