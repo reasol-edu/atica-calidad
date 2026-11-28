@@ -7,6 +7,20 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Ajustes del centro: la pantalla mostraba y guardaba los ajustes del centro **seleccionado** en la sesión, no los del centro
+  que se estaba viendo, cuando ambos no coincidían (por ejemplo, un administrador que entra en los ajustes de otro centro).
+
+### Security
+
+- Ajustes: guardar o bloquear un ajuste comprueba en cada acción que quien lo hace administra ese centro (o la plataforma, en
+  los ajustes globales). Hasta ahora solo se comprobaba al abrir la pantalla, y quien administraba otro centro podía cambiar
+  los de uno en el que solo es docente.
+- Dependencias actualizadas (Symfony 8.1.12–8.1.13, Symfony UX 3.8, Twig 3.31): `composer audit` vuelve a quedar sin avisos.
+  Cierran, entre otros, una forma de saltarse la autorización de los componentes en vivo, varios XSS en los iconos SVG y una
+  rebaja de TLS al enviar correo.
+
 ## [2.13.0] - 2026-11-28
 
 Sin migraciones.

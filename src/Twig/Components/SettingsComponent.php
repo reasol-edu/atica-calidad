@@ -7,6 +7,7 @@ namespace App\Twig\Components;
 use App\Entity\EducationalCentre;
 use App\Entity\SettingDefinition;
 use App\Entity\Teacher;
+use App\Security\Voter\EducationalCentreVoter;
 use App\Service\AppSettings;
 use App\Service\SettingsManager;
 use App\Service\SettingsSaveOutcome;
@@ -17,6 +18,7 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\Attribute\PostHydrate;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 #[AsLiveComponent]
@@ -27,6 +29,13 @@ class SettingsComponent extends AbstractController
     /** 'global' | 'centre' | 'teacher' */
     #[LiveProp]
     public string $scope = 'teacher';
+
+    /**
+     * The centre whose settings the 'centre' scope edits: the one of the page (/centro/{id}/ajustes), never the one selected in the
+     * session — they can differ, and the component then showed and saved those of another centre under this one's name.
+     */
+    #[LiveProp]
+    public ?EducationalCentre $centre = null;
 
     /** Key of the last saved/reset setting — used for inline feedback. */
     #[LiveProp]
@@ -42,6 +51,30 @@ class SettingsComponent extends AbstractController
         private readonly Security $security,
         private readonly AppSettings $appSettings,
     ) {}
+
+    public function mount(string $scope = 'teacher', ?EducationalCentre $centre = null): void
+    {
+        $this->scope  = $scope;
+        $this->centre = $centre;
+        $this->authorize();
+    }
+
+    /**
+     * Who may see and change the settings of this scope, asked again on every request and not only when the page is rendered: the
+     * signed props of a page can be sent back later, by someone who has lost the right since (or has picked another centre).
+     */
+    #[PostHydrate]
+    public function authorize(): void
+    {
+        match ($this->scope) {
+            'global'  => $this->denyAccessUnlessGranted('ROLE_ADMIN'),
+            'centre'  => $this->centre !== null
+                ? $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $this->centre)
+                : throw $this->createAccessDeniedException(),
+            'teacher' => $this->teacherForScope(),
+            default   => throw $this->createAccessDeniedException(),
+        };
+    }
 
     /**
      * Returns rows for the current scope, each row containing the definition,
@@ -93,15 +126,17 @@ class SettingsComponent extends AbstractController
         $this->appSettings->invalidate();
     }
 
-    /** Centre is required for the 'centre' scope; used opportunistically (for lock inheritance) in 'teacher' scope. */
+    /**
+     * The page's centre in the 'centre' scope (authorize() has checked it); in the 'teacher' scope, the selected one, used only for the
+     * locks a teacher inherits from their centre; none in the 'global' scope.
+     */
     private function centreForScope(): ?EducationalCentre
     {
-        $centre = $this->tenant->getSelectedCentre();
-        if ($this->scope === 'centre' && $centre === null) {
-            throw $this->createAccessDeniedException();
-        }
-
-        return $centre;
+        return match ($this->scope) {
+            'centre'  => $this->centre ?? throw $this->createAccessDeniedException(),
+            'teacher' => $this->tenant->getSelectedCentre(),
+            default   => null,
+        };
     }
 
     private function teacherForScope(): ?Teacher
