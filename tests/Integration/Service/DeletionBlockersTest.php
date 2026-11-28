@@ -184,4 +184,25 @@ final class DeletionBlockersTest extends RepositoryTestCase
         self::assertSame(['teachers: Ana Ruiz › Física (1)'], self::summary($this->blockers()->ofProfile($this->profiles['Docencia'])));
         self::assertSame([], $this->blockers()->ofProfile($this->profiles['Sin uso']));
     }
+
+    /**
+     * What a profile answers for would be left without anyone: a model whose approval chain has a step it decides (a new delivery would
+     * get a step nobody can decide) and an indicator (set null). Both hold the profile too, linked.
+     */
+    public function testAProfileIsHeldByWhatItAnswersFor(): void
+    {
+        $profileId = $this->profiles['Sin uso']->getId()->toRfc4122();
+        $indicator = (new \App\Entity\Indicator($this->centre, 'Satisfacción de las familias', new \DateTimeImmutable()))->assignTo(null, $this->profiles['Sin uso']);
+        $modelDoc  = new Document($this->plainDocument->getFolder(), 'Memoria del departamento');
+        $model     = new \App\Entity\FormModel($modelDoc, ['version' => 1, 'sections' => [], 'approval' => [['name' => 'Visto bueno', 'profile' => $profileId]]]);
+        foreach ([$indicator, $modelDoc, $model] as $entity) {
+            $this->em->persist($entity);
+        }
+        $this->em->flush();
+
+        $blockers = $this->blockers()->ofProfile($this->profiles['Sin uso']);
+        self::assertSame(['models: Memoria del departamento (1)', 'indicators: Satisfacción de las familias (1)'], self::summary($blockers));
+        self::assertStringContainsString($model->getId()->toRfc4122(), $blockers[0]['url']);
+        self::assertStringContainsString($indicator->getId()->toRfc4122(), $blockers[1]['url']);
+    }
 }

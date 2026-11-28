@@ -81,7 +81,9 @@ los perfiles fijos: no se repiten cada curso académico.
 con su número de elementos. Un formulario en la parte superior crea una lista nueva, las flechas
 ↑/↓ cambian su orden y al pulsar una se abre **su propia pantalla**, donde se gestionan sus
 elementos sin que se mezclen con los de las demás listas. Los botones de exportar e importar
-siguen en la pantalla del catálogo.
+siguen en la pantalla del catálogo. Importar un fichero **sustituye el catálogo entero**, así que solo
+se puede hacer si ningún elemento está en uso (lo mismo que impide
+[eliminarlos](#eliminar-elementos)): sirve para empezar un catálogo, no para rehacer uno que ya se usa.
 
 ![Pantalla del catálogo del centro con las cinco listas del centro de demostración (Departamento, Grupo, Materia, Enseñanza y Evaluación), cada una con su número de elementos, flechas para ordenarlas y el formulario para crear una nueva](img/responsabilidades-listas.png)
 
@@ -556,8 +558,11 @@ específicos del centro de una vez.
 Un perfil **no se puede eliminar** mientras haya docentes que lo tienen asignado (directamente o a
 través de un subperfil) o algo registrado con él: documentos subidos con ese perfil, entregas o tareas
 marcadas como hechas de una actividad, formularios (borradores incluidos) o pasos de una cadena de
-aprobación que decide ese perfil. Como con los elementos de una lista, la pantalla dice qué lo
-impide, con un enlace a cada actividad o documento, y lo adecuado suele ser **desactivarlo**.
+aprobación que decide ese perfil. Tampoco si algo se quedaría sin responsable: un modelo de documento
+con un paso de aprobación que decide ese perfil (las entregas nuevas tendrían un paso que nadie puede
+decidir), o indicadores y acciones de mejora de los que es responsable. Como con los elementos de una
+lista, la pantalla dice qué lo impide, con un enlace a cada actividad, documento, modelo, indicador o
+acción, y lo adecuado suele ser **desactivarlo**.
 
 Lo que sí se va con el perfil al eliminarlo son sus permisos: las carpetas, actividades, eventos y
 secciones donde podía subir, revisar o ver dejan de mencionarlo. La confirmación lo avisa.

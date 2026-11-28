@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\EducationalCentre;
 use App\Entity\Indicator;
+use App\Entity\SpecificProfile;
 use App\Search\TextNormalizer;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -83,6 +84,22 @@ class IndicatorRepository extends ServiceEntityRepository
             ->setParameter('query', TextNormalizer::likeContains($query))
             ->orderBy('i.name')
             ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * The indicators a profile answers for (deleting it would leave them without anyone: set null) — DeletionBlockers::ofProfile().
+     *
+     * @return list<Indicator>
+     */
+    public function findByResponsibleProfile(SpecificProfile $profile): array
+    {
+        /** @var list<Indicator> */
+        return $this->createQueryBuilder('i')
+            ->where('i.responsibleProfile = :profile')
+            ->setParameter('profile', $profile->getId(), 'uuid')
+            ->orderBy('i.name')
             ->getQuery()
             ->getResult();
     }

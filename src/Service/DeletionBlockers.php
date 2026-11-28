@@ -7,12 +7,17 @@ namespace App\Service;
 use App\Entity\EducationalCentre;
 use App\Entity\SpecificProfile;
 use App\Model\ActivitySubmissionSlot;
+use App\Service\Form\FormDefinition;
 use App\Repository\ActivityCompletionRepository;
 use App\Repository\ActivityRepository;
 use App\Repository\DocumentRepository;
 use App\Repository\FormApprovalStepRepository;
+use App\Repository\FormModelRepository;
+use App\Repository\FormModelRevisionRepository;
 use App\Repository\FormSubmissionRepository;
 use App\Repository\IdSet;
+use App\Repository\ImprovementActionRepository;
+use App\Repository\IndicatorRepository;
 use App\Repository\SpecificProfileAssignmentRepository;
 use App\Repository\SpecificProfileRepository;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -26,7 +31,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * the deletion is refused, and the screen lists what is in the way (grouped, with a link to each activity or document) so the person
  * can deal with it — or deactivate the item instead, which keeps the history.
  *
- * Every kind of use is read ONCE for the whole centre, as scalars (no entity is loaded), and tested in memory.
+ * Every kind of use is read ONCE for the whole centre, as scalars (no entity is loaded), and tested in memory. What is in the trash
+ * does not count (TrashFilter hides it from these queries too): it is deleted as far as the screens go, and a link to it would lead
+ * nowhere — restored later, it simply comes back without the element or the profile.
  *
  * The links open the activity or the document tree, which work on the centre selected in the session: the catalogue's own screens
  * take their centre from the URL, so with another centre selected a link would open that one (a known limit; it only happens to
@@ -44,6 +51,10 @@ final class DeletionBlockers
         private readonly FormApprovalStepRepository $approvalSteps,
         private readonly SpecificProfileRepository $profiles,
         private readonly SpecificProfileAssignmentRepository $assignments,
+        private readonly FormModelRepository $models,
+        private readonly FormModelRevisionRepository $modelRevisions,
+        private readonly IndicatorRepository $indicators,
+        private readonly ImprovementActionRepository $actions,
         private readonly UrlGeneratorInterface $urls,
     ) {}
 
@@ -110,9 +121,10 @@ final class DeletionBlockers
     }
 
     /**
-     * What stands in the way of deleting a profile: the teachers who hold it, and the history recorded under it — the documents
-     * delivered under it, its «marcadas como hechas», the forms owed by it (drafts too) and the steps of approval chains it decides.
-     * Not what it is merely given permission for (folders, activities, events…): those rows go with it by design.
+     * What stands in the way of deleting a profile: the teachers who hold it, the history recorded under it — the documents
+     * delivered under it, its «marcadas como hechas», the forms owed by it (drafts too) and the steps of approval chains it decides —
+     * and what would be left without it (ownedBy(): the approval chains of the models, the indicators and improvement actions it
+     * answers for). Not what it is merely given permission for (folders, activities, events…): those rows go with it by design.
      *
      * @return list<Blocker>
      */
@@ -164,7 +176,42 @@ final class DeletionBlockers
             $hits[] = ['group' => 'deliveries', 'activity' => $activity];
         }
 
-        return [...$blockers, ...$this->activityEntries($hits), ...$this->documentEntries($documents)];
+        return [...$blockers, ...$this->activityEntries($hits), ...$this->documentEntries($documents), ...$this->ownedBy($profile)];
+    }
+
+    /**
+     * What else would be left without the profile: the models whose approval chain (in force or in the draft) has a step decided
+     * by it — a delivery would get a step nobody can decide —, and the indicators and improvement actions it answers for (set null).
+     *
+     * @return list<Blocker>
+     */
+    private function ownedBy(SpecificProfile $profile): array
+    {
+        $centre    = $profile->getEducationalCentre();
+        $profileId = $profile->getId()->toRfc4122();
+        $inForce   = $this->modelRevisions->findAllInForceByCentre($centre);
+        $entries   = [];
+        foreach ($this->models->findByCentre($centre) as $model) {
+            $modelId     = $model->getId()->toRfc4122();
+            $definitions = [$model->getDraftDefinition(), isset($inForce[$modelId]) ? $inForce[$modelId]->getDefinition() : []];
+            foreach ($definitions as $definition) {
+                $steps = FormDefinition::listOf($definition['approval'] ?? []);
+                if (array_filter($steps, static fn (array $step): bool => FormDefinition::str($step['profile'] ?? '') === $profileId) !== []) {
+                    $entries[] = $this->entry('models', $model->getDocument()->getName(), $this->urls->generate('app_form_model_edit', ['id' => $model->getId()->toRfc4122()]));
+
+                    break;
+                }
+            }
+        }
+        foreach ($this->indicators->findByResponsibleProfile($profile) as $indicator) {
+            $entries[] = $this->entry('indicators', $indicator->getName(), $this->urls->generate('app_quality_indicator', ['id' => $indicator->getId()->toRfc4122()]));
+        }
+        foreach ($this->actions->findByResponsibleProfile($profile) as $action) {
+            $label     = trim(($action->getCode() ?? '') . ' ' . mb_strimwidth($action->getDescription(), 0, 80, '…'));
+            $entries[] = $this->entry('actions', $label, $this->urls->generate('app_quality_action', ['id' => $action->getId()->toRfc4122()]));
+        }
+
+        return $entries;
     }
 
     /**
