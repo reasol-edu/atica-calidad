@@ -7,13 +7,19 @@ namespace App\Repository;
 use App\Entity\EducationalCentre;
 use App\Entity\ListItem;
 use App\Entity\ListItemTeacher;
+use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Events;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
+ * Its per-request tree is dropped by any flush (postFlush()), like the other request memos: an item added, moved or deleted in the
+ * same request would otherwise be missing from it, or still in it with no id (Doctrine unsets it on removal) — the 500 of v2.12.0.
+ *
  * @extends ServiceEntityRepository<ListItem>
  */
+#[AsDoctrineListener(event: Events::postFlush)]
 class ListItemRepository extends ServiceEntityRepository implements ResetInterface
 {
     /**
@@ -39,6 +45,11 @@ class ListItemRepository extends ServiceEntityRepository implements ResetInterfa
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, ListItem::class);
+    }
+
+    public function postFlush(): void
+    {
+        $this->reset();
     }
 
     public function reset(): void

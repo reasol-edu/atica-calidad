@@ -513,13 +513,12 @@ class ListItemTreeComponent extends AbstractController
     }
 
     /**
-     * Writes the changes and forgets the tree the repository holds for this request (and the off-course pairs read from it): the
-     * render that follows reads it again, and a deleted item left there has lost its id (Doctrine unsets it on removal).
+     * Writes the changes and forgets the off-course pairs read from the tree: the render that follows reads them again (the repository
+     * drops its own per-request tree on any flush; a deleted item left in either has lost its id, Doctrine unsets it on removal).
      */
     private function save(): void
     {
         $this->em->flush();
-        $this->items->reset();
         $this->offCourseMemo = null;
     }
 
