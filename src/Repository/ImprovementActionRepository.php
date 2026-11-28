@@ -11,6 +11,7 @@ use App\Entity\ImprovementAction;
 use App\Entity\ImprovementActionStatus;
 use App\Entity\ImprovementActionType;
 use App\Entity\ManagementReview;
+use App\Entity\SpecificProfile;
 use App\Search\TextNormalizer;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
@@ -223,6 +224,23 @@ class ImprovementActionRepository extends ServiceEntityRepository
             ->setParameter('query', TextNormalizer::likeContains($query))
             ->orderBy('a.dueDate', SortDirection::Descending)
             ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * The improvement actions a profile answers for, closed ones too (deleting it would leave them without anyone: set null) —
+     * DeletionBlockers::ofProfile().
+     *
+     * @return list<ImprovementAction>
+     */
+    public function findByResponsibleProfile(SpecificProfile $profile): array
+    {
+        /** @var list<ImprovementAction> */
+        return $this->createQueryBuilder('a')
+            ->where('a.responsibleProfile = :profile')
+            ->setParameter('profile', $profile->getId(), 'uuid')
+            ->orderBy('a.code')
             ->getQuery()
             ->getResult();
     }

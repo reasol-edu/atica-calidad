@@ -14,11 +14,12 @@ a [Semantic Versioning](https://semver.org/lang/es/).
   entregado para él (documentos, entregas, tareas marcadas como hechas, formularios y borradores). Hasta ahora solo lo
   impedían los perfiles y los docentes asignados, y borrarlo dejaba esas entregas huérfanas e invisibles. La pantalla
   lista **qué lo impide**, agrupado y con un enlace a cada actividad o documento, y propone desactivarlo en su lugar. Lo
-  mismo vale al eliminar varios a la vez, y para lo que una importación (de Séneca o de un fichero) conserva desactivado
-  en vez de borrarlo.
-- Responsabilidades: un **perfil específico** no se puede eliminar mientras tenga docentes asignados o haya algo
-  registrado con él (documentos, entregas, tareas marcadas como hechas, formularios o pasos de aprobación); la pantalla
-  lista qué lo impide, con enlaces, como en el catálogo. Antes se eliminaba sin más comprobación, con todas sus
+  mismo vale al eliminar varios a la vez. La importación desde Séneca desactiva en vez de borrar esos elementos, y la
+  importación de un fichero, que sustituye el catálogo entero, se rechaza si alguno está en uso.
+- Responsabilidades: un **perfil específico** no se puede eliminar mientras tenga docentes asignados, haya algo
+  registrado con él (documentos, entregas, tareas marcadas como hechas, formularios o pasos de aprobación) o algo se
+  quede sin responsable (modelos con un paso de aprobación que decide ese perfil, indicadores y acciones de mejora); la
+  pantalla lista qué lo impide, con enlaces, como en el catálogo. Antes se eliminaba sin más comprobación, con todas sus
   asignaciones.
 
 ### Fixed
