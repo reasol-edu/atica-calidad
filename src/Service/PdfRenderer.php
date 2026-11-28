@@ -169,9 +169,10 @@ class PdfRenderer
 
         $response = new Response($content);
         $response->headers->set('Content-Type', 'application/pdf');
-        $response->headers->set('Content-Disposition', $response->headers->makeDisposition(
+        $response->headers->set('Content-Disposition', DownloadFilename::disposition(
             $inline ? ResponseHeaderBag::DISPOSITION_INLINE : ResponseHeaderBag::DISPOSITION_ATTACHMENT,
             $filename,
+            'documento.pdf',
         ));
 
         return $response;

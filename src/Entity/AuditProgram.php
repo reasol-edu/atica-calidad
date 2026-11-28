@@ -42,7 +42,7 @@ class AuditProgram
 
     /** @var Collection<int, Audit> */
     #[ORM\OneToMany(targetEntity: Audit::class, mappedBy: 'program', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['plannedMonth' => 'ASC', 'code' => 'ASC'])]
+    #[ORM\OrderBy(['plannedMonth' => \SortDirection::Ascending, 'code' => \SortDirection::Ascending])]
     private Collection $audits;
 
     public function __construct(EducationalCentre $centre, AcademicYear $year)

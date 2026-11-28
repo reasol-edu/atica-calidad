@@ -65,7 +65,7 @@ class ActivitySlot
 
     /** @var Collection<int, ActivitySlotValue> */
     #[ORM\OneToMany(targetEntity: ActivitySlotValue::class, mappedBy: 'slot', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => 'ASC'])]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending])]
     private Collection $values;
 
     /** @param list<ListItem> $values one of each of the activity's dimensions, in their order */

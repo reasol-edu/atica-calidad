@@ -200,7 +200,7 @@ class Activity implements Trashable
      * @var Collection<int, ActivityDimension>
      */
     #[ORM\OneToMany(targetEntity: ActivityDimension::class, mappedBy: 'activity', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => 'ASC'])]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending])]
     private Collection $dimensions;
 
     /**

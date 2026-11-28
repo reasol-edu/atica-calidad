@@ -129,17 +129,17 @@ class Finding
 
     /** @var Collection<int, ImprovementAction> */
     #[ORM\OneToMany(targetEntity: ImprovementAction::class, mappedBy: 'finding')]
-    #[ORM\OrderBy(['createdAt' => 'ASC'])]
+    #[ORM\OrderBy(['createdAt' => \SortDirection::Ascending])]
     private Collection $actions;
 
     /** @var Collection<int, QualityAttachment> */
     #[ORM\OneToMany(targetEntity: QualityAttachment::class, mappedBy: 'finding')]
-    #[ORM\OrderBy(['uploadedAt' => 'ASC'])]
+    #[ORM\OrderBy(['uploadedAt' => \SortDirection::Ascending])]
     private Collection $attachments;
 
     /** @var Collection<int, FindingTimelineEntry> */
     #[ORM\OneToMany(targetEntity: FindingTimelineEntry::class, mappedBy: 'finding')]
-    #[ORM\OrderBy(['occurredAt' => 'ASC'])]
+    #[ORM\OrderBy(['occurredAt' => \SortDirection::Ascending])]
     private Collection $timeline;
 
     public function __construct(EducationalCentre $centre, string $title, string $description, ?Teacher $reportedBy, \DateTimeImmutable $reportedAt)

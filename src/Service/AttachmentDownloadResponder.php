@@ -30,14 +30,11 @@ class AttachmentDownloadResponder
         // No depender solo del servidor web: sin esto un navegador podría "adivinar" otro tipo
         // (p. ej. HTML) para un fichero subido por un usuario.
         $response->headers->set('X-Content-Type-Options', 'nosniff');
-        $response->headers->set(
-            'Content-Disposition',
-            $response->headers->makeDisposition(
-                $inline && $this->isPreviewable($mimeType) ? ResponseHeaderBag::DISPOSITION_INLINE : ResponseHeaderBag::DISPOSITION_ATTACHMENT,
-                $filename,
-                $this->asciiFilenameFallback($filename),
-            ),
-        );
+        $response->headers->set('Content-Disposition', DownloadFilename::disposition(
+            $inline && $this->isPreviewable($mimeType) ? ResponseHeaderBag::DISPOSITION_INLINE : ResponseHeaderBag::DISPOSITION_ATTACHMENT,
+            $filename,
+            'adjunto',
+        ));
 
         return $response;
     }
@@ -52,19 +49,6 @@ class AttachmentDownloadResponder
      */
     private function sanitizeFilename(string $filename): string
     {
-        return str_replace(['/', '\\'], '_', $filename);
-    }
-
-    /**
-     * makeDisposition() requires an ASCII fallback name: the attachment's
-     * original name comes from the file uploaded by the user and may
-     * contain accents or other non-ASCII characters.
-     */
-    private function asciiFilenameFallback(string $filename): string
-    {
-        $ascii = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $filename);
-        $ascii = preg_replace('/[^A-Za-z0-9 ._-]/', '', $ascii === false ? $filename : $ascii);
-
-        return $ascii === '' || $ascii === null ? 'adjunto' : $ascii;
+        return DownloadFilename::safe($filename);
     }
 }

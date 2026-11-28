@@ -36,6 +36,7 @@ class NonWorkingDayController extends AbstractController
         private readonly NonWorkingDayCsvImporter $csvImporter,
         private readonly TranslatorInterface $translator,
         private readonly UploadLimits $uploadLimits,
+        private readonly \Psr\Log\LoggerInterface $logger,
     ) {}
 
     #[Route('', name: 'app_centre_non_working_days_index')]
@@ -193,7 +194,8 @@ class NonWorkingDayController extends AbstractController
 
         try {
             $stats = $this->icsImporter->import($file->getPathname(), $year);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            $this->logger->warning('Calendar (ICS) import refused: {reason}', ['reason' => $e->getMessage(), 'exception' => $e]);
             $this->addFlash('error', $this->t('non_working_day.import.error.invalid_file'));
 
             return $this->render('admin/non_working_day/import.html.twig', ['centre' => $centre]);
@@ -229,7 +231,8 @@ class NonWorkingDayController extends AbstractController
 
         try {
             $stats = $this->csvImporter->import($file->getPathname(), $year);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            $this->logger->warning('Séneca calendar (CSV) import refused: {reason}', ['reason' => $e->getMessage(), 'exception' => $e]);
             $this->addFlash('error', $this->t('non_working_day.import.seneca.error.invalid_file'));
 
             return $this->redirectToRoute('app_centre_non_working_days_import', ['centreId' => $centreId]);

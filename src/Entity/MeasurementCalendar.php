@@ -38,7 +38,7 @@ class MeasurementCalendar
 
     /** @var Collection<int, MeasurementPeriod> */
     #[ORM\OneToMany(targetEntity: MeasurementPeriod::class, mappedBy: 'calendar', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => 'ASC'])]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending])]
     private Collection $periods;
 
     public function __construct(EducationalCentre $centre, AcademicYear $year, string $name)

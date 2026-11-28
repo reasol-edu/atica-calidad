@@ -45,6 +45,7 @@ final class FindingService
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
+        #[\Symfony\Component\DependencyInjection\Attribute\Target('finding')]
         private readonly WorkflowInterface $findingStateMachine,
         private readonly FindingCodeGenerator $codes,
         private readonly DocumentCreationService $files,

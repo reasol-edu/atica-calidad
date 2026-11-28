@@ -37,6 +37,7 @@ class ListItemController extends AbstractController
         private readonly ListItemJsonImporter $importer,
         private readonly TranslatorInterface $translator,
         private readonly UploadLimits $uploadLimits,
+        private readonly \Psr\Log\LoggerInterface $logger,
     ) {}
 
     /** The centre's lists (root items), with how many elements each one holds; each is managed on its own screen. */
@@ -200,7 +201,9 @@ class ListItemController extends AbstractController
             $this->addFlash('error', $this->t('responsibilities.lists.import.error.in_use'));
 
             return $this->render('admin/list_item/import.html.twig', ['centre' => $centre]);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            // Told as «not a valid file», but kept: a fault of the application must not pass for one of the file.
+            $this->logger->warning('Catalogue import refused: {reason}', ['reason' => $e->getMessage(), 'exception' => $e]);
             $this->addFlash('error', $this->t('responsibilities.lists.import.error.invalid_file'));
 
             return $this->render('admin/list_item/import.html.twig', ['centre' => $centre]);

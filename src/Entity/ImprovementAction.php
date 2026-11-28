@@ -107,7 +107,7 @@ class ImprovementAction
 
     /** @var Collection<int, QualityAttachment> */
     #[ORM\OneToMany(targetEntity: QualityAttachment::class, mappedBy: 'action')]
-    #[ORM\OrderBy(['uploadedAt' => 'ASC'])]
+    #[ORM\OrderBy(['uploadedAt' => \SortDirection::Ascending])]
     private Collection $attachments;
 
     public function __construct(EducationalCentre $centre, ?Finding $finding, ImprovementActionType $type, string $description, ?Teacher $createdBy, \DateTimeImmutable $createdAt)
