@@ -13,6 +13,7 @@ use App\Repository\ListItemRepository;
 use App\Tests\Integration\ControllerTestCase;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
+use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 
 /** The editor scoped to one list (root item): what the per-list screen mounts. */
 final class ListItemTreeComponentScopedTest extends ControllerTestCase
@@ -45,6 +46,16 @@ final class ListItemTreeComponentScopedTest extends ControllerTestCase
         $this->centre->getAdmins()->add($admin);
         $this->persist($this->centre, $this->root, $this->child, $this->otherRoot, $this->otherChild, $admin);
         $this->loginAs($admin, $this->centre);
+    }
+
+    /**
+     * The bulk-selection bar of the managed list, as the tree draws it in bulk mode, with these items checked.
+     *
+     * @param list<string> $selectedIds
+     */
+    private function bar(array $selectedIds): TestLiveComponent
+    {
+        return $this->createLiveComponent('Admin:ListItemBulkBarComponent', ['centre' => $this->centre, 'root' => $this->root, 'selectedIds' => $selectedIds], $this->client);
     }
 
     private function id(ListItem $item): string
@@ -102,9 +113,8 @@ final class ListItemTreeComponentScopedTest extends ControllerTestCase
 
     public function testBulkMoveCarriesABranchToAnotherList(): void
     {
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $this->centre, 'root' => $this->root], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$this->id($this->child)])->set('bulkMoveTargetId', $this->id($this->otherRoot))->call('bulkMoveSelected');
+        $component = $this->bar([$this->id($this->child)]);
+        $component->set('bulkMoveTargetId', $this->id($this->otherRoot))->call('bulkMoveSelected');
 
         $reloaded = $this->repository()->findByIdAndCentre($this->id($this->child), $this->centre);
         self::assertNotNull($reloaded);
@@ -118,9 +128,8 @@ final class ListItemTreeComponentScopedTest extends ControllerTestCase
         $this->otherRoot->addProfileAssociation($profile, null);
         $this->flush();
 
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $this->centre, 'root' => $this->root], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$this->id($this->child)])->set('bulkMoveTargetId', $this->id($this->otherRoot))->call('bulkMoveSelected');
+        $component = $this->bar([$this->id($this->child)]);
+        $component->set('bulkMoveTargetId', $this->id($this->otherRoot))->call('bulkMoveSelected');
 
         $reloaded = $this->repository()->findByIdAndCentre($this->id($this->child), $this->centre);
         self::assertSame($this->id($this->root), $reloaded?->getParent()?->getId()->toRfc4122(), 'nothing moves until it is confirmed');
@@ -139,9 +148,8 @@ final class ListItemTreeComponentScopedTest extends ControllerTestCase
         $this->otherRoot->addProfileAssociation($profile, null);
         $this->flush();
 
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $this->centre, 'root' => $this->root], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$this->id($this->child)])->set('bulkMoveTargetId', $this->id($this->otherRoot))->call('bulkMoveSelected');
+        $component = $this->bar([$this->id($this->child)]);
+        $component->set('bulkMoveTargetId', $this->id($this->otherRoot))->call('bulkMoveSelected');
         $component->set('bulkMoveTargetId', $this->id($this->otherChild))->call('confirmBulkMove');
 
         $reloaded = $this->repository()->findByIdAndCentre($this->id($this->child), $this->centre);
@@ -150,9 +158,8 @@ final class ListItemTreeComponentScopedTest extends ControllerTestCase
 
     public function testBulkMoveDoesNotAskWhenNoProfileIsInvolved(): void
     {
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $this->centre, 'root' => $this->root], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$this->id($this->child)])->set('bulkMoveTargetId', $this->id($this->otherRoot))->call('bulkMoveSelected');
+        $component = $this->bar([$this->id($this->child)]);
+        $component->set('bulkMoveTargetId', $this->id($this->otherRoot))->call('bulkMoveSelected');
 
         $reloaded = $this->repository()->findByIdAndCentre($this->id($this->child), $this->centre);
         self::assertSame($this->id($this->otherRoot), $reloaded?->getParent()?->getId()->toRfc4122());
@@ -160,9 +167,8 @@ final class ListItemTreeComponentScopedTest extends ControllerTestCase
 
     public function testBulkMoveToTheRootLevelMakesAnIndependentList(): void
     {
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $this->centre, 'root' => $this->root], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $component->set('bulkSelectedIds', [$this->id($this->child)])->call('bulkMoveSelected');
+        $component = $this->bar([$this->id($this->child)]);
+        $component->call('bulkMoveSelected');
 
         $reloaded = $this->repository()->findByIdAndCentre($this->id($this->child), $this->centre);
         self::assertNotNull($reloaded);
@@ -171,9 +177,7 @@ final class ListItemTreeComponentScopedTest extends ControllerTestCase
 
     public function testBulkMoveOptionsOfferTheOtherListsToo(): void
     {
-        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $this->centre, 'root' => $this->root], $this->client);
-        $component->call('toggleBulkSelectMode');
-        $html = (string) $component->set('bulkSelectedIds', [$this->id($this->child)])->render();
+        $html = (string) $this->bar([$this->id($this->child)])->render();
 
         self::assertStringContainsString('value="' . $this->id($this->otherRoot) . '"', $html);
         self::assertStringContainsString('value="' . $this->id($this->otherChild) . '"', $html);
