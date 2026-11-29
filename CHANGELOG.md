@@ -7,6 +7,10 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.15.0] - 2026-11-29
+
+Sin migraciones.
+
 ### Changed
 
 - Actividades, **Una entrega por**: si la actividad no elige un elemento del catálogo, sus entregas son una por subperfil del
