@@ -1,0 +1,21 @@
+# Verificación en dos pasos, OPCIONAL y desactivada por defecto (ajuste global «security.two_factor»: ver
+# App\Security\TwoFactor\TwoFactorPolicy). https://symfony.com/bundles/SchebTwoFactorBundle/current/configuration.html
+scheb_two_factor:
+    # Se pide el código después de cualquier contraseña válida: la propia o la de Séneca (PostAuthenticationToken).
+    # No después de «actuar como» (SwitchUserToken): quien suplanta ya pasó su propia verificación.
+    security_tokens:
+        - Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken
+        - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken
+    # Con el ajuste desactivado no se pide a nadie (lo configurado se conserva).
+    two_factor_condition: App\Security\TwoFactor\TwoFactorCondition
+    # Un código ya usado no vale otra vez mientras siga dentro de su ventana.
+    code_reuse_cache: cache.app
+    code_reuse_cache_duration: 120
+    totp:
+        enabled: true
+        issuer: 'ÁTICA Calidad'
+        # Tolerancia de reloj del móvil: hasta 20 s a cada lado.
+        leeway: 20
+        template: security/two_factor.html.twig
+    backup_codes:
+        enabled: true

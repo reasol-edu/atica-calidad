@@ -27,7 +27,8 @@ use Twig\Environment;
 final class MaintenanceModeSubscriber implements EventSubscriberInterface
 {
     /** Exact paths that stay open: the way in (and out) for administrators. */
-    private const array OPEN_PATHS = ['/login', '/logout', '/csp-report'];
+    /** The second step of the login (two-step verification) too: an administrator has no role until the code is given. */
+    private const array OPEN_PATHS = ['/login', '/logout', '/csp-report', '/2fa', '/2fa_check'];
 
     /** Path prefixes that stay open: what the pages load, and the Symfony debug tools. */
     private const array OPEN_PREFIXES = ['/assets/', '/static/', '/_wdt', '/_profiler'];

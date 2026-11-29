@@ -182,4 +182,13 @@ class EducationalCentreRepository extends ServiceEntityRepository
             ->setParameter('tid', $teacher->getId(), 'uuid')
             ->getSingleScalarResult() > 0;
     }
+
+    /** Whether $teacher administers some centre (is one of its «administradores»). */
+    public function isAdminOfAnyCentre(Teacher $teacher): bool
+    {
+        return (int) $this->getEntityManager()
+            ->createQuery('SELECT COUNT(ec.id) FROM ' . EducationalCentre::class . ' ec JOIN ec.admins a WHERE a.id = :tid')
+            ->setParameter('tid', $teacher->getId(), 'uuid')
+            ->getSingleScalarResult() > 0;
+    }
 }

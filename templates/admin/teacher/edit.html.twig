@@ -227,6 +227,25 @@
         </form>
     </div>
 
+    {# ── Two-step verification: reset it for someone who lost the phone and the recovery codes ── #}
+    {% if teacher.totpAuthenticationEnabled %}
+        <div class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden" data-testid="teacher-two-factor">
+            <div class="px-6 py-5 flex flex-wrap items-center justify-between gap-4">
+                <div class="min-w-0">
+                    <h2 class="text-base font-semibold text-gray-900">{{ 'teacher.two_factor.title'|trans({}, 'admin') }}</h2>
+                    <p class="mt-0.5 text-sm text-gray-600">{{ 'teacher.two_factor.help'|trans({'%date%': teacher.totpEnabledAt|date('d/m/Y')}, 'admin') }}</p>
+                </div>
+                <form method="post" action="{{ path('app_admin_teachers_reset_two_factor', {id: teacher.id}) }}" class="js-confirm-form"
+                      data-confirm="{{ 'teacher.two_factor.confirm'|trans({}, 'admin')|e('html_attr') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('reset_two_factor_' ~ teacher.id) }}">
+                    <button type="submit" class="js-confirm-trigger rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors shrink-0">
+                        {{ 'teacher.two_factor.reset'|trans({}, 'admin') }}
+                    </button>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+
     {# ── Danger zone ──────────────────────────────────────────────────────────── #}
     <div class="rounded-2xl border border-red-200 bg-white shadow-xs overflow-hidden">
         <div class="px-6 py-4 border-b border-red-100 bg-red-50">

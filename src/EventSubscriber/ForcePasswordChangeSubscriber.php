@@ -44,6 +44,11 @@ final class ForcePasswordChangeSubscriber
             return;
         }
 
+        // Still on the second step of the login (two-step verification): first the code, then the password change.
+        if ($this->security->getToken() instanceof \Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface) {
+            return;
+        }
+
         $user = $this->security->getUser();
         if (!$user instanceof Teacher) {
             return;

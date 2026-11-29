@@ -4,6 +4,18 @@ auth.user_inactive: 'Tu cuenta está desactivada. Contacta con la administració
 auth.external_unavailable: 'La autenticación externa de Séneca no está disponible en este momento. Inténtalo de nuevo en unos minutos.'
 Invalid credentials.: 'No hemos podido iniciar sesión con esas credenciales. Revisa los datos e inténtalo de nuevo.'
 
+# ── Verificación en dos pasos (segundo paso del acceso) ───────────────────────
+two_factor.title: 'Verificación en dos pasos'
+two_factor.intro: 'Escribe el código de seis cifras que muestra ahora tu aplicación de autenticación (Google Authenticator, Microsoft Authenticator, FreeOTP…).'
+two_factor.code: 'Código'
+two_factor.submit: 'Verificar'
+two_factor.backup_hint: '¿No tienes el móvil? Escribe en su lugar uno de tus códigos de recuperación (cada uno sirve una sola vez).'
+two_factor.lost: 'Si tampoco tienes los códigos de recuperación, pide a un administrador de la plataforma que restablezca tu verificación en dos pasos.'
+two_factor.cancel: 'Cancelar y volver al inicio de sesión'
+code_invalid: 'El código no es correcto. Comprueba que la hora del móvil está bien y vuelve a intentarlo.'
+code_reused: 'Ese código ya se ha usado. Espera a que la aplicación muestre el siguiente.'
+auth.two_factor_too_many: 'Demasiados códigos incorrectos. Espera unos minutos antes de volver a intentarlo.'
+
 # ── Modo mantenimiento ────────────────────────────────────────────────────────
 maintenance.badge: 'Mantenimiento'
 maintenance.title: 'Aplicación en mantenimiento'

@@ -323,6 +323,53 @@ seguidos.
 - **Cierre de sesión por inactividad** (global) — minutos sin actividad tras los que se cierra la
   sesión de un docente, para que un equipo compartido que se deja abierto no quede utilizable por
   otra persona; 120 por defecto, 0 lo desactiva.
+- **Verificación en dos pasos** (global) — **Desactivada** (por defecto), **Opcional** u
+  **Obligatoria para administradores**. Es **opcional**. Ver
+  [Verificación en dos pasos](#verificacion-en-dos-pasos).
+
+### Verificación en dos pasos (opcional) {#verificacion-en-dos-pasos}
+
+> **Es opcional y viene desactivada.** Mientras el ajuste esté en «Desactivada», nadie ve nada
+> distinto y se entra solo con la contraseña.
+
+Con la verificación activada, al iniciar sesión se pide, además de la contraseña (propia o de
+Séneca), un **código de seis cifras** que genera una aplicación del móvil y cambia cada 30 segundos:
+Google Authenticator, Microsoft Authenticator, FreeOTP, Aegis… Quien averigüe una contraseña no puede
+entrar sin el móvil de su dueño.
+
+- **Opcional.** Cada docente la activa si quiere en **Mi perfil → Verificación en dos pasos**:
+  1. escanea el código QR con la aplicación, o escribe la clave que aparece debajo;
+  2. confirma con el primer código que muestra.
+
+  En ese momento recibe **diez códigos de recuperación**. Cada uno sirve una sola vez para entrar sin
+  el móvil, y solo se muestran entonces, así que hay que guardarlos. Desde la misma página se generan
+  otros nuevos o se desactiva la verificación; las dos cosas piden un código actual.
+- **Obligatoria para administradores.** Igual que «Opcional», pero los administradores de la
+  plataforma y de los centros deben tenerla activa. Si alguno no la tiene, al entrar se le lleva a
+  configurarla antes de poder hacer nada más. No se le bloquea: ya ha entrado con su contraseña. Una
+  vez activada, no puede desactivarla.
+
+Desactivar el ajuste no borra lo que cada uno configuró: simplemente deja de pedirse el código, y si
+se vuelve a activar, cada uno sigue con su aplicación.
+
+Tras cinco códigos incorrectos hay que esperar quince minutos, y un código ya usado no vale otra vez.
+Se anotan en el [registro de actividad](#registro-de-actividad):
+
+- activarla y desactivarla;
+- usar un código de recuperación;
+- generar códigos nuevos;
+- restablecerla.
+
+**Si alguien pierde el móvil y los códigos de recuperación**, un administrador de la plataforma abre
+su ficha en **Administración → Docentes** y pulsa **Restablecer** en «Verificación en dos pasos». A
+partir de ahí esa persona entra solo con su contraseña y puede volver a configurarla.
+
+Si quien la ha perdido es el único administrador de la plataforma, se restablece desde la consola
+del servidor:
+
+```bash
+php bin/console app:two-factor:reset <usuario>
+```
 
 ### Ajustes del registro de actividad
 

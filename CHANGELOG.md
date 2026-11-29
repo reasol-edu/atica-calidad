@@ -49,6 +49,12 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Security
 
+- **Verificación en dos pasos (opcional, desactivada por defecto).** Un ajuste global la deja desactivada, opcional para
+  quien quiera o obligatoria para los administradores. Con ella, al iniciar sesión se pide además un código de seis cifras de
+  una aplicación del móvil, también a quien entra con la contraseña de Séneca. Se configura en **Mi perfil →
+  Verificación en dos pasos** con un código QR generado en el propio servidor, e incluye diez códigos de recuperación de un
+  solo uso. Un código ya usado no vale otra vez y tras cinco fallos hay que esperar. Si alguien pierde el móvil, un
+  administrador la restablece desde su ficha, o con `app:two-factor:reset` si es el único administrador.
 - **Integridad de los documentos (opcional, desactivada por defecto).** Con el ajuste «Sellar las revisiones en vigor»,
   cada revisión que entra en vigor queda sellada (resumen SHA-256 del fichero, versión, quién, cuándo) y encadenada a la
   anterior. Así se puede demostrar ante una auditoría que lo aprobado no se ha alterado después. En **Centro educativo →
