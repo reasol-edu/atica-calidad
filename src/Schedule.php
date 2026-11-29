@@ -12,6 +12,7 @@ use App\Message\PurgeEmailNotificationLogMessage;
 use App\Message\PurgeTrashMessage;
 use App\Message\ReadScannedDocumentFilesMessage;
 use App\Message\SendDocumentNextReviewReminderMessage;
+use App\Message\SealIntegrityChainsMessage;
 use App\Message\SendDocumentReviewDigestMessage;
 use App\Message\SendPendingActivityReminderMessage;
 use Symfony\Component\Scheduler\Attribute\AsSchedule;
@@ -44,6 +45,11 @@ class Schedule implements ScheduleProviderInterface
                 // One minute of OCR on scanned documents, then back to the queue: a long scan is read over several turns so it never
                 // holds the worker (e-mails, backups, heartbeat). Does nothing unless the administrator turned OCR on and installed it.
                 RecurringMessage::every('2 minutes', new ReadScannedDocumentFilesMessage()),
+            )
+            ->add(
+                // The optional integrity chain: seals what is in force without a seal and, if configured, has it timestamped. Before
+                // the backup, so the copy holds the night's links. Does nothing where the chain is off.
+                RecurringMessage::cron('0 2 * * *', new SealIntegrityChainsMessage()),
             )
             ->add(
                 // Before the purges (03:30–04:00) so the copy still holds what they are about to delete. It does nothing

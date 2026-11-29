@@ -49,6 +49,12 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Security
 
+- **Integridad de los documentos (opcional, desactivada por defecto).** Con el ajuste «Sellar las revisiones en vigor»,
+  cada revisión que entra en vigor queda sellada (resumen SHA-256 del fichero, versión, quién, cuándo) y encadenada a la
+  anterior. Así se puede demostrar ante una auditoría que lo aprobado no se ha alterado después. En **Centro educativo →
+  Integridad de los documentos** se comprueba la cadena, se sella lo pendiente y se descarga para un auditor. También existe
+  `app:integrity:verify`. Opcionalmente, una autoridad de sellado de tiempo RFC 3161 firma cada noche el último eslabón;
+  solo se le envía ese resumen y, sin configurarla, no se contacta con nadie.
 - Política de seguridad de contenidos (CSP) en modo **solo informe**: cada página la envía con un valor aleatorio nuevo que
   solo llevan sus propios scripts, y el navegador avisa, sin bloquear nada, de cualquier otro script que se ejecutara (el
   rastro de un ataque de inyección). Los avisos quedan en el registro de la aplicación, en el canal `csp`. Los atajos de

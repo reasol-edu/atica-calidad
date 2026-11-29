@@ -206,3 +206,20 @@ over many files (a folder's ZIP, an export…) it multiplies memory by the total
 - `AttachmentZipExporter` takes entries as `['name' => …, 'write' => fn (string $path) => …]` and
   adds them with `ZipArchive::addFile()`, so only one entry is in memory at a time.
   `FolderZipExporterMemoryTest` guards this.
+
+## The integrity chain (optional): seal in force, never through a foreign key
+
+`RevisionSeal` (one link per revision put in force) and `RevisionSealTimestamp` (RFC 3161 tokens) back the optional chain of
+`App\Service\Integrity\RevisionIntegrity` (setting `integrity.chain`, off by default; `integrity.tsa_url`, empty by default).
+
+- **One hook for every path**: `RevisionSealListener` sees `Document::$activeRevision` change in `onFlush` and seals in
+  `postFlush`. A new way of putting a revision in force is sealed without doing anything — as long as it goes through
+  `setActiveRevision()`.
+- Links reference the revision and the document **by id, with no foreign key** — purging the trash must not erase the
+  evidence; the verification reports «deleted after sealing». Only the centre's deletion cascades to its chain.
+- Links are appended through DBAL in a savepoint, relying on the unique `(centre_id, sequence)` with retries — never inside
+  the caller's flush, so a failed seal can't undo an approval (the night's `SealIntegrityChainsMessage` catches up).
+- Seal only what can't legitimately change after being in force (file SHA-256, version, who/when); the document's name is
+  in the payload for reading but never compared.
+- `verify()` reads files one at a time (the BLOB rule above).
+- Both tables are in the backups (do not add them to `EXCLUDED_TABLES`).

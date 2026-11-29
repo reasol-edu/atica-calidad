@@ -210,6 +210,14 @@ propias páginas (estilos, scripts, imágenes).
   por defecto desactivado. Es **completamente opcional**: sin activarlo, la aplicación funciona igual
   que siempre y los escaneos se encuentran solo por su nombre. Ver
   [Lectura de documentos escaneados](#ocr-documentos-escaneados).
+- **Sellar las revisiones en vigor (cadena de integridad)** (global y de centro) — por defecto
+  desactivado. Es **opcional**. Ver
+  [Integridad de los documentos](05-administrar-el-centro.md#integridad-de-los-documentos).
+- **Autoridad de sellado de tiempo (RFC 3161)** (solo global) — vacío por defecto. Es **opcional** y
+  solo tiene efecto con la cadena de integridad activada. Es la dirección de una autoridad de sellado
+  de tiempo (por ejemplo, `https://freetsa.org/tsr`). Mientras esté vacío, la aplicación no contacta
+  con ningún servicio externo. Si se rellena, cada noche en que la cadena haya crecido se envía a esa
+  dirección **solo el resumen** de su último eslabón, nunca nada de los documentos.
 
 ### Lectura de documentos escaneados (OCR, opcional) {#ocr-documentos-escaneados}
 
