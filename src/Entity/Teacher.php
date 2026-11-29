@@ -16,7 +16,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 use function Symfony\Component\Clock\now;
 
 #[ORM\Entity(repositoryClass: TeacherRepository::class)]
-class Teacher implements UserInterface, PasswordAuthenticatedUserInterface
+class Teacher implements UserInterface, PasswordAuthenticatedUserInterface, \Scheb\TwoFactorBundle\Model\Totp\TwoFactorInterface, \Scheb\TwoFactorBundle\Model\BackupCodeInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]
@@ -65,6 +65,24 @@ class Teacher implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $passwordResetTokenExpiresAt = null;
+
+    /**
+     * Two-step verification (optional, setting «security.two_factor»): the TOTP secret of the authenticator app (base32), set when
+     * the teacher confirms it with a first code (TwoFactorEnrolment), null when not enrolled.
+     */
+    #[ORM\Column(length: 128, nullable: true)]
+    private ?string $totpSecret = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $totpEnabledAt = null;
+
+    /**
+     * The single-use recovery codes, as SHA-256 of each (they are only shown once, when generated): one is crossed out when used.
+     *
+     * @var list<string>|null
+     */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $backupCodes = null;
 
     /** @var Collection<int, AcademicYear> */
     #[ORM\ManyToMany(targetEntity: AcademicYear::class, mappedBy: 'teachers', fetch: 'EXTRA_LAZY')]
@@ -149,6 +167,81 @@ class Teacher implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     public function eraseCredentials(): void {}
+
+    // ── Two-step verification ─────────────────────────────────────────────────
+
+    public function isTotpAuthenticationEnabled(): bool
+    {
+        return $this->totpSecret !== null && $this->totpEnabledAt !== null;
+    }
+
+    public function getTotpAuthenticationUsername(): string
+    {
+        return $this->username;
+    }
+
+    public function getTotpAuthenticationConfiguration(): ?\Scheb\TwoFactorBundle\Model\Totp\TotpConfigurationInterface
+    {
+        return $this->totpSecret === null ? null : new \Scheb\TwoFactorBundle\Model\Totp\TotpConfiguration($this->totpSecret, \Scheb\TwoFactorBundle\Model\Totp\TotpConfiguration::ALGORITHM_SHA1, 30, 6);
+    }
+
+    public function getTotpEnabledAt(): ?\DateTimeImmutable
+    {
+        return $this->totpEnabledAt;
+    }
+
+    /**
+     * Turns two-step verification on with a secret already confirmed by a code, and the hashes of a fresh set of recovery codes.
+     *
+     * @param list<string> $backupCodeHashes
+     */
+    public function enableTotp(string $secret, array $backupCodeHashes, \DateTimeImmutable $at): static
+    {
+        $this->totpSecret    = $secret;
+        $this->totpEnabledAt = $at;
+        $this->backupCodes   = $backupCodeHashes;
+
+        return $this;
+    }
+
+    /** Off: the teacher turned it off, or an administrator reset it (a lost phone). */
+    public function disableTotp(): static
+    {
+        $this->totpSecret    = null;
+        $this->totpEnabledAt = null;
+        $this->backupCodes   = null;
+
+        return $this;
+    }
+
+    /** @param list<string> $backupCodeHashes */
+    public function replaceBackupCodes(array $backupCodeHashes): static
+    {
+        $this->backupCodes = $backupCodeHashes;
+
+        return $this;
+    }
+
+    public function countBackupCodes(): int
+    {
+        return count($this->backupCodes ?? []);
+    }
+
+    public function isBackupCode(string $code): bool
+    {
+        return in_array(self::backupCodeHash($code), $this->backupCodes ?? [], true);
+    }
+
+    public function invalidateBackupCode(string $code): void
+    {
+        $this->backupCodes = array_values(array_filter($this->backupCodes ?? [], static fn (string $hash): bool => $hash !== self::backupCodeHash($code)));
+    }
+
+    /** How a recovery code is kept: its SHA-256, typed with or without the hyphen and in any case. */
+    public static function backupCodeHash(string $code): string
+    {
+        return hash('sha256', strtoupper(str_replace(['-', ' '], '', $code)));
+    }
 
     public function isExternal(): bool
     {

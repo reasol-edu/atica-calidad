@@ -21,6 +21,12 @@ security:
             login_throttling:
                 max_attempts: 5
                 interval: '15 minutes'
+            # Segundo paso del acceso (opcional, ver TwoFactorPolicy). Hasta escribir el código, la sesión no tiene ningún rol:
+            # access_control niega todo lo demás.
+            two_factor:
+                auth_form_path: 2fa_login
+                check_path: 2fa_login_check
+                enable_csrf: true
             logout:
                 path: app_logout
                 target: app_login
@@ -29,6 +35,8 @@ security:
 
     access_control:
         - { path: ^/login, roles: PUBLIC_ACCESS }
+        - { path: ^/logout, roles: PUBLIC_ACCESS }
+        - { path: ^/2fa, roles: IS_AUTHENTICATED_2FA_IN_PROGRESS }
         - { path: ^/csp-report$, roles: PUBLIC_ACCESS }
         - { path: '^/contrasena/', roles: PUBLIC_ACCESS }
         - { path: '^/perfil/verificar-email', roles: PUBLIC_ACCESS }

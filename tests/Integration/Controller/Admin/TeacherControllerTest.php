@@ -280,6 +280,26 @@ final class TeacherControllerTest extends ControllerTestCase
         self::assertNotNull($teachers->findById($teacherId));
     }
 
+    public function testAnAdministratorResetsTheTwoStepVerificationOfSomeoneWhoLostThePhone(): void
+    {
+        $teacher = $this->teacher('docente');
+        $teacher->enableTotp('JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', [], new \DateTimeImmutable());
+        $admin = $this->admin();
+        $this->persist($teacher, $admin);
+        $teacherId = $teacher->getId()->toRfc4122();
+
+        $this->loginAs($admin);
+        $crawler = $this->client->request('GET', "/admin/docentes/{$teacherId}");
+        self::assertSelectorExists('[data-testid="teacher-two-factor"]');
+        $this->client->submit($crawler->filter('[data-testid="teacher-two-factor"] form')->form());
+        self::assertResponseRedirects("/admin/docentes/{$teacherId}");
+
+        $this->em->clear();
+        /** @var TeacherRepository $teachers */
+        $teachers = self::getContainer()->get(TeacherRepository::class);
+        self::assertFalse($teachers->findById($teacherId)?->isTotpAuthenticationEnabled());
+    }
+
     public function testDeletePreventsAnAdminFromDeletingThemselves(): void
     {
         $admin = $this->admin();

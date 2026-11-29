@@ -153,6 +153,11 @@ settings.key.backup_auto_max_size_mb.description: 'Espacio que pueden ocupar, en
 settings.key.maintenance_enabled.label: 'Modo mantenimiento'
 settings.key.maintenance_enabled.description: 'Con el modo mantenimiento activado, solo los administradores globales pueden usar la aplicación: el resto del profesorado, esté o no con la sesión iniciada, ve una página de mantenimiento. Los avisos por correo y las demás tareas automáticas siguen funcionando.'
 
+settings.key.security_two_factor.label: 'Verificación en dos pasos'
+settings.key.security_two_factor.description: 'Opcional. Además de la contraseña (propia o de Séneca), pide al iniciar sesión un código de seis cifras de una aplicación del móvil. «Desactivada» (por defecto): no se pide a nadie. «Opcional»: cada uno la activa en Mi perfil si quiere. «Obligatoria para administradores»: además, los administradores de la plataforma y de los centros deben activarla; la próxima vez que entren se les lleva a configurarla. Si alguien pierde el móvil y sus códigos de recuperación, un administrador la restablece desde su ficha.'
+settings.key.security_two_factor.choice.off: 'Desactivada'
+settings.key.security_two_factor.choice.optional: 'Opcional'
+settings.key.security_two_factor.choice.required_admins: 'Obligatoria para administradores'
 settings.key.security_idle_timeout_minutes.label: 'Cierre de sesión por inactividad'
 settings.key.security_idle_timeout_minutes.description: 'Minutos sin actividad tras los que se cierra la sesión de un docente, para que un equipo compartido que se deja abierto no quede utilizable por otra persona. 0 lo desactiva. 120 por defecto.'
 

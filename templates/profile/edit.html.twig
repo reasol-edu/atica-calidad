@@ -212,5 +212,20 @@
 
     </form>
 
+    {# ── Two-step verification (optional: only while the platform offers it) ── #}
+    {% if two_factor_available() %}
+        <div class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden" data-testid="profile-two-factor">
+            <div class="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
+                <div class="min-w-0">
+                    <h2 class="text-base font-semibold text-gray-900">{{ 'profile.two_factor.title'|trans({}, 'messages') }}</h2>
+                    <p class="mt-0.5 text-sm text-gray-500">{{ (teacher.totpAuthenticationEnabled ? 'profile.two_factor.on' : 'profile.two_factor.off')|trans({}, 'messages') }}</p>
+                </div>
+                <a href="{{ path('app_profile_two_factor') }}" class="shrink-0 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+                    {{ 'profile.two_factor.manage'|trans({}, 'messages') }}
+                </a>
+            </div>
+        </div>
+    {% endif %}
+
 </div>
 {% endblock %}

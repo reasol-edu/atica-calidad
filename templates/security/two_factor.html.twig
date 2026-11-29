@@ -1,0 +1,46 @@
+{% extends 'base.html.twig' %}
+
+{# The second step of the login (scheb/2fa-bundle): the six-digit code of the authenticator app, or a recovery code. Until it is
+   given the session has no role (see TwoFactorPolicy). #}
+{% block title %}{{ 'two_factor.title'|trans({}, 'security') }} · {{ app_name }}{% endblock %}
+
+{% block body %}
+<div class="min-h-screen flex items-center justify-center bg-gray-50 px-4 py-10">
+    <div class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+        <div class="flex items-center gap-3">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-forest-100 text-forest-700">
+                {{ ux_icon('heroicons:shield-check', {class: 'h-5 w-5'}) }}
+            </div>
+            <h1 class="text-xl font-bold text-gray-900">{{ 'two_factor.title'|trans({}, 'security') }}</h1>
+        </div>
+        <p class="mt-4 text-sm text-gray-600">{{ 'two_factor.intro'|trans({}, 'security') }}</p>
+
+        {% if authenticationError %}
+            <div class="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="two-factor-error">
+                {{ authenticationError|trans(authenticationErrorData, 'security') }}
+            </div>
+        {% endif %}
+
+        <form class="mt-5 space-y-4" action="{{ checkPathUrl ? checkPathUrl : path(checkPathRoute) }}" method="post">
+            <div>
+                <label for="_auth_code" class="mb-1 block text-sm font-medium text-gray-700">{{ 'two_factor.code'|trans({}, 'security') }}</label>
+                <input id="_auth_code" type="text" name="{{ authCodeParameterName }}" autocomplete="one-time-code" autofocus required
+                       inputmode="text" spellcheck="false" maxlength="12"
+                       class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-center font-mono text-lg tracking-widest focus:border-forest-500 focus:outline-none focus:ring-2 focus:ring-forest-500/20">
+            </div>
+            {% if isCsrfProtectionEnabled %}
+                <input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">
+            {% endif %}
+            <button type="submit" class="w-full rounded-xl bg-forest-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-forest-700 transition-colors">
+                {{ 'two_factor.submit'|trans({}, 'security') }}
+            </button>
+        </form>
+
+        <p class="mt-5 text-xs text-gray-500">{{ 'two_factor.backup_hint'|trans({}, 'security') }}</p>
+        <p class="mt-1 text-xs text-gray-500">{{ 'two_factor.lost'|trans({}, 'security') }}</p>
+        <p class="mt-5 text-center">
+            <a href="{{ logoutPath }}" class="text-sm text-forest-700 underline decoration-forest-300 hover:text-forest-900">{{ 'two_factor.cancel'|trans({}, 'security') }}</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

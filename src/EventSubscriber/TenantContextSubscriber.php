@@ -26,6 +26,10 @@ final class TenantContextSubscriber
         'app_profile_settings',
         'app_profile_verify_email',
         'app_force_password_change',
+        'app_profile_two_factor',
+        'app_profile_two_factor_enable',
+        'app_profile_two_factor_codes',
+        'app_profile_two_factor_disable',
     ];
 
     public function __construct(
@@ -50,6 +54,11 @@ final class TenantContextSubscriber
         // Admin section and centre-hub routes resolve their centre from the
         // URL, not from the session, so they do not require centre selection
         if (\is_string($route) && (\str_starts_with($route, 'app_admin') || \str_starts_with($route, 'app_centre'))) {
+            return;
+        }
+
+        // Still on the second step of the login (two-step verification): the centre is chosen once logged in.
+        if ($this->security->getToken() instanceof \Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface) {
             return;
         }
 

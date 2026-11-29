@@ -32,6 +32,7 @@ class TeacherController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly \App\Repository\FormSubmissionRepository $formSubmissions,
         private readonly \Psr\Log\LoggerInterface $logger,
+        private readonly \App\Service\ActivityLogger $activityLogger,
     ) {}
 
     #[Route('', name: 'app_admin_teachers_index')]
@@ -204,6 +205,28 @@ class TeacherController extends AbstractController
             'flags'           => $flags,
             'is_current_user' => $isCurrentUser,
         ]);
+    }
+
+    /**
+     * A teacher who lost the phone and the recovery codes: two-step verification goes off (logged), and they log in with the
+     * password alone — setting it up again if the platform requires it of them.
+     */
+    #[Route('/{id}/restablecer-verificacion', name: 'app_admin_teachers_reset_two_factor', methods: ['POST'])]
+    public function resetTwoFactor(string $id, Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('reset_two_factor_' . $id, $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $teacher = $this->teachers->findById($id);
+        if ($teacher === null) {
+            throw $this->createNotFoundException();
+        }
+        $teacher->disableTotp();
+        $this->em->flush();
+        $this->activityLogger->record('two_factor.reset', ['teacher' => $teacher->getUsername()]);
+        $this->addFlash('success', $this->t('teacher.two_factor.flash_reset'));
+
+        return $this->redirectToRoute('app_admin_teachers_edit', ['id' => $id]);
     }
 
     #[Route('/{id}/eliminar', name: 'app_admin_teachers_delete', methods: ['POST'])]

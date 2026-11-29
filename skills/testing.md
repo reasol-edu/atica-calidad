@@ -85,3 +85,15 @@ Common base for integration tests:
   `new ServiceName(` under `tests/Unit/` — there's no DI to catch the mismatch for
   you, and PHPStan doesn't always flag it obviously; the failure shows up at
   PHPUnit runtime.
+
+## Two-step verification (optional, scheb/2fa-bundle)
+
+- `loginUser()` skips the authenticator **and** the second step: test 2FA through the real `/login` form
+  (`TwoFactorLoginTest`). The login answers with its usual redirect to `/`; the next request lands on `/2fa`, and after the
+  code scheb returns to the last page asked for.
+- Clear `cache.rate_limiter` (the `two_factor` limiter: 5 codes / 15 min) **and `cache.app`** (scheb's `code_reuse_cache`) in
+  `setUp`: both are on disk and outlive the test, and the TOTP code of the current 30 s used by a previous test reads as reused.
+- The setting `security.two_factor` is seeded by a migration only; in tests create its `SettingDefinition` (choices
+  `off,optional,required_admins`). `AppSettingsInvalidationListener` makes a flushed setting visible at once.
+- Request subscribers that read `getUser()` must ignore a `TwoFactorTokenInterface` token (the user is known, but has no role
+  yet): ForcePasswordChange, TenantContext and RequireTwoFactorEnrolment already do.
