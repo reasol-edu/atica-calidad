@@ -50,7 +50,9 @@ final class IntegrityController extends AbstractController
         $centre = $this->requireCentre($centreId);
         $this->checkToken($request, 'integrity_verify_' . $centreId);
 
-        return $this->render('admin/integrity/index.html.twig', $this->status($centre) + ['report' => $this->integrity->verify($centre)]);
+        // The chain, the versions and the files' sealed hashes, without reading every file again: a centre's gigabytes of PDF would
+        // outlast the request. The full check (every file's content) is app:integrity:verify, from the console or cron.
+        return $this->render('admin/integrity/index.html.twig', $this->status($centre) + ['report' => $this->integrity->verify($centre, false)]);
     }
 
     #[Route('/sellar', name: 'app_centre_integrity_seal', methods: ['POST'])]

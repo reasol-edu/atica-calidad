@@ -167,7 +167,7 @@ final class TwoFactorLoginTest extends ControllerTestCase
         self::assertSelectorExists('[data-testid="two-factor-qr"] svg');
         $secret = str_replace(' ', '', $crawler->filter('[data-testid="two-factor-secret"]')->text());
 
-        $this->client->submit($crawler->filter('[data-testid="two-factor-enable"]')->closest('form')?->form() ?? throw new \LogicException('no form'), ['code' => TOTP::createFromSecret($secret)->now()]);
+        $this->client->submit($crawler->filter('[data-testid="two-factor-enable"]')->closest('form')?->form() ?? throw new \LogicException('no form'), ['code' => TOTP::createFromSecret($secret)->now(), 'password' => 'secreto']);
         self::assertSelectorCount(10, '[data-testid="two-factor-codes"] li');
         self::assertSelectorNotExists('[data-testid="two-factor-disable"]', 'required: it cannot be turned off');
 
@@ -185,7 +185,10 @@ final class TwoFactorLoginTest extends ControllerTestCase
 
         $crawler = $this->client->request('GET', '/perfil/verificacion-en-dos-pasos');
         $secret  = str_replace(' ', '', $crawler->filter('[data-testid="two-factor-secret"]')->text());
-        $crawler = $this->client->submit($crawler->filter('[data-testid="two-factor-enable"]')->closest('form')?->form() ?? throw new \LogicException('no form'), ['code' => TOTP::createFromSecret($secret)->now()]);
+        $enableForm = $crawler->filter('[data-testid="two-factor-enable"]')->closest('form')?->form() ?? throw new \LogicException('no form');
+        $this->client->submit($enableForm, ['code' => TOTP::createFromSecret($secret)->now(), 'password' => 'otra']);
+        self::assertSelectorTextContains('[data-testid="two-factor-error"]', 'contraseña', 'an open session is not enough: the password too');
+        $crawler = $this->client->submit($enableForm, ['code' => TOTP::createFromSecret($secret)->now(), 'password' => 'secreto']);
         $form    = $crawler->filter('[data-testid="two-factor-disable"]')->closest('form')?->form() ?? throw new \LogicException('no form');
 
         $this->client->submit($form, ['code' => '000000']);
@@ -195,5 +198,21 @@ final class TwoFactorLoginTest extends ControllerTestCase
 
         $this->em->clear();
         self::assertFalse($this->em->find(Teacher::class, $teacher->getId())?->isTotpAuthenticationEnabled());
+    }
+
+    public function testAnOpenSessionCannotGuessTheCodeToTurnItOff(): void
+    {
+        $this->mode(TwoFactorPolicy::OPTIONAL);
+        $this->teacher('a.ruiz', enrolled: true);
+        $this->login('a.ruiz');
+        $this->code(self::now());
+
+        $crawler = $this->client->request('GET', '/perfil/verificacion-en-dos-pasos');
+        $form    = $crawler->filter('[data-testid="two-factor-disable"]')->closest('form')?->form() ?? throw new \LogicException('no form');
+        for ($i = 0; $i < 5; ++$i) {
+            $this->client->submit($form, ['code' => '000000']);
+        }
+        $this->client->submit($form, ['code' => 'ABCD-EFGH']);
+        self::assertSelectorTextContains('[data-testid="two-factor-error"]', 'Demasiados', 'even a right code waits');
     }
 }
