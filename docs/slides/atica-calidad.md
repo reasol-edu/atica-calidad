@@ -44,7 +44,8 @@ gestión de la calidad (SGC)** de un centro educativo, en un solo lugar y con ac
 por docente y por centro.
 
 - **Multi-centro**: un mismo servidor puede alojar varios centros con datos separados.
-- Acceso con usuario y contraseña propios, o mediante autenticación externa (iSéneca).
+- Acceso con usuario y contraseña propios, o mediante autenticación externa (iSéneca), y, si se
+  activa, un segundo paso con un código del móvil.
 
 ---
 
@@ -107,6 +108,17 @@ perfiles o subperfiles concretos de Responsabilidades. El detalle de cada día m
 - **Días no lectivos** — importables desde el calendario escolar oficial o desde Séneca.
 - **Perfiles** — responsable de calidad y auditor/a interno/a del centro.
 - **Registro de avisos por correo** y **ajustes del centro**.
+
+---
+
+## Integridad y seguridad (opcionales)
+
+- **Integridad de los documentos** — cada revisión que entra en vigor queda sellada y encadenada a
+  la anterior: se puede demostrar ante una auditoría que lo aprobado no se ha alterado después. Con
+  un sello de tiempo RFC 3161 opcional.
+- **Verificación en dos pasos** — un código del móvil además de la contraseña: opcional para todos
+  u obligatoria para los administradores.
+- Las dos vienen **desactivadas**: cada centro decide si las usa.
 
 ---
 

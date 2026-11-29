@@ -198,7 +198,7 @@ propias páginas (estilos, scripts, imágenes).
 
 ### Documentos {#documentos}
 
-![Sección «Documentos» de los ajustes globales: «Número mínimo de revisión de un documento» (0 o 1) y «Leer el texto de los documentos escaneados (OCR)», desactivado por defecto](img/plataforma-ajustes-documentos.png)
+![Sección «Documentos» de los ajustes globales: «Número mínimo de revisión de un documento» (0 o 1), «Leer el texto de los documentos escaneados (OCR)» y «Sellar las revisiones en vigor (cadena de integridad)», ambos desactivados por defecto, y «Autoridad de sellado de tiempo (RFC 3161)», vacío](img/plataforma-ajustes-documentos.png)
 
 - **Número mínimo de revisión de un documento** (global y de centro) — **0** o **1**, por defecto 1.
   Es el número más bajo que puede tener la revisión de un documento: con 1, la primera revisión es
@@ -318,7 +318,7 @@ seguidos.
 
 ### Seguridad {#seguridad}
 
-![Ajuste «Cierre de sesión por inactividad» con su valor por defecto de 120 minutos](img/plataforma-ajustes-seguridad.png)
+![Sección «Seguridad»: «Cierre de sesión por inactividad», con su valor por defecto de 120 minutos, y «Verificación en dos pasos», desactivada por defecto](img/plataforma-ajustes-seguridad.png)
 
 - **Cierre de sesión por inactividad** (global) — minutos sin actividad tras los que se cierra la
   sesión de un docente, para que un equipo compartido que se deja abierto no quede utilizable por
