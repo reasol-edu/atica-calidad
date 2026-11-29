@@ -49,6 +49,67 @@ documento incompleto, versión incorrecta, falta la firma, fichero ilegible, no 
 actividad). Dejar el cuadro vacío o pulsar **Restablecer los estándar** vuelve a ellos. El cambio solo
 afecta a los motivos que se ofrecen: los rechazos ya hechos conservan el texto con el que se hicieron.
 
+## Integridad de los documentos {#integridad-de-los-documentos}
+
+> **Es opcional.** Sirve para demostrar ante una auditoría externa que lo aprobado no se ha tocado
+> después. Sin activarla, la aplicación funciona exactamente igual.
+
+Se activa con el ajuste **Sellar las revisiones en vigor (cadena de integridad)**, en los ajustes del
+centro o, para todos, en los globales. A partir de entonces, **cada revisión que entra en vigor** queda
+sellada. Una revisión entra en vigor al aprobarse, al subirse a una carpeta sin revisión, al
+entregarse un formulario o al elegirse a mano como la activa.
+
+El sello guarda:
+
+- el resumen SHA-256 del fichero, una «huella» que cambia si cambia un solo byte;
+- la versión;
+- quién la subió y quién la aprobó, y cuándo;
+- el momento en que entró en vigor.
+
+Cada sello se **encadena** con el anterior, porque incluye su resumen. Si después se modifica algo
+de lo sellado, la cadena se rompe desde ese punto. Da igual que se modifique desde la aplicación o
+directamente en la base de datos.
+
+Las revisiones que ya estaban en vigor al activarla se sellan esa misma noche, o al momento con
+**Sellar lo pendiente**.
+
+En **Centro educativo → Integridad de los documentos** se ve cuántos eslabones tiene la cadena y
+cuándo se selló el último. Desde ahí se puede:
+
+- **Comprobar la cadena.** Recalcula cada eslabón, comprueba que cada revisión sellada sigue teniendo
+  su versión y su fichero, y vuelve a calcular el resumen de cada fichero. Señala por separado:
+  - los eslabones que faltan o se han modificado;
+  - las revisiones cuyo fichero ya no es el sellado;
+  - las revisiones **eliminadas** después de sellarse, por ejemplo al vaciarse la papelera. Una
+    revisión eliminada no cuenta como alteración, pero queda constancia de que existió.
+- **Descargar la cadena (JSON).** Permite que un auditor la recalcule por su cuenta con cualquier
+  herramienta SHA-256. Cada eslabón es el SHA-256 del resumen del anterior, un salto de línea y su
+  contenido.
+
+La comprobación también puede lanzarse desde la consola, por ejemplo en una tarea programada. Termina
+con error si algo no está íntegro:
+
+```bash
+php bin/console app:integrity:verify            # todos los centros con la cadena activada
+php bin/console app:integrity:verify --centre=29700456 --seal   # sella antes lo pendiente
+```
+
+**Sello de tiempo de una autoridad externa (opcional).** La cadena demuestra que nada ha cambiado
+desde que se selló, pero no demuestra la fecha ante terceros. Para eso, un administrador de la
+plataforma puede indicar en el ajuste global **Autoridad de sellado de tiempo (RFC 3161)** la
+dirección de una autoridad, por ejemplo `https://freetsa.org/tsr`.
+
+Cada noche en que la cadena haya crecido, se envía a esa autoridad **solo el resumen** del último
+eslabón, nunca nada de los documentos. La autoridad devuelve su firma con la fecha, que certifica ese
+eslabón y, con él, todos los anteriores. Las firmas se descargan desde la misma pantalla (ficheros
+`.tsr`) y se comprueban con cualquier herramienta RFC 3161:
+
+```bash
+openssl ts -verify -digest <resumen del eslabón> -in sello.tsr -CAfile <certificado de la autoridad>
+```
+
+Mientras el ajuste esté vacío, la aplicación no contacta con ningún servicio externo.
+
 ## Varios centros en un mismo servidor
 
 Un mismo servidor puede alojar varios centros educativos con datos completamente separados. Quien

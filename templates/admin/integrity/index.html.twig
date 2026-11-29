@@ -1,0 +1,109 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ 'integrity.title'|trans({}, 'admin') }} · {{ centre.name }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{% set card = 'rounded-2xl border border-gray-200 bg-white shadow-xs' %}
+{% set button = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors' %}
+<div class="px-4 sm:px-6 py-8 max-w-4xl mx-auto space-y-6">
+
+    <div>
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-1 flex-wrap">
+            {% include 'components/_breadcrumb_home.html.twig' %}
+            <a href="{{ path('app_centre_index', {centreId: centre.id}) }}" class="hover:text-forest-600 transition-colors">{{ 'educational_centre'|trans({}, 'navigation') }}</a>
+            {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4 shrink-0'}) }}
+        </div>
+        <h1 class="text-2xl font-bold text-gray-900">{{ 'integrity.title'|trans({}, 'admin') }}</h1>
+        <p class="mt-1 text-sm text-gray-500">{{ 'integrity.help'|trans({}, 'admin') }}</p>
+    </div>
+
+    {% if not enabled %}
+        <div class="{{ card }} px-6 py-5" data-testid="integrity-off">
+            <p class="text-sm font-medium text-gray-800">{{ 'integrity.off'|trans({}, 'admin') }}</p>
+            <p class="mt-1 text-sm text-gray-500">{{ 'integrity.off_help'|trans({}, 'admin') }}</p>
+            <a href="{{ path('app_centre_settings', {centreId: centre.id}) }}" class="mt-3 {{ button }} border border-gray-200 bg-white text-gray-700 hover:bg-gray-50">
+                {{ ux_icon('heroicons:adjustments-horizontal', {class: 'h-4 w-4'}) }} {{ 'integrity.to_settings'|trans({}, 'admin') }}
+            </a>
+        </div>
+    {% endif %}
+
+    <div class="{{ card }} divide-y divide-gray-100" data-testid="integrity-status">
+        <dl class="grid grid-cols-1 gap-4 px-6 py-5 sm:grid-cols-3">
+            <div>
+                <dt class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ 'integrity.links'|trans({}, 'admin') }}</dt>
+                <dd class="mt-1 text-2xl font-semibold text-gray-900">{{ links }}</dd>
+            </div>
+            <div>
+                <dt class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ 'integrity.last_seal'|trans({}, 'admin') }}</dt>
+                <dd class="mt-1 text-sm text-gray-800">{{ last ? last.sealedAt|date('d/m/Y H:i') : '—' }}</dd>
+            </div>
+            <div class="min-w-0">
+                <dt class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ 'integrity.head'|trans({}, 'admin') }}</dt>
+                <dd class="mt-1 truncate font-mono text-xs text-gray-700" title="{{ last ? last.hash : '' }}">{{ last ? last.hash : '—' }}</dd>
+            </div>
+        </dl>
+        <div class="flex flex-wrap items-center gap-2 px-6 py-4">
+            <form method="post" action="{{ path('app_centre_integrity_verify', {centreId: centre.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('integrity_verify_' ~ centre.id) }}">
+                <button type="submit" class="{{ button }} bg-forest-600 text-white hover:bg-forest-700" data-testid="integrity-verify" {{ links == 0 ? 'disabled' : '' }}>
+                    {{ ux_icon('heroicons:shield-check', {class: 'h-4 w-4'}) }} {{ 'integrity.verify'|trans({}, 'admin') }}
+                </button>
+            </form>
+            {% if enabled %}
+                <form method="post" action="{{ path('app_centre_integrity_seal', {centreId: centre.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('integrity_seal_' ~ centre.id) }}">
+                    <button type="submit" class="{{ button }} border border-gray-200 bg-white text-gray-700 hover:bg-gray-50" data-testid="integrity-seal">
+                        {{ ux_icon('heroicons:lock-closed', {class: 'h-4 w-4'}) }} {{ 'integrity.seal'|trans({}, 'admin') }}
+                    </button>
+                </form>
+            {% endif %}
+            {% if links > 0 %}
+                <a href="{{ path('app_centre_integrity_export', {centreId: centre.id}) }}" class="{{ button }} border border-gray-200 bg-white text-gray-700 hover:bg-gray-50">
+                    {{ ux_icon('heroicons:arrow-down-tray', {class: 'h-4 w-4'}) }} {{ 'integrity.export'|trans({}, 'admin') }}
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if report %}
+        <div class="{{ card }} px-6 py-5 {{ report.intact ? 'border-forest-200 bg-forest-50/40' : 'border-red-200 bg-red-50/40' }}" data-testid="integrity-report">
+            <p class="flex items-center gap-2 text-sm font-semibold {{ report.intact ? 'text-forest-800' : 'text-red-800' }}">
+                {{ ux_icon(report.intact ? 'heroicons:check-circle' : 'heroicons:exclamation-triangle', {class: 'h-5 w-5'}) }}
+                {{ (report.intact ? 'integrity.report.intact' : 'integrity.report.altered')|trans({}, 'admin') }}
+            </p>
+            <p class="mt-1 text-sm text-gray-600">{{ 'integrity.report.summary'|trans({'%links%': report.links, '%files%': report.filesChecked}, 'admin') }}</p>
+            {% set problems = {missing: report.missing, broken: report.broken, edited: report.edited, changed: report.changed, files: report.files, deleted: report.deleted} %}
+            <ul class="mt-3 space-y-1 text-sm">
+                {% for kind, sequences in problems %}
+                    {% if sequences is not empty %}
+                        <li class="{{ kind == 'deleted' ? 'text-gray-600' : 'text-red-700' }}">
+                            <span class="font-medium">{{ ('integrity.report.' ~ kind)|trans({}, 'admin') }}:</span>
+                            {{ sequences|slice(0, 30)|join(', ') }}{{ sequences|length > 30 ? '…' : '' }}
+                        </li>
+                    {% endif %}
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <div class="{{ card }} px-6 py-5">
+        <h2 class="text-sm font-semibold text-gray-900">{{ 'integrity.timestamps'|trans({}, 'admin') }}</h2>
+        {% if not tsa %}
+            <p class="mt-1 text-sm text-gray-500">{{ 'integrity.tsa_off'|trans({}, 'admin') }}</p>
+        {% elseif timestamps is empty %}
+            <p class="mt-1 text-sm text-gray-500">{{ 'integrity.tsa_none'|trans({}, 'admin') }}</p>
+        {% else %}
+            <p class="mt-1 text-sm text-gray-500">{{ 'integrity.tsa_help'|trans({}, 'admin') }}</p>
+            <ul class="mt-3 divide-y divide-gray-100 text-sm">
+                {% for stamp in timestamps %}
+                    <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+                        <span>{{ 'integrity.tsa_row'|trans({'%sequence%': stamp.sequence, '%date%': stamp.stampedAt|date('d/m/Y H:i')}, 'admin') }}</span>
+                        <a href="{{ path('app_centre_integrity_timestamp', {centreId: centre.id, id: stamp.id}) }}" class="text-forest-700 underline decoration-forest-300 hover:text-forest-900">.tsr</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}
