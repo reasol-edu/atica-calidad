@@ -51,7 +51,8 @@
                     </span>
                 </label>
                 <input type="file" id="csv" name="csv" accept=".csv,text/csv" class="sr-only hidden"
-                       onchange="document.getElementById('csv-filename').textContent = this.files[0]?.name ?? '{{ 'non_working_day.import.no_file_chosen'|trans({}, 'admin') }}'">
+                       data-controller="file-name" data-action="change->file-name#show" data-file-name-output-value="csv-filename"
+                       data-file-name-empty-value="{{ 'non_working_day.import.no_file_chosen'|trans({}, 'admin') }}">
             </div>
 
             <div class="flex items-center justify-between pt-2">
@@ -103,7 +104,8 @@
                     </span>
                 </label>
                 <input type="file" id="ics" name="ics" accept=".ics,text/calendar" class="sr-only hidden"
-                       onchange="document.getElementById('ics-filename').textContent = this.files[0]?.name ?? '{{ 'non_working_day.import.no_file_chosen'|trans({}, 'admin') }}'">
+                       data-controller="file-name" data-action="change->file-name#show" data-file-name-output-value="ics-filename"
+                       data-file-name-empty-value="{{ 'non_working_day.import.no_file_chosen'|trans({}, 'admin') }}">
             </div>
 
             <div class="flex items-center justify-between pt-2">

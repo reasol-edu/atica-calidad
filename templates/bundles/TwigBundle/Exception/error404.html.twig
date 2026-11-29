@@ -272,13 +272,15 @@
                 </svg>
                 Volver al inicio
             </a>
-            <button type="button" onclick="history.back()" class="btn-ghost">
+            <button type="button" data-page-action="back" class="btn-ghost">
                 Volver atrás
             </button>
         </div>
     </main>
 
-    <script>
+    <script nonce="{{ csp_nonce() }}">
+    // No inline handlers (the Content Security Policy does not allow them): the buttons say what they do.
+    document.querySelectorAll('[data-page-action="back"]').forEach(function (b) { b.addEventListener('click', function () { history.back(); }); });
     (function () {
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         var els = document.querySelectorAll('[data-speed]');

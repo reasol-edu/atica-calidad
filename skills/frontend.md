@@ -24,6 +24,22 @@ If you see an error about a half-rebuilt cache (e.g. messages about static
 analysis library classes "not found"), don't read it as a missing dependency —
 it's likely exactly this caching issue.
 
+## Content Security Policy: no inline handlers, a nonce on every `<script>`
+
+Every page goes out with `Content-Security-Policy-Report-Only` (`App\Security\ContentSecurityPolicy`, sent by
+`ContentSecurityPolicySubscriber`; browsers report to `/csp-report`, logged on the `csp` channel). It is observed, not enforced
+yet — keep it clean so it can be:
+
+- **No `onclick=`/`onchange=`/`onsubmit=`, no `javascript:` URLs.** Use a Stimulus controller: `file-name` (show the chosen
+  file's name), `form-auto` (`#submit` a filter on change, `#enable` a button from a checkbox), the layout's `confirm`
+  (`.js-confirm-form` + `data-confirm` + `.js-confirm-trigger`). `grep -rnE ' on[a-z]+="' templates` must find nothing.
+- **Every inline `<script>` carries `nonce="{{ csp_nonce() }}"`**, and the importmap is `importmap('app', {nonce: csp_nonce()})`.
+- `script-src` has `'strict-dynamic'`: what a nonced script loads is trusted — needed because AssetMapper turns a JS `import` of
+  a CSS file into a `data:` module, which Chrome checks without the nonce.
+- Inline `style` is allowed (`'unsafe-inline'` in `style-src`): the editor, Tom Select and the Live Components set it.
+- In **dev** the profiler adds `'unsafe-inline'` and its own nonce to the header, and Symfony's own error pages have inline
+  scripts: test the policy with a real page (Playwright listening to `securitypolicyviolation`), not with the dev error pages.
+
 ## Autocomplete dropdowns (Tom Select / `symfony/ux-autocomplete`)
 
 Always use `dropdownParent: "body"` in the Tom Select configuration — otherwise

@@ -41,14 +41,14 @@
         <form method="get" class="flex flex-wrap items-end gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-xs">
             <div>
                 <label for="fd-activity" class="mb-1 block text-xs font-medium text-gray-500">{{ 'form_data.activity'|trans({}, 'reports') }}</label>
-                <select id="fd-activity" name="actividad" onchange="this.form.submit()"
+                <select id="fd-activity" name="actividad" data-controller="form-auto" data-action="change->form-auto#submit"
                         class="rounded-lg border border-gray-200 bg-white py-1.5 pl-3 pr-8 text-sm focus:border-forest-500 focus:outline-none focus:ring-3 focus:ring-forest-500/20">
                     {% for a in activities %}<option value="{{ a.id.toRfc4122 }}" {{ a.id == activity.id ? 'selected' : '' }}>{{ a.title }}</option>{% endfor %}
                 </select>
             </div>
             <div>
                 <label for="fd-cycle" class="mb-1 block text-xs font-medium text-gray-500">{{ 'form_data.year'|trans({}, 'reports') }}</label>
-                <select id="fd-cycle" name="curso" onchange="this.form.submit()"
+                <select id="fd-cycle" name="curso" data-controller="form-auto" data-action="change->form-auto#submit"
                         class="rounded-lg border border-gray-200 bg-white py-1.5 pl-3 pr-8 text-sm focus:border-forest-500 focus:outline-none focus:ring-3 focus:ring-forest-500/20">
                     {% for y in available %}<option value="{{ y }}" {{ y == cycle ? 'selected' : '' }}>{{ labels[y] }}</option>{% endfor %}
                 </select>

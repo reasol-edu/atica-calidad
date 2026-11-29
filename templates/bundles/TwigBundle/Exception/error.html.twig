@@ -203,7 +203,7 @@
         </div>
     </main>
 
-    <script>
+    <script nonce="{{ csp_nonce() }}">
     (function () {
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         var els = document.querySelectorAll('[data-speed]');

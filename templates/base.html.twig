@@ -16,7 +16,7 @@
         <meta name="apple-mobile-web-app-title" content="{{ app_name }}">
         {% block stylesheets %}{% endblock %}
         {% block javascripts %}
-            {% block importmap %}{{ importmap('app') }}{% endblock %}
+            {% block importmap %}{{ importmap('app', {nonce: csp_nonce()}) }}{% endblock %}
         {% endblock %}
     </head>
     <body class="h-full font-sans antialiased">

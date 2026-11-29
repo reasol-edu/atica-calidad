@@ -267,7 +267,7 @@
         <p class="subtitle">No tienes permiso para acceder a esta sección. Si crees que es un error, contacta con el administrador.</p>
 
         <div class="actions">
-            <button type="button" onclick="history.back()" class="btn-primary">
+            <button type="button" data-page-action="back" class="btn-primary">
                 <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>
                 </svg>
@@ -282,7 +282,9 @@
         </div>
     </main>
 
-    <script>
+    <script nonce="{{ csp_nonce() }}">
+    // No inline handlers (the Content Security Policy does not allow them): the buttons say what they do.
+    document.querySelectorAll('[data-page-action="back"]').forEach(function (b) { b.addEventListener('click', function () { history.back(); }); });
     (function () {
         var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var els    = document.querySelectorAll('[data-speed]');

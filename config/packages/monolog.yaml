@@ -1,6 +1,7 @@
 monolog:
     channels:
         - deprecation # Deprecations are logged in the dedicated "deprecation" channel when it exists
+        - csp # What the Content Security Policy (report-only) would have blocked: CspReportController
 
 when@dev:
     monolog:

@@ -442,7 +442,7 @@
         </div>
     {% endif %}
 
-    <script type="module" data-live-ignore>
+    <script type="module" data-live-ignore nonce="{{ csp_nonce() }}">
     import { getComponent } from '@symfony/ux-live-component';
 
     let liveEl   = null;

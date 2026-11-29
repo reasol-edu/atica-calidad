@@ -49,6 +49,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Security
 
+- Política de seguridad de contenidos (CSP) en modo **solo informe**: cada página la envía con un valor aleatorio nuevo que
+  solo llevan sus propios scripts, y el navegador avisa, sin bloquear nada, de cualquier otro script que se ejecutara (el
+  rastro de un ataque de inyección). Los avisos quedan en el registro de la aplicación, en el canal `csp`. Los atajos de
+  JavaScript escritos dentro del HTML de unas pocas pantallas se han sustituido por controladores, para que la política
+  pueda hacerse obligatoria más adelante sin romper nada.
 - Ajustes: guardar o bloquear un ajuste comprueba en cada acción que quien lo hace administra ese centro (o la plataforma, en
   los ajustes globales). Hasta ahora solo se comprobaba al abrir la pantalla, y quien administraba otro centro podía cambiar
   los de uno en el que solo es docente.

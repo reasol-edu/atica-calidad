@@ -42,7 +42,8 @@
                     </span>
                 </label>
                 <input type="file" id="json" name="json" accept=".json,application/json" class="sr-only hidden"
-                       onchange="document.getElementById('json-filename').textContent = this.files[0]?.name ?? '{{ 'responsibilities.lists.import.no_file_chosen'|trans({}, 'admin') }}'">
+                       data-controller="file-name" data-action="change->file-name#show" data-file-name-output-value="json-filename"
+                       data-file-name-empty-value="{{ 'responsibilities.lists.import.no_file_chosen'|trans({}, 'admin') }}">
             </div>
 
             <div class="flex items-center justify-between pt-2">

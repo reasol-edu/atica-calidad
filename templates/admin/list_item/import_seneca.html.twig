@@ -61,7 +61,8 @@
                         </span>
                     </label>
                     <input type="file" id="csv" name="csv" accept=".csv,text/csv" class="sr-only hidden"
-                           onchange="document.getElementById('csv-filename').textContent = this.files[0]?.name ?? '{{ 'responsibilities.lists.import_seneca.no_file_chosen'|trans({}, 'admin') }}'">
+                           data-controller="file-name" data-action="change->file-name#show" data-file-name-output-value="csv-filename"
+                           data-file-name-empty-value="{{ 'responsibilities.lists.import_seneca.no_file_chosen'|trans({}, 'admin') }}">
                 </div>
 
                 <div class="flex items-center justify-between pt-2">
@@ -101,11 +102,11 @@
                             <twig:Form:RadioCard name="layout" value="group" :checked="layout.value == 'group'"
                                                  label="{{ 'responsibilities.lists.import_seneca.layout.group'|trans({}, 'admin') }}"
                                                  help="{{ 'responsibilities.lists.import_seneca.layout.group.help'|trans({}, 'admin') }}"
-                                                 onchange="this.form.requestSubmit()" />
+                                                 data-controller="form-auto" data-action="change->form-auto#submit" />
                             <twig:Form:RadioCard name="layout" value="subject" :checked="layout.value == 'subject'"
                                                  label="{{ 'responsibilities.lists.import_seneca.layout.subject'|trans({}, 'admin') }}"
                                                  help="{{ 'responsibilities.lists.import_seneca.layout.subject.help'|trans({}, 'admin') }}"
-                                                 onchange="this.form.requestSubmit()" />
+                                                 data-controller="form-auto" data-action="change->form-auto#submit" />
                         </div>
                     </fieldset>
 
@@ -114,7 +115,7 @@
                             <input type="checkbox" name="with_teachers" value="1" data-testid="with-teachers"
                                    {% if withTeachers %}checked{% endif %}
                                    {% if not (teacherColumn and hasYear) %}disabled{% endif %}
-                                   onchange="this.form.requestSubmit()"
+                                   data-controller="form-auto" data-action="change->form-auto#submit"
                                    class="mt-0.5 h-4 w-4 rounded border-gray-300 text-forest-600 focus:ring-forest-500">
                             <span>
                                 <span class="block font-medium">{{ 'responsibilities.lists.import_seneca.teachers.label'|trans({}, 'admin') }}</span>
@@ -174,7 +175,7 @@
                         </p>
                         <label class="flex items-center gap-2 text-sm font-medium cursor-pointer">
                             <input type="checkbox" name="layout_ack" value="1"
-                                   onchange="document.getElementById('seneca-apply').disabled = !this.checked"
+                                   data-controller="form-auto" data-action="change->form-auto#enable" data-form-auto-target-value="seneca-apply"
                                    class="h-4 w-4 rounded border-amber-300 text-amber-600 focus:ring-amber-500">
                             {{ 'responsibilities.lists.import_seneca.layout.ack'|trans({}, 'admin') }}
                         </label>

@@ -303,7 +303,7 @@
         <p class="footer">{{ app_name }}{% if app_version %} · v{{ app_version }}{% endif %}</p>
     </main>
 
-    <script>
+    <script nonce="{{ csp_nonce() }}">
     (function () {
         var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (reducedMotion) { return; }
