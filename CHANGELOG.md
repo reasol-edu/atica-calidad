@@ -7,6 +7,12 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.14.0] - 2026-11-29
+
+Con migraciones, que se aplican solas al actualizar: las entregas, formularios y tareas hechas que ya existían se enlazan
+con lo que les corresponde, y se añaden las tablas y los ajustes de la cadena de integridad y de la verificación en dos
+pasos (las dos, desactivadas). No hace falta ningún paso manual.
+
 ### Changed
 
 - Responsabilidades: un elemento del catálogo **no se puede eliminar** si una actividad está configurada con él (se
