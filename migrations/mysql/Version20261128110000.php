@@ -28,11 +28,15 @@ final class Version20261128110000 extends AbstractMigration
     {
         $this->abortIf(!$this->connection->getDatabasePlatform() instanceof AbstractMySQLPlatform, 'Esta migración sólo puede ejecutarse en MySQL o MariaDB.');
 
-        $plan = ActivitySlotBackfill::plan($this->connection);
-        foreach ($plan->statements() as $statement) {
-            $this->addSql($statement['sql'], $statement['params'], $statement['types']);
+        if (ActivitySlotBackfill::isPlannable($this->connection)) {
+            $plan = ActivitySlotBackfill::plan($this->connection);
+            foreach ($plan->statements() as $statement) {
+                $this->addSql($statement['sql'], $statement['params'], $statement['types']);
+            }
+            $this->write(\sprintf('Sin slot: %d formularios, %d documentos, %d tareas hechas (nombraban algo que ya no existe).', $plan->skipped['forms'], $plan->skipped['documents'], $plan->skipped['completions']));
+        } else {
+            $this->write('Simulación: el enlace de las entregas existentes con su slot se calcula al ejecutarse de verdad (las tablas las crea la migración anterior).');
         }
-        $this->write(\sprintf('Sin slot: %d formularios, %d documentos, %d tareas hechas (nombraban algo que ya no existe).', $plan->skipped['forms'], $plan->skipped['documents'], $plan->skipped['completions']));
 
         $this->addSql('DROP INDEX uq_form_submission_slot ON form_submission');
         $this->addSql('CREATE UNIQUE INDEX uq_form_submission_slot ON form_submission (activity_slot_id)');

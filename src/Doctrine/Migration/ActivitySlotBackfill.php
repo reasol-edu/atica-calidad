@@ -52,6 +52,22 @@ final class ActivitySlotBackfill
         $this->textIds = $connection->getDatabasePlatform() instanceof PostgreSQLPlatform;
     }
 
+    /**
+     * Whether the database is where this backfill reads from: the slot tables (Version20261128100000) and the old text columns.
+     * Not during `doctrine:migrations:migrate --dry-run` from a database further behind: a dry run applies nothing, so the tables
+     * the previous migration creates are not there yet when this one is planned. In a real run they always are.
+     */
+    public static function isPlannable(Connection $connection): bool
+    {
+        $schema = $connection->createSchemaManager();
+        if (!$schema->tablesExist(['activity_slot', 'activity_slot_value', 'activity_completion_value', 'form_submission', 'document'])) {
+            return false;
+        }
+        $columns = array_map(static fn (\Doctrine\DBAL\Schema\Column $c): string => strtolower($c->getName()), $schema->listTableColumns('form_submission'));
+
+        return in_array('slot_key', $columns, true) && in_array('activity_slot_id', $columns, true);
+    }
+
     /** @return self with the statements to run (statements()) and what was left out (skipped) */
     public static function plan(Connection $connection): self
     {
