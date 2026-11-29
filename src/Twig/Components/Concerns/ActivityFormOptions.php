@@ -380,13 +380,20 @@ trait ActivityFormOptions
     public function getFormDimensions(): array
     {
         $listItem = $this->formListItemId === '' ? null : $this->listItems->findByIdAndCentre($this->formListItemId, $this->centre);
-        $rows     = [];
+        // Without an element of the activity's own, the subprofiles of the folder's upload rows are the elements (a group, for
+        // «Tutor/a»): a list their list declares associated is shared out by their associations (ActivitySubmissionSlotBuilder).
+        $subprofiles = $listItem === null && $this->formFolderId !== ''
+            ? array_values(array_filter(array_map(static fn (ProfileAssignmentRow $row): ?ListItem => $row->listItem, $this->getFormUploadRows())))
+            : [];
+        $rows = [];
         foreach ($this->getFormDimensionLists() as $list) {
             $id     = $list->getId()->toRfc4122();
             $rows[] = [
                 'id'         => $id,
                 'label'      => $this->getListItemLabel($list),
-                'associated' => $listItem !== null && $listItem->hasLinkedList($list),
+                'associated' => $listItem !== null
+                    ? $listItem->hasLinkedList($list)
+                    : array_filter($subprofiles, static fn (ListItem $subprofile): bool => $subprofile->hasLinkedList($list)) !== [],
                 'dated'      => $id === $this->formDatedDimensionId,
                 'values'     => \count($this->listItems->findLeafDescendants($list)),
             ];
@@ -616,6 +623,23 @@ trait ActivityFormOptions
     }
 
     /**
+     * The upload rows of the folder as they stand in the form (its upload profiles, a profile of a list standing for each of its
+     * subprofiles): what the activity's submissions would be owed by.
+     *
+     * @return list<ProfileAssignmentRow>
+     */
+    private function getFormUploadRows(): array
+    {
+        $uploadKeys = $this->formFolderUploadKeys;
+
+        return array_values(array_filter(
+            $this->rowBuilder->buildActiveRows($this->centre),
+            fn (ProfileAssignmentRow $row): bool => \in_array($row->key(), $uploadKeys, true)
+                || ($row->listItem !== null && $this->isCoveredByKeys($row, $uploadKeys)),
+        ));
+    }
+
+    /**
      * One line saying what the settings in the form would ask for right now — how many submissions
      * (counted the way the activity itself will, from the folder's upload profiles as they stand in
      * the form, the list and the scope) or, for a manual activity, from whom. Null when
@@ -627,12 +651,7 @@ trait ActivityFormOptions
             if ($this->formFolderId === '') {
                 return null;
             }
-            $uploadKeys = $this->formFolderUploadKeys;
-            $rows       = array_values(array_filter(
-                $this->rowBuilder->buildActiveRows($this->centre),
-                fn (ProfileAssignmentRow $row): bool => \in_array($row->key(), $uploadKeys, true)
-                    || ($row->listItem !== null && $this->isCoveredByKeys($row, $uploadKeys)),
-            ));
+            $rows     = $this->getFormUploadRows();
             $listItem = $this->formListItemId === '' ? null : $this->listItems->findByIdAndCentre($this->formListItemId, $this->centre);
             $slots    = $this->submissionSlots->buildSlotsFor(
                 $listItem,

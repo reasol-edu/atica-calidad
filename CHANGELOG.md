@@ -7,6 +7,14 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+
+- Actividades, **Una entrega por**: si la actividad no elige un elemento del catálogo, sus entregas son una por subperfil del
+  perfil de subida; por ejemplo, con «Tutor/a (todos)», una por grupo. Hasta ahora cada una se repetía por **todos** los
+  valores de la lista elegida, aunque el grupo no los tuviera. Ahora, si la lista de esos subperfiles («Grupo») tiene la lista
+  asociada («Evaluación»), cada grupo pide solo las evaluaciones con las que está asociado, propias o heredadas de su rama. La
+  etiqueta «Según cada elemento» del formulario lo indica.
+
 ## [2.14.0] - 2026-11-29
 
 Con migraciones, que se aplican solas al actualizar: las entregas, formularios y tareas hechas que ya existían se enlazan

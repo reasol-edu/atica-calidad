@@ -152,6 +152,26 @@ final class ActivityDimensionSlotsTest extends RepositoryTestCase
         );
     }
 
+    /**
+     * No element of the activity's own (one submission per upload row: «Tutor/a (todos)» is one per group), but the rows'
+     * subprofiles are elements of a list that declares «Evaluación» associated: each takes the evaluations its associations cover,
+     * own and inherited, not all of them. A list it does not declare stays free.
+     */
+    public function testWithoutAnElementTheSubprofilesListSharesOutAnAssociatedDimension(): void
+    {
+        $depts = $this->items['Departamento']->addLinkedList($this->items['Evaluación']);
+        $depts->addLink($this->items['Evaluación/Ord.']);                                    // inherited by every department
+        $this->items['Departamento/Informática']->addLink($this->items['Evaluación/Final 1']);
+        $this->items['Departamento/Matemáticas']->addLink($this->items['Evaluación/1ª'])->addLink($this->items['Evaluación/2ª']);
+        $this->flush();
+
+        self::assertSame(
+            ['Jefatura Informática · Ord.', 'Jefatura Informática · Final 1', 'Jefatura Matemáticas · 1ª', 'Jefatura Matemáticas · 2ª', 'Jefatura Matemáticas · Ord.'],
+            $this->names($this->activity(null, [$this->items['Evaluación']])),
+        );
+        self::assertCount(4, $this->names($this->activity(null, [$this->items['Trimestre']])), 'Trimestre is not declared: free, 2 × 2');
+    }
+
     public function testWithoutDimensionsNothingChanges(): void
     {
         $activity = $this->activity($this->items['Materia'], []);
