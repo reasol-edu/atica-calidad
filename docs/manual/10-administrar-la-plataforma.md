@@ -339,7 +339,8 @@ entrar sin el móvil de su dueño.
 
 - **Opcional.** Cada docente la activa si quiere en **Mi perfil → Verificación en dos pasos**:
   1. escanea el código QR con la aplicación, o escribe la clave que aparece debajo;
-  2. confirma con el primer código que muestra.
+  2. confirma con el primer código que muestra y con su contraseña. La contraseña evita que, en un
+     ordenador con la sesión abierta, otra persona vincule la cuenta a su propio móvil.
 
   En ese momento recibe **diez códigos de recuperación**. Cada uno sirve una sola vez para entrar sin
   el móvil, y solo se muestran entonces, así que hay que guardarlos. Desde la misma página se generan

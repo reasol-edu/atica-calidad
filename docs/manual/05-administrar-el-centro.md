@@ -76,8 +76,10 @@ Las revisiones que ya estaban en vigor al activarla se sellan esa misma noche, o
 En **Centro educativo → Integridad de los documentos** se ve cuántos eslabones tiene la cadena y
 cuándo se selló el último. Desde ahí se puede:
 
-- **Comprobar la cadena.** Recalcula cada eslabón, comprueba que cada revisión sellada sigue teniendo
-  su versión y su fichero, y vuelve a calcular el resumen de cada fichero. Señala por separado:
+- **Comprobar la cadena.** Recalcula cada eslabón y comprueba que cada revisión sellada sigue teniendo
+  su versión y su fichero. No vuelve a leer el contenido de cada fichero, porque con muchos documentos
+  tardaría demasiado para una página; eso lo hace la comprobación completa desde la consola, más
+  abajo. Señala por separado:
   - los eslabones que faltan o se han modificado;
   - las revisiones cuyo fichero ya no es el sellado;
   - las revisiones **eliminadas** después de sellarse, por ejemplo al vaciarse la papelera. Una
@@ -86,8 +88,9 @@ cuándo se selló el último. Desde ahí se puede:
   herramienta SHA-256. Cada eslabón es el SHA-256 del resumen del anterior, un salto de línea y su
   contenido.
 
-La comprobación también puede lanzarse desde la consola, por ejemplo en una tarea programada. Termina
-con error si algo no está íntegro:
+La **comprobación completa** se lanza desde la consola, por ejemplo en una tarea programada. Además de
+lo anterior, vuelve a calcular el resumen del contenido de cada fichero sellado y termina con error si
+algo no está íntegro:
 
 ```bash
 php bin/console app:integrity:verify            # todos los centros con la cadena activada

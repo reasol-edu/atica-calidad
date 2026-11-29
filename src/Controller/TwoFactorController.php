@@ -33,6 +33,10 @@ final class TwoFactorController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly ActivityLogger $activityLogger,
         private readonly TranslatorInterface $translator,
+        #[\Symfony\Component\DependencyInjection\Attribute\Target('two_factor.limiter')]
+        private readonly \Symfony\Component\RateLimiter\RateLimiterFactoryInterface $limiter,
+        private readonly \Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface $hasher,
+        private readonly \App\Service\SenecaAuthenticatorService $seneca,
     ) {}
 
     #[Route('', name: 'app_profile_two_factor', methods: ['GET'])]
@@ -51,6 +55,13 @@ final class TwoFactorController extends AbstractController
         $secret = $request->getSession()->get(self::PENDING_SECRET);
         if ($teacher->isTotpAuthenticationEnabled() || !is_string($secret)) {
             return $this->redirectToRoute('app_profile_two_factor');
+        }
+        if (!$this->attemptAllowed($teacher)) {
+            return $this->page($request, $teacher, error: 'two_factor.error.too_many');
+        }
+        // The password too: on a computer left with a session open, someone else must not tie the account to their own phone.
+        if (!$this->isPasswordValid($teacher, $request->request->getString('password'))) {
+            return $this->page($request, $teacher, error: 'two_factor.error.password');
         }
         if (!$this->enrolment->verifyNew($secret, $request->request->getString('code'))) {
             return $this->page($request, $teacher, error: 'two_factor.error.code');
@@ -72,6 +83,9 @@ final class TwoFactorController extends AbstractController
         if (!$teacher->isTotpAuthenticationEnabled()) {
             return $this->redirectToRoute('app_profile_two_factor');
         }
+        if (!$this->attemptAllowed($teacher)) {
+            return $this->page($request, $teacher, error: 'two_factor.error.too_many');
+        }
         if (!$this->enrolment->verifyCurrent($teacher, $request->request->getString('code'))) {
             return $this->page($request, $teacher, error: 'two_factor.error.code');
         }
@@ -90,6 +104,9 @@ final class TwoFactorController extends AbstractController
         $this->checkToken($request, 'two_factor_disable');
         if (!$teacher->isTotpAuthenticationEnabled() || $this->policy->isRequiredFor($teacher)) {
             return $this->redirectToRoute('app_profile_two_factor');
+        }
+        if (!$this->attemptAllowed($teacher)) {
+            return $this->page($request, $teacher, error: 'two_factor.error.too_many');
         }
         if (!$this->enrolment->verifyCurrent($teacher, $request->request->getString('code'))) {
             return $this->page($request, $teacher, error: 'two_factor.error.code');
@@ -125,6 +142,32 @@ final class TwoFactorController extends AbstractController
             'codes'     => $codes,
             'error'     => $error,
         ], new Response(status: $error === null ? 200 : 422));
+    }
+
+    /**
+     * The same limit as the code at login (TwoFactorAttemptLimiter: five tries per user every fifteen minutes): an open session must
+     * not be enough to guess a code here either. Counted on every try; not reset by a right one (a few a day is all this page needs).
+     */
+    private function attemptAllowed(Teacher $teacher): bool
+    {
+        return $this->limiter->create($teacher->getUserIdentifier())->consume()->isAccepted();
+    }
+
+    /** The account's password: its own, or Séneca's for an account that logs in through Séneca. */
+    private function isPasswordValid(Teacher $teacher, string $password): bool
+    {
+        if ($password === '') {
+            return false;
+        }
+        if ($teacher->isExternal()) {
+            try {
+                return $this->seneca->isEnabled() && $this->seneca->checkUserCredentials($teacher->getUsername(), $password);
+            } catch (\Throwable) {
+                return false;
+            }
+        }
+
+        return $this->hasher->isPasswordValid($teacher, $password);
     }
 
     private function teacher(): Teacher

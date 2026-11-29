@@ -71,7 +71,7 @@
                 {{ ux_icon(report.intact ? 'heroicons:check-circle' : 'heroicons:exclamation-triangle', {class: 'h-5 w-5'}) }}
                 {{ (report.intact ? 'integrity.report.intact' : 'integrity.report.altered')|trans({}, 'admin') }}
             </p>
-            <p class="mt-1 text-sm text-gray-600">{{ 'integrity.report.summary'|trans({'%links%': report.links, '%files%': report.filesChecked}, 'admin') }}</p>
+            <p class="mt-1 text-sm text-gray-600">{{ 'integrity.report.summary'|trans({'%links%': report.links}, 'admin') }}</p>
             {% set problems = {missing: report.missing, broken: report.broken, edited: report.edited, changed: report.changed, files: report.files, deleted: report.deleted} %}
             <ul class="mt-3 space-y-1 text-sm">
                 {% for kind, sequences in problems %}

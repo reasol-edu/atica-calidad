@@ -30,6 +30,9 @@ final class RequireTwoFactorEnrolmentSubscriber
         'app_force_password_change',
         'app_select_centre',
         'app_select_centre_choose',
+        // What the page asks in the background (the bell, a CSP report): redirected, it would only fill the console with errors.
+        'ux_live_component',
+        'app_csp_report',
     ];
 
     public function __construct(
