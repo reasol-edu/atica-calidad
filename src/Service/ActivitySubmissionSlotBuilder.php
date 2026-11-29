@@ -176,7 +176,10 @@ final class ActivitySubmissionSlotBuilder implements ResetInterface
      * One shared slot per folder upload row, named after the row's profile/subprofile — the shape
      * an activity's submissions take when it isn't pinned to a list element.
      *
-     * With dimensions (all free: there is no element to be linked), one per row and combination of all their values.
+     * With dimensions, one per row and combination. There is no element of the activity's own, but the row's subprofile is one (a
+     * group, for «Tutor/a»): when its list declares a dimension's list associated, the row gets the values its associations cover,
+     * own or inherited (valuesOf(), as an element would: «1ª, 2ª, Ord.» for the ESO groups, other ones for FP) — none, no slot. A
+     * dimension its list does not declare, and a row of a plain profile (no subprofile), take all of them.
      *
      * @param  ProfileAssignmentRow[] $uploadRows
      * @param  list<ListItem>         $dimensions
@@ -184,9 +187,10 @@ final class ActivitySubmissionSlotBuilder implements ResetInterface
      */
     private function plainRowSlots(array $uploadRows, array $dimensions = []): array
     {
-        $values = array_map(fn (ListItem $dimension): array => array_values($this->listItems->findLeafDescendants($dimension)), $dimensions);
-        $slots  = [];
+        $all   = array_map(fn (ListItem $dimension): array => array_values($this->listItems->findLeafDescendants($dimension)), $dimensions);
+        $slots = [];
         foreach ($uploadRows as $row) {
+            $values = $row->listItem === null || $dimensions === [] ? $all : $this->valuesOf($row->listItem, $row->listItem, $dimensions);
             foreach (self::product($values) as $combination) {
                 $slots[] = new ActivitySubmissionSlot($row->profile, $row->listItem, null, $this->combinationName($row->displayName, $combination, $dimensions), null, null, $combination);
             }

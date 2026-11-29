@@ -321,6 +321,12 @@ Se configura en la sección **Una entrega por** del formulario, con hasta tres l
       el resumen del formulario lo avisa («2 elementos sin «Evaluación» no piden entrega»).
     - **Todos sus elementos**: la lista no está asociada. Cada entrega se repite por todos sus elementos;
       por ejemplo, el acta de cada departamento en el 1T, el 2T y el 3T.
+
+  Si la actividad **no tiene elemento del catálogo**, los elementos son los subperfiles del perfil de
+  subida. Con «Tutor/a (todos)», por ejemplo, cada subperfil es un grupo. Si la lista de esos
+  subperfiles («Grupo») tiene la lista asociada, cada uno usa solo sus valores. Basta con asociar la
+  rama «ESO» con 1ª, 2ª y Ord., y la rama «FP» con las suyas: cada grupo hereda las de su rama, y el
+  tutor de un grupo de FP no ve nunca la «Ord.».
 - **Marca los plazos** elige la lista cuyos elementos tienen fechas propias. La tabla de plazos pasa a
   tener una fila por cada uno («Fechas de cada «Evaluación»»): cada evaluación con sus fechas. Con una
   lista que marca los plazos no hay plazos por elemento.
