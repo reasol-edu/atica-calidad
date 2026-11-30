@@ -7,6 +7,17 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Ajustes globales: la vista previa del encabezado y el pie de los documentos mostraba el nombre y los **logotipos del centro
+  seleccionado**. Ahora muestra un centro de ejemplo con los logotipos de la plataforma. En los ajustes de un centro, muestra
+  los de ese centro aunque haya otro seleccionado.
+- Ajustes globales: las **plantillas PDF** de los informes no se podían establecer para toda la plataforma. Al subirlas se
+  guardaban en el centro seleccionado, así que la pantalla global seguía ofreciendo subir otra y no permitía descargar la que
+  había. Ahora se suben, se descargan y se quitan en el nivel de la pantalla desde la que se hace.
+- Ajustes de un centro que no es el seleccionado (quien administra varios): los logotipos y las plantillas se subían, se veían
+  y se quitaban en el centro seleccionado en lugar del de la pantalla.
+
 ## [2.15.0] - 2026-11-29
 
 Sin migraciones.

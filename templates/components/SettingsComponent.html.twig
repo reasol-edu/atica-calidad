@@ -54,6 +54,9 @@
             {% set isRichText = def.type.value == 'richtext' %}
             {% set isPdf      = def.type.value == 'pdf' %}
             {% set isLayout   = def.type.value in ['layout', 'image'] %}
+            {# Where a file setting (logo, PDF template) is uploaded, seen and removed: this screen's level and, for a centre, this
+               screen's centre — not the one selected in the session (SettingLevelTrait). #}
+            {% set fileLevel = {scope: scope, key: key}|merge(scope == 'centre' and centre is not null ? {centre: centre.id.toRfc4122} : {}) %}
             <li class="flex flex-col gap-3 px-6 py-4 {{ (isRichText or isPdf or isLayout) ? '' : 'sm:flex-row sm:items-center sm:gap-6' }}
                         {{ parentLock is not null ? 'opacity-60' : '' }}">
 
@@ -244,6 +247,8 @@
                                 value: displayValue ?? effective ?? '',
                                 default: def.defaultValue,
                                 input: 'data-controller="setting-save" data-action="change->setting-save#save" data-setting-key="' ~ key|e('html_attr') ~ '"',
+                                sample_scope: scope,
+                                sample_centre: centre,
                             }) }}
                         {% endif %}
 
@@ -273,17 +278,17 @@
                                 <p class="text-sm text-gray-500">{{ 'settings.image.locked'|trans({}, 'settings') }}</p>
                             {% elseif row.storedFile is not null %}
                                 <div class="flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm">
-                                    <img src="{{ path('app_settings_image_view', {scope: scope, key: key}) }}?v={{ row.storedFile.hash|slice(0, 8) }}" alt="{{ stored }}"
+                                    <img src="{{ path('app_settings_image_view', fileLevel|merge({v: row.storedFile.hash|slice(0, 8)})) }}" alt="{{ stored }}"
                                          class="h-14 max-w-40 shrink-0 rounded border border-gray-200 bg-white object-contain p-1">
                                     <span class="min-w-0 flex-1 truncate text-gray-700">{{ stored }}</span>
                                     <span class="shrink-0 text-xs text-gray-400">{{ (row.storedFile.size / 1024)|round }} KB</span>
-                                    <form method="post" action="{{ path('app_settings_image_delete', {scope: scope, key: key}) }}" class="shrink-0">
+                                    <form method="post" action="{{ path('app_settings_image_delete', fileLevel) }}" class="shrink-0">
                                         <input type="hidden" name="_token" value="{{ csrf_token('settings_image_delete_' ~ key) }}">
                                         <button type="submit" class="text-xs font-medium text-red-600 hover:text-red-700">{{ 'settings.image.delete'|trans({}, 'settings') }}</button>
                                     </form>
                                 </div>
                             {% else %}
-                                <form method="post" action="{{ path('app_settings_image_upload', {scope: scope, key: key}) }}" enctype="multipart/form-data">
+                                <form method="post" action="{{ path('app_settings_image_upload', fileLevel) }}" enctype="multipart/form-data">
                                     <input type="hidden" name="_token" value="{{ csrf_token('settings_image_' ~ key) }}">
                                     <twig:Form:PdfDropzone id="setting-image-{{ keySlug }}" name="file" accept="image/png,image/jpeg"
                                         :hint="'settings.image.dropzone_hint'|trans({}, 'settings')" :thumbs="true" />
@@ -303,11 +308,11 @@
                                     {{ ux_icon('heroicons:document', {class: 'h-4 w-4 shrink-0 text-gray-400'}) }}
                                     <span class="flex-1 min-w-0 truncate text-gray-700">{{ stored }}</span>
                                     <span class="shrink-0 text-xs text-gray-400">{{ (row.storedFile.size / 1024)|round }} KB</span>
-                                    <a href="{{ path('app_settings_pdf_template_download', {key: key}) }}"
+                                    <a href="{{ path('app_settings_pdf_template_download', fileLevel) }}"
                                        class="shrink-0 text-xs font-medium text-forest-600 hover:text-forest-700">
                                         {{ 'settings.pdf_template.view'|trans({}, 'settings') }}
                                     </a>
-                                    <form method="post" action="{{ path('app_settings_pdf_template_delete', {key: key}) }}" class="shrink-0">
+                                    <form method="post" action="{{ path('app_settings_pdf_template_delete', fileLevel) }}" class="shrink-0">
                                         <input type="hidden" name="_token" value="{{ csrf_token('settings_pdf_template_delete_' ~ key) }}">
                                         <button type="submit" class="text-xs font-medium text-red-600 hover:text-red-700">
                                             {{ 'settings.pdf_template.delete'|trans({}, 'settings') }}
@@ -315,7 +320,7 @@
                                     </form>
                                 </div>
                             {% else %}
-                                <form method="post" action="{{ path('app_settings_pdf_template_upload', {key: key}) }}" enctype="multipart/form-data">
+                                <form method="post" action="{{ path('app_settings_pdf_template_upload', fileLevel) }}" enctype="multipart/form-data">
                                     <input type="hidden" name="_token" value="{{ csrf_token('settings_pdf_template_' ~ key) }}">
                                     {# The "Subir" button is inside the dropzone: it only shows once a file is picked or dropped. #}
                                     <twig:Form:PdfDropzone id="pdf-template-{{ keySlug }}" name="file" />
