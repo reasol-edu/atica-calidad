@@ -8,21 +8,74 @@
             <p class="text-sm text-gray-500">{{ 'settings.no_settings_for_scope'|trans({}, 'settings') }}</p>
         </div>
     {% else %}
-        {# Index of the categories on screen: the global scope has many, so jump straight to one instead of scrolling. #}
-        {% set categories = [] %}
+        {# The categories with how many settings each has, and how many differ from their default (for the search bar). #}
+        {% set categoryCounts = {} %}
+        {% set modifiedTotal = 0 %}
         {% for row in rows %}
-            {% if row.definition.category not in categories %}{% set categories = categories|merge([row.definition.category]) %}{% endif %}
+            {% set categoryCounts = categoryCounts|merge({(row.definition.category): (categoryCounts[row.definition.category] ?? 0) + 1}) %}
+            {% if row.storedValue is not null or row.storedFile is not null %}{% set modifiedTotal = modifiedTotal + 1 %}{% endif %}
         {% endfor %}
-        {% if categories|length > 1 %}
-            <nav aria-label="{{ 'settings.index.label'|trans({}, 'settings') }}" class="flex flex-wrap gap-2 border-b border-gray-100 bg-gray-50/60 px-6 py-3">
-                {% for category in categories %}
-                    <a href="#settings-category-{{ category }}"
-                       class="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 transition-colors hover:border-forest-300 hover:text-forest-700 max-sm:py-2">
-                        {{ (category ~ '.label')|trans({}, 'settings') }}
-                    </a>
-                {% endfor %}
-            </nav>
-        {% endif %}
+
+        <div data-controller="settings-nav"
+             data-settings-nav-count-all-value="{{ 'settings.search.count_all'|trans({}, 'settings')|e('html_attr') }}"
+             data-settings-nav-count-filtered-value="{{ 'settings.search.count_filtered'|trans({}, 'settings')|e('html_attr') }}"
+             data-settings-nav-empty-value="{{ 'settings.search.empty'|trans({}, 'settings')|e('html_attr') }}">
+
+            {# ── Search and navigation bar (sticks under the header on scrolling). The browser runs it: the component does not
+                   re-render it. The search takes the whole line; «only the modified ones» goes on the next. ── #}
+            <div data-live-ignore
+                 class="sticky top-14 z-20 border-b border-gray-100 bg-white/95 px-6 py-3 backdrop-blur supports-[backdrop-filter]:bg-white/80">
+                <div class="relative">
+                    <label for="settings-search-{{ scope }}" class="sr-only">{{ 'settings.search.label'|trans({}, 'settings') }}</label>
+                    <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400">
+                        {{ ux_icon('heroicons:magnifying-glass', {class: 'h-4 w-4'}) }}
+                    </span>
+                    <input id="settings-search-{{ scope }}" type="search" autocomplete="off" spellcheck="false"
+                           data-settings-nav-target="input"
+                           data-action="input->settings-nav#filter keydown->settings-nav#inputKey"
+                           placeholder="{{ 'settings.search.placeholder'|trans({}, 'settings') }}"
+                           class="block w-full rounded-xl border border-gray-200 bg-gray-50 py-2 pl-9 pr-16 text-sm text-gray-900 placeholder-gray-400
+                                  focus:border-forest-500 focus:bg-white focus:outline-none focus:ring-3 focus:ring-forest-500/20 transition-colors
+                                  [&::-webkit-search-cancel-button]:appearance-none">
+                    <span class="absolute inset-y-0 right-2 flex items-center gap-1.5">
+                        <button type="button" data-settings-nav-target="clear" data-action="settings-nav#clear"
+                                class="hidden rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
+                                title="{{ 'settings.search.clear'|trans({}, 'settings') }}" aria-label="{{ 'settings.search.clear'|trans({}, 'settings') }}">
+                            {{ ux_icon('heroicons:x-mark', {class: 'h-4 w-4'}) }}
+                        </button>
+                        <kbd data-settings-nav-target="hint" class="hidden rounded border border-gray-200 bg-white px-1.5 text-[11px] font-medium text-gray-400 sm:inline-block" aria-hidden="true">/</kbd>
+                    </span>
+                </div>
+
+                {# Always on the page (the bar is not re-rendered); the browser shows it only when some setting is modified. #}
+                <label data-settings-nav-target="modifiedLabel"
+                       class="{{ modifiedTotal > 0 ? 'flex' : 'hidden' }} mt-2 w-fit cursor-pointer items-center gap-2 text-sm text-gray-600">
+                    <input type="checkbox" data-settings-nav-target="modified" data-action="change->settings-nav#filter"
+                           class="rounded border-gray-300 text-forest-600 focus:ring-forest-500">
+                    {{ 'settings.filter.modified'|trans({}, 'settings') }}
+                    <span data-settings-nav-target="modifiedCount" class="rounded-full bg-forest-50 px-1.5 text-xs font-medium text-forest-700">{{ modifiedTotal }}</span>
+                </label>
+
+                {% if categoryCounts|length > 1 %}
+                    <nav class="-mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-0.5" aria-label="{{ 'settings.index.label'|trans({}, 'settings') }}">
+                        {% for category, total in categoryCounts %}
+                            {% set slug = category|replace({'.': '_', '-': '_'}) %}
+                            <a href="#settings-cat-{{ slug }}" data-settings-nav-target="chip" data-category="{{ slug }}" data-total="{{ total }}"
+                               data-action="settings-nav#go"
+                               class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-600
+                                      hover:border-forest-300 hover:text-forest-700 transition-colors max-sm:py-2">
+                                {{ (category ~ '.label')|trans({}, 'settings') }}
+                                <span data-role="count" class="rounded-full bg-gray-100 px-1.5 text-[11px] text-gray-500">{{ total }}</span>
+                            </a>
+                        {% endfor %}
+                    </nav>
+                {% endif %}
+
+                <p class="mt-2 text-xs text-gray-400" data-settings-nav-target="status" role="status" aria-live="polite"></p>
+            </div>
+
+            <p data-settings-nav-target="empty" class="hidden px-6 py-12 text-center text-sm text-gray-500"></p>
+
         {% set currentCategory = null %}
         {% for row in rows %}
             {% set def        = row.definition %}
@@ -34,6 +87,7 @@
             {% set isError      = lastError == key %}
             {% set isLocked     = row.isLocked %}
             {% set parentLock   = row.parentLock %}
+            {% set categorySlug = def.category|replace({'.': '_', '-': '_'}) %}
             {# When there is a parent lock, the control shows the value inherited from above #}
             {% set displayValue = parentLock is not null ? effective : stored %}
 
@@ -43,7 +97,8 @@
                     </section>
                 {% endif %}
                 {% set currentCategory = def.category %}
-                <section id="settings-category-{{ def.category }}" class="scroll-mt-4 {{ loop.first ? '' : 'border-t border-gray-100' }}">
+                <section id="settings-cat-{{ categorySlug }}" data-settings-nav-target="section" data-category="{{ categorySlug }}"
+                         class="scroll-mt-56 {{ loop.first ? '' : 'border-t border-gray-100' }}">
                     <h3 class="px-6 pt-5 pb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
                         {{ (def.category ~ '.label')|trans({}, 'settings') }}
                     </h3>
@@ -57,7 +112,14 @@
             {# Where a file setting (logo, PDF template) is uploaded, seen and removed: this screen's level and, for a centre, this
                screen's centre — not the one selected in the session (SettingLevelTrait). #}
             {% set fileLevel = {scope: scope, key: key}|merge(scope == 'centre' and centre is not null ? {centre: centre.id.toRfc4122} : {}) %}
-            <li class="flex flex-col gap-3 px-6 py-4 {{ (isRichText or isPdf or isLayout) ? '' : 'sm:flex-row sm:items-center sm:gap-6' }}
+            {% set itemLabel   = ('settings.key.' ~ keySlug ~ '.label')|trans({}, 'settings') %}
+            {% set itemDescKey = 'settings.key.' ~ keySlug ~ '.description' %}
+            {% set itemDesc    = itemDescKey|trans({}, 'settings') %}
+            {# Modified: a value of its own at this level, differing from the default it would otherwise take. #}
+            {% set isModified  = stored is not null or row.storedFile is not null %}
+            <li data-settings-nav-target="item" data-category="{{ categorySlug }}" data-modified="{{ isModified ? '1' : '0' }}"
+                data-search="{{ (itemLabel ~ ' ' ~ (itemDesc != itemDescKey ? itemDesc : '') ~ ' ' ~ (def.category ~ '.label')|trans({}, 'settings') ~ ' ' ~ key)|lower|e('html_attr') }}"
+                class="flex flex-col gap-3 px-6 py-4 {{ (isRichText or isPdf or isLayout) ? '' : 'sm:flex-row sm:items-center sm:gap-6' }}
                         {{ parentLock is not null ? 'opacity-60' : '' }}">
 
                 {# ── Label + description ── #}
@@ -74,6 +136,9 @@
                             <p id="setting-label-{{ keySlug }}" class="text-sm font-medium text-gray-900">
                                 {{ ('settings.key.' ~ keySlug ~ '.label')|trans({}, 'settings') }}
                             </p>
+                        {% endif %}
+                        {% if isModified %}
+                            <span class="rounded-full bg-forest-50 px-1.5 py-0.5 text-[10px] font-semibold text-forest-700">{{ 'settings.modified_badge'|trans({}, 'settings') }}</span>
                         {% endif %}
                         {% if isRichText %}
                             <div class="relative" data-controller="dropdown">
@@ -391,6 +456,7 @@
         {% endfor %}
                 </ul>
             </section>
+        </div>
     {% endif %}
 
 </div>

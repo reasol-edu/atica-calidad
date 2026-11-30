@@ -176,6 +176,23 @@ final class SettingImageControllerTest extends ControllerTestCase
         self::assertSame('', $another['logo'], 'it has no logo, nor has the platform');
     }
 
+    /** A platform administrator with several centres and none selected sets the platform's logo: no detour to the centre selection. */
+    public function testThePlatformsLogoNeedsNoCentreSelected(): void
+    {
+        $other = (new EducationalCentre())->setCode('87654321')->setName('Otro centro')->setCity('Otra ciudad');
+        $other->getAdmins()->add($this->admin);
+        $this->admin->setAdmin(true);
+        $this->persist($other, $this->admin);
+
+        $this->loginAs($this->admin);
+        $this->client->request('GET', '/admin/ajustes');
+        self::assertResponseIsSuccessful();
+        $this->client->request('POST', '/ajustes/imagenes/global/' . self::KEY . '/subir', ['_token' => $this->csrfToken('settings_image_' . self::KEY)], ['file' => $this->upload($this->png())]);
+        self::assertTrue($this->client->getResponse()->isRedirect('/admin/ajustes'), 'back to the settings, not to /seleccion/centro');
+        $this->client->request('GET', '/ajustes/imagenes/global/' . self::KEY . '/ver');
+        self::assertResponseIsSuccessful();
+    }
+
     public function testACentresLogoIsShownOnlyToWhoeverBelongsToIt(): void
     {
         $this->loginAs($this->admin, $this->centre);
