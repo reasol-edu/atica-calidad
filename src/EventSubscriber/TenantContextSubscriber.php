@@ -57,6 +57,14 @@ final class TenantContextSubscriber
             return;
         }
 
+        // So do the requests of those settings screens: the files of a setting (SettingLevelTrait) and the settings component,
+        // which edits the centre of its page. Without this, a manager of several centres with none selected could open the
+        // platform's or a centre's settings but every save went to the centre selection instead.
+        if (\is_string($route) && (\str_starts_with($route, 'app_settings_')
+            || ($route === 'ux_live_component' && $event->getRequest()->attributes->get('_live_component') === 'SettingsComponent'))) {
+            return;
+        }
+
         // Still on the second step of the login (two-step verification): the centre is chosen once logged in.
         if ($this->security->getToken() instanceof \Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface) {
             return;

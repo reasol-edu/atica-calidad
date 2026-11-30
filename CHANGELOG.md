@@ -7,7 +7,19 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+
+- Ajustes (globales, del centro y personales): un **buscador** que ocupa toda la línea y filtra los ajustes por nombre,
+  descripción, categoría o clave, sin distinguir mayúsculas ni tildes. Se abre con «/» y se borra con Esc.
+- Debajo del buscador, la casilla **«Mostrar solo los modificados»**, con su recuento. Solo aparece cuando algún ajuste tiene
+  un valor propio en ese nivel. Esos ajustes llevan además la etiqueta «Modificado».
+- La barra queda fija al desplazarse. Las categorías son accesos directos con su número de ajustes y se resalta la que se
+  está leyendo. Viene de GestConv+.
+
 ### Fixed
+
+- Quien administra varios centros y no tiene ninguno seleccionado podía abrir los ajustes globales o los de un centro, pero
+  **no podía guardarlos**: cada cambio, logotipo o plantilla le llevaba a «Selecciona un centro» y no se guardaba.
 
 - Ajustes globales: la vista previa del encabezado y el pie de los documentos mostraba el nombre y los **logotipos del centro
   seleccionado**. Ahora muestra un centro de ejemplo con los logotipos de la plataforma. En los ajustes de un centro, muestra
