@@ -2,7 +2,7 @@
 settings.title: 'Ajustes'
 settings.index.label: 'Categorías de ajustes'
 settings.search.label: 'Buscar en los ajustes'
-settings.search.placeholder: 'Buscar un ajuste… (por ejemplo, «logotipo» o «papelera»)'
+settings.search.placeholder: 'Buscar un ajuste…'
 settings.search.clear: 'Borrar la búsqueda'
 settings.search.count_all: '%count% ajustes'
 settings.search.count_filtered: '%shown% de %total% ajustes'
