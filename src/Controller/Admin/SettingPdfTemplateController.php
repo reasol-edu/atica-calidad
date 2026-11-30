@@ -4,22 +4,25 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
-use App\Attribute\CurrentCentre;
 use App\Controller\TranslatorTrait;
 use App\Entity\CentreSettingValue;
 use App\Entity\EducationalCentre;
+use App\Entity\GlobalSettingValue;
 use App\Entity\SettingDefinition;
 use App\Entity\SettingFile;
 use App\Entity\SettingType;
 use App\Repository\CentreSettingValueRepository;
+use App\Repository\EducationalCentreRepository;
+use App\Repository\GlobalSettingValueRepository;
 use App\Repository\SettingDefinitionRepository;
 use App\Repository\SettingFileRepository;
-use App\Security\Voter\EducationalCentreVoter;
 use App\Service\AppSettings;
 use App\Service\AttachmentDownloadResponder;
 use App\Service\PdfTemplateValidationError;
 use App\Service\PdfTemplateValidator;
 use App\Service\SettingFileGarbageCollector;
+use App\Service\SettingsManager;
+use App\Service\TenantContext;
 use App\Service\UploadLimits;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,10 +32,17 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-#[Route('/ajustes/plantillas-pdf/{key}')]
+/**
+ * The PDF templates of the reports (settings of type pdf): upload, download and delete the one of a level — the platform's
+ * (`global`, for its administrators: the default of every centre) or a centre's (`centre`: the one on the settings screen, see
+ * SettingLevelTrait). Before, every action worked on the centre selected in the session: the platform's own template could not be
+ * set from the global settings (it went to that centre), nor seen there.
+ */
+#[Route('/ajustes/plantillas-pdf/{scope}/{key}', requirements: ['scope' => 'global|centre'])]
 class SettingPdfTemplateController extends AbstractController
 {
     use TranslatorTrait;
+    use SettingLevelTrait;
 
     /** Settings whose expected orientation is landscape; the rest are validated as portrait. */
     private const LANDSCAPE_KEYS = ['reports.pdf_template_landscape'];
@@ -40,23 +50,30 @@ class SettingPdfTemplateController extends AbstractController
     public function __construct(
         protected readonly TranslatorInterface $translator,
         private readonly SettingDefinitionRepository $definitions,
+        private readonly GlobalSettingValueRepository $globalValues,
         private readonly CentreSettingValueRepository $centreValues,
         private readonly SettingFileRepository $files,
         private readonly SettingFileGarbageCollector $garbageCollector,
         private readonly PdfTemplateValidator $validator,
         private readonly AttachmentDownloadResponder $downloadResponder,
         private readonly AppSettings $appSettings,
+        private readonly SettingsManager $settings,
         private readonly EntityManagerInterface $em,
         private readonly UploadLimits $uploadLimits,
+        private readonly TenantContext $tenant,
+        private readonly EducationalCentreRepository $centres,
     ) {}
 
     #[Route('/subir', name: 'app_settings_pdf_template_upload', methods: ['POST'])]
-    public function upload(string $key, Request $request, #[CurrentCentre] EducationalCentre $centre): Response
+    public function upload(string $scope, string $key, Request $request): Response
     {
-        $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $centre);
+        $centre     = $this->settingCentre($scope, $request);
         $definition = $this->requireDefinition($key);
 
         if (!$this->isCsrfTokenValid('settings_pdf_template_' . $key, $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        if ($this->settings->isLockedByParent($scope, $key, $centre)) {
             throw $this->createAccessDeniedException();
         }
 
@@ -65,19 +82,19 @@ class SettingPdfTemplateController extends AbstractController
         if ($problem !== null) {
             $this->addFlash('error', $problem);
 
-            return $this->redirectToCentreSettings($centre);
+            return $this->backToSettings($centre);
         }
 
         if (!$file instanceof UploadedFile || !$file->isValid()) {
             $this->addFlash('error', $this->t('settings.pdf_template.error.no_file'));
 
-            return $this->redirectToCentreSettings($centre);
+            return $this->backToSettings($centre);
         }
 
         if (($file->getMimeType() ?? 'application/octet-stream') !== 'application/pdf') {
             $this->addFlash('error', $this->t('settings.pdf_template.error.invalid_type'));
 
-            return $this->redirectToCentreSettings($centre);
+            return $this->backToSettings($centre);
         }
 
         $content = (string) file_get_contents($file->getPathname());
@@ -86,27 +103,30 @@ class SettingPdfTemplateController extends AbstractController
         if ($validationError !== null) {
             $this->addFlash('error', $this->t($this->validationErrorTranslationKey($validationError)));
 
-            return $this->redirectToCentreSettings($centre);
+            return $this->backToSettings($centre);
         }
 
         $this->storeTemplate($definition, $centre, $content, $file->getClientOriginalName());
 
         $this->addFlash('success', $this->t('settings.pdf_template.flash.uploaded'));
 
-        return $this->redirectToCentreSettings($centre);
+        return $this->backToSettings($centre);
     }
 
     #[Route('/eliminar', name: 'app_settings_pdf_template_delete', methods: ['POST'])]
-    public function delete(string $key, Request $request, #[CurrentCentre] EducationalCentre $centre): Response
+    public function delete(string $scope, string $key, Request $request): Response
     {
-        $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $centre);
+        $centre     = $this->settingCentre($scope, $request);
         $definition = $this->requireDefinition($key);
 
         if (!$this->isCsrfTokenValid('settings_pdf_template_delete_' . $key, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException();
         }
+        if ($this->settings->isLockedByParent($scope, $key, $centre)) {
+            throw $this->createAccessDeniedException();
+        }
 
-        $value = $this->centreValues->findByDefinitionAndCentre($definition, $centre);
+        $value = $this->valueAt($definition, $centre);
         if ($value !== null) {
             $file = $value->getFile();
             $this->em->remove($value);
@@ -120,16 +140,16 @@ class SettingPdfTemplateController extends AbstractController
             $this->addFlash('success', $this->t('settings.pdf_template.flash.deleted'));
         }
 
-        return $this->redirectToCentreSettings($centre);
+        return $this->backToSettings($centre);
     }
 
     #[Route('/descargar', name: 'app_settings_pdf_template_download', methods: ['GET'])]
-    public function download(string $key, #[CurrentCentre] EducationalCentre $centre): Response
+    public function download(string $scope, string $key, Request $request): Response
     {
-        $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $centre);
+        $centre     = $this->settingCentre($scope, $request);
         $definition = $this->requireDefinition($key);
 
-        $value = $this->centreValues->findByDefinitionAndCentre($definition, $centre);
+        $value = $this->valueAt($definition, $centre);
         $file  = $value?->getFile();
         if ($value === null || $file === null) {
             throw $this->createNotFoundException();
@@ -138,7 +158,13 @@ class SettingPdfTemplateController extends AbstractController
         return $this->downloadResponder->respond($file->getContent(), $file->getMimeType(), $value->getValue());
     }
 
-    private function storeTemplate(SettingDefinition $definition, EducationalCentre $centre, string $content, string $filename): void
+    /** The template stored at that level: the platform's (no centre) or the centre's. */
+    private function valueAt(SettingDefinition $definition, ?EducationalCentre $centre): GlobalSettingValue|CentreSettingValue|null
+    {
+        return $centre === null ? $this->globalValues->findByDefinition($definition) : $this->centreValues->findByDefinitionAndCentre($definition, $centre);
+    }
+
+    private function storeTemplate(SettingDefinition $definition, ?EducationalCentre $centre, string $content, string $filename): void
     {
         $hash        = hash('sha256', $content);
         $settingFile = $this->files->findByHash($hash);
@@ -147,11 +173,13 @@ class SettingPdfTemplateController extends AbstractController
             $this->em->persist($settingFile);
         }
 
-        $value   = $this->centreValues->findByDefinitionAndCentre($definition, $centre);
+        $value   = $this->valueAt($definition, $centre);
         $oldFile = $value?->getFile();
 
         if ($value === null) {
-            $value = (new CentreSettingValue())->setDefinition($definition)->setCentre($centre);
+            $value = $centre === null
+                ? (new GlobalSettingValue())->setDefinition($definition)
+                : (new CentreSettingValue())->setDefinition($definition)->setCentre($centre);
         }
         $value->setValue($filename)->setFile($settingFile);
         $this->em->persist($value);
@@ -192,10 +220,5 @@ class SettingPdfTemplateController extends AbstractController
     private function translationDomain(): string
     {
         return 'settings';
-    }
-
-    private function redirectToCentreSettings(EducationalCentre $centre): Response
-    {
-        return $this->redirectToRoute('app_centre_settings', ['centreId' => $centre->getId()->toRfc4122()]);
     }
 }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
-use App\Attribute\CurrentCentre;
 use App\Controller\TranslatorTrait;
 use App\Entity\CentreSettingValue;
 use App\Entity\EducationalCentre;
@@ -40,6 +39,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class SettingImageController extends AbstractController
 {
     use TranslatorTrait;
+    use SettingLevelTrait;
 
     public const int MAX_BYTES = 2 * 1024 * 1024;
     public const int MAX_SIDE  = 4000;
@@ -61,12 +61,13 @@ class SettingImageController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly UploadLimits $uploadLimits,
         private readonly TenantContext $tenant,
+        private readonly \App\Repository\EducationalCentreRepository $centres,
     ) {}
 
     #[Route('/ajustes/imagenes/{scope}/{key}/subir', name: 'app_settings_image_upload', requirements: ['scope' => 'global|centre'], methods: ['POST'])]
     public function upload(string $scope, string $key, Request $request): Response
     {
-        $centre     = $this->centreFor($scope);
+        $centre     = $this->settingCentre($scope, $request);
         $definition = $this->authorise($scope, $key, $centre);
         if (!$this->isCsrfTokenValid('settings_image_' . $key, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException();
@@ -80,12 +81,12 @@ class SettingImageController extends AbstractController
         if ($problem !== null) {
             $this->addFlash('error', $problem);
 
-            return $this->back($centre);
+            return $this->backToSettings($centre);
         }
         if (!$file instanceof UploadedFile || !$file->isValid()) {
             $this->addFlash('error', $this->t('settings.image.error.no_file'));
 
-            return $this->back($centre);
+            return $this->backToSettings($centre);
         }
 
         $content = (string) file_get_contents($file->getPathname());
@@ -93,19 +94,19 @@ class SettingImageController extends AbstractController
         if ($error !== null) {
             $this->addFlash('error', $this->t($error));
 
-            return $this->back($centre);
+            return $this->backToSettings($centre);
         }
 
         $this->store($definition, $centre, $content, $file->getClientOriginalName());
         $this->addFlash('success', $this->t('settings.image.flash.uploaded'));
 
-        return $this->back($centre);
+        return $this->backToSettings($centre);
     }
 
     #[Route('/ajustes/imagenes/{scope}/{key}/eliminar', name: 'app_settings_image_delete', requirements: ['scope' => 'global|centre'], methods: ['POST'])]
     public function delete(string $scope, string $key, Request $request): Response
     {
-        $centre     = $this->centreFor($scope);
+        $centre     = $this->settingCentre($scope, $request);
         $definition = $this->authorise($scope, $key, $centre);
         if (!$this->isCsrfTokenValid('settings_image_delete_' . $key, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException();
@@ -126,14 +127,14 @@ class SettingImageController extends AbstractController
             $this->addFlash('success', $this->t('settings.image.flash.deleted'));
         }
 
-        return $this->back($centre);
+        return $this->backToSettings($centre);
     }
 
     /** The image stored at one level (for the preview next to the setting). */
     #[Route('/ajustes/imagenes/{scope}/{key}/ver', name: 'app_settings_image_view', requirements: ['scope' => 'global|centre'], methods: ['GET'])]
-    public function view(string $scope, string $key): Response
+    public function view(string $scope, string $key, Request $request): Response
     {
-        $centre     = $this->centreFor($scope);
+        $centre     = $this->settingCentre($scope, $request);
         $definition = $this->authorise($scope, $key, $centre);
         $value      = $centre === null ? $this->globalValues->findByDefinition($definition) : $this->centreValues->findByDefinitionAndCentre($definition, $centre);
         $file       = $value?->getFile();
@@ -144,11 +145,28 @@ class SettingImageController extends AbstractController
         return $this->image($file);
     }
 
-    /** The logo the current centre ends up with: its own, else the platform's. Any signed-in person of the centre may see it (it is in every document). */
+    /**
+     * The logo a centre ends up with: its own, else the platform's. Any signed-in person of the centre may see it (it is in every
+     * document). The centre selected in the session, or — `?centre=<id>`, the preview of a centre's own settings, which need not be
+     * the one selected — that one, to whoever belongs to it.
+     */
     #[Route('/logotipo/{slot}', name: 'app_centre_logo', requirements: ['slot' => '1|2'], defaults: ['slot' => '1'], methods: ['GET'])]
     #[IsGranted('IS_AUTHENTICATED_FULLY')]
-    public function logo(string $slot, #[CurrentCentre] EducationalCentre $centre): Response
+    public function logo(string $slot, Request $request): Response
     {
+        $centreId = $request->query->getString('centre');
+        $centre   = match (true) {
+            $centreId === ''                                     => $this->tenant->getSelectedCentre(),
+            \Symfony\Component\Uid\Uuid::isValid($centreId)     => $this->centres->findById($centreId),
+            default                                              => null,
+        };
+        if ($centre === null) {
+            throw $this->createNotFoundException();
+        }
+        if ($centreId !== '') {
+            $this->denyAccessUnlessGranted(EducationalCentreVoter::MEMBER, $centre);
+        }
+
         $resolved = $this->appSettings->getFileForCentre(self::LOGOS[$slot], $centre);
         if ($resolved === null) {
             throw $this->createNotFoundException();
@@ -170,16 +188,6 @@ class SettingImageController extends AbstractController
         $response->setEtag($file->getHash());
 
         return $response;
-    }
-
-    /** The selected centre for the `centre` level; none for the platform's (an administrator needs no centre chosen). */
-    private function centreFor(string $scope): ?EducationalCentre
-    {
-        if ($scope === 'global') {
-            return null;
-        }
-
-        return $this->tenant->getSelectedCentre() ?? throw $this->createAccessDeniedException();
     }
 
     private function authorise(string $scope, string $key, ?EducationalCentre $centre): SettingDefinition
@@ -241,13 +249,6 @@ class SettingImageController extends AbstractController
             $this->garbageCollector->deleteIfOrphaned($old);
         }
         $this->appSettings->invalidate();
-    }
-
-    private function back(?EducationalCentre $centre): Response
-    {
-        return $centre === null
-            ? $this->redirectToRoute('app_admin_settings')
-            : $this->redirectToRoute('app_centre_settings', ['centreId' => $centre->getId()->toRfc4122()]);
     }
 
     private function translationDomain(): string

@@ -134,6 +134,66 @@ final class SettingImageControllerTest extends ControllerTestCase
         self::assertSame(403, $this->client->getResponse()->getStatusCode(), 'a centre director is not a platform administrator');
     }
 
+    /** @return array<string, string> the sample data the header editor of the page previews with */
+    private function previewSample(string $url): array
+    {
+        $crawler = $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        $editor = $crawler->filter('[data-doc-layout-editor-sample-value]');
+        self::assertGreaterThan(0, $editor->count(), 'the header editor is on the page');
+        /** @var array<string, string> */
+        return json_decode((string) $editor->first()->attr('data-doc-layout-editor-sample-value'), true);
+    }
+
+    /**
+     * The header and footer preview shows whose documents are being set up: in the platform's settings an example centre with the
+     * platform's logos (none here), never the logos of the centre selected in the session; in a centre's settings that centre, even
+     * when another one is selected.
+     */
+    public function testTheHeaderPreviewFollowsTheSettingsBeingEditedNotTheSelectedCentre(): void
+    {
+        $this->persist((new SettingDefinition())->setKey('forms.document_header')->setType(SettingType::Layout)->setDefaultValue('<p>{centro}</p>')->setGlobalScope(true)->setCentreScope(true)->setCategory('settings.category.document_layout'));
+        $other = (new EducationalCentre())->setCode('87654321')->setName('Otro centro')->setCity('Otra ciudad');
+        $other->getAdmins()->add($this->admin);
+        $this->admin->setAdmin(true);
+        $this->persist($other, $this->admin);
+
+        // The selected centre has a logo of its own.
+        $this->loginAs($this->admin, $this->centre);
+        $this->client->request('GET', '/centro/' . $this->centre->getId()->toRfc4122() . '/ajustes');
+        $this->post('subir', 'settings_image_' . self::KEY, $this->upload($this->png()));
+
+        $global = $this->previewSample('/admin/ajustes');
+        self::assertSame('IES Nombre del centro', $global['centro'], 'the platform has no centre of its own');
+        self::assertSame('', $global['logo'], 'and no logo: not the selected centre\'s');
+
+        $own = $this->previewSample('/centro/' . $this->centre->getId()->toRfc4122() . '/ajustes');
+        self::assertSame('Centro', $own['centro']);
+        self::assertStringContainsString('centre=' . $this->centre->getId()->toRfc4122(), $own['logo']);
+
+        $another = $this->previewSample('/centro/' . $other->getId()->toRfc4122() . '/ajustes');
+        self::assertSame('Otro centro', $another['centro'], 'the centre of the page, not the one selected');
+        self::assertSame('', $another['logo'], 'it has no logo, nor has the platform');
+    }
+
+    public function testACentresLogoIsShownOnlyToWhoeverBelongsToIt(): void
+    {
+        $this->loginAs($this->admin, $this->centre);
+        $this->client->request('GET', '/centro/' . $this->centre->getId()->toRfc4122() . '/ajustes');
+        $this->post('subir', 'settings_image_' . self::KEY, $this->upload($this->png()));
+        $this->client->request('GET', '/logotipo/1?centre=' . $this->centre->getId()->toRfc4122());
+        self::assertResponseIsSuccessful();
+
+        $outsider = (new Teacher(new PersonName('Ana', 'Ruiz')))->setUsername('ajena');
+        $elsewhere = (new EducationalCentre())->setCode('11111111')->setName('Ajeno')->setCity('Ciudad');
+        $this->persist($outsider, $elsewhere);
+        $this->loginAs($outsider, $elsewhere);
+        $this->client->request('GET', '/logotipo/1?centre=' . $this->centre->getId()->toRfc4122());
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/logotipo/1?centre=no-es-un-id');
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testASettingThatIsNotAnImageIsNotFound(): void
     {
         $this->loginAs($this->admin, $this->centre);
