@@ -7,6 +7,10 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.16.0] - 2026-12-02
+
+Sin migraciones.
+
 ### Added
 
 - Ajustes (globales, del centro y personales): un **buscador** que ocupa toda la línea y filtra los ajustes por nombre,
