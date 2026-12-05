@@ -424,6 +424,47 @@ final class ListItemTest extends TestCase
      * caveat as DocumentRevision's inverse $revisions collection). Add to it directly to test
      * isLeaf() itself without depending on ORM hydration.
      */
+    /**
+     * «No heredar»: an item that does not inherit keeps only its own associations and teachers, and its branch inherits from it
+     * downwards — nothing from above it reaches the item or anything under it. A cut higher up stops the walk there too.
+     */
+    public function testAnItemThatDoesNotInheritCutsWhatComesFromAboveForItsWholeBranch(): void
+    {
+        $centre = $this->centre();
+        $jefatura = $this->profile($centre, 'Jefatura de Matemáticas');
+        $fisica   = $this->profile($centre, 'Jefatura de Física');
+        $rocio    = $this->teacher('Rocio');
+        $marcos   = $this->teacher('Marcos');
+        $subject  = $this->item($centre, 'Matemáticas');
+        $group    = $this->item($centre, '1º ESO C')->setParent($subject);
+        $leaf     = $this->item($centre, 'Desdoble')->setParent($group);
+        $subject->addProfileAssociation($jefatura)->addTeacher($rocio);
+        $group->addProfileAssociation($fisica)->addTeacher($marcos);
+
+        self::assertSame([$fisica, $jefatura], array_map(static fn ($x) => $x->profile, $leaf->getEffectiveAssociations()), 'inherits as usual');
+
+        $group->setInheritsAssociations(false);
+        self::assertSame([$fisica], array_map(static fn ($x) => $x->profile, $group->getEffectiveAssociations()), 'only its own');
+        self::assertSame([], $group->getInheritedAssociations());
+        self::assertSame([$marcos], $group->getEffectiveTeachers());
+        self::assertSame([$fisica], array_map(static fn ($x) => $x->profile, $leaf->getEffectiveAssociations()), 'the branch inherits from the cut item, not above');
+        self::assertSame([$marcos], $leaf->getEffectiveTeachers());
+        self::assertSame($group, $leaf->getInheritedAssociations()[0]['item']);
+        self::assertNull($group->getAncestorCovering($group->getAssociations()[0]), 'nothing above covers an own association any more');
+
+        // What is cut, to say it where the box is: what the items above give, not what the item has as its own.
+        $above = $group->getInheritanceFromAbove();
+        self::assertSame([$jefatura], array_map(static fn (array $p) => $p['association']->profile, $above['associations']));
+        self::assertSame([$rocio], array_map(static fn (array $p) => $p['teacher'], $above['teachers']));
+        self::assertSame($subject, $above['associations'][0]['item']);
+        self::assertSame(['associations' => [], 'teachers' => []], $subject->getInheritanceFromAbove(), 'a root has nothing above');
+
+        // A cut higher up stops the walk there: the leaf (inheriting) reaches its parent and stops at the cut grandparent.
+        $group->setInheritsAssociations(true);
+        $subject->setInheritsAssociations(false);
+        self::assertSame([$fisica, $jefatura], array_map(static fn ($x) => $x->profile, $leaf->getEffectiveAssociations()), 'a root that does not inherit changes nothing');
+    }
+
     public function testIsLeafReflectsChildren(): void
     {
         $centre = $this->centre();

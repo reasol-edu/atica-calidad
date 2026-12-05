@@ -45,6 +45,8 @@ class ListItemJsonExporter
             $nodes[] = [
                 'name'     => $item->getName(),
                 'active'   => $item->isActive(),
+                // Only when it does not inherit («No heredar»): the files of a tree that never uses it stay as they were.
+                ...($item->inheritsAssociations() ? [] : ['inherits' => false]),
                 'children' => $this->serializeLevel($item->getId()->toRfc4122(), $byParent),
             ];
         }

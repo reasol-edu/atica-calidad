@@ -105,6 +105,7 @@ final class ActivityLogSubscriber
             'moveListItem'          => 'list_item.reorder',
             'sortAlphabetically'    => 'list_item.reorder',
             'saveAssociation'       => 'list_item.association_update',
+            'toggleInherits'        => 'list_item.association_update',
             'bulkSaveAssociation'   => 'list_item.association_update',
             'bulkClearAssociations' => 'list_item.association_update',
         ],
