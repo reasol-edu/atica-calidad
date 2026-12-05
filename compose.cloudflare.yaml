@@ -29,6 +29,12 @@ services:
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
     command: tunnel run --token ${CLOUDFLARE_TUNNEL_TOKEN:?Define CLOUDFLARE_TUNNEL_TOKEN en tu .env.local}
+    environment:
+      # Protocolo con el que cloudflared llega a Cloudflare. Por defecto, "auto" (el de cloudflared: prueba QUIC y, si falla,
+      # cae a http2). Si el QUIC (UDP 7844) está bloqueado en tu red ("failed to dial to edge with quic"), pon
+      # CLOUDFLARED_PROTOCOL=http2 en .env.local (o "quic" para forzarlo). Un túnel con token ignora el config.yml local,
+      # por eso va como variable de entorno y no en un fichero.
+      TUNNEL_TRANSPORT_PROTOCOL: ${CLOUDFLARED_PROTOCOL:-auto}
     depends_on:
       - app
 
