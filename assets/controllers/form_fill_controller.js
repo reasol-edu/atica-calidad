@@ -61,6 +61,8 @@ export default class extends Controller {
         // found changes, the page comes back with them (config `changed`).
         this.changedCells = new Set((this.configValue.changed || []).map((c) => c.table + '|' + c.row + '|' + c.column));
         this.deliveredNotes = new Map();
+        // The rows whose sections, with something written, a new reading would take away: it was held back (lostNotice()).
+        this.lost = Array.isArray(this.configValue.lost) ? this.configValue.lost : [];
         this.version = this.configValue.version;
         this.readOnly = this.configValue.readOnly === true;
         this.recovered = this.readOnly ? false : this.recoverLocal();
@@ -1432,6 +1434,15 @@ export default class extends Controller {
             foot.classList.add('sticky', 'bottom-0');   // and the totals at the bottom
         }
 
+        // Only the sections repeated by it show its rows: the line of where they come from (with «Actualizar» and its notes) stays,
+        // the grid goes. The server does not print or validate it either (FormWalker).
+        if (delivered && block.onlySections === true) {
+            return [
+                ...this.deliveredHeader(block, inst, source, rows.length > 0 ? counter : null),
+                ...(rows.length === 0 ? [h('p', { class: 'rounded-xl border border-dashed border-gray-300 px-4 py-3 text-sm text-gray-500', text: this.l.delivered_none.replace('%title%', source.title || '') })] : []),
+            ];
+        }
+
         if (delivered && rows.length === 0) {
             const scope = block.sourceScope || 'own';
             const none = scope === 'same' ? this.l.delivered_none_same : (scope === 'own' && !source.assumedAll ? this.l.delivered_none_own : this.l.delivered_none);
@@ -1462,6 +1473,29 @@ export default class extends Controller {
     // ── Tables of deliveries ────────────────────────────────────────────────
     // A row per delivery of another activity: the server reads them (when the page opens, and with «Actualizar») and the page only
     // draws them; their cells are read-only and the own columns are typed as in any table.
+
+    /**
+     * Under the line of a table of deliveries by which some section repeats, when a new reading would take away sections with
+     * something written in them (their deliveries left the table): which, and «Actualizar de todos modos». Until then nothing changed.
+     */
+    lostNotice(block) {
+        const repeatsBy = (sections) => (sections || []).some((s) => (s.repeat && s.repeat.mode === 'table' && s.repeat.table === block.key) || repeatsBy(s.children));
+        if (!Array.isArray(this.lost) || this.lost.length === 0 || this.readOnly || !repeatsBy(this.def.sections)) {
+            return [];
+        }
+
+        return [h('div', { class: 'mb-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900', role: 'alert', 'data-testid': 'delivered-lost' }, [
+            h('p', { text: (this.lost.length === 1 ? this.l.delivered_lost_one : this.l.delivered_lost_many).replace('%rows%', this.lost.map((n) => '«' + n + '»').join(', ')) }),
+            h('div', { class: 'mt-2 flex flex-wrap gap-2' }, [
+                h('button', {
+                    type: 'button', class: BTN + ' border-amber-300 bg-white', 'data-confirm-loss': block.key,
+                    disabled: Boolean(this.refreshing),
+                    text: this.l.delivered_lost_confirm,
+                    onclick: () => this.refreshDelivered(block.key, true),
+                }),
+            ]),
+        ])];
+    }
 
     /** Above the table: where the rows come from and when they were read, how many are delivered, and «Actualizar». */
     deliveredHeader(block, inst, source, counter) {
@@ -1498,6 +1532,7 @@ export default class extends Controller {
             ]),
             ...(source.assumedAll ? [h('p', { class: 'mb-1 text-xs text-gray-500', text: this.l.delivered_assumed_all })] : []),
             ...(note ? [h('p', { class: 'mb-1 text-xs font-medium text-amber-800', role: 'status', text: note })] : []),
+            ...this.lostNotice(block),
         ];
     }
 
@@ -1599,7 +1634,7 @@ export default class extends Controller {
      * take the new rows and cells (what is typed in the own columns stays: the server kept it), the formulas and totals follow, and
      * the cells that changed blink once.
      */
-    async refreshDelivered(key) {
+    async refreshDelivered(key, confirmLoss = false) {
         if (this.readOnly || this.refreshing) {
             return;
         }
@@ -1613,7 +1648,7 @@ export default class extends Controller {
             const response = await fetch(this.configValue.refreshUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': this.configValue.csrf },
-                body: JSON.stringify({ version: this.version }),
+                body: JSON.stringify({ version: this.version, confirmLoss }),
             });
             const body = await response.json().catch(() => ({}));
             if (response.status === 409) {
@@ -1623,6 +1658,13 @@ export default class extends Controller {
             }
             if (!response.ok) {
                 throw new Error('refresh');
+            }
+            // The new reading would take away sections with something written: nothing changed; the table asks first (lostNotice()).
+            this.lost = Array.isArray(body.lost) ? body.lost : [];
+            if (this.lost.length > 0) {
+                this.version = body.version;
+                this.setStatus(this.l.saved, 'text-forest-700');
+                return;
             }
             this.version = body.version;
             this.sources = asMap(body.sources);

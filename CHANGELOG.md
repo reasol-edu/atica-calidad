@@ -13,6 +13,10 @@ a [Semantic Versioning](https://semver.org/lang/es/).
   el elemento y su rama tienen solo sus propias asociaciones y docentes, sin los de más arriba (por ejemplo, un grupo de una
   materia que imparte otro departamento). Antes de marcarla, el panel dice qué dejaría de recibir y a cuántos elementos
   afecta. Una migración añade la marca, que viene desmarcada en todos: nada cambia hasta que se use.
+- Modelos de documento: una sección puede repetirse **por las filas de una tabla de entregas**, con una copia por cada
+  entrega para escribir sobre ella (por ejemplo, una «Valoración» por materia en el informe del departamento). La referencia
+  «Nombre de la entrega» la nombra, y la tabla puede quedarse solo en sus secciones («Mostrar solo las secciones que se
+  repiten por esta tabla»). Si una entrega sale de la tabla y su sección tiene algo escrito, no se quita sin preguntar.
 
 ### Changed
 

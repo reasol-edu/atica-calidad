@@ -334,9 +334,29 @@ cambia hasta que alguien crea la revisión nueva.
 
 ![Fila «1ª» de la jefatura del departamento de Matemáticas en la lista de entregas del informe, con la insignia «Datos desactualizados»](img/modelos-tabla-entregas-insignia.png)
 
+**Una sección por cada entrega.** Una sección puede repetirse **por las filas de una tabla de
+entregas** (en sus opciones, «Se repite una vez por fila de una tabla»): sale una copia por cada entrega,
+para escribir sobre cada una por separado. En el informe del departamento, por ejemplo, una sección
+«Valoración» por materia. En el título y en los textos de la sección, la referencia **«Nombre de la
+entrega»** pone el nombre de su fila («Valoración: Matemáticas»), y las de la fila («Fila: Cumplimiento
+(%)») los datos que se leyeron. Lo que se escribe en cada copia va con su entrega, aunque cambie el
+orden de las filas.
+
+Si la tabla solo sirve para eso, la casilla **«Mostrar solo las secciones que se repiten por esta
+tabla»** (en la tabla de entregas) la quita del documento: al rellenar se ve solo la línea de dónde
+vienen las entregas, con su botón **Actualizar**, y la tabla no se imprime ni se le piden sus columnas
+obligatorias.
+
+Si una entrega deja de estar en la tabla (la materia pasa a otro departamento, por ejemplo) y su
+sección **tiene algo escrito**, la aplicación no la quita sin preguntar. Al abrir el documento o al pulsar
+**Actualizar**, la tabla sigue como estaba y un aviso dice qué entregas ya no están; el botón
+**Actualizar de todos modos** quita esas secciones con lo escrito. Al entregar pasa lo mismo: no se
+entrega hasta decidirlo. Las secciones sin nada escrito se quitan sin preguntar.
+
 El editor avisa, entre los problemas por resolver, de una tabla sin modelo de entregas, de un modelo
 que ya no está en vigor, de un campo que ya no existe o ha cambiado de tipo, de dos modelos que se leen
-el uno al otro y de una tabla así dentro de una sección que se repite (no se puede rellenar). Al
+el uno al otro, de una tabla así dentro de una sección que se repite (no se puede rellenar) y de una
+sección que se repite por una tabla de entregas estando dentro de otra que se repite. Al
 [exportar](#compartir-y-reutilizar-modelos) el modelo, el modelo de las entregas viaja por su título; al
 importarlo se enlaza con el modelo del mismo título del centro y, si no lo hay, se avisa de qué tablas
 hay que completar.

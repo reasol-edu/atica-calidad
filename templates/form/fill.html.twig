@@ -32,7 +32,10 @@
 
     {% if deliveredChanged is defined and deliveredChanged is not null %}
         {# Delivering read the tables of deliveries again and something had changed: nothing was delivered. #}
-        <p class="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800" role="alert" data-testid="delivered-rows-changed">{{ 'fill.delivered_rows_changed'|trans({'%count%': deliveredChanged.count}, 'forms') }}</p>
+        <p class="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800" role="alert" data-testid="delivered-rows-changed">
+            {{ 'fill.delivered_rows_changed'|trans({'%count%': deliveredChanged.count}, 'forms') }}
+            {% if deliveredChanged.lost is not empty %}{{ 'fill.delivered_rows_lost'|trans({'%rows%': '«' ~ deliveredChanged.lost|join('», «') ~ '»'}, 'forms') }}{% endif %}
+        </p>
     {% endif %}
 
     {% if update is defined and update is not null and canEdit %}
@@ -94,6 +97,9 @@
             delivered_changed_one: 'fill.delivered_changed_one'|trans({}, 'forms'),
             delivered_changed_many: 'fill.delivered_changed_many'|trans({}, 'forms'),
             delivered_unchanged: 'fill.delivered_unchanged'|trans({}, 'forms'),
+            delivered_lost_one: 'fill.delivered_lost_one'|trans({}, 'forms'),
+            delivered_lost_many: 'fill.delivered_lost_many'|trans({}, 'forms'),
+            delivered_lost_confirm: 'fill.delivered_lost_confirm'|trans({}, 'forms'),
             delivered_status: 'fill.delivered_status'|trans({}, 'forms'),
             delivered_status_delivered: 'fill.delivered_status_delivered'|trans({}, 'forms'),
             delivered_status_draft: 'fill.delivered_status_draft'|trans({}, 'forms'),

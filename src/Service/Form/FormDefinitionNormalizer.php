@@ -721,6 +721,9 @@ final class FormDefinitionNormalizer
                 'sourceModel' => FormListOptions::isItemId($model) ? $model : '',
                 'sourceScope' => in_array($scope, FormDefinition::DELIVERED_SCOPES, true) ? $scope : 'own',
                 'showStatus'  => ($raw['showStatus'] ?? true) !== false,
+                // Only the sections that repeat by it show (phase 4, piece 2): the grid is not drawn on the fill page (its line with
+                // where the rows come from and «Actualizar» stays) and the table is not printed.
+                'onlySections' => ($raw['onlySections'] ?? false) === true,
             ];
             $rows = [];
         }

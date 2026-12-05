@@ -150,6 +150,24 @@ test('a rich text reads as the text it says', () => {
     assert.equal(format({ fieldType: 'long' }, 'texto\nplano', {}), 'texto plano');
 });
 
+test('a section repeated by a table of deliveries has a copy per delivery, named after its row (the twin of FormWalker)', () => {
+    const def = { sections: [
+        { key: 's', title: 'Datos', children: [], blocks: [{ key: 't', type: 'table', mode: 'delivered', onlySections: true,
+            columns: [{ key: 'h', label: 'Horas', fieldType: 'number', sourceField: 'horas' }, { key: 'v', label: 'V', fieldType: 'long', required: true }],
+            rows: [{ key: 'r1', label: 'Matemáticas', status: 'delivered' }, { key: 'r2', label: 'Física', status: 'delivered' }] }] },
+        { key: 'p', title: 'Valoración: {{Entrega|copy.label}} ({{h|row:h}} h)', children: [], repeat: { mode: 'table', table: 't' },
+            blocks: [{ key: 'f', type: 'field', fieldType: 'long', label: 'Valoración' }] },
+    ] };
+    const data = { fields: {}, texts: {}, tables: { t: [{ _key: 'r1', h: 30 }, { _key: 'r2', h: 20 }] }, copies: {} };
+    sync(def.sections, data);
+    assert.deepEqual(data.copies.p.map((c) => c._source), ['r1', 'r2']);
+    const instances = walk(def, data);
+    assert.deepEqual(instances.filter((i) => i.section.key === 'p').map((i) => references(i.section.title, i, new Map(), {}, {})),
+        ['Valoración: Matemáticas (30 h)', 'Valoración: Física (20 h)']);
+    // A table that only stands for its sections asks for nothing of its own (its required column is not filled in).
+    assert.deepEqual(progress(instances), { done: 0, total: 0 });
+});
+
 test('a section repeated by a list has a copy per item, keyed by it, and each copy knows its name (the twin of FormDataNormalizer::copies())', () => {
     const def = { version: 1, sections: [{
         key: k('s'), title: 'Materia: {{Elemento|copy.label}}', numbered: true, children: [],
