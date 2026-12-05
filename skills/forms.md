@@ -143,7 +143,17 @@ trash filter makes loading it throw, `Activity::getDeliverySources()` catches it
   status `delivered`/`partial`/`draft`/`none` (`partial` is in `STATUSES`; JS hides «Recordar» without `slot`). Model problems
   `delivered_values_mixed`, `delivered_values_lists`, `delivered_value_gone`. The porter moves `sourceValue` as its path
   («Evaluación › 1ª»); an unknown path goes to `unlinked`. The editor offers the leaves of the ROOT lists of `pickable()`.
-- Phase 4: pieces 1–5 done on request (2026-11-27); source tables, repeat by rows, multi-activity report and «No heredar» still parked.
+- **Sections repeated by a table of deliveries** (rest of phase 4, piece 2, 2026-12-06): the plain `repeat {mode: table}`, whose copies
+  are keyed by the row (`v5(slotKey)`, stable). `copy.label` = the row's label for any table with given rows (fixed or delivered), in
+  `FormWalker` and its twin in `form_scopes.js` (labels from `table.rows`); the editor offers it as «Nombre de la entrega»/«Nombre de la
+  fila». `onlySections` (delivered only): `FormWalker` makes the table invisible (not printed, not validated, JS `progress()` skips it)
+  while the fill page draws only its header line (where from, «Actualizar», notes). **Losing written copies is never silent**:
+  `FormDeliveredRows::lostSections()` (copies whose row left and that have something typed — computed keys and empty rich text don't
+  count) makes `refreshDelivered()` hold the reading back unless `$allowLoss` and return `lost`; opening passes it to the page
+  (`config.lost`, `lostNotice()` under the table, «Actualizar de todos modos» → POST with `confirmLoss`), deliver() throws with `lost` in
+  the details (banner). Model problem `repeat_delivered_nested` (such a section inside another repeating one: copies per outer copy).
+- Phase 4: pieces 1–5 done on request (2026-11-27), «No heredar» and repeat by deliveries 2026-12-06; source tables still to do; the
+  multi-activity report closed (option A covers it).
 
 ### Rich text: one Tiptap editor everywhere (migrated from Quill, 2026-11-23)
 

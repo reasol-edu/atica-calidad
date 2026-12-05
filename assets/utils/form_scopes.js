@@ -238,7 +238,8 @@ export function walk(definition, data) {
             }
             const copies = Array.isArray(scope.copies && scope.copies[section.key]) ? scope.copies[section.key] : [];
             const table = section.repeat.mode === 'table' ? tables.get(section.repeat.table) : null;
-            const labels = new Map(section.repeat.mode === 'list' ? (section.repeat.items || []).map((i) => [i.key, i.label]) : []);
+            // The name of each copy's item, or of its row when the table names its rows (fixed rows, a table of deliveries): copy.label.
+            const labels = new Map((section.repeat.mode === 'list' ? (section.repeat.items || []) : ((table && table.rows) || [])).map((i) => [i.key, i.label]));
             copies.forEach((copy, index) => {
                 let origin = null;
                 if (table) {
@@ -415,7 +416,8 @@ export function progress(instances) {
                 } else if (block.type === 'text' && block.required) {
                     total += 1;
                     done += inst.scope.texts[block.key] && (inst.scope.texts[block.key].html || '').replace(/<[^>]*>/g, '').trim() !== '' ? 1 : 0;
-                } else if (block.type === 'table') {
+                } else if (block.type === 'table' && block.onlySections !== true) {
+                    // (A table that only stands for its sections is not filled in, nor validated: FormWalker.)
                     // In a table of deliveries, a required column is only asked of the delivered rows (as FormDataValidator does).
                     const notDelivered = new Set(block.mode === 'delivered' ? (block.rows || []).filter((r) => r.status !== 'delivered').map((r) => r.key) : []);
                     for (const row of inst.scope.tables[block.key] || []) {

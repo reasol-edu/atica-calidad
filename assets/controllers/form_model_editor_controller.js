@@ -760,6 +760,10 @@ export default class extends Controller {
             }
             if (s.repeat && s.repeat.mode === 'table') {
                 const table = this.tableList().find((t) => t.key === s.repeat.table);
+                // A table that names its rows (a table of deliveries: each row is a delivery; fixed rows): the copy's row by its name.
+                if (table && (table.mode === 'delivered' || table.mode === 'fixed')) {
+                    options.push(['copy.label', table.mode === 'delivered' ? this.l.ref_copy_delivery : this.l.ref_copy_row]);
+                }
                 (table ? table.columns : []).forEach((c) => options.push(['row:' + c.key, this.l.ref_row + ': ' + (c.label || '…')]));
             }
         }
@@ -1243,6 +1247,15 @@ export default class extends Controller {
             this.textInput(block, 'rowHeader', this.l.row_header, 'flex-1 basis-48'),
             h('div', { class: 'pb-1.5' }, [this.checkbox(block, 'showStatus', this.l.delivered_show_status)]),
         ]));
+        // Only when a section repeats by this table: then it can stand for its rows and the grid can go.
+        const repeatsBy = (sections) => (sections || []).some((s) => (s.repeat && s.repeat.mode === 'table' && s.repeat.table === block.key) || repeatsBy(s.children));
+        const repeated = repeatsBy(this.def.sections);
+        if (repeated || block.onlySections) {
+            parts.push(h('div', {}, [
+                this.checkbox(block, 'onlySections', this.l.delivered_only_sections),
+                h('p', { class: 'mt-0.5 text-xs text-gray-500', text: this.l.delivered_only_sections_help }),
+            ]));
+        }
 
         return h('div', { class: 'space-y-3 rounded-lg border border-gray-200 bg-gray-50/60 p-2.5' }, parts);
     }

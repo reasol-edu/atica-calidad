@@ -667,6 +667,134 @@ final class FormDeliveredRows
     }
 
     /**
+     * The sections that repeat by a table of deliveries (phase 4, piece 2): one copy per delivery, keyed by its row. `nested` = inside
+     * another repeating section, where the copies would be one set per outer copy — not supported, a model problem. The others keep
+     * their copies in the document's own scope (`data.copies[sectionKey]`).
+     *
+     * @param array<string, mixed> $definition
+     *
+     * @return list<array{section: array<string, mixed>, table: string, nested: bool}>
+     */
+    public static function repeatedSections(array $definition): array
+    {
+        $delivered = [];
+        foreach (FormDefinition::blocks($definition) as ['block' => $block]) {
+            if (($block['type'] ?? '') === 'table' && ($block['mode'] ?? '') === 'delivered') {
+                $delivered[FormDefinition::str($block['key'] ?? '')] = true;
+            }
+        }
+
+        $out   = [];
+        $visit = static function (mixed $sections, bool $nested) use (&$visit, &$out, $delivered): void {
+            foreach (FormDefinition::listOf($sections) as $section) {
+                $repeat = FormDefinition::map($section['repeat'] ?? null);
+                $table  = ($repeat['mode'] ?? '') === 'table' ? FormDefinition::str($repeat['table'] ?? '') : '';
+                if ($table !== '' && isset($delivered[$table])) {
+                    $out[] = ['section' => $section, 'table' => $table, 'nested' => $nested];
+                }
+                $visit($section['children'] ?? [], $nested || $repeat !== null);
+            }
+        };
+        $visit($definition['sections'] ?? [], false);
+
+        return $out;
+    }
+
+    /**
+     * What a new reading would throw away: the copies of sections repeated by a table of deliveries whose row is gone and that have
+     * something written. Reading never discards that silently (refreshDelivered() holds it back until it is confirmed). The rows are
+     * named as the table named them before.
+     *
+     * @param array<string, mixed> $definition
+     * @param array<string, mixed> $before
+     * @param array<string, mixed> $after
+     *
+     * @return list<string> the names of those rows, once each
+     */
+    public static function lostSections(array $definition, array $before, array $after): array
+    {
+        $names    = [];
+        $computed = self::computedKeys($definition);
+        foreach (self::repeatedSections($definition) as ['section' => $section, 'table' => $table, 'nested' => $nested]) {
+            if ($nested) {
+                continue;
+            }
+            $kept = [];
+            foreach (FormDefinition::listOf((FormDefinition::map($after['tables'] ?? null) ?? [])[$table] ?? []) as $row) {
+                $kept[FormDefinition::str($row['_key'] ?? '')] = true;
+            }
+            $labels = [];
+            $read = FormDefinition::map((FormDefinition::map($before['sources'] ?? null) ?? [])[$table] ?? null) ?? [];
+            foreach (FormDefinition::listOf($read['rows'] ?? []) as $row) {
+                $labels[FormDefinition::str($row['key'] ?? '')] = FormDefinition::str($row['label'] ?? '');
+            }
+            $copies = (FormDefinition::map($before['copies'] ?? null) ?? [])[FormDefinition::str($section['key'] ?? '')] ?? [];
+            foreach (FormDefinition::listOf($copies) as $copy) {
+                $source = FormDefinition::str($copy['_source'] ?? '');
+                if ($source !== '' && !isset($kept[$source]) && self::hasContent($copy, $computed)) {
+                    $names[$labels[$source] ?? $source] = true;
+                }
+            }
+        }
+
+        return array_keys($names);
+    }
+
+    /**
+     * The keys whose values the application writes, not a person: calculated fields and columns, and the totals of a table. Their
+     * results are stored with the data, so they say nothing about whether something was typed.
+     *
+     * @param array<string, mixed> $definition
+     *
+     * @return array<string, true>
+     */
+    private static function computedKeys(array $definition): array
+    {
+        $keys = [];
+        foreach (FormDefinition::blocks($definition) as ['block' => $block]) {
+            if (FormDefinition::str($block['formula'] ?? '') !== '') {
+                $keys[FormDefinition::str($block['key'] ?? '')] = true;
+            }
+            foreach (FormDefinition::listOf($block['columns'] ?? []) as $column) {
+                if (FormDefinition::str($column['formula'] ?? '') !== '') {
+                    $keys[FormDefinition::str($column['key'] ?? '')] = true;
+                }
+                if (FormDefinition::str($column['totalKey'] ?? '') !== '') {
+                    $keys[FormDefinition::str($column['totalKey'] ?? '')] = true;
+                }
+            }
+        }
+
+        return $keys;
+    }
+
+    /**
+     * Whether a scope (a copy) holds anything typed: a value, a text, a row, a nested copy. The `_` keys are its bookkeeping; the
+     * computed ones (see computedKeys()) are left out; a rich text counts by its words, not by its tags.
+     *
+     * @param array<string, true> $computed
+     */
+    private static function hasContent(mixed $value, array $computed): bool
+    {
+        if (is_array($value)) {
+            foreach ($value as $childKey => $item) {
+                $name = is_string($childKey) ? $childKey : null;
+                if (($name === null || (!str_starts_with($name, '_') && !isset($computed[$name]))) && self::hasContent($item, $computed)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+        // A text counts by its words, not by its tags: a rich text left empty is stored as «<p></p>».
+        if (is_string($value)) {
+            return trim(html_entity_decode(strip_tags($value))) !== '';
+        }
+
+        return $value !== null && $value !== false;
+    }
+
+    /**
      * The columns of a table that read a delivery: column key → field name.
      *
      * @param array<string, mixed> $block

@@ -66,9 +66,10 @@ final class FormWalker
             $copies = FormDefinition::listOf(is_array($scope['copies'] ?? null) && is_array($scope['copies'][$key] ?? null) ? $scope['copies'][$key] : []);
             $table  = ($repeat['mode'] ?? '') === 'table' ? ($tables[FormDefinition::str($repeat['table'] ?? '')] ?? null) : null;
             $total  = count($copies);
-            // A section repeated by the items of a list: each copy knows the name of its item (`{{…|copy.label}}`).
+            // A section repeated by the items of a list, or by the rows of a table that names its rows (fixed rows, or a table of
+            // deliveries, whose row is the delivery): each copy knows the name of its item or row (`{{…|copy.label}}`).
             $labels = [];
-            foreach (FormDefinition::listOf(($repeat['mode'] ?? '') === 'list' ? ($repeat['items'] ?? []) : []) as $item) {
+            foreach (FormDefinition::listOf(($repeat['mode'] ?? '') === 'list' ? ($repeat['items'] ?? []) : ($table['rows'] ?? [])) as $item) {
                 $labels[FormDefinition::str($item['key'] ?? '')] = FormDefinition::str($item['label'] ?? '');
             }
             foreach ($copies as $index => $copy) {
@@ -103,7 +104,10 @@ final class FormWalker
     {
         $blocks = [];
         foreach (FormDefinition::listOf($section['blocks'] ?? []) as $block) {
-            $blocks[] = ['block' => $block, 'visible' => $visible && ($block['foot'] ?? false) !== true && FormConditions::holds($block['visibleIf'] ?? null, $chain)];
+            // A table of deliveries that only stands for the sections repeated by it (`onlySections`) is neither printed nor
+            // validated: its rows show in those sections. It is still read and kept, as any hidden block.
+            $onlySections = ($block['type'] ?? '') === 'table' && ($block['onlySections'] ?? false) === true;
+            $blocks[]     = ['block' => $block, 'visible' => $visible && !$onlySections && ($block['foot'] ?? false) !== true && FormConditions::holds($block['visibleIf'] ?? null, $chain)];
         }
 
         return [

@@ -204,6 +204,12 @@ final class FormModelService
                 $problems[] = ['code' => 'delivered_cycle', 'params' => ['%model%' => $source->getDocument()->getName()]];
             }
         }
+        // A section repeated by a table of deliveries inside another repeating section: one set of copies per outer copy, not supported.
+        foreach (FormDeliveredRows::repeatedSections($definition) as ['section' => $section, 'nested' => $nested]) {
+            if ($nested) {
+                $problems[] = ['code' => 'repeat_delivered_nested', 'params' => ['%section%' => FormDefinition::str($section['title'] ?? '')]];
+            }
+        }
 
         return $problems;
     }

@@ -778,4 +778,169 @@ final class FormDeliveredRowsTest extends ControllerTestCase
         $this->clear();
         self::assertNotNull($this->submission()->getDocument());
     }
+
+    /**
+     * The report gets a section repeated by its table of deliveries, «only the sections» shown: one copy per delivery, titled with what
+     * it read. Returns the keys of that section and of its text field.
+     *
+     * @return array{section: string, text: string}
+     */
+    private function reportWithSectionPerDelivery(): array
+    {
+        $service = self::getContainer()->get(FormModelService::class);
+        $source  = $this->fresh($this->reviews)->getFormModel();
+        self::assertNotNull($source);
+        $keys   = ['section' => FormDefinition::newKey(), 'text' => FormDefinition::newKey()];
+        $models = $this->em->getRepository(Folder::class)->findOneBy(['name' => 'Modelos']);
+        $admin  = $this->em->getRepository(Teacher::class)->find($this->admin->getId());
+        self::assertNotNull($models);
+        self::assertNotNull($admin);
+        $target = $service->create($models, 'Informe por materia', 'INM');
+        $service->saveDraft($target, ['version' => 1, 'sections' => [
+            ['key' => FormDefinition::newKey(), 'title' => 'Resultados', 'blocks' => [
+                ['key' => $this->keys['table'], 'type' => 'table', 'mode' => 'delivered', 'label' => 'Resultados de las materias', 'sourceModel' => $source->getId()->toRfc4122(), 'sourceScope' => 'own', 'onlySections' => true, 'columns' => [
+                    ['key' => $this->keys['colHours'], 'label' => 'Previstas', 'fieldType' => 'number', 'sourceField' => 'horas_previstas'],
+                ]],
+            ]],
+            ['key' => $keys['section'], 'title' => '{{Entrega|copy.label}}: {{horas|row:' . $this->keys['colHours'] . '}} horas', 'repeat' => ['mode' => 'table', 'table' => $this->keys['table']], 'blocks' => [
+                ['key' => $keys['text'], 'type' => 'field', 'fieldType' => 'long', 'label' => 'Valoración'],
+            ]],
+        ]], $target->getDraftVersion(), $admin);
+        $service->sendToReview($target, $admin, null);
+        $this->fresh($this->report)->setFormModel($target);
+        $this->flush();
+        $this->clear();
+
+        return $keys;
+    }
+
+    /**
+     * Phase 4, piece 2: a section repeated by a table of deliveries has a copy per delivery (keyed by its row), titled with what was
+     * read; the table that only stands for its sections is not printed. A delivery that leaves the table with something written in its
+     * section is not taken away silently: opening, «Actualizar» and delivering hold the reading back and name it; confirmed, it goes.
+     */
+    public function testASectionPerDeliveryKeepsWhatIsWrittenUntilLosingItIsConfirmed(): void
+    {
+        $keys = $this->reportWithSectionPerDelivery();
+        $this->review($this->informatica, $this->programacion, 30);
+        $this->review($this->informatica, $this->bases, 20);
+        $prog  = FormDeliveredRows::rowKey($this->slotKey($this->informatica, $this->programacion));
+        $bases = FormDeliveredRows::rowKey($this->slotKey($this->informatica, $this->bases));
+
+        $this->loginAs($this->claudia, $this->centre);
+        $this->client->request('GET', $this->url());
+        self::assertResponseIsSuccessful();
+        $this->clear();
+        $submission = $this->submission();
+        $token      = $this->csrf($submission);
+        $copies     = $submission->getDraftData()['copies'][$keys['section']] ?? [];
+        self::assertSame([$prog, $bases], array_column($copies, '_source'), 'a copy per delivery, keyed by its row');
+
+        $this->post('/guardar', ['version' => $submission->getDraftVersion(), 'data' => ['copies' => [$keys['section'] => [
+            ['_key' => $prog, '_source' => $prog, 'fields' => [$keys['text'] => 'Se cumplió']],
+            ['_key' => $bases, '_source' => $bases, 'fields' => [$keys['text'] => 'Revisar el temario']],
+        ]]]], $token);
+        self::assertSame(200, $this->client->getResponse()->getStatusCode(), (string) $this->client->getResponse()->getContent());
+        $this->clear();
+        $version = $this->submission()->getDraftVersion();
+
+        // Bases de datos goes to Matemáticas: its delivery leaves Claudia's table, and its section has something written.
+        $basesItem = $this->em->getRepository(ListItem::class)->find($this->bases->getId());
+        $maths     = $this->em->getRepository(ListItem::class)->find($this->matematicas->getId());
+        $head      = $this->em->getRepository(SpecificProfile::class)->find($this->head->getId());
+        self::assertNotNull($basesItem);
+        self::assertNotNull($maths);
+        self::assertNotNull($head);
+        $basesItem->clearAssociations()->setAssociation($head, $maths);
+        $this->flush();
+        $this->clear();
+
+        // Opening does not apply the reading, and the page names what would go.
+        $this->client->request('GET', $this->url());
+        $this->clear();
+        self::assertSame($version, $this->submission()->getDraftVersion(), 'nothing stored');
+        $config = (string) $this->client->getCrawler()->filter('[data-controller~="form-fill"]')->attr('data-form-fill-config-value');
+        self::assertStringContainsString('"lost":["Bases de datos"]', $config);
+
+        // «Actualizar» says the same and changes nothing.
+        $this->post('/actualizar-entregas', ['version' => $version], $token);
+        $answer = json_decode((string) $this->client->getResponse()->getContent(), true);
+        self::assertSame(['Bases de datos'], $answer['lost']);
+        $this->clear();
+        self::assertCount(2, $this->submission()->getDraftData()['copies'][$keys['section']]);
+
+        // Delivering stops, says why, and does not touch the draft.
+        $this->client->request('POST', $this->url('/entregar'), ['_token' => $this->csrf($this->submission(), 'deliver')]);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-testid="delivered-rows-changed"]', '«Bases de datos»');
+        $this->clear();
+        self::assertNull($this->submission()->getDocument());
+        self::assertSame('<p>Revisar el temario</p>', $this->submission()->getDraftData()['copies'][$keys['section']][1]['fields'][$keys['text']] ?? null);
+
+        // Confirmed: the section of Bases de datos goes; Programación's stays as it was.
+        $this->post('/actualizar-entregas', ['version' => $this->submission()->getDraftVersion(), 'confirmLoss' => true], $token);
+        self::assertSame([], json_decode((string) $this->client->getResponse()->getContent(), true)['lost']);
+        $this->clear();
+        $copies = $this->submission()->getDraftData()['copies'][$keys['section']];
+        self::assertSame([$prog], array_column($copies, '_source'));
+        self::assertSame('<p>Se cumplió</p>', $copies[0]['fields'][$keys['text']]);
+
+        // Delivered: the section is printed with the hours it read, the table that only stands for it is not.
+        $this->client->request('POST', $this->url('/entregar'), ['_token' => $this->csrf($this->submission(), 'deliver')]);
+        $this->clear();
+        $revision = $this->submission()->getDocument()?->getActiveRevision() ?? $this->submission()->getDocument()?->getRevisions()->last();
+        self::assertInstanceOf(\App\Entity\DocumentRevision::class, $revision);
+        $this->client->request('GET', '/formularios/revision/' . $revision->getId()->toRfc4122());
+        self::assertResponseIsSuccessful();
+        $page = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Programación: 30 horas', $page, 'the delivery by its name and what it read');
+        self::assertStringContainsString('Se cumplió', $page);
+        self::assertStringNotContainsString('Resultados de las materias', $page, 'the table is not printed');
+    }
+
+    /** A section whose copies hold only what the application writes (nothing typed) goes without asking. */
+    public function testASectionWithNothingWrittenGoesWithoutAsking(): void
+    {
+        $keys = $this->reportWithSectionPerDelivery();
+        $this->review($this->informatica, $this->bases, 20);
+        $this->loginAs($this->claudia, $this->centre);
+        $this->client->request('GET', $this->url());
+        $this->clear();
+        $version = $this->submission()->getDraftVersion();
+
+        $basesItem = $this->em->getRepository(ListItem::class)->find($this->bases->getId());
+        $maths     = $this->em->getRepository(ListItem::class)->find($this->matematicas->getId());
+        $head      = $this->em->getRepository(SpecificProfile::class)->find($this->head->getId());
+        self::assertNotNull($basesItem);
+        self::assertNotNull($maths);
+        self::assertNotNull($head);
+        $basesItem->clearAssociations()->setAssociation($head, $maths);
+        $this->flush();
+        $this->clear();
+
+        $this->client->request('GET', $this->url());
+        $this->clear();
+        self::assertGreaterThan($version, $this->submission()->getDraftVersion(), 'the reading was applied');
+        $sources = array_column($this->submission()->getDraftData()['copies'][$keys['section']] ?? [], '_source');
+        self::assertNotContains(FormDeliveredRows::rowKey($this->slotKey($this->informatica, $this->bases)), $sources);
+    }
+
+    public function testASectionRepeatedByATableOfDeliveriesInsideARepeatingSectionIsAModelProblem(): void
+    {
+        $source = $this->fresh($this->reviews)->getFormModel();
+        self::assertNotNull($source);
+        $table  = FormDefinition::newKey();
+        $definition = ['version' => 1, 'sections' => [
+            ['key' => FormDefinition::newKey(), 'title' => 'Resultados', 'blocks' => [
+                ['key' => $table, 'type' => 'table', 'mode' => 'delivered', 'label' => 'Entregas', 'sourceModel' => $source->getId()->toRfc4122(), 'columns' => [
+                    ['key' => FormDefinition::newKey(), 'label' => 'Previstas', 'fieldType' => 'number', 'sourceField' => 'horas_previstas'],
+                ]],
+            ]],
+            ['key' => FormDefinition::newKey(), 'title' => 'Bloques', 'repeat' => ['mode' => 'manual', 'min' => 1, 'max' => 3], 'blocks' => [], 'children' => [
+                ['key' => FormDefinition::newKey(), 'title' => 'Por materia', 'repeat' => ['mode' => 'table', 'table' => $table], 'blocks' => []],
+            ]],
+        ]];
+        $problems = self::getContainer()->get(FormModelService::class)->problems($definition, $this->em->getRepository(EducationalCentre::class)->find($this->centre->getId()) ?? $this->centre);
+        self::assertContains('repeat_delivered_nested', array_column($problems, 'code'));
+    }
 }

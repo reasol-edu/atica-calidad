@@ -296,14 +296,17 @@ final class FormSubmissionService
      * the draft is stored (a new version, nobody's edit: no history, `updatedBy` untouched); without it (somebody else holds the
      * draft, or it can only be looked at) the data is only for showing.
      *
-     * @return array{data: array<string, mixed>, changed: array{count: int, cells: list<array{table: string, row: string, column: string}>}}
+     * A reading that would take away a section repeated by a table of deliveries with something written in it (its delivery left the
+     * table) is not applied unless $allowLoss: the draft stays as it was and `lost` names those rows, to ask first.
+     *
+     * @return array{data: array<string, mixed>, changed: array{count: int, cells: list<array{table: string, row: string, column: string}>}, lost: list<string>}
      */
-    public function refreshDelivered(FormSubmission $submission, bool $persist): array
+    public function refreshDelivered(FormSubmission $submission, bool $persist, bool $allowLoss = false): array
     {
         $data       = $submission->getDraftData() ?? [];
         $definition = $this->definitionOf($submission, $data);
         if (!$submission->hasDraft() || FormDeliveredRows::tables($definition) === []) {
-            return ['data' => $data, 'changed' => ['count' => 0, 'cells' => []]];
+            return ['data' => $data, 'changed' => ['count' => 0, 'cells' => []], 'lost' => []];
         }
 
         $readings   = $this->deliveredRows->read($definition, $submission->getActivity(), $submission->getCycleYear(), $submission->getSlotKey());
@@ -316,14 +319,18 @@ final class FormSubmissionService
         // the first time too): otherwise every opening would be a save.
         $activities = static fn (array $d): array => array_map(static fn (mixed $s): mixed => is_array($s) ? ($s['activity'] ?? null) : null, FormDefinition::map($d['sources'] ?? null) ?? []);
         if ($changed['count'] === 0 && $activities($data) == $activities($fresh)) {
-            return ['data' => $data, 'changed' => $changed];
+            return ['data' => $data, 'changed' => $changed, 'lost' => []];
+        }
+        $lost = FormDeliveredRows::lostSections($definition, $data, $fresh);
+        if ($lost !== [] && !$allowLoss) {
+            return ['data' => $data, 'changed' => $changed, 'lost' => $lost];
         }
         if ($persist) {
             $submission->refreshDraft($fresh);
             $this->em->flush();
         }
 
-        return ['data' => $fresh, 'changed' => $changed];
+        return ['data' => $fresh, 'changed' => $changed, 'lost' => []];
     }
 
     // ── Edit lock: one person at a time ──────────────────────────────────────
@@ -451,9 +458,10 @@ final class FormSubmissionService
         }
         // The tables of deliveries are read once more: what is delivered is what the deliveries say now. When anything differs from
         // the draft — a value, a state, the rows — nothing is delivered: the draft keeps what is new and the page says so.
-        $changed = $this->refreshDelivered($submission, true)['changed'];
-        if ($changed['count'] > 0) {
-            throw new FormException('error.delivered_rows_changed', [], $changed);
+        // When the new reading would take away a section with something written, the draft is not even changed (`lost`).
+        $refresh = $this->refreshDelivered($submission, true);
+        if ($refresh['changed']['count'] > 0) {
+            throw new FormException('error.delivered_rows_changed', [], $refresh['changed'] + ['lost' => $refresh['lost']]);
         }
         if ($this->updates->isUpdateRequired($submission)) {
             throw new FormException('error.update_required');

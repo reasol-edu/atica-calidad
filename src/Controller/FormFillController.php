@@ -146,7 +146,9 @@ class FormFillController extends AbstractController
             $readOnly = $window->blocked || $lockedByOther;
             // The tables of deliveries are read on opening: stored only by whoever holds the draft (a save by somebody else would make
             // the holder's next autosave stale), shown as read to anybody.
-            $data = $this->service->refreshDelivered($submission, !$readOnly)['data'];
+            // A reading that would take away a section with something written is held back: the page names those rows and asks.
+            $refresh = $this->service->refreshDelivered($submission, !$readOnly);
+            $data    = $refresh['data'];
             // Computed once: it normalizes and validates the whole draft.
             $pending = $readOnly ? ['problems' => [], 'warnings' => []] : $this->problemLists($submission);
             $definition = $this->service->definitionOf($submission, $data);
@@ -154,13 +156,19 @@ class FormFillController extends AbstractController
             $changed = null;
             $session = $request->getSession();
             foreach ($session instanceof FlashBagAwareSessionInterface ? $session->getFlashBag()->get('form_delivered_changed') : [] as $details) {
-                $changed = is_array($details) ? ['count' => FormDefinition::int($details['count'] ?? 0), 'cells' => FormDefinition::listOf($details['cells'] ?? [])] : null;
+                $changed = is_array($details) ? [
+                    'count' => FormDefinition::int($details['count'] ?? 0),
+                    'cells' => FormDefinition::listOf($details['cells'] ?? []),
+                    'lost'  => is_array($details['lost'] ?? null) ? array_values(array_filter($details['lost'], 'is_string')) : [],
+                ] : null;
             }
 
             $view += [
                 'deliveredChanged' => $changed,
                 'editor'           => [
                     'changed'      => $changed['cells'] ?? [],
+                    // The rows whose sections, with something written, a new reading would take away (only for whoever can edit).
+                    'lost'         => $readOnly ? [] : $refresh['lost'],
                     'definition'   => $definition,
                     'data'         => $data,
                     'refreshUrl'   => $this->generateUrl('app_form_refresh_delivered', $base),
@@ -296,6 +304,8 @@ class FormFillController extends AbstractController
         }
         $payload = json_decode($request->getContent(), true);
         $version = is_array($payload) ? FormDefinition::int($payload['version'] ?? 0) : 0;
+        // Taking away sections with something written in them only once the page has asked (`lost` in the first answer).
+        $confirm = is_array($payload) && ($payload['confirmLoss'] ?? false) === true;
 
         try {
             if (!$submission->hasDraft()) {
@@ -305,7 +315,7 @@ class FormFillController extends AbstractController
             if ($version !== $submission->getDraftVersion()) {
                 throw new FormException('error.stale');
             }
-            $result = $this->service->refreshDelivered($submission, true);
+            $result = $this->service->refreshDelivered($submission, true, $confirm);
         } catch (FormException $e) {
             return new JsonResponse(['error' => $e->getMessage(), 'message' => $this->translator->trans('fill.' . $e->getMessage(), [], 'forms'), 'version' => $submission->getDraftVersion()], Response::HTTP_CONFLICT);
         }
@@ -326,6 +336,7 @@ class FormFillController extends AbstractController
             'sources' => $result['data']['sources'] ?? new \stdClass(),
             'rows'    => $rows,
             'changed' => $result['changed'],
+            'lost'    => $result['lost'],
         ] + $this->problemLists($submission));
     }
 
