@@ -164,7 +164,7 @@ class RestoreState
     private function ensureDir(): void
     {
         if (!is_dir($this->dir) && !@mkdir($this->dir, 0o700, true) && !is_dir($this->dir)) {
-            throw new BackupException(\sprintf('The restore state folder "%s" could not be created.', $this->dir));
+            throw new BackupException('backup.reason.state_dir', ['%dir%' => $this->dir]);
         }
     }
 

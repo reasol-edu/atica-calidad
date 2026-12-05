@@ -141,6 +141,13 @@ final class RestoreCommandTest extends RepositoryTestCase
 
         self::assertSame(1, $this->restore->getStatusCode());
         self::assertSame(0, $this->countRows('setting_file'), 'a failed restore changes nothing');
+        self::assertStringContainsString('la contraseña no es correcta', $this->flatDisplay(), 'the reason in Spanish, not in English');
+    }
+
+    /** The console box wraps the text: the words are compared on one line. */
+    private function flatDisplay(): string
+    {
+        return (string) preg_replace('/[\s!\[\]]+/u', ' ', $this->restore->getDisplay());
     }
 
     public function testRefusesToRunUnattendedWithoutForce(): void
@@ -177,6 +184,26 @@ final class RestoreCommandTest extends RepositoryTestCase
         ]);
 
         self::assertSame(1, $this->restore->getStatusCode());
+        self::assertStringContainsString('No existe el fichero', $this->flatDisplay());
+    }
+
+    /** Every reason the backups can give (BackupException, key «backup.reason.*») has its Spanish text. */
+    public function testEveryBackupReasonIsTranslated(): void
+    {
+        $keys = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(\dirname(__DIR__, 3) . '/src', \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if (preg_match_all("/'(backup\\.reason\\.[a-z_]+)'/", (string) file_get_contents((string) $file), $m) > 0) {
+                $keys = [...$keys, ...$m[1]];
+            }
+        }
+        self::assertGreaterThan(20, \count(array_unique($keys)));
+
+        /** @var \Symfony\Component\Translation\TranslatorBagInterface $translator */
+        $translator = self::getContainer()->get('translator');
+        $catalogue  = $translator->getCatalogue('es');
+        foreach (array_unique($keys) as $key) {
+            self::assertTrue($catalogue->has($key, 'admin'), "«$key» has no translation");
+        }
     }
 
     public function testRefusesASchemaMismatchUnlessForced(): void

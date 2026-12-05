@@ -89,10 +89,10 @@ class BackupLibrary
         try {
             $this->backup->create($this->dir, $name);
         } catch (\RuntimeException $e) {
-            throw new BackupException($e->getMessage(), previous: $e);
+            throw $e instanceof BackupException ? $e : new BackupException('backup.reason.create_failed', ['%reason%' => $e->getMessage()], $e);
         }
 
-        return $this->find($name) ?? throw new BackupException('The backup was created but it is not in the backups folder.');
+        return $this->find($name) ?? throw new BackupException('backup.reason.created_not_found');
     }
 
     /**
@@ -109,15 +109,15 @@ class BackupLibrary
         try {
             $this->backup->create($this->dir, $part);
             if (!@rename($this->dir . '/' . $part, $this->dir . '/' . $name)) {
-                throw new \RuntimeException('The finished backup could not be renamed.');
+                throw new BackupException('backup.reason.rename');
             }
         } catch (\Throwable $e) {
             @unlink($this->dir . '/' . $part);
 
-            throw new BackupException($e->getMessage(), previous: $e);
+            throw $e instanceof BackupException ? $e : new BackupException('backup.reason.create_failed', ['%reason%' => $e->getMessage()], $e);
         }
 
-        return $this->find($name) ?? throw new BackupException('The backup was created but it is not in the backups folder.');
+        return $this->find($name) ?? throw new BackupException('backup.reason.created_not_found');
     }
 
     /**

@@ -60,7 +60,7 @@ class BackupCommand extends Command
         try {
             $backup = $this->backupService->create($directory, $filename, $password);
         } catch (\Throwable $e) {
-            $io->error($t('backup.error.failed', ['%reason%' => $e->getMessage()]));
+            $io->error($t('backup.error.failed', ['%reason%' => \App\Service\Backup\BackupException::describe($e, $this->translator)]));
 
             return Command::FAILURE;
         }

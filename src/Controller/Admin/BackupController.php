@@ -95,7 +95,7 @@ class BackupController extends AbstractController
             // A throwaway file in the temp folder (deleted once sent), never in the saved-backups folder.
             $backup = $this->backup->create(sys_get_temp_dir(), 'atica-download-' . bin2hex(random_bytes(6)) . '.zip', $password === '' ? null : $password);
         } catch (\RuntimeException $e) {
-            $this->addFlash('error', $this->translator->trans('backup.error', ['%reason%' => $e->getMessage()], 'admin'));
+            $this->addFlash('error', $this->translator->trans('backup.error', ['%reason%' => BackupException::describe($e, $this->translator)], 'admin'));
 
             return $this->redirectToRoute('app_admin_backups');
         }
@@ -128,7 +128,7 @@ class BackupController extends AbstractController
         try {
             $stored = $this->library->save();
         } catch (BackupException $e) {
-            $this->addFlash('error', $this->translator->trans('backup.error', ['%reason%' => $e->getMessage()], 'admin'));
+            $this->addFlash('error', $this->translator->trans('backup.error', ['%reason%' => $e->trans($this->translator)], 'admin'));
 
             return $this->redirectToRoute('app_admin_backups');
         }
@@ -255,7 +255,7 @@ class BackupController extends AbstractController
             // If the process did not start nobody would release the lock and the site would stay in 503.
             $this->restoreState->release();
 
-            return $this->translator->trans('backup.restore.error.launch', ['%reason%' => $e->getMessage()], 'admin');
+            return $this->translator->trans('backup.restore.error.launch', ['%reason%' => $e->trans($this->translator)], 'admin');
         }
 
         $this->logger->warning('Backup restore requested from the web.', ['by' => $user->getUserIdentifier(), 'file' => $copy->name, 'ip' => $request->getClientIp()]);

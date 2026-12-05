@@ -29,6 +29,7 @@ class AutomaticBackup
         private readonly AppSettingsInterface $settings,
         #[Autowire('%app.backup_stale_days%')]
         private readonly int $staleDays,
+        private readonly \Symfony\Contracts\Translation\TranslatorInterface $translator,
     ) {}
 
     public function isEnabled(): bool
@@ -69,8 +70,10 @@ class AutomaticBackup
             $this->state->write(self::STATE, ['ok' => true, 'at' => time(), 'file' => $backup->name, 'size' => $backup->size, 'pruned' => $deleted]);
             $this->logger->info('Copia automática guardada: {file} ({size} bytes); {pruned} antigua(s) eliminada(s).', ['file' => $backup->name, 'size' => $backup->size, 'pruned' => $deleted]);
         } catch (\Throwable $e) {
-            $this->state->write(self::STATE, ['ok' => false, 'at' => time(), 'error' => mb_substr($e->getMessage(), 0, 300)]);
-            $this->logger->error('La copia automática ha fallado: {reason}', ['reason' => $e->getMessage(), 'exception' => $e]);
+            // The reason is stored already translated: it is what Administration shows of the last run.
+            $reason = BackupException::describe($e, $this->translator);
+            $this->state->write(self::STATE, ['ok' => false, 'at' => time(), 'error' => mb_substr($reason, 0, 300)]);
+            $this->logger->error('La copia automática ha fallado: {reason}', ['reason' => $reason, 'exception' => $e]);
         }
     }
 

@@ -249,7 +249,7 @@ final class AutomaticBackupTest extends RepositoryTestCase
         $restore = self::getContainer()->get(\App\Service\Backup\RestoreState::class);
         /** @var SystemState $state */
         $state   = self::getContainer()->get(SystemState::class);
-        $service = new AutomaticBackup($this->library, $restore, $state, new \Psr\Log\NullLogger(), $settings, 7);
+        $service = new AutomaticBackup($this->library, $restore, $state, new \Psr\Log\NullLogger(), $settings, 7, self::getContainer()->get('translator'));
 
         self::assertSame(BackupRetentionPolicy::Off, $service->policy()); // the default: off
         self::assertSame(0, $service->maxSizeMb());
@@ -295,7 +295,7 @@ final class AutomaticBackupTest extends RepositoryTestCase
             default                   => null,
         });
 
-        return new AutomaticBackup($this->library, $restore, $state, new \Psr\Log\NullLogger(), $settings, 7);
+        return new AutomaticBackup($this->library, $restore, $state, new \Psr\Log\NullLogger(), $settings, 7, self::getContainer()->get('translator'));
     }
 
     private function removeDir(string $dir): void

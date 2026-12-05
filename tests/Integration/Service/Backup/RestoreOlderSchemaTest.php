@@ -211,7 +211,8 @@ final class RestoreOlderSchemaTest extends KernelTestCase
             $this->restore->restore($bad);
             self::fail('The load must fail.');
         } catch (SchemaTouchedException $e) {
-            self::assertStringContainsString('intermediate state', $e->getMessage());
+            self::assertStringContainsString('backup.reason.schema_touched', $e->getMessage(), 'the key, for the logs');
+            self::assertStringContainsString('estado intermedio', $e->trans(self::getContainer()->get('translator')), 'and in Spanish for whoever reads it');
         }
 
         // Back to the data from before, rebuilding the schema once more (the versions table may be gone: `rebuild`).

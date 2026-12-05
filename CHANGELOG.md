@@ -9,6 +9,9 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Fixed
 
+- Copias de seguridad: cuando una copia o una restauración fallaba, el motivo aparecía **en inglés** dentro del mensaje en
+  español, tanto en Administración como en las órdenes de consola y en el estado de la última copia automática. Ahora
+  todos los motivos están en español.
 - Cada página cargaba un pequeño complemento de JavaScript (el *polyfill* de importmap) desde un servidor externo, ga.jspm.io.
   Ahora lo sirve la propia aplicación, como el resto de sus ficheros.
 - Docker: mientras se restauraba una copia de seguridad, el worker (que va en otro contenedor y no ve el proceso de la

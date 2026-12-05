@@ -114,7 +114,7 @@ class RestoreCommand extends Command
         try {
             $manifest = $this->restoreService->inspect($archive, $password);
         } catch (BackupArchiveException $e) {
-            return $this->fail($io, $t('restore.error.archive', ['%reason%' => $e->getMessage()]), $by, $archive, $lockHeld);
+            return $this->fail($io, $t('restore.error.archive', ['%reason%' => $this->describe($e)]), $by, $archive, $lockHeld);
         }
 
         $io->section($t('restore.about'));
@@ -160,11 +160,16 @@ class RestoreCommand extends Command
         $rebuild  = $this->restoreService->needsRebuild($manifest);
         $previous = null;
 
-        try {
-            if ($previousBackup || $rebuild) {
+        if ($previousBackup || $rebuild) {
+            try {
                 $previous = $this->library->save('atica-calidad-before-restore');
-                $io->note($t('restore.previous_saved', ['%name%' => $previous->name]));
+            } catch (\Throwable $e) {
+                return $this->fail($io, $t('restore.error.previous_failed', ['%reason%' => $this->describe($e)]), $by, $archive, true);
             }
+            $io->note($t('restore.previous_saved', ['%name%' => $previous->name]));
+        }
+
+        try {
             if ($rebuild) {
                 $io->note($t('restore.upgrading', ['%from%' => $manifest->schemaVersion ?? '—']));
             }
@@ -180,11 +185,9 @@ class RestoreCommand extends Command
                 '%database%' => $e->databaseSchemaVersion ?? '—',
             ]), $by, $archive, true);
         } catch (BackupArchiveException $e) {
-            return $this->fail($io, $t('restore.error.archive', ['%reason%' => $e->getMessage()]), $by, $archive, true);
-        } catch (BackupException $e) {
-            return $this->fail($io, $t('restore.error.previous_failed', ['%reason%' => $e->getMessage()]), $by, $archive, true);
+            return $this->fail($io, $t('restore.error.archive', ['%reason%' => $this->describe($e)]), $by, $archive, true);
         } catch (\Throwable $e) {
-            return $this->fail($io, $t('restore.error.failed', ['%reason%' => $e->getMessage()]), $by, $archive, true);
+            return $this->fail($io, $t('restore.error.failed', ['%reason%' => $this->describe($e)]), $by, $archive, true);
         }
 
         $this->state->markRestored();
@@ -217,17 +220,23 @@ class RestoreCommand extends Command
     private function recover(SymfonyStyle $io, \Closure $t, SchemaTouchedException $e, ?StoredBackup $previous, string $by, string $archive): int
     {
         if ($previous === null) {
-            return $this->fail($io, $e->getMessage(), $by, $archive, true);
+            return $this->fail($io, $this->describe($e), $by, $archive, true);
         }
 
         $io->warning($t('restore.recovering', ['%name%' => $previous->name]));
         try {
             $this->restoreService->restore($this->library->path($previous), null, true, true);
         } catch (\Throwable $again) {
-            return $this->fail($io, $e->getMessage() . "\n" . $t('restore.recover_failed', ['%name%' => $previous->name, '%reason%' => $again->getMessage()]), $by, $archive, true);
+            return $this->fail($io, $this->describe($e) . "\n" . $t('restore.recover_failed', ['%name%' => $previous->name, '%reason%' => $this->describe($again)]), $by, $archive, true);
         }
 
-        return $this->fail($io, $e->getMessage() . "\n" . $t('restore.recovered', ['%name%' => $previous->name]), $by, $archive, true);
+        return $this->fail($io, $this->describe($e) . "\n" . $t('restore.recovered', ['%name%' => $previous->name]), $by, $archive, true);
+    }
+
+    /** The reason to show, in Spanish when it is one of the backups' own (BackupException), as is otherwise. */
+    private function describe(\Throwable $e): string
+    {
+        return BackupException::describe($e, $this->translator);
     }
 
     /**

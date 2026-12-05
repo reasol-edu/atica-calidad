@@ -123,10 +123,7 @@ final class DatabaseRestoreService
             $existingTables = $this->connection->createSchemaManager()->listTableNames();
             foreach (array_keys($manifest->tables) as $table) {
                 if (!\in_array($table, $existingTables, true)) {
-                    throw new \RuntimeException(\sprintf(
-                        'The backup covers a table ("%s") that does not exist in this database. Run the migrations first, or restore with --force.',
-                        $table,
-                    ));
+                    throw new BackupException('backup.reason.unknown_table', ['%table%' => $table]);
                 }
             }
 
@@ -161,14 +158,14 @@ final class DatabaseRestoreService
             $existingTables = $this->connection->createSchemaManager()->listTableNames();
             foreach (array_keys($manifest->tables) as $table) {
                 if (!\in_array($table, $existingTables, true)) {
-                    throw new \RuntimeException(\sprintf('The backup covers a table ("%s") that the schema of its own version does not have.', $table));
+                    throw new BackupException('backup.reason.table_not_in_its_schema', ['%table%' => $table]);
                 }
             }
 
             $rows = $this->load($zip, $manifest, $existingTables);
             $this->migrator->migrateToLatest();
         } catch (\Throwable $e) {
-            throw new SchemaTouchedException('The restore failed after the database was rebuilt, which is left in an intermediate state: ' . $e->getMessage(), 0, $e);
+            throw new SchemaTouchedException($e);
         }
 
         return $rows;
@@ -177,13 +174,13 @@ final class DatabaseRestoreService
     private function openArchive(string $archivePath, ?string $password): \ZipArchive
     {
         if (!is_file($archivePath)) {
-            throw new BackupArchiveException(\sprintf('Backup archive "%s" does not exist.', $archivePath));
+            throw new BackupArchiveException('backup.reason.no_file', ['%file%' => $archivePath]);
         }
 
         $zip  = new \ZipArchive();
         $code = $zip->open($archivePath, \ZipArchive::RDONLY);
         if ($code !== true) {
-            throw new BackupArchiveException(\sprintf('"%s" is not a readable ZIP archive.', $archivePath));
+            throw new BackupArchiveException('backup.reason.not_zip', ['%file%' => $archivePath]);
         }
 
         if ($password !== null) {
@@ -197,30 +194,28 @@ final class DatabaseRestoreService
     {
         $raw = $zip->getFromName('manifest.json');
         if ($raw === false) {
-            throw new BackupArchiveException($passwordGiven
-                ? 'Could not read the backup manifest — wrong password, or the archive is corrupt.'
-                : 'Could not read the backup manifest. If the backup is encrypted, pass --password.');
+            throw new BackupArchiveException($passwordGiven ? 'backup.reason.manifest_wrong_password' : 'backup.reason.manifest_unreadable');
         }
 
         try {
             /** @var array<string, mixed> $data */
             $data = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
-            throw new BackupArchiveException('The backup manifest is not valid JSON.', previous: $e);
+            throw new BackupArchiveException('backup.reason.manifest_invalid', previous: $e);
         }
 
         if (($data['format'] ?? null) !== self::SUPPORTED_FORMAT) {
-            throw new BackupArchiveException('This file is not an ÁTICA Calidad backup.');
+            throw new BackupArchiveException('backup.reason.not_a_backup');
         }
 
         $formatVersion = $data['formatVersion'] ?? null;
         if (!\is_int($formatVersion) || $formatVersion < 1 || $formatVersion > self::SUPPORTED_FORMAT_VERSION) {
-            throw new BackupArchiveException('Unsupported backup format version — this build is too old to read it.');
+            throw new BackupArchiveException('backup.reason.format_too_new');
         }
 
         $tables = $data['tables'] ?? null;
         if (!\is_array($tables)) {
-            throw new BackupArchiveException('The backup manifest has no table list.');
+            throw new BackupArchiveException('backup.reason.manifest_no_tables');
         }
 
         /** @var array<string, int> $tableCounts */
@@ -290,12 +285,7 @@ final class DatabaseRestoreService
                     $count  = $this->connection->fetchOne('SELECT COUNT(*) FROM ' . $this->connection->quoteSingleIdentifier($table));
                     $actual = (int) (\is_numeric($count) ? $count : -1);
                     if ($actual !== $expected) {
-                        throw new \RuntimeException(\sprintf(
-                            'Restore mismatch for "%s": expected %d rows, loaded %d. Rolled back.',
-                            $table,
-                            $expected,
-                            $actual,
-                        ));
+                        throw new BackupException('backup.reason.row_count', ['%table%' => $table, '%expected%' => $expected, '%loaded%' => $actual]);
                     }
                 }
 
@@ -314,7 +304,7 @@ final class DatabaseRestoreService
         // explode() held it in memory twice (a 1 GB database tried to allocate 1.4 GB in one go).
         $stream = $zip->getStream('tables/' . $table . '.ndjson');
         if ($stream === false) {
-            throw new BackupArchiveException(\sprintf('The backup is missing the data file for table "%s".', $table));
+            throw new BackupArchiveException('backup.reason.missing_data', ['%table%' => $table]);
         }
 
         try {
@@ -444,11 +434,7 @@ final class DatabaseRestoreService
             try {
                 $this->connection->executeStatement("SET session_replication_role = 'replica'");
             } catch (\Throwable $e) {
-                throw new \RuntimeException(
-                    'Restoring on PostgreSQL needs a role allowed to disable foreign-key checks '
-                    . '(SET session_replication_role). Run the restore as the database owner or a superuser.',
-                    previous: $e,
-                );
+                throw new BackupException('backup.reason.postgresql_role', previous: $e);
             }
 
             return function (): void {
