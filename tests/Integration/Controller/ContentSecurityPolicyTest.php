@@ -33,6 +33,24 @@ final class ContentSecurityPolicyTest extends ControllerTestCase
         self::assertStringNotContainsString($m[1], (string) $this->client->getResponse()->headers->get('Content-Security-Policy-Report-Only'), 'a new one per request');
     }
 
+    /**
+     * No script or stylesheet of a page comes from another origin: the policy only allows the application's own. AssetMapper
+     * loads the importmap's polyfill (es-module-shims) from ga.jspm.io unless it is in importmap.php — a call to a third party
+     * nobody asked for, and one the policy would block once enforced.
+     */
+    public function testNoScriptOrStylesheetComesFromAnotherOrigin(): void
+    {
+        $crawler = $this->client->request('GET', '/login');
+        self::assertResponseIsSuccessful();
+
+        $sources = [...$crawler->filter('script[src]')->extract(['src']), ...$crawler->filter('link[href]')->extract(['href'])];
+        self::assertNotEmpty($sources);
+        foreach ($sources as $source) {
+            self::assertDoesNotMatchRegularExpression('#^(https?:)?//#', $source, 'served by the application itself');
+        }
+        self::assertStringNotContainsString('jspm.io', (string) $this->client->getResponse()->getContent());
+    }
+
     public function testAReportIsAcceptedWithoutLoggingIn(): void
     {
         $report = ['csp-report' => ['document-uri' => 'https://atica.test/actividades', 'violated-directive' => 'script-src-elem', 'blocked-uri' => 'inline']];
