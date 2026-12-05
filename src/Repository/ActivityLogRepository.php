@@ -41,18 +41,20 @@ class ActivityLogRepository extends ServiceEntityRepository
             ->leftJoin('l.educationalCentre', 'c')
             ->leftJoin('l.academicYear', 'y');
 
+        // The date is parsed before the condition is added: an invalid one (the filters travel in the URL) is ignored, instead of
+        // leaving a condition without its parameter behind.
         if (!empty($filters['dateFrom'])) {
             try {
-                $qb->andWhere('l.createdAt >= :dateFrom')
-                    ->setParameter('dateFrom', new \DateTimeImmutable($filters['dateFrom']));
+                $from = new \DateTimeImmutable($filters['dateFrom']);
+                $qb->andWhere('l.createdAt >= :dateFrom')->setParameter('dateFrom', $from);
             } catch (\Exception) {
             }
         }
 
         if (!empty($filters['dateTo'])) {
             try {
-                $qb->andWhere('l.createdAt <= :dateTo')
-                    ->setParameter('dateTo', new \DateTimeImmutable($filters['dateTo']));
+                $to = new \DateTimeImmutable($filters['dateTo']);
+                $qb->andWhere('l.createdAt <= :dateTo')->setParameter('dateTo', $to);
             } catch (\Exception) {
             }
         }
@@ -69,7 +71,8 @@ class ActivityLogRepository extends ServiceEntityRepository
             ))->setParameter('userQuery', '%' . $userQuery . '%');
         }
 
-        if (!empty($filters['centreId'])) {
+        // Not a UUID (a link copied wrong, a made-up URL): no centre filter, instead of failing to convert it.
+        if (!empty($filters['centreId']) && \Symfony\Component\Uid\Uuid::isValid($filters['centreId'])) {
             $qb->andWhere('c.id = :centreId')->setParameter('centreId', $filters['centreId'], 'uuid');
         }
 

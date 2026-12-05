@@ -34,6 +34,18 @@ intentos fallidos seguidos, el acceso se bloquea durante unos minutos para dific
 adivine una contraseña. Quien pertenece a más de un centro ve a continuación la pantalla de
 selección, descrita en [Varios centros en un mismo servidor](05-administrar-el-centro.md#varios-centros-en-un-mismo-servidor).
 
+### Los filtros se guardan en la dirección {#filtros-en-la-direccion}
+
+Al buscar o filtrar en **Mis actividades**, el **calendario** o los listados de administración
+(docentes, centros, registro de actividad, avisos por correo) y de **Mejora continua**, la búsqueda,
+los filtros y el orden se añaden a la dirección de la página. Así:
+
+- al **recargar** la página o **volver atrás** desde otra, el listado sigue filtrado como lo dejaste;
+- puedes **guardar el enlace** en favoritos o **enviarlo** a un compañero, que lo abrirá con los mismos
+  filtros (si tiene permiso para verlo).
+
+La dirección solo lleva los filtros que estás usando; al quitarlos, desaparecen de ella.
+
 ## Cómo usar este manual
 
 No hace falta leerlo de principio a fin; cada persona puede ir directamente a lo que necesita:
