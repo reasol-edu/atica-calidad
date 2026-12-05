@@ -57,11 +57,13 @@ final class TenantContextSubscriber
             return;
         }
 
-        // So do the requests of those settings screens: the files of a setting (SettingLevelTrait) and the settings component,
-        // which edits the centre of its page. Without this, a manager of several centres with none selected could open the
-        // platform's or a centre's settings but every save went to the centre selection instead.
+        // So do the requests of those screens' own parts: the files of a setting (SettingLevelTrait), the settings component and
+        // the administration components (Admin:…), which all take the centre from their page, never from the session. Without
+        // this, a manager of several centres with none selected could open those screens but every save, search or filter went
+        // to the centre selection instead.
+        $liveComponent = $route === 'ux_live_component' ? $event->getRequest()->attributes->getString('_live_component') : '';
         if (\is_string($route) && (\str_starts_with($route, 'app_settings_')
-            || ($route === 'ux_live_component' && $event->getRequest()->attributes->get('_live_component') === 'SettingsComponent'))) {
+            || $liveComponent === 'SettingsComponent' || \str_starts_with($liveComponent, 'Admin:'))) {
             return;
         }
 

@@ -194,4 +194,24 @@ final class NoCentreSelectedRedirectTest extends ControllerTestCase
         self::assertTrue($this->client->getResponse()->isRedirect('/seleccion/centro'), 'no longer a member: back to the centre picker');
         self::assertNotSame($removedFromId, $this->client->getRequest()->getSession()->get('tenant.centre_id'));
     }
+
+    /**
+     * The administration screens take their centre from the URL, and so do their interactive parts: with several centres and
+     * none selected, searching a listing or saving a setting there is not sent to the centre picker (before, every such
+     * request was, and the search or the change never happened). Other components still need a selected centre.
+     */
+    public function testTheAdministrationComponentsNeedNoCentreSelected(): void
+    {
+        $admin = $this->teacher('root')->setAdmin(true);
+        $this->persist($this->centre('11111111', 'Uno'), $this->centre('22222222', 'Dos'), $admin);
+        $this->client->loginUser($admin);
+
+        foreach (['Admin:TeacherListComponent', 'Admin:ActivityLogListComponent', 'SettingsComponent'] as $component) {
+            $this->client->request('GET', '/_components/' . $component);
+            self::assertFalse($this->client->getResponse()->isRedirect('/seleccion/centro'), "$component: no detour to the centre picker");
+        }
+
+        $this->client->request('GET', '/_components/MyActivitiesComponent');
+        self::assertTrue($this->client->getResponse()->isRedirect('/seleccion/centro'), 'a component of a centre\'s pages still needs one');
+    }
 }

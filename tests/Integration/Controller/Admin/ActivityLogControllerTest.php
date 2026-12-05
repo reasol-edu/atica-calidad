@@ -30,6 +30,31 @@ final class ActivityLogControllerTest extends ControllerTestCase
         self::assertSame(403, $this->client->getResponse()->getStatusCode());
     }
 
+    /**
+     * The filters travel in the URL: opened with them (a saved link, back from another page) the listing comes filtered; and
+     * whatever someone writes there — a centre id that is not one, a date that is not one — shows the page, not an error.
+     */
+    public function testTheFiltersAreReadFromTheUrlAndNonsenseThereIsIgnored(): void
+    {
+        $admin = $this->teacher('root', admin: true);
+        $ana   = $this->teacher('ana');
+        $this->persist($admin, $ana);
+        $this->persist(
+            new ActivityLog(new \DateTimeImmutable('2026-03-04 10:15:00'), '203.0.113.9', 'auth.login', $ana),
+            new ActivityLog(new \DateTimeImmutable('2026-03-04 10:16:00'), '203.0.113.9', 'auth.logout', $admin),
+        );
+        $this->loginAs($admin);
+
+        $crawler = $this->client->request('GET', '/admin/registro-actividad?actionType=auth.logout');
+        self::assertResponseIsSuccessful();
+        /** @var array<string, mixed> $props */
+        $props = json_decode((string) $crawler->filter('[data-live-props-value]')->first()->attr('data-live-props-value'), true);
+        self::assertSame('auth.logout', $props['actionType'] ?? null, 'the filter comes from the URL');
+
+        $this->client->request('GET', '/admin/registro-actividad?centreId=no-es-un-id&dateFrom=ayer&dateTo=nunca&sort=x&sortDir=y');
+        self::assertResponseIsSuccessful();
+    }
+
     public function testRendersForAGlobalAdmin(): void
     {
         $admin = $this->teacher('root', admin: true);

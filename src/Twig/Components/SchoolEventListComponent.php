@@ -29,10 +29,10 @@ class SchoolEventListComponent extends AbstractController
     #[LiveProp]
     public EducationalCentre $centre;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $search = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $profileRowKey = '';
 
     public function __construct(

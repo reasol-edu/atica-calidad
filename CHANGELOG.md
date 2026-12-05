@@ -9,6 +9,10 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Added
 
+- **Los filtros se guardan en la dirección de la página** en Mis actividades, el calendario y los listados de
+  administración (docentes, centros, docentes del centro, registro de actividad y avisos por correo), como ya pasaba en
+  Mejora continua. Al recargar o volver atrás el listado sigue filtrado, y el enlace se puede guardar o compartir. La
+  dirección lleva solo los filtros en uso, y un valor inventado en ella se ignora en lugar de dar un error.
 - **Aviso de versión nueva**, opcional. Activando el ajuste global «Avisar de versiones nuevas» (Mantenimiento), la
   aplicación consulta como mucho una vez al día la última versión publicada en GitHub. Si hay una más reciente que la
   instalada, lo avisa con una franja en Administración, y en Estado del sistema muestra los detalles y el enlace a sus
@@ -21,6 +25,10 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Fixed
 
+- Quien administra varios centros y no tiene ninguno seleccionado podía abrir las pantallas de administración, pero al
+  **buscar, filtrar o cambiar algo** en ellas (por ejemplo, buscar un docente) le llevaba a «Selecciona un centro» y la
+  acción no se hacía.
+- Registro de actividad: una fecha no válida en el filtro daba un error en lugar de ignorarse.
 - Las versiones de un documento se ordenan siempre de la más antigua a la más reciente, y las entregas de una actividad
   con la misma posición, por su fecha de subida. Antes, con PostgreSQL o MySQL, el orden de los empates podía variar.
 - Cloudflare Tunnel: el instalador de Ubuntu añade el repositorio de `cloudflared` para «any» en vez de para el nombre en

@@ -64,21 +64,21 @@ class MyActivitiesComponent extends AbstractController
     #[LiveProp]
     public EducationalCentre $centre;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $searchQuery = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $groupBy = 'deadline';
 
     /** When true, getFilteredItems()/getGroups() keep only what the teacher can act on right now (ActivityObligationStatus::isActionable()). */
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public bool $onlyPending = false;
 
     /**
      * The statistic tile picked as a filter: one of FILTERABLE_GROUPS ("todo", "waiting"…), or ''
      * for all. Narrower than $onlyPending, so choosing one switches that off (and vice versa).
      */
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $statusFilter = '';
 
     /** @var list<ActivityDashboardItem>|null */

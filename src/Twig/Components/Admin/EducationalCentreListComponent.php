@@ -24,13 +24,13 @@ class EducationalCentreListComponent extends AbstractController
     use DefaultActionTrait;
     use PaginatedListTrait;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $search = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $sort = '';
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public string $sortDir = 'asc';
 
     public function __construct(

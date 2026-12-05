@@ -12,6 +12,7 @@ use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use SortDirection;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<SchoolEvent>
@@ -111,8 +112,10 @@ class SchoolEventRepository extends ServiceEntityRepository
             ->orderBy('se.date', SortDirection::Descending)
             ->addOrderBy('se.startTime');
 
-        if ($profileRowKey !== '') {
-            [$profileId, $listItemId] = array_pad(explode(':', $profileRowKey, 2), 2, null);
+        [$profileId, $listItemId] = array_pad(explode(':', $profileRowKey, 2), 2, null);
+        // A key that is not «profile[:list item]» made of UUIDs (the filters travel in the URL) filters nothing, instead of failing.
+        $validKey = Uuid::isValid((string) $profileId) && ($listItemId === null || Uuid::isValid($listItemId));
+        if ($profileRowKey !== '' && $validKey) {
 
             $qb->join('se.profileRestrictions', 'fr')
                 ->andWhere('fr.specificProfile = :frProfile')
