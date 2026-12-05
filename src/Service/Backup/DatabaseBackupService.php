@@ -83,10 +83,10 @@ final class DatabaseBackupService
             $directory = '.';
         }
         if (!is_dir($directory) && !@mkdir($directory, 0o775, true) && !is_dir($directory)) {
-            throw new \RuntimeException(\sprintf('Backup directory "%s" could not be created.', $directory));
+            throw new BackupException('backup.reason.backup_dir', ['%dir%' => $directory]);
         }
         if (!is_writable($directory)) {
-            throw new \RuntimeException(\sprintf('Backup directory "%s" is not writable.', $directory));
+            throw new BackupException('backup.reason.backup_dir_not_writable', ['%dir%' => $directory]);
         }
 
         $this->raiseMemoryLimit();
@@ -97,7 +97,7 @@ final class DatabaseBackupService
 
         $work = $directory . '/.backup-' . bin2hex(random_bytes(6));
         if (!@mkdir($work, 0o700, true) && !is_dir($work)) {
-            throw new \RuntimeException('Could not create a temporary working directory for the backup.');
+            throw new BackupException('backup.reason.temp_dir');
         }
 
         try {
@@ -168,7 +168,7 @@ final class DatabaseBackupService
     private function dumpTables(string $work): array
     {
         if (!mkdir($work . '/tables', 0o700, true) && !is_dir($work . '/tables')) {
-            throw new \RuntimeException('Could not create the tables directory for the backup.');
+            throw new BackupException('backup.reason.temp_dir');
         }
 
         $tables = $this->connection->createSchemaManager()->listTableNames();
@@ -189,7 +189,7 @@ final class DatabaseBackupService
     {
         $handle = fopen($path, 'wb');
         if ($handle === false) {
-            throw new \RuntimeException(\sprintf('Could not open "%s" for writing.', $path));
+            throw new BackupException('backup.reason.write_file', ['%file%' => $path]);
         }
 
         $meta          = $this->connection->createSchemaManager()->introspectTable($table);
@@ -242,7 +242,7 @@ final class DatabaseBackupService
                 unset($result, $row);
 
                 if ($count > 0 && $last === $previous) {
-                    throw new \RuntimeException(\sprintf('Paging of table "%s" does not advance (key "%s").', $table, $pkColumn));
+                    throw new BackupException('backup.reason.paging', ['%table%' => $table, '%key%' => $pkColumn]);
                 }
             } while ($count === $batch);
         } finally {
@@ -382,7 +382,7 @@ final class DatabaseBackupService
     {
         $zip = new \ZipArchive();
         if ($zip->open($target, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
-            throw new \RuntimeException(\sprintf('Could not create the backup archive "%s".', $target));
+            throw new BackupException('backup.reason.create_file', ['%file%' => $target]);
         }
 
         if ($password !== null) {
@@ -401,14 +401,14 @@ final class DatabaseBackupService
                 $zip->close();
                 @unlink($target);
 
-                throw new \RuntimeException('This build cannot write AES-256 encrypted archives (libzip without a crypto backend).');
+                throw new BackupException('backup.reason.no_encryption');
             }
         }
 
         // addFile() defers the actual read until close(), so the working files must still be
         // there now — they are; deleteDirectory() only runs after create() returns.
         if (!$zip->close()) {
-            throw new \RuntimeException('The backup archive could not be finalised.');
+            throw new BackupException('backup.reason.finish_file');
         }
     }
 
