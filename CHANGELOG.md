@@ -9,6 +9,10 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Fixed
 
+- Cloudflare Tunnel: el instalador de Ubuntu añade el repositorio de `cloudflared` para «any» en vez de para el nombre en
+  clave de la versión de Ubuntu, para el que Cloudflare no siempre publica paquetes; en esas versiones, la instalación
+  fallaba. En Docker, el protocolo del túnel se puede cambiar con `CLOUDFLARED_PROTOCOL` (por ejemplo, `http2` si la red
+  bloquea QUIC). El manual explica qué hacer si aparece «failed to dial to edge with quic».
 - Copias de seguridad: cuando una copia o una restauración fallaba, el motivo aparecía **en inglés** dentro del mensaje en
   español, tanto en Administración como en las órdenes de consola y en el estado de la última copia automática. Ahora
   todos los motivos están en español.
