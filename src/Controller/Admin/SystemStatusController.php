@@ -39,6 +39,7 @@ class SystemStatusController extends AbstractController
         private readonly DocumentFileTextRepository $searchTexts,
         private readonly DocumentOcrService $ocr,
         private readonly OcrEngineInterface $ocrEngine,
+        #[\Symfony\Component\DependencyInjection\Attribute\Target('admin_test_email')]
         private readonly RateLimiterFactoryInterface $adminTestEmailLimiter,
         private readonly ActivityLogger $activityLog,
         private readonly TranslatorInterface $translator,

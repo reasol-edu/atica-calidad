@@ -61,6 +61,7 @@ class ActivityController extends AbstractController
         private readonly DocumentRevisionRepository $revisions,
         private readonly DocumentRevisionReviewer $reviewer,
         private readonly ActivityPendingOwnersFinder $pendingOwners,
+        #[\Symfony\Component\DependencyInjection\Attribute\Target('activity_reminder')]
         private readonly RateLimiterFactoryInterface $activityReminderLimiter,
         private readonly UploadLimits $uploadLimits,
         private readonly SlotResponsibility $responsibility,

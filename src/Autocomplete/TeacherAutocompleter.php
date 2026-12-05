@@ -68,4 +68,10 @@ class TeacherAutocompleter implements EntityAutocompleterInterface
     {
         return null;
     }
+
+    /** No groups, so no group labels to translate. */
+    public function getTranslationDomain(): string|false|null
+    {
+        return false;
+    }
 }

@@ -38,6 +38,7 @@ final class AuditService
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
+        #[\Symfony\Component\DependencyInjection\Attribute\Target('audit')]
         private readonly WorkflowInterface $auditStateMachine,
         private readonly AuditProgramRepository $programs,
         private readonly AuditRepository $audits,
