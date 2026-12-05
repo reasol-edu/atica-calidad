@@ -61,6 +61,33 @@ final class ListItemJsonExportImportTest extends RepositoryTestCase
         self::assertSame('1º ESO A', $children[0]->getName());
     }
 
+    /** «No heredar» travels with the tree, and only when set: an item that inherits is exported as it always was. */
+    public function testNotInheritingTravelsOnlyWhereItIsSet(): void
+    {
+        $centre = $this->centre();
+        $root   = (new ListItem())->setEducationalCentre($centre)->setName('Materia')->setPosition(0);
+        $cut    = (new ListItem())->setEducationalCentre($centre)->setName('1º ESO C')->setPosition(0)->setInheritsAssociations(false);
+        $cut->setParent($root);
+        $this->persist($centre, $root, $cut);
+
+        $exported = $this->exporter->export($centre);
+        $json     = (string) json_encode($exported);
+        self::assertSame(1, substr_count($json, '"inherits"'), 'only on the item that does not inherit');
+        self::assertStringContainsString('"inherits":false', $json);
+
+        $this->importer->import($exported, $centre);
+        $this->em->clear();
+        /** @var ListItemRepository $items */
+        $items    = self::getContainer()->get(ListItemRepository::class);
+        $roots    = $items->findRootsByCentre($centre);
+        $children = $items->findChildrenByParent($roots[0]);
+        self::assertTrue($roots[0]->inheritsAssociations());
+        self::assertFalse($children[0]->inheritsAssociations());
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->importer->import(['type' => 'list_items', 'items' => [['name' => 'A', 'active' => true, 'inherits' => 'no', 'children' => []]]] + $exported, $centre);
+    }
+
     public function testImportReplacesTheWholeExistingTree(): void
     {
         $centre  = $this->centre();

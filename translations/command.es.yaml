@@ -95,6 +95,7 @@ inheritance_report.description: 'Solo lectura: tras actualizar a la herencia acu
 inheritance_report.no_items: 'Ningún elemento tiene más asociaciones que con la regla anterior: nada cambia.'
 inheritance_report.items_title: 'Elementos que ahora tienen más asociaciones que con la regla anterior (usaban solo las del elemento más cercano que tenía alguna):'
 inheritance_report.covered_title: 'Elementos con una asociación propia que antes acotaba lo heredado y ahora queda cubierta por una más amplia de un elemento superior (la actividad puede pedir más entregas; revisa si hay que reorganizar la asociación):'
+inheritance_report.cut_title: 'Ramas que no heredan de los elementos superiores («No heredar»): ni ellas ni lo que tienen debajo reciben lo de más arriba.'
 inheritance_report.col.item: 'Elemento'
 inheritance_report.col.former: 'Hasta ahora'
 inheritance_report.col.added: 'Se añade (heredada de)'

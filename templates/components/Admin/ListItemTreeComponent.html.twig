@@ -420,6 +420,30 @@
                     {% endfor %}
                 </div>
 
+                {# ── «No heredar» (not for a root: nothing above it) ─────── #}
+                {% if sel.parent is not null %}
+                    {% set inheritance = this.inheritanceFor(sel) %}
+                    {% set from_above = (inheritance.associations|map(p => p.association.label ~ ' (' ~ p.item.name ~ ')'))|merge(inheritance.teachers|map(p => p.teacher.name.full ~ ' (' ~ p.item.name ~ ')')) %}
+                    <div class="border-t border-gray-100 pt-4" data-testid="inherit-panel">
+                        <label class="flex cursor-pointer items-start gap-2 text-sm text-gray-700">
+                            <input type="checkbox" class="mt-0.5 rounded border-gray-300 text-forest-600 focus:ring-forest-500"
+                                   {{ sel.inheritsAssociations ? '' : 'checked' }}
+                                   data-action="live#action" data-live-action-param="toggleInherits">
+                            <span>
+                                <span class="font-medium">{{ 'responsibilities.lists.inherit.label'|trans({}, 'admin') }}</span>
+                                <span class="mt-0.5 block text-xs text-gray-500">{{ 'responsibilities.lists.inherit.help'|trans({}, 'admin') }}</span>
+                            </span>
+                        </label>
+                        {% if from_above is not empty %}
+                            <p class="mt-2 text-xs {{ sel.inheritsAssociations ? 'text-gray-500' : 'text-amber-700' }}" data-testid="inherit-effect">
+                                {{ (sel.inheritsAssociations ? 'responsibilities.lists.inherit.would_cut' : 'responsibilities.lists.inherit.cut')|trans({'%what%': from_above|join(', '), '%count%': inheritance.leaves}, 'admin') }}
+                            </p>
+                        {% elseif not sel.inheritsAssociations %}
+                            <p class="mt-2 text-xs text-gray-500" data-testid="inherit-effect">{{ 'responsibilities.lists.inherit.nothing_above'|trans({}, 'admin') }}</p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
                 {# ── Save / delete ────────────────────────────────────── #}
                 <div class="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4">
                     <span class="ml-auto"></span>

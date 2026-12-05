@@ -210,8 +210,20 @@ un elemento superior, el panel avisa en ámbar («Ya la hereda de «X»») de qu
 
 ![Panel de «2º DAW»: en «Asociado a», la etiqueta «2º DAW» y, debajo, en gris, «Además, de «Formación Profesional»: Departamento › Informática»](img/responsabilidades-elemento-propia.png)
 
-Como lo heredado ya no se puede tapar, si un grupo de una materia lo lleva otro departamento hay que
-asociar el departamento a las hojas y no a la materia.
+**No heredar de los elementos superiores.** A veces lo heredado no vale para una parte de la rama: un
+grupo de una materia que imparte otro departamento, por ejemplo. Para eso, el panel del elemento tiene la casilla **«No heredar de los
+elementos superiores»** (en todos menos en los de primer nivel, que no tienen nada por encima). Con
+ella marcada, el elemento se queda **solo con sus propias asociaciones y docentes**, y lo que cuelga de
+él hereda de él hacia abajo, pero nada de más arriba.
+
+Antes de marcarla, debajo dice qué dejaría de recibir y a cuántos elementos afecta («Si lo marcas,
+dejará de recibir: Departamento › Matemáticas (Matemáticas). Afecta a 2 elementos.»). Una vez marcada,
+el aviso pasa a ámbar y dice lo que ya no recibe. Al desmarcarla vuelve a heredar como antes. Cortar
+la herencia cambia quién entrega en las actividades que trabajan con esa rama, igual que cambiar sus
+asociaciones; las entregas que ya existen no se tocan.
+
+Así, para el grupo de Matemáticas que lleva el departamento de Física: se asocia «Departamento ›
+Física» al grupo y se marca «No heredar» en él, sin tocar la asociación de la materia.
 
 **Lo que falta por asociar.** En la barra del árbol, un contador por cada lista asociada dice
 cuántas hojas no tienen ningún elemento de ella, propio o heredado («2 sin Evaluación»); al pulsarlo,

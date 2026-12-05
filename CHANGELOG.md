@@ -7,6 +7,13 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+
+- Catálogo de listas: casilla **«No heredar de los elementos superiores»** en el panel de cada elemento. Con ella marcada,
+  el elemento y su rama tienen solo sus propias asociaciones y docentes, sin los de más arriba (por ejemplo, un grupo de una
+  materia que imparte otro departamento). Antes de marcarla, el panel dice qué dejaría de recibir y a cuántos elementos
+  afecta. Una migración añade la marca, que viene desmarcada en todos: nada cambia hasta que se use.
+
 ### Changed
 
 - En el móvil y la tableta, las entradas del menú lateral y los enlaces de texto sueltos («Ver todas mis actividades →», el

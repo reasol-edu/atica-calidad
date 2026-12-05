@@ -1129,6 +1129,36 @@ class ListItemTreeComponent extends AbstractController
         $this->onlyWithoutLinkTo  = '';
     }
 
+    // ── «No heredar» ──────────────────────────────────────────────────────────
+
+    /**
+     * Turns the selected item's inheritance off or on («No heredar»). Off, it keeps only its own associations and teachers, and its
+     * branch inherits from it, nothing from above: the way to cover what an ancestor gives (inheritance accumulates).
+     */
+    #[LiveAction]
+    public function toggleInherits(): void
+    {
+        $selected = $this->getSelected();
+        if ($selected === null || $selected->getParent() === null) {
+            return; // a root has nothing above to inherit
+        }
+
+        $selected->setInheritsAssociations(!$selected->inheritsAssociations());
+        $this->save();
+        $this->flashSuccess($this->t($selected->inheritsAssociations() ? 'responsibilities.lists.inherit.flash.on' : 'responsibilities.lists.inherit.flash.off'));
+    }
+
+    /**
+     * What «No heredar» means for an item, to say it beside the box: what comes from above (cut while it does not inherit) and how
+     * many elements of its branch — itself included when it is a leaf — that reaches.
+     *
+     * @return array{associations: list<array{item: ListItem, association: \App\Model\ListItemAssociation}>, teachers: list<array{item: ListItem, teacher: \App\Entity\Teacher}>, leaves: int}
+     */
+    public function inheritanceFor(ListItem $item): array
+    {
+        return $item->getInheritanceFromAbove() + ['leaves' => \count($this->items->findLeafIdsUnder($item))];
+    }
+
     /** Whether the tree shows only part of each list («Sin docente», «sin Departamento»): then nothing can be dragged. */
     public function isFiltered(): bool
     {

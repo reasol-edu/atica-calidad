@@ -35,6 +35,14 @@ class ListItem
     #[ORM\Column]
     private bool $active = true;
 
+    /**
+     * Whether it takes the associations of the items above (profiles, linked elements, teachers). Off («No heredar»), the item has
+     * only its own, and its children inherit from it downwards, nothing from higher up: the one way to cover what an ancestor gives
+     * since inheritance accumulates (a group of a subject taught by another department).
+     */
+    #[ORM\Column(options: ['default' => true])]
+    private bool $inheritsAssociations = true;
+
     #[ORM\ManyToOne(targetEntity: self::class, inversedBy: 'children')]
     #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
     private ?self $parent = null;
@@ -147,6 +155,18 @@ class ListItem
     public function setActive(bool $active): static
     {
         $this->active = $active;
+
+        return $this;
+    }
+
+    public function inheritsAssociations(): bool
+    {
+        return $this->inheritsAssociations;
+    }
+
+    public function setInheritsAssociations(bool $inherits): static
+    {
+        $this->inheritsAssociations = $inherits;
 
         return $this;
     }
@@ -615,7 +635,49 @@ class ListItem
     }
 
     /**
-     * This item followed by its ancestors, closest first, guarded against cycles.
+     * What this item would receive from above if it inherited — what «No heredar» cuts, to say so where it is set: the associations and
+     * teachers of the items above (as far as they themselves inherit), leaving out what the item has as its own. Empty for a root.
+     *
+     * @return array{associations: list<array{item: self, association: ListItemAssociation}>, teachers: list<array{item: self, teacher: Teacher}>}
+     */
+    public function getInheritanceFromAbove(): array
+    {
+        $result = ['associations' => [], 'teachers' => []];
+        if ($this->parent === null) {
+            return $result;
+        }
+
+        $associationKeys = [];
+        foreach ($this->getAssociations() as $association) {
+            $associationKeys[$association->key()] = true;
+        }
+        $teacherKeys = [];
+        foreach ($this->teacherAssociations as $own) {
+            $teacherKeys[$own->getTeacher()->getId()->toRfc4122()] = true;
+        }
+
+        foreach ($this->parent->selfAndAncestors() as $node) {
+            foreach ($node->getAssociations() as $association) {
+                if (!isset($associationKeys[$association->key()])) {
+                    $associationKeys[$association->key()] = true;
+                    $result['associations'][]             = ['item' => $node, 'association' => $association];
+                }
+            }
+            foreach ($node->teacherAssociations as $link) {
+                $key = $link->getTeacher()->getId()->toRfc4122();
+                if (!isset($teacherKeys[$key])) {
+                    $teacherKeys[$key]     = true;
+                    $result['teachers'][]  = ['item' => $node, 'teacher' => $link->getTeacher()];
+                }
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * This item followed by the ancestors it inherits from, closest first, guarded against cycles: the walk stops at the first one that
+     * does not inherit («No heredar»), which is included — it keeps its own and passes them down, but nothing from above it.
      *
      * @return list<self>
      */
@@ -626,6 +688,9 @@ class ListItem
         for ($node = $this; $node !== null && !isset($seen[spl_object_id($node)]); $node = $node->parent) {
             $seen[spl_object_id($node)] = true;
             $nodes[]                    = $node;
+            if (!$node->inheritsAssociations) {
+                break;
+            }
         }
 
         return $nodes;

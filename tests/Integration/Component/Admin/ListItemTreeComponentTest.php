@@ -1403,4 +1403,50 @@ final class ListItemTreeComponentTest extends ControllerTestCase
         self::assertStringContainsString('data-parent-id="' . $rootId . '"', $html, 'each node carries its own child sortable list');
         self::assertStringContainsString('js-drag-handle', $html);
     }
+
+    /**
+     * «No heredar» in the element's panel: it says what comes from above and how far it reaches before it is set, what it no longer
+     * receives once set; it is saved, can be undone, and a root (nothing above it) does not offer it.
+     */
+    public function testNotInheritingIsSetFromThePanelSayingWhatItCuts(): void
+    {
+        $centre  = $this->centre();
+        $subject = (new ListItem())->setEducationalCentre($centre)->setName('Matemáticas');
+        $group   = (new ListItem())->setEducationalCentre($centre)->setName('1º ESO C');
+        $group->setParent($subject);
+        $leafA   = (new ListItem())->setEducationalCentre($centre)->setName('Desdoble A');
+        $leafA->setParent($group);
+        $leafB   = (new ListItem())->setEducationalCentre($centre)->setName('Desdoble B');
+        $leafB->setParent($group);
+        $profile = (new SpecificProfile())->setEducationalCentre($centre)->setName('Jefatura de Matemáticas');
+        $subject->addProfileAssociation($profile);
+        $admin   = $this->admin();
+        $centre->getAdmins()->add($admin);
+        $this->persist($centre, $subject, $group, $leafA, $leafB, $profile, $admin);
+        $groupId = $group->getId()->toRfc4122();
+
+        $this->loginAs($admin, $centre);
+        $component = $this->createLiveComponent('Admin:ListItemTreeComponent', ['centre' => $centre], $this->client);
+
+        $component->call('selectItem', ['id' => $subject->getId()->toRfc4122()]);
+        self::assertStringNotContainsString('data-testid="inherit-panel"', (string) $component->render(), 'a root has nothing above to inherit');
+
+        $component->call('selectItem', ['id' => $groupId]);
+        $html = (string) $component->render();
+        self::assertStringContainsString('data-testid="inherit-panel"', $html);
+        self::assertStringContainsString('Si lo marcas, dejará de recibir: Jefatura de Matemáticas (Matemáticas). Afecta a 2 elementos.', html_entity_decode($html));
+
+        $component->call('toggleInherits');
+        $this->em->clear();
+        /** @var ListItemRepository $items */
+        $items = self::getContainer()->get(ListItemRepository::class);
+        self::assertFalse($items->findByIdAndCentre($groupId, $centre)?->inheritsAssociations());
+        $html = html_entity_decode((string) $component->render());
+        self::assertStringContainsString('No recibe: Jefatura de Matemáticas (Matemáticas). Afecta a 2 elementos.', $html);
+        self::assertSame([], $items->findByIdAndCentre($leafA->getId()->toRfc4122(), $centre)?->getEffectiveAssociations(), 'the branch no longer gets the subject\'s');
+
+        $component->call('toggleInherits');
+        $this->em->clear();
+        self::assertTrue($items->findByIdAndCentre($groupId, $centre)?->inheritsAssociations(), 'and back');
+    }
 }

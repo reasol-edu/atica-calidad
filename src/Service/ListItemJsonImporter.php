@@ -91,6 +91,9 @@ class ListItemJsonImporter
             if (!is_bool($node['active'] ?? null)) {
                 throw new \InvalidArgumentException('Each list item needs a boolean "active".');
             }
+            if (array_key_exists('inherits', $node) && !is_bool($node['inherits'])) {
+                throw new \InvalidArgumentException('"inherits", when present, must be a boolean.');
+            }
             $this->validateLevel($node['children'] ?? null, $depth + 1);
         }
     }
@@ -111,6 +114,7 @@ class ListItemJsonImporter
                 ->setEducationalCentre($centre)
                 ->setName(trim($name))
                 ->setActive($node['active'] === true)
+                ->setInheritsAssociations(($node['inherits'] ?? true) !== false)
                 ->setPosition($position);
             $item->setParent($parent);
 

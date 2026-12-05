@@ -58,7 +58,11 @@ class ListItemsInheritanceReportCommand extends Command
             // and apart those with an own association that used to narrow what they inherit and is now covered.
             $changed = [];
             $covered = [];
+            $cut     = [];
             foreach ($this->listItems->findAllByCentre($centre) as $item) {
+                if (!$item->inheritsAssociations() && $item->getParent() !== null) {
+                    $cut[] = [$this->path($item)];
+                }
                 $before = $this->formerAssociations($item);
                 $known  = [];
                 foreach ($before as $association) {
@@ -93,6 +97,12 @@ class ListItemsInheritanceReportCommand extends Command
             if ($covered !== []) {
                 $io->writeln($t('inheritance_report.covered_title'));
                 $io->table([$t('inheritance_report.col.item'), $t('inheritance_report.col.own'), $t('inheritance_report.col.covered_by')], $covered);
+            }
+            // The branches where «No heredar» is set: what is above them does not reach them (nor anything under them).
+            if ($cut !== []) {
+                usort($cut, static fn (array $a, array $b): int => strnatcasecmp($a[0], $b[0]));
+                $io->writeln($t('inheritance_report.cut_title'));
+                $io->table([$t('inheritance_report.col.item')], $cut);
             }
 
             $activityRows = [];

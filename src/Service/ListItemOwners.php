@@ -91,11 +91,10 @@ final class ListItemOwners
     {
         $teacher = $who['teacher'] ?? null;
         if ($teacher !== null) {
-            for ($node = $item; $node !== null; $node = $node->getParent()) {
-                foreach ($node->getTeachers() as $associated) {
-                    if ($associated->getId()->toRfc4122() === $teacher) {
-                        return true;
-                    }
+            // Own and inherited, as far as the item inherits («No heredar» cuts the walk).
+            foreach ($item->getEffectiveTeachers() as $associated) {
+                if ($associated->getId()->toRfc4122() === $teacher) {
+                    return true;
                 }
             }
         }
