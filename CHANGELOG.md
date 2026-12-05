@@ -7,6 +7,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.17.0] - 2026-12-05
+
+Una migración: añade el ajuste global «Avisar de versiones nuevas», desactivado. Se aplica sola al arrancar (en Plesk, con
+`doctrine:migrations:migrate`).
+
 ### Added
 
 - **Los filtros se guardan en la dirección de la página** en Mis actividades, el calendario y los listados de
