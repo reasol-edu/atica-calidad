@@ -30,6 +30,7 @@ class AdminController extends AbstractController
         private readonly FailedMessages $failedMessages,
         private readonly ActivityLogRepository $activityLog,
         private readonly GlobalSettingValueRepository $globalSettings,
+        private readonly \App\Service\Update\LatestReleaseChecker $latestRelease,
     ) {}
 
     #[Route('/admin', name: 'app_admin')]
@@ -42,6 +43,7 @@ class AdminController extends AbstractController
             'failed_count' => $this->failedMessages->count(),
             'log_latest'   => $this->activityLog->latestCreatedAt(),
             'settings_set' => $this->globalSettings->countAll(),
+            'update'       => $this->latestRelease->status(),
             'stats'       => [
                 'teachers_total'  => $this->teachers->countAll(),
                 'teachers_active' => $this->teachers->countActive(),

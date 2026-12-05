@@ -150,5 +150,26 @@
         </div>
         {% include 'admin/backup/_status.html.twig' with {backup: backup, full: true} only %}
     </section>
+
+    {# ── Version: the installed one and, when the (opt-in) check is on, whether a later one is published ── #}
+    <section id="version" class="scroll-mt-20 rounded-2xl border border-gray-200 bg-white px-6 py-4 shadow-xs">
+        <h2 class="mb-2 text-base font-semibold text-gray-900">{{ 'system.version.title'|trans({}, 'admin') }}</h2>
+        <div class="space-y-2 text-sm">
+            <p class="text-gray-700">{{ 'system.version.installed'|trans({'%version%': app_version}, 'admin') }}</p>
+            {% if update.state == 'newer' %}
+                <p class="rounded-xl border border-forest-200 bg-forest-50 px-3.5 py-2.5 text-forest-800">
+                    {{ 'system.version.newer'|trans({'%version%': update.version}, 'admin') }}
+                    <a href="{{ update.url }}" target="_blank" rel="noopener noreferrer" class="font-medium underline hover:text-forest-950">{{ 'system.version.see_release'|trans({}, 'admin') }}</a>
+                </p>
+                <p class="text-gray-500">{{ 'system.version.update_help'|trans({}, 'admin') }}</p>
+            {% elseif update.state == 'current' %}
+                <p class="text-green-700">{{ 'system.version.current'|trans({}, 'admin') }}</p>
+            {% elseif update.state == 'unknown' %}
+                <p class="text-gray-500">{{ 'system.version.unknown'|trans({}, 'admin') }}</p>
+            {% else %}
+                <p class="text-gray-500">{{ 'system.version.disabled'|trans({}, 'admin') }}</p>
+            {% endif %}
+        </div>
+    </section>
 </div>
 {% endblock %}

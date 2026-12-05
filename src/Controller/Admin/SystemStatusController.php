@@ -43,6 +43,7 @@ class SystemStatusController extends AbstractController
         private readonly RateLimiterFactoryInterface $adminTestEmailLimiter,
         private readonly ActivityLogger $activityLog,
         private readonly TranslatorInterface $translator,
+        private readonly \App\Service\Update\LatestReleaseChecker $latestRelease,
     ) {}
 
     #[Route('', name: 'app_admin_system_status', methods: ['GET'])]
@@ -64,6 +65,7 @@ class SystemStatusController extends AbstractController
                 'awaiting'  =>$this->ocr->isUsable() ? $this->searchTexts->countAwaitingOcr(DocumentOcrService::mimeTypes(), DocumentOcrService::MAX_BYTES) : 0,
             ],
             'backup'       => $this->automaticBackup->status(),
+            'update'       => $this->latestRelease->status(),
             'email'        => $user instanceof Teacher ? $user->getEmail() : null,
         ]);
     }
