@@ -54,6 +54,7 @@ class FormFillController extends AbstractController
         private readonly FormDeliveredRows $deliveredRows,
         private readonly \App\Service\ActivityPendingOwnersFinder $pendingOwners,
         private readonly \App\Service\ActivityReminderSender $reminderSender,
+        #[\Symfony\Component\DependencyInjection\Attribute\Target('activity_reminder')]
         private readonly \Symfony\Component\RateLimiter\RateLimiterFactoryInterface $activityReminderLimiter,
     ) {}
 
