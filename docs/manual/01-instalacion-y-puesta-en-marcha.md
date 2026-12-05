@@ -152,9 +152,8 @@ arrancar a propósito. Si no estás seguro de qué contraseña usa tu instalaci�
 ### Plesk
 
 Ver [Actualizar a una nueva versión](15-despliegue-en-plesk.md#actualizar-a-una-nueva-version) en el
-anexo de Plesk. En resumen: `git pull`, `composer install --no-dev --optimize-autoloader`,
-recompilar los assets (`tailwind:build` + `asset-map:compile`), `doctrine:migrations:migrate` y
-regenerar la caché de `prod`.
+anexo de Plesk. En resumen: `git pull`, `composer install --no-dev --optimize-autoloader` (que
+recompila solo el CSS y los assets), `doctrine:migrations:migrate` y regenerar la caché de `prod`.
 
 ### Ubuntu Server (binario nativo)
 

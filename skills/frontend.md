@@ -24,6 +24,12 @@ If you see an error about a half-rebuilt cache (e.g. messages about static
 analysis library classes "not found"), don't read it as a missing dependency —
 it's likely exactly this caching issue.
 
+`composer install --no-dev` (or `composer run-script post-install-cmd --no-dev`)
+also creates `public/assets/`: `App\Composer\ProductionAssets` compiles the CSS
+and the assets after every production install, for Plesk-style deployments. A
+plain `composer install` does not. If you run the production path to test it,
+delete `public/assets/` afterwards, or the dev server keeps serving that build.
+
 ## Content Security Policy: no inline handlers, a nonce on every `<script>`
 
 Every page goes out with `Content-Security-Policy-Report-Only` (`App\Security\ContentSecurityPolicy`, sent by
