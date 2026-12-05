@@ -112,8 +112,11 @@ final class FormLayoutTest extends TestCase
 
     public function testTheDefaultHeaderIsTheOneTheMigrationSeeds(): void
     {
-        // (The migration has one file per engine, each with the same class name: the SQLite one is enough.)
-        require_once __DIR__ . '/../../../../migrations/sqlite/Version20261123160000.php';
+        // (The migration has one file per engine, each with the same class name: the SQLite one is enough. When the suite runs on
+        // PostgreSQL or MySQL, the restore tests may have loaded that engine's one already: then that one is used.)
+        if (!class_exists(\DoctrineMigrations\Version20261123160000::class, false)) {
+            require_once __DIR__ . '/../../../../migrations/sqlite/Version20261123160000.php';
+        }
         $seeded = (new \ReflectionClassConstant(\DoctrineMigrations\Version20261123160000::class, 'NEW'))->getValue();
 
         self::assertSame($seeded, FormLayout::defaultHeader(), 'the setting\'s default and the built-in one are the same');

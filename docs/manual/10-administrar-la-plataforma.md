@@ -657,6 +657,20 @@ tiene usuarios conectados, activa antes el [modo mantenimiento](#modo-mantenimie
 trabaja mientras se aplican las migraciones. Desactívalo al terminar, cuando hayas comprobado que
 la aplicación arranca.
 
+### Aviso de versión nueva (opcional) {#aviso-de-version-nueva}
+
+La aplicación puede avisar a los administradores globales cuando hay publicada una versión más
+reciente que la instalada: una franja en **Administración** y, con más detalle y el enlace a sus
+novedades en GitHub, el apartado **Versión** de **Estado del sistema**.
+
+Viene **desactivado**, porque para saberlo el servidor tiene que consultar un servicio externo: la
+última *release* del repositorio del proyecto en GitHub. Para activarlo, marca **Avisar de versiones
+nuevas** en **Ajustes globales**, categoría **Mantenimiento**. La consulta se hace como mucho una vez al
+día, con un tiempo máximo de pocos segundos (y se repite una hora después si falló, por ejemplo en un
+servidor sin salida a internet). Solo se recibe el número de versión: **no se envía ningún dato** del
+centro ni de las personas, y la aplicación no muestra el texto de la *release*. Desactivado, no se hace
+ninguna petición.
+
 Los pasos concretos dependen de cómo esté desplegada la aplicación (Docker, Plesk o binario nativo
 en Ubuntu Server) y están descritos en
 [Actualizar a la última versión publicada](01-instalacion-y-puesta-en-marcha.md#actualizar). En

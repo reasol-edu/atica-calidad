@@ -53,3 +53,141 @@ jobs:
 
       - name: Ejecutar tests
         run: php bin/phpunit
+
+  # Static analysis and checks PHPUnit does not see: types (PHPStan, max level), security advisories of the dependencies,
+  # syntax of templates, YAML and deployment scripts, and the wiring of the service container.
+  analisis:
+    runs-on: ubuntu-latest
+
+    env:
+      APP_ENV: test
+      APP_SECRET: test-secret-for-ci-only
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.4"
+          extensions: intl, pdo_sqlite, mbstring, ctype, dom, iconv, libxml
+          coverage: none
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
+      - name: Instalar dependencias
+        run: composer install --prefer-dist --no-interaction
+
+      - name: Avisos de seguridad de las dependencias
+        run: composer audit
+
+      # PHPStan reads the compiled container of the dev environment (phpstan.dist.neon).
+      - name: Compilar el contenedor de dev
+        run: php bin/console cache:warmup
+        env:
+          APP_ENV: dev
+
+      - name: PHPStan
+        run: php vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
+      - name: Plantillas, YAML y contenedor
+        run: |
+          php bin/console lint:twig templates
+          php bin/console lint:yaml config translations
+          php bin/console lint:container
+
+      - name: Sintaxis de los scripts de despliegue
+        run: for f in dist/*.sh docker/*.sh; do bash -n "$f"; done
+
+  # The application supports PostgreSQL and MySQL besides SQLite: each platform's migrations and the whole suite are also
+  # run against a real server.
+  bases-de-datos:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # url: the suite's (the test environment appends «_test» to the name). migrate: the database created with the
+          # migrations; migrated: the same with the suffix, to compare it with the mapping (MigrationsMatchMappingTest).
+          - db: postgresql
+            url: "postgresql://app:app@127.0.0.1:5432/app?serverVersion=16&charset=utf8"
+            migrate: "postgresql://app:app@127.0.0.1:5432/migrated?serverVersion=16&charset=utf8"
+            migrated: "postgresql://app:app@127.0.0.1:5432/migrated_test?serverVersion=16&charset=utf8"
+          - db: mysql
+            url: "mysql://root:app@127.0.0.1:3306/app?serverVersion=8.4.0&charset=utf8mb4"
+            migrate: "mysql://root:app@127.0.0.1:3306/migrated?serverVersion=8.4.0&charset=utf8mb4"
+            migrated: "mysql://root:app@127.0.0.1:3306/migrated_test?serverVersion=8.4.0&charset=utf8mb4"
+
+    # Both servers start in both jobs of the matrix (it costs seconds); each job uses its own.
+    services:
+      postgresql:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U app" --health-interval 5s --health-timeout 5s --health-retries 10
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: app
+          MYSQL_DATABASE: app_test
+        ports: ["3306:3306"]
+        options: --health-cmd "mysqladmin ping -papp" --health-interval 5s --health-timeout 5s --health-retries 20
+
+    env:
+      APP_ENV: test
+      APP_SECRET: test-secret-for-ci-only
+      DATABASE_URL: ${{ matrix.url }}
+      MIGRATIONS_PATH: migrations/${{ matrix.db }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.4"
+          extensions: intl, pdo_sqlite, pdo_pgsql, pdo_mysql, mbstring, ctype, dom, iconv, libxml
+          coverage: none
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
+      - name: Instalar dependencias
+        run: composer install --prefer-dist --no-interaction
+
+      - name: Cachear binario de Tailwind
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: var/tailwind/v4.1.11
+          key: tailwind-v4.1.11-linux-x64
+
+      - name: Compilar Tailwind CSS
+        run: php bin/console tailwind:build
+
+      - name: Calentar caché de test
+        run: php bin/console cache:warmup
+
+      - name: Pre-compilar íconos para los tests
+        run: php bin/console ux:icons:warm-cache
+
+      # All of the platform's migrations, from the first to the last, in a database of their own.
+      - name: Ejecutar las migraciones
+        env:
+          DATABASE_URL: ${{ matrix.migrate }}
+        run: |
+          php bin/console doctrine:database:create --if-not-exists
+          php bin/console doctrine:migrations:migrate --no-interaction
+
+      - name: Ejecutar tests
+        env:
+          SCHEMA_DRIFT_DATABASE_URL: ${{ matrix.migrated }}
+        run: php bin/phpunit

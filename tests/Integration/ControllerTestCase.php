@@ -8,7 +8,6 @@ use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
 use App\Entity\Teacher;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -29,18 +28,14 @@ abstract class ControllerTestCase extends WebTestCase
         $em       = self::getContainer()->get('doctrine.orm.entity_manager');
         $this->em = $em;
 
-        (new SchemaTool($this->em))->createSchema(
-            $this->em->getMetadataFactory()->getAllMetadata()
-        );
+        \App\Tests\Support\TestDatabase::create($this->em);
 
         $this->seedDefaultSettings();
     }
 
     protected function tearDown(): void
     {
-        (new SchemaTool($this->em))->dropSchema(
-            $this->em->getMetadataFactory()->getAllMetadata()
-        );
+        \App\Tests\Support\TestDatabase::drop($this->em);
         \App\Tests\Support\RestoreStateCleaner::clean(self::getContainer());
 
         parent::tearDown();

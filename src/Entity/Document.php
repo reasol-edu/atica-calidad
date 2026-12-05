@@ -81,7 +81,10 @@ class Document implements Trashable
     private ?DocumentRevision $activeRevision = null;
 
     /** @var Collection<int, DocumentRevision> */
+    // From the oldest to the newest (the version is unique per document). Without it, the order was whatever the engine returned:
+    // the same as the insertion order in SQLite, not so in PostgreSQL.
     #[ORM\OneToMany(targetEntity: DocumentRevision::class, mappedBy: 'document', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['version' => \SortDirection::Ascending])]
     private Collection $revisions;
 
     public function __construct(Folder $folder, string $name)

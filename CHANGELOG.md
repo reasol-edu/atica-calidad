@@ -16,6 +16,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Fixed
 
+- Las versiones de un documento se ordenan siempre de la más antigua a la más reciente, y las entregas de una actividad
+  con la misma posición, por su fecha de subida. Antes, con PostgreSQL o MySQL, el orden de los empates podía variar.
 - Cloudflare Tunnel: el instalador de Ubuntu añade el repositorio de `cloudflared` para «any» en vez de para el nombre en
   clave de la versión de Ubuntu, para el que Cloudflare no siempre publica paquetes; en esas versiones, la instalación
   fallaba. En Docker, el protocolo del túnel se puede cambiar con `CLOUDFLARED_PROTOCOL` (por ejemplo, `http2` si la red

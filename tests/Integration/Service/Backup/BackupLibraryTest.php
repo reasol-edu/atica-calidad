@@ -38,7 +38,11 @@ final class BackupLibraryTest extends RepositoryTestCase
 
         self::assertMatchesRegularExpression('/^atica-calidad-backup-\d{4}-\d{2}-\d{2}-\d{6}\.zip$/', $stored->name);
         self::assertFileExists($this->dir . '/' . $stored->name);
-        self::assertSame('SQLite', $stored->manifest?->platformName());
+        self::assertSame(
+            ['sqlite' => 'SQLite', 'postgresql' => 'PostgreSQL', 'mysql' => 'MySQL'][\App\Tests\Support\TestDatabase::platform($this->em->getConnection())],
+            $stored->manifest?->platformName(),
+            'the platform the suite runs on',
+        );
         self::assertTrue($stored->isRestorable());
         self::assertNull($stored->problem);
 
