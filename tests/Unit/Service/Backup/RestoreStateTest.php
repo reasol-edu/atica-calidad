@@ -85,6 +85,31 @@ final class RestoreStateTest extends TestCase
         self::assertFalse($this->state->isRunning());
     }
 
+    public function testALockHeldOnAnotherHostIsNotJudgedByItsPid(): void
+    {
+        // Docker: the restore runs in the application's container and the worker, in another one, shares var/ but cannot see
+        // that process. To it the PID does not exist, and it used to remove the lock halfway through the restore.
+        $this->writeLock(['started' => time() - 30, 'pid' => 4_194_000, 'host' => 'otro-contenedor', 'by' => 'a', 'file' => 'f.zip']);
+
+        self::assertTrue($this->state->isRunning());
+        self::assertTrue(is_file($this->dir . '/restore.lock'), 'The lock of another machine is left alone.');
+    }
+
+    public function testALockHeldOnAnotherHostStillExpiresWithAge(): void
+    {
+        $this->writeLock(['started' => time() - 5 * 3600, 'pid' => 4_194_000, 'host' => 'otro-contenedor', 'by' => 'a', 'file' => 'f.zip']);
+
+        self::assertFalse($this->state->isRunning());
+    }
+
+    public function testThePidIsRecordedWithTheHost(): void
+    {
+        $this->state->acquire('admin', 'backup.zip');
+        $this->state->attachPid((int) getmypid());
+
+        self::assertSame(gethostname(), $this->state->lockInfo()['host'] ?? null);
+    }
+
     public function testForceUnlockRemovesAStuckLock(): void
     {
         $this->state->acquire('admin', 'backup.zip');
