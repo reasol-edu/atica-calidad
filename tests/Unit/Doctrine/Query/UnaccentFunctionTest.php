@@ -8,7 +8,7 @@ use App\Doctrine\Query\UnaccentFunction;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
-use Doctrine\DBAL\Platforms\SqlitePlatform;
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\ORM\Query\AST\Node;
 use Doctrine\ORM\Query\SqlWalker;
 use PHPUnit\Framework\Attributes\After;
@@ -98,7 +98,9 @@ final class UnaccentFunctionTest extends TestCase
 
     public function testLeavesTheExpressionUnchangedOnAnyOtherPlatform(): void
     {
-        $connection = $this->connectionFor(new SqlitePlatform());
+        // SQLitePlatform with this exact case: Linux (CI) autoloads by file name, and «SqlitePlatform» only worked when SQLite
+        // had already loaded the class (on PostgreSQL or MySQL it failed).
+        $connection = $this->connectionFor(new SQLitePlatform());
 
         $function = new UnaccentFunction('UNACCENT');
         $function->stringPrimary = $this->createStub(Node::class);
