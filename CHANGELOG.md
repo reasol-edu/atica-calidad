@@ -7,6 +7,13 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+
+- Plesk y despliegues con Git: `composer install --no-dev` **compila también el CSS y los assets**, así que ya no hay que
+  ejecutar `tailwind:build` y `asset-map:compile` a mano en cada actualización. Si no puede (un hosting que no deja
+  ejecutar procesos, por ejemplo), la instalación termina igualmente con un aviso que dice qué ejecutar. Se puede omitir
+  con `ATICA_SKIP_ASSET_BUILD=1`.
+
 ### Fixed
 
 - Cloudflare Tunnel: el instalador de Ubuntu añade el repositorio de `cloudflared` para «any» en vez de para el nombre en
