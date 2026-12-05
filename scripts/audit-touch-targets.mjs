@@ -78,8 +78,11 @@ for (const [username, password] of users) {
             const vw = document.documentElement.clientWidth;
             const visible = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && e.closest('[hidden], .hidden') === null; };
             // Buttons and «button-looking» links (border, background or rounding), inside the content or the header.
-            const candidates = [...document.querySelectorAll('main button, main summary, main input[type="submit"], main a, header button, header a')]
-                .filter((e) => visible(e) && !e.closest('nav') && (e.matches('button, summary, input[type="submit"]') || /\b(rounded|border|bg-)/.test(e.className)));
+            // Plus the text links that stand on a line of their own («Ver todas mis actividades →»): the only thing in their parent.
+            // A link inside a sentence is not a target of its own (WCAG 2.5.8 leaves inline links out) and is not counted.
+            const standalone = (e) => e.matches('a') && (e.parentElement?.innerText ?? '').trim() === (e.innerText ?? '').trim();
+            const candidates = [...document.querySelectorAll('main button, main summary, main input[type="submit"], main a, header button, header a, aside nav a')]
+                .filter((e) => visible(e) && (!e.closest('nav') || e.closest('aside')) && (e.matches('button, summary, input[type="submit"]') || /\b(rounded|border|bg-)/.test(e.className) || standalone(e)));
             const small = [];
             const out   = [];
             // An element inside a horizontally scrolling container (a wide table, a calendar) may sit past the screen edge.

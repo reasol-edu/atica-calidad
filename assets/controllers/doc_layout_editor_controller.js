@@ -149,7 +149,9 @@ export default class extends Controller {
         const chain = () => this.editor.chain().focus();
         const group = () => {
             const g = document.createElement('div');
-            g.className = 'flex items-center gap-1';
+            // flex-wrap: a group wider than a phone (the table's buttons, the colours) wraps inside too; without it the
+            // last buttons stuck out of the card, which clipped them, and could not be reached.
+            g.className = 'flex flex-wrap items-center gap-1';
             this.toolbar.appendChild(g);
 
             return g;

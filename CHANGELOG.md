@@ -7,6 +7,18 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+
+- En el móvil y la tableta, las entradas del menú lateral y los enlaces de texto sueltos («Ver todas mis actividades →», el
+  nombre de un docente en un listado, la miga de pan) tienen ya una zona táctil de 44 px de alto, sin cambiar de aspecto.
+- El menú lateral tiene una barra de desplazamiento fina y discreta (en Windows era una barra clásica con pista blanca), por si
+  sus opciones llegan a no caber en la pantalla.
+
+### Fixed
+
+- En el móvil, los últimos botones de la barra del editor del encabezado y el pie (eliminar la tabla, quitar el color de fondo)
+  quedaban fuera de la tarjeta y no se podían pulsar: ahora saltan de línea.
+
 ## [2.17.0] - 2026-12-05
 
 Una migración: añade el ajuste global «Avisar de versiones nuevas», desactivado. Se aplica sola al arrancar (en Plesk, con
