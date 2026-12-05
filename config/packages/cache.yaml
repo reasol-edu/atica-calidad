@@ -15,5 +15,15 @@ framework:
         #app: cache.adapter.apcu
 
         # Namespaced pools use the above "app" backend by default
-        #pools:
-            #my.dedicated.cache: null
+        pools:
+            # The result of the check for the latest published version (see LatestReleaseChecker).
+            app.update_check: ~
+
+when@test:
+    framework:
+        cache:
+            pools:
+                # In memory: each test starts with it empty (otherwise the latest-version check would carry over from one to
+                # the next). Only this one: the login limiter uses the app cache and needs it to last across requests.
+                app.update_check:
+                    adapter: cache.adapter.array

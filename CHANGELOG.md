@@ -9,6 +9,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Added
 
+- **Aviso de versión nueva**, opcional. Activando el ajuste global «Avisar de versiones nuevas» (Mantenimiento), la
+  aplicación consulta como mucho una vez al día la última versión publicada en GitHub. Si hay una más reciente que la
+  instalada, lo avisa con una franja en Administración, y en Estado del sistema muestra los detalles y el enlace a sus
+  novedades. Viene **desactivado** porque contacta con un servicio externo: hasta que se active no se hace ninguna
+  petición, y solo se recibe el número de versión.
 - Plesk y despliegues con Git: `composer install --no-dev` **compila también el CSS y los assets**, así que ya no hay que
   ejecutar `tailwind:build` y `asset-map:compile` a mano en cada actualización. Si no puede (un hosting que no deja
   ejecutar procesos, por ejemplo), la instalación termina igualmente con un aviso que dice qué ejecutar. Se puede omitir

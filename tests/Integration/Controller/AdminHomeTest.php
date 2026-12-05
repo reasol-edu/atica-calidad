@@ -78,4 +78,32 @@ final class AdminHomeTest extends ControllerTestCase
 
         self::assertSelectorTextContains('body', '1 ajuste con valor propio.');
     }
+
+    /**
+     * The new-version notice: nothing, and no request, while it is off (as it ships); turned on, a strip in Administración when a
+     * later version is published, and the details with the project's own link in System status.
+     */
+    public function testTheNewVersionNoticeIsOptInAndLinksToTheProjectsRelease(): void
+    {
+        \App\Tests\Support\ReleaseHttpClient::clear();
+        \App\Tests\Support\ReleaseHttpClient::willPublish('v99.0.0');
+        $definition = (new SettingDefinition())->setKey('updates.check_enabled')->setType(SettingType::Boolean)->setDefaultValue('false')
+            ->setGlobalScope(true)->setCentreScope(false)->setTeacherScope(false)->setCategory('settings.category.maintenance');
+        $this->persist($definition);
+        $this->admin();
+
+        $crawler = $this->client->request('GET', '/admin');
+        self::assertCount(0, $crawler->filter('[data-update-notice]'));
+        $crawler = $this->client->request('GET', '/admin/estado');
+        self::assertStringContainsString('El aviso de versiones nuevas está desactivado', $crawler->filter('#version')->text());
+        self::assertSame(0, \App\Tests\Support\ReleaseHttpClient::$requests, 'off: nothing leaves the server');
+
+        $this->persist((new GlobalSettingValue())->setDefinition($this->em->getRepository(SettingDefinition::class)->findOneBy(['key' => 'updates.check_enabled']))->setValue('true'));
+        $crawler = $this->client->request('GET', '/admin');
+        self::assertStringContainsString('la 99.0.0', $crawler->filter('[data-update-notice]')->text());
+        $crawler = $this->client->request('GET', '/admin/estado');
+        $link    = $crawler->filter('#version a[target="_blank"]');
+        self::assertSame('https://github.com/reasol-edu/atica-calidad/releases/tag/v99.0.0', $link->attr('href'), 'not the address in the answer');
+        self::assertStringNotContainsString('<script>alert(1)', (string) $this->client->getResponse()->getContent(), 'the release\'s text is never shown');
+    }
 }

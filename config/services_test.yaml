@@ -17,3 +17,11 @@ when@test:
         App\Tests\Support\RecordingRestoreLauncher:
             public: true
         App\Service\Backup\RestoreLauncher: '@App\Tests\Support\RecordingRestoreLauncher'
+        # The latest-version check never goes out to the network in tests (see ReleaseHttpClient).
+        App\Tests\Support\ReleaseHttpClient:
+            public: true
+        App\Service\Update\LatestReleaseChecker:
+            autowire: true
+            public: true
+            arguments:
+                $client: '@App\Tests\Support\ReleaseHttpClient'
