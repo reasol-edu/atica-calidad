@@ -57,10 +57,35 @@ Common base for integration tests:
   every kernel reboot opens a fresh connection (and an empty database); without
   this the schema created in `setUp()` wouldn't survive across requests within a
   single test.
-- Creates the full schema with `SchemaTool::createSchema()` and drops it in
-  `tearDown()` with `dropSchema()` — every test starts from a clean database. This
-  is slow but deliberate: always use this base class for controller tests instead
-  of building the schema by hand.
+- Prepares the database with `App\Tests\Support\TestDatabase::create()` (and
+  `drop()` in `tearDown()`), as `RepositoryTestCase` does — every test starts from
+  a clean database. On SQLite `:memory:` that is the whole schema each time; on
+  PostgreSQL/MySQL the schema is created once and only emptied between tests
+  (rebuilt if a test changed the set of tables). Always use these base classes
+  instead of building the schema by hand.
+
+### The suite on PostgreSQL and MySQL
+
+CI (`.github/workflows/tests.yml`, job `bases-de-datos`) also runs the whole suite
+against PostgreSQL 16 and MySQL 8.4, and `MigrationsMatchMappingTest` compares
+the schema the migrations build with the entity mapping (skipped without
+`SCHEMA_DRIFT_DATABASE_URL`, and always on SQLite). To reproduce it locally, start
+throwaway containers and run with `DATABASE_URL` (the test env appends `_test`
+to the name) and `MIGRATIONS_PATH=migrations/<engine>`. What broke there and must
+not come back:
+
+- **Raw SQL written for SQLite**: binary UUID parameters (`toBinary()`), `1`/`0`
+  for booleans, `DATETIME`. Persist entities instead, or pass the `Uuid` with the
+  `'uuid'` DBAL type; compare ids with the type's database value.
+- **Reserved words**: a column named like a MySQL keyword (`key`) needs quoting
+  in the mapping (`name: '`key`'`).
+- **Order without a full `ORDER BY`**: ties (all `position` 0 in a fixture, a
+  collection without `#[ORM\OrderBy]`) come back in the insertion order on SQLite
+  and in any order elsewhere. Break ties in the query, or give fixtures distinct
+  positions.
+- **Loading another engine's migration**: the migration classes of each engine
+  share names; a test that needs the SQLite ones while the suite runs on another
+  engine runs in a separate process (see `RestoreOlderSchemaTest`).
 - Calls `seedDefaultSettings()`, currently a **no-op**: unlike the sibling
   project this harness was adapted from, ÁTICA Calidad has no fixed catalog of
   `SettingDefinition` rows that pages depend on to render (nothing outside the

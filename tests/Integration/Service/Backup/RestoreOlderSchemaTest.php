@@ -20,8 +20,13 @@ use Symfony\Component\Uid\Uuid;
  * migrations applied. It runs on a database of its own (a SQLite file with the REAL migrations), never on the suite's one, which is
  * built from the mapping: dropping every table there would leave the other tests without their schema.
  */
+#[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]
 final class RestoreOlderSchemaTest extends KernelTestCase
 {
+    // A process of its own: when the suite runs on PostgreSQL or MySQL, other tests may have loaded that engine's migration
+    // classes, which have the same names as the SQLite ones this test needs.
+    private mixed $previousMigrationsPath;
+
     /** Before the search index (document_file_text) and the settings that later migrations seed. */
     private const OLD = 'DoctrineMigrations\Version20261115100000';
 
@@ -46,6 +51,10 @@ final class RestoreOlderSchemaTest extends KernelTestCase
         $url                       = 'sqlite:///' . $this->workDir . '/db.sqlite';
         $_SERVER['DATABASE_URL']   = $_ENV['DATABASE_URL'] = $url;
         putenv('DATABASE_URL=' . $url);
+        // And SQLite's migrations, whatever engine the suite runs on.
+        $this->previousMigrationsPath = $_SERVER['MIGRATIONS_PATH'] ?? null;
+        $_SERVER['MIGRATIONS_PATH']   = $_ENV['MIGRATIONS_PATH'] = 'migrations/sqlite';
+        putenv('MIGRATIONS_PATH=migrations/sqlite');
 
         self::bootKernel();
 
@@ -74,6 +83,13 @@ final class RestoreOlderSchemaTest extends KernelTestCase
         } else {
             $_SERVER['DATABASE_URL'] = $_ENV['DATABASE_URL'] = $this->previousDatabaseUrl;
             putenv('DATABASE_URL=' . (string) $this->previousDatabaseUrl);
+        }
+        if ($this->previousMigrationsPath === null) {
+            unset($_SERVER['MIGRATIONS_PATH'], $_ENV['MIGRATIONS_PATH']);
+            putenv('MIGRATIONS_PATH');
+        } else {
+            $_SERVER['MIGRATIONS_PATH'] = $_ENV['MIGRATIONS_PATH'] = $this->previousMigrationsPath;
+            putenv('MIGRATIONS_PATH=' . (string) $this->previousMigrationsPath);
         }
 
         foreach (glob($this->workDir . '/*') ?: [] as $file) {

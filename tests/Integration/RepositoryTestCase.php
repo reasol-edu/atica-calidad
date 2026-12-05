@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Integration;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 abstract class RepositoryTestCase extends KernelTestCase
@@ -20,16 +19,12 @@ abstract class RepositoryTestCase extends KernelTestCase
         $em       = self::getContainer()->get('doctrine.orm.entity_manager');
         $this->em = $em;
 
-        (new SchemaTool($this->em))->createSchema(
-            $this->em->getMetadataFactory()->getAllMetadata()
-        );
+        \App\Tests\Support\TestDatabase::create($this->em);
     }
 
     protected function tearDown(): void
     {
-        (new SchemaTool($this->em))->dropSchema(
-            $this->em->getMetadataFactory()->getAllMetadata()
-        );
+        \App\Tests\Support\TestDatabase::drop($this->em);
         \App\Tests\Support\RestoreStateCleaner::clean(self::getContainer());
 
         parent::tearDown();

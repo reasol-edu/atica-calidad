@@ -415,12 +415,13 @@ final class ActivitySubmissionSlotBuilderTest extends RepositoryTestCase
         $evalEso    = (new ListItem())->setEducationalCentre($centre)->setName('ESO/Bach')->setParent($evaluation);
         $evalFp     = (new ListItem())->setEducationalCentre($centre)->setName('FP')->setParent($evaluation);
         $esoLeaves  = [];
-        foreach (['1ªEV', '2ªEV', 'Ordinaria', 'Extraordinaria'] as $name) {
-            $esoLeaves[] = (new ListItem())->setEducationalCentre($centre)->setName($name)->setParent($evalEso);
+        foreach (['1ªEV', '2ªEV', 'Ordinaria', 'Extraordinaria'] as $i => $name) {
+            $esoLeaves[] = (new ListItem())->setEducationalCentre($centre)->setName($name)->setParent($evalEso)->setPosition($i);
         }
         $fpLeaves = [];
-        foreach (['1ªEV', '2ªEV', 'Final 1', 'Final 2'] as $name) {
-            $fpLeaves[] = (new ListItem())->setEducationalCentre($centre)->setName($name)->setParent($evalFp);
+        // Their own positions, as the application gives them: with all of them at 0 the order is whatever the engine returns.
+        foreach (['1ªEV', '2ªEV', 'Final 1', 'Final 2'] as $i => $name) {
+            $fpLeaves[] = (new ListItem())->setEducationalCentre($centre)->setName($name)->setParent($evalFp)->setPosition($i);
         }
 
         $activity = $this->activity($category)->setFolder($folder)->setListItem($evaluation);

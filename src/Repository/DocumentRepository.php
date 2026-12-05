@@ -435,6 +435,9 @@ class DocumentRepository extends ServiceEntityRepository
             ->setParameter('folder', $folder->getId(), 'uuid')
             ->setParameter('cycleYear', $activityCycleYear)
             ->orderBy('d.position')
+            // Ties broken as in the other listings: otherwise the order was the engine's (PostgreSQL's differs from SQLite's).
+            ->addOrderBy('d.uploadedAt')
+            ->addOrderBy('d.id')
             ->getQuery()
             ->getResult();
 
