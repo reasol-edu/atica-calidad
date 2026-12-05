@@ -158,14 +158,18 @@ where it usually breaks:
 Touch target size is handled globally in `assets/styles/app.css` (section «Touch targets», `@media (pointer: coarse)`):
 buttons/links with compact padding (`py-1`…`py-2.5`) get `min-height: 2.5rem`; icon buttons and pills (`p-0.5/1/1.5/2`,
 `py-0.5`, `h-6…h-9`, header sort buttons, icon-only buttons) get an invisible vertical `::after` hit area. So write compact
-buttons normally. A text-only button with no padding at all (`text-xs font-medium text-forest-700`) is not covered: give it
+buttons normally. The sidebar's entries are 44 px, and a **text link that stands on its own** (no padding class, not inside a `<p>` or
+rich text: «Ver todas mis actividades →», a name in a table, a breadcrumb step) gets a 44 px invisible area centred on it. So a row
+made of an icon and a link is a `div`, not a `p` (inside a `p` it counts as a link in a sentence and gets nothing). «Has padding» is a
+whole `p-`/`px-`/`py-` class: match it with `[class^="p-"], [class*=" p-"]…`, never `[class*="p-"]`, which also catches `gap-3`. A text-only button with no padding at all (`text-xs font-medium text-forest-700`) is not covered: give it
 `py-1.5`/`py-2` (`py-2 sm:py-0` when desktop must keep its height). Never set `display` in that section (it would un-hide
 `hidden sm:inline-flex` buttons).
 
 **Verify with the audit**, not by eye: `scripts/audit-touch-targets.mjs [width]` visits ~350 screens as admin / management /
 quality / teachers in an emulated phone and reports page overflow, controls past the screen edge, and controls under 40 px
 grouped by class signature (needs the disposable demo database of `skills/screenshots.md`; it only does GETs). It must report
-0 overflows and no signatures at 320, 360, 390 and 768 px.
+0 overflows and no signatures at 320, 360, 390 and 768 px. It also counts the sidebar's entries and the text links that stand
+alone; run it with `MIN_HEIGHT=44` to check those (the buttons' own minimum stays 40).
 
 ## Accessible names: write them in the template
 

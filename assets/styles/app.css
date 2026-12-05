@@ -882,6 +882,24 @@ input[type="search"]::-ms-clear { display: none; }
     position: relative;
 }
 
+/* ── Sidebar scrollbar ──────────────────────────────────────────────────────────────────────────────────────────────
+   For when the menu grows taller than the screen. On a dark background Windows draws the classic bar with a white track: thin
+   instead, with a transparent track and a light, translucent thumb. macOS and iOS already overlay theirs and do not change.
+   (From GestConv+.) */
+.sidebar-scroll {
+    color-scheme: dark;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+}
+
+/* Browsers without scrollbar-width / scrollbar-color. */
+@supports not (scrollbar-width: thin) {
+    .sidebar-scroll::-webkit-scrollbar       { width: 8px; }
+    .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+    .sidebar-scroll::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.25); border-radius: 9999px; }
+    .sidebar-scroll::-webkit-scrollbar-thumb:hover { background: rgb(255 255 255 / 0.4); }
+}
+
 /* ── Touch targets ──────────────────────────────────────────────────────────────────────────────────────────────────
    On touch screens («coarse» pointer) small controls, designed for the mouse, end up 16–30 px tall: hard to hit and easy to
    confuse with the one next to them. Two rules, so hundreds of templates need no change:
@@ -919,6 +937,30 @@ input[type="search"]::-ms-clear { display: none; }
     /* The summaries of collapsible sections. */
     main details > summary {
         padding-block: 0.75rem;
+    }
+
+    /* The sidebar's entries: 44 px (they were 36). */
+    aside nav a {
+        min-height: 2.75rem;
+    }
+
+    /* Text links that stand on their own — «Ver todas mis actividades →», a name in a list or a table, a breadcrumb step: an
+       invisible area 44 px tall, centred on the text, without changing how they look. Not the links inside a sentence (a
+       paragraph, rich text): WCAG leaves them out, and a taller area would cover the lines above and below. Nor those with
+       padding (buttons, already covered above) or that draw their own ::after (Tailwind's after: utilities). */
+    /* «Has padding» means a whole p-/px-/py- class (also sm:p-…), not any «p-» inside a word (gap-3, top-2). */
+    main a:not([class^="p-"], [class*=" p-"], [class*=":p-"], [class^="px-"], [class*=" px-"], [class*=":px-"], [class^="py-"], [class*=" py-"], [class*=":py-"], [class*="after:"]):not(p a, .prose a, [class*="prose"] a):not(.absolute, .fixed, .sticky) {
+        position: relative;
+    }
+    main a:not([class^="p-"], [class*=" p-"], [class*=":p-"], [class^="px-"], [class*=" px-"], [class*=":px-"], [class^="py-"], [class*=" py-"], [class*=":py-"], [class*="after:"]):not(p a, .prose a, [class*="prose"] a)::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 2.75rem;
+        min-height: 100%;
+        transform: translateY(-50%);
     }
 }
 
