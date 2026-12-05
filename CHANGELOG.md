@@ -9,6 +9,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Fixed
 
+- Docker: mientras se restauraba una copia de seguridad, el worker (que va en otro contenedor y no ve el proceso de la
+  restauración) daba el bloqueo por abandonado y lo quitaba, y volvía a usar la base de datos a mitad de la restauración.
 - Docker: `MAILER_DSN` y `MAILER_FROM` no llegaban a los contenedores, así que en Docker no había forma de configurar el
   correo y los avisos se descartaban. Ahora se toman del fichero de variables, como las demás.
 
