@@ -7,6 +7,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.18.0] - 2026-12-06
+
+Una migración: añade a los elementos del catálogo la marca «No heredar», desmarcada en todos. Se aplica sola al arrancar (en
+Plesk, con `doctrine:migrations:migrate`).
+
 ### Added
 
 - Catálogo de listas: casilla **«No heredar de los elementos superiores»** en el panel de cada elemento. Con ella marcada,
