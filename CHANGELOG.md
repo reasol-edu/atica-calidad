@@ -7,6 +7,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Docker: `MAILER_DSN` y `MAILER_FROM` no llegaban a los contenedores, así que en Docker no había forma de configurar el
+  correo y los avisos se descartaban. Ahora se toman del fichero de variables, como las demás.
+
 ## [2.16.0] - 2026-12-02
 
 Sin migraciones.
