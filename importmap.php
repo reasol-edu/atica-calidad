@@ -87,4 +87,5 @@ return [
     'prosemirror-view/style/prosemirror.min.css' => ['version' => '1.43.0', 'type' => 'css'],
     'prosemirror-tables/style/tables.min.css' => ['version' => '1.8.5', 'type' => 'css'],
     'prosemirror-gapcursor/style/gapcursor.min.css' => ['version' => '1.4.1', 'type' => 'css'],
+    'es-module-shims' => ['version' => '2.8.4'],
 ];
