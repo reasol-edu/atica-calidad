@@ -1216,18 +1216,22 @@ export default class extends Controller {
                 : this.select(block.sourceModel || '', [['', '—'], ...models.map((m) => [m.id, m.name])], (v) => {
                     // The columns that read the other model's fields go with it; the own ones stay.
                     block.sourceModel = v;
+                    block.sourceTable = '';
                     block.columns = block.columns.filter((c) => !c.sourceField);
                     this.changed();
                 }, this.l.delivered_model)),
             h('p', { class: '-mt-2 text-xs text-gray-500', text: this.l.delivered_model_help }),
         ];
+        // What a row is: a delivery, or a row of one of the tables of the model (filled in with the model's fields, once they arrive).
+        const rowsBox = h('div', { class: 'space-y-1' });
         if (block.sourceModel) {
+            parts.push(rowsBox);
             parts.push(h('div', { class: 'space-y-1.5' }, [
                 h('p', { class: 'text-xs font-medium text-gray-600', text: this.l.delivered_columns }),
                 fields,
                 h('p', { class: 'text-xs text-gray-500', text: this.l.delivered_columns_help }),
             ]));
-            this.fillDeliveredFields(block, fields);
+            this.fillDeliveredFields(block, fields, rowsBox);
         }
         const card = (value, label, help) => h('label', {
             class: 'flex cursor-pointer items-start gap-3 rounded-xl border border-gray-200 px-4 py-3 transition-colors hover:border-gray-300 has-[:checked]:border-forest-400 has-[:checked]:bg-forest-50',
@@ -1261,7 +1265,7 @@ export default class extends Controller {
     }
 
     /** The named fields of the chosen model (asked once per model and kept), as boxes to tick, in $container. */
-    async fillDeliveredFields(block, container) {
+    async fillDeliveredFields(block, container, rowsBox) {
         // Called while the page is being drawn: its container is in the page only once that is done.
         await Promise.resolve();
         const id = block.sourceModel;
@@ -1280,12 +1284,29 @@ export default class extends Controller {
         if (!container.isConnected || block.sourceModel !== id) {
             return; // drawn again meanwhile
         }
-        const { fields, editUrl } = this.namedFields[id];
+        const { fields: documentFields, tables = [], editUrl } = this.namedFields[id];
         // The first time a model's fields arrive, the columns that read them can say which field that is (drawn again, once).
         if (fresh && block.columns.some((c) => c.sourceField)) {
             this.render();
             return;
         }
+        // «Filas»: one per delivery, or one per row of a table of the model (then the columns are that table's).
+        const table = block.sourceTable ? tables.find((t) => t.name === block.sourceTable) : null;
+        if (rowsBox) {
+            rowsBox.replaceChildren(
+                this.labelled(this.l.delivered_table, this.select(block.sourceTable || '', [
+                    ['', this.l.delivered_table_each],
+                    ...tables.map((t) => [t.name, [t.section, t.label].filter(Boolean).join(' · ')]),
+                    ...(block.sourceTable && !table ? [[block.sourceTable, block.sourceTable]] : []),
+                ], (v) => {
+                    block.sourceTable = v;
+                    block.columns = block.columns.filter((c) => !c.sourceField);
+                    this.changed();
+                }, this.l.delivered_table), 'max-w-md'),
+                h('p', { class: 'text-xs text-gray-500', text: tables.length === 0 ? this.l.delivered_no_tables : this.l.delivered_table_help }),
+            );
+        }
+        const fields = block.sourceTable ? (table ? table.columns : []) : documentFields;
         if (fields.length === 0) {
             container.replaceChildren(h('p', { class: 'text-sm text-amber-800' }, [
                 this.l.delivered_no_fields + ' ',
@@ -1326,13 +1347,27 @@ export default class extends Controller {
 
     /** A column that reads a delivery: only its label, unit, decimals and total are the model's; the rest is the delivery's. */
     sourceColumnProps(column, block) {
-        const field = ((this.namedFields || {})[block.sourceModel]?.fields || []).find((f) => f.name === column.sourceField);
+        const known = (this.namedFields || {})[block.sourceModel];
+        const ofTable = Boolean(block.sourceTable);
+        const field = ofTable
+            ? ((known?.tables || []).find((t) => t.name === block.sourceTable)?.columns || []).find((f) => f.name === column.sourceField)
+            : (known?.fields || []).find((f) => f.name === column.sourceField);
         const parts = [
             h('p', { class: 'text-xs text-gray-500' }, [
                 h('span', { class: 'mr-1.5 rounded bg-forest-50 px-1.5 py-0.5 font-medium text-forest-700', text: this.l.delivered_badge }),
-                this.l.delivered_reads.replace('%label%', field ? field.label : column.sourceField).replace('%name%', column.sourceField),
+                (ofTable ? this.l.delivered_reads_table : this.l.delivered_reads).replace('%label%', field ? field.label : column.sourceField).replace('%name%', column.sourceField),
             ]),
         ];
+        if (ofTable) {
+            // No «solo la de» here: the rows are the rows of a table, not the deliveries of a value of a list.
+            column.sourceValue = '';
+            if (column.fieldType === 'number') {
+                parts.push(h('div', { class: 'flex flex-wrap items-end gap-3' }, [this.textInput(column, 'unit', this.l.unit, 'w-28', 20)]));
+                parts.push(...this.totalProps(column, block));
+            }
+
+            return parts;
+        }
         // «Solo la de»: the delivery of one value of a list the source splits by — a column per evaluation, a row per subject. The
         // values of every list of the catalogue (its leaves, named after the list); which ones the activity splits by is not known here.
         const values = [['', this.l.delivered_value_each]];

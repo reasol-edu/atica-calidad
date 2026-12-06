@@ -102,6 +102,14 @@ trash filter makes loading it throw, `Activity::getDeliverySources()` catches it
 - Opening the fill page reads and stores (`FormSubmission::refreshDraft()`: new version, no history, `updatedBy` untouched) only if the
   opener holds the lock and something changed; `POST …/actualizar-entregas` (same CSRF header, lock and version as saving) reads again and
   answers tables, sources, rows and the changed cells (blink `.delivered-changed` in app.css). `FormFlatData` skips source cells (no history).
+- **Rows of a table of the source** (phase 4, piece 3): `sourceTable` on the block (internal `name` of a table of the source model,
+  `FormDeliveredRows::namedTables()`; the editor shows it as «Filas»). The columns' `sourceField` is then the internal `name` of a
+  COLUMN of that table (no `sourceValue`), and `readByTable()` gives a row per row of the table of each delivery: key =
+  `Uuid::v5(NAMESPACE, slotKey|rowKey of the source row)` (the source's own `_key`, stable), `label` = the delivery (the
+  «procedencia»), `source` = the source row's key; a delivery with no rows (not delivered, empty table) is ONE row with no cells
+  (`source: ''`) so it still shows. Everything else (inject, changes, keepSaved, own columns, PDF) is the same code as a row per
+  delivery. The rows of a delivery count once in «Entregadas X de Y» and in `outdated()` (by `slot`). Model problems:
+  `delivered_table_gone` and `_field_gone` against the table's columns.
 - Validator and `progress()` (JS): an own required column only in rows with `status: delivered`.
 - Model problems (`FormModelService::problems(…, $model)`): `delivered_without_model`, `_model_gone` (no revision in force), `_without_columns`,
   `_field_gone`, `_cycle` (models reading each other), `_in_repeat` (not in the spec: a table in a repeating section is never filled).

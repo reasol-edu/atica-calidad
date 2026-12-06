@@ -1395,11 +1395,14 @@ export default class extends Controller {
         if (fixed && rows.length > 0) {
             counter = h('span', { class: 'shrink-0 text-xs text-gray-500' });
             // A table of deliveries counts what is delivered, not what is typed here.
-            const done = () => (delivered ? rows.filter((r) => (rowInfo.get(r._key) || {}).status === 'delivered').length : filledRows());
+            // The rows of a table of the source are several per delivery: it is the deliveries that are counted.
+            const deliveries = (keep) => new Set(rows.filter((r) => keep(rowInfo.get(r._key) || {})).map((r) => (rowInfo.get(r._key) || {}).slot || r._key)).size;
+            const done = () => (delivered ? deliveries((i) => i.status === 'delivered') : filledRows());
             // Columns pinned to values: a row with some of them delivered is «en parte», said apart.
-            const partial = () => (delivered ? rows.filter((r) => (rowInfo.get(r._key) || {}).status === 'partial').length : 0);
+            const partial = () => (delivered ? deliveries((i) => i.status === 'partial') : 0);
+            const total = () => (delivered ? deliveries(() => true) : rows.length);
             const show = () => {
-                counter.textContent = (delivered ? this.l.delivered_count : this.l.rows_filled).replace('%done%', String(done())).replace('%total%', String(rows.length))
+                counter.textContent = (delivered ? this.l.delivered_count : this.l.rows_filled).replace('%done%', String(done())).replace('%total%', String(total()))
                     + (partial() > 0 ? ' · ' + this.l.delivered_partial_count.replace('%count%', String(partial())) : '')
                     + (shownRows < rows.length ? ' · ' + this.l.rows_shown.replace('%shown%', String(shownRows)).replace('%total%', String(rows.length)) : '');
             };

@@ -338,7 +338,7 @@ class FormModelController extends AbstractController
         $model = $this->requireModel($id, $centre);
         $force = $this->modelRevisions->findInForce($model);
         if ($force === null) {
-            return new JsonResponse(['fields' => []]);
+            return new JsonResponse(['fields' => [], 'tables' => []]);
         }
 
         $sectionOf = [];
@@ -359,7 +359,25 @@ class FormModelController extends AbstractController
             ];
         }
 
-        return new JsonResponse(['fields' => $fields, 'editUrl' => $this->generateUrl('app_form_model_edit', ['id' => $id])]);
+        // The tables whose rows a table of deliveries can read (piece 3): each with the columns that have a name.
+        $tables = [];
+        foreach (FormDeliveredRows::namedTables($force->getDefinition()) as $name => ['block' => $block, 'columns' => $columns]) {
+            $tables[] = [
+                'name'    => $name,
+                'label'   => FormDefinition::str($block['label'] ?? '') ?: $name,
+                'section' => $sectionOf[FormDefinition::str($block['key'] ?? '')] ?? '',
+                'columns' => array_map(static fn (string $columnName, array $column): array => [
+                    'name'       => $columnName,
+                    'label'      => FormDefinition::str($column['label'] ?? ''),
+                    'fieldType'  => FormDefinition::str($column['fieldType'] ?? ''),
+                    'columnType' => FormDeliveredRows::columnTypeFor(FormDefinition::str($column['fieldType'] ?? '')),
+                    'unit'       => FormDefinition::str($column['unit'] ?? ''),
+                    'decimals'   => ($column['fieldType'] ?? '') === 'calculated' ? FormDefinition::int($column['decimals'] ?? 2) : null,
+                ], array_keys($columns), array_values($columns)),
+            ];
+        }
+
+        return new JsonResponse(['fields' => $fields, 'tables' => $tables, 'editUrl' => $this->generateUrl('app_form_model_edit', ['id' => $id])]);
     }
 
     /** @return list<array{id: string, name: string}> the other models of the centre with a revision in force, by name */
