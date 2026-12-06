@@ -116,7 +116,8 @@ await page.screenshot({ path: `${outDir}/actividades-entregas.png` });
 await page.goto(`${baseUrl}/actividades?tab=view`);
 await page.waitForLoadState('networkidle');
 await page.click('text=Sobre programaciones didácticas');
-await page.locator('h3:has-text("Programaciones didácticas"), button:has-text("Programaciones didácticas")').first().click();
+// (Exact: «Sobre programaciones didácticas», the category above, also contains the words, and has-text ignores the case.)
+await page.getByText('Programaciones didácticas', { exact: true }).first().click();
 await page.waitForSelector('text=Mis entregas');
 const sharedRow = page.locator('[data-role="submission-row"]:has-text("Tecnología")').first();
 await sharedRow.waitFor();

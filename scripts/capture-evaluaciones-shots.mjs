@@ -99,7 +99,7 @@ await clipTo(noelia, steps, 'actividades-una-entrega-por-tareas', 900);
 const sql = (query) => execFileSync('sqlite3', [dbPath, query]).toString().trim();
 const uuid = (hex) => hex.toLowerCase().replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
 const reviewId = uuid(sql("SELECT hex(id) FROM activity WHERE title = 'Revisión de la programación'"));
-const draftKey = sql(`SELECT slot_key FROM form_submission WHERE prefilled_from IS NOT NULL AND activity_id = (SELECT id FROM activity WHERE title = 'Revisión de la programación')`);
+const draftKey = sql(`SELECT s.slot_key FROM activity_slot s JOIN form_submission f ON f.activity_slot_id = s.id WHERE f.prefilled_from IS NOT NULL AND f.activity_id = (SELECT id FROM activity WHERE title = 'Revisión de la programación')`);
 await noelia.goto(`${baseUrl}/actividades/${reviewId}/formulario/${encodeURIComponent(draftKey)}`);
 await settle(noelia);
 await hideToolbar(noelia);
