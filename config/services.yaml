@@ -9,7 +9,7 @@
 parameters:
     # Application version
     app.name:                   "ÁTICA Calidad"
-    app.version:                "2.19.0"
+    app.version:                "2.19.1"
     app.pub_date:               "2026-12-06"
     # The project's repository: footer links and the check for the latest published version (GitHub releases).
     app.repository:             "https://github.com/reasol-edu/atica-calidad"

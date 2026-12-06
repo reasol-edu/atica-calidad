@@ -7,6 +7,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.19.1] - 2026-12-06
+
 ### Fixed
 
 - Editor de fórmulas de los modelos: las cápsulas de los datos con un nombre largo (por ejemplo, una columna de una tabla) se partían en dos
