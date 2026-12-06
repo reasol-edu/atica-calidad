@@ -91,10 +91,8 @@ await page.goto(`${baseUrl}/?_switch_user=_exit`);   // leave the impersonation,
 async function setMaintenance(label) {
     await open('/admin/ajustes');
     await page.waitForTimeout(800);   // let the Live Component connect, or the change is not saved
-    await page
-        .locator('section', { has: page.getByRole('heading', { name: 'Mantenimiento', exact: true }) })
-        .locator('select')
-        .selectOption({ label });
+    // (The section has more than one setting: the maintenance mode is the one with its own id.)
+    await page.locator('#setting-control-maintenance_enabled').selectOption({ label });
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(800);
 }

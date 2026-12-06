@@ -8,7 +8,7 @@ Cada informe se descarga en **PDF** —con la plantilla de membrete del centro, 
 configurada en **Ajustes del centro → Plantillas de informes**— o en **Excel**, para trabajar con
 los datos. La portada de la sección resume qué contiene cada uno antes de descargarlo.
 
-![Portada de Informes: una tarjeta por informe con su descripción, un resumen (por ejemplo «7 actividades» o «47 perfiles y subperfiles») y, al pie, los botones PDF y Excel; algunas llevan además un enlace («Ver en pantalla», «Asignar perfiles») dentro de la tarjeta](img/informes-indice.png)
+![Portada de Informes: una tarjeta por informe con su descripción, un resumen (por ejemplo «8 actividades» o «48 perfiles y subperfiles») y, al pie, los botones PDF y Excel; algunas llevan además un enlace («Ver en pantalla», «Asignar perfiles») dentro de la tarjeta](img/informes-indice.png)
 
 Todas las tarjetas terminan igual, con los botones **PDF** y **Excel**. Los informes que también se
 pueden ver en pantalla, o que llevan a otra pantalla donde corregir los datos, añaden un enlace
@@ -157,7 +157,7 @@ apellidos y nombre y si el perfil o subperfil está *Activo* o *Inactivo*. En Ex
 cuántos docentes tiene cada uno. Sirve para demostrar en una auditoría quién desempeña cada
 responsabilidad.
 
-![PDF «Perfiles y docentes asignados»: 47 perfiles y subperfiles con su estado y los docentes de cada uno; «Coordinador/a de Nivel 2º DAW» sin docentes, «Programa de Mejora (extinguido)» inactivo y «Coordinador/a TIC» con dos](img/informes-pdf-perfiles-asignados.png)
+![PDF «Perfiles y docentes asignados»: 48 perfiles y subperfiles con su estado y los docentes de cada uno; «Coordinador/a de Nivel 2º DAW» sin docentes, «Programa de Mejora (extinguido)» inactivo y «Coordinador/a TIC» con dos](img/informes-pdf-perfiles-asignados.png)
 
 En la captura se ven los casos que conviene mirar en una auditoría: un subperfil **sin ningún
 docente** («—», como «Coordinador/a de Nivel 2º DAW»: es una responsabilidad sin cubrir), un

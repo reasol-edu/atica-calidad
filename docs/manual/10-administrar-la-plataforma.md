@@ -126,7 +126,7 @@ aplicación, que se indica entre paréntesis.
 
 ### Modo mantenimiento {#modo-mantenimiento}
 
-![Sección «Mantenimiento» de los ajustes globales: el ajuste «Modo mantenimiento», con «Por defecto (Desactivado)»](img/plataforma-ajustes-mantenimiento.png)
+![Sección «Mantenimiento» de los ajustes globales: los ajustes «Modo mantenimiento» y «Avisar de versiones nuevas», ambos con «Por defecto (Desactivado)»](img/plataforma-ajustes-mantenimiento.png)
 
 **Modo mantenimiento** (en **Administración → Ajustes globales**, categoría **Mantenimiento**) cierra
 la aplicación a todo el mundo salvo a los **administradores globales**. Sirve para trabajar sin que
