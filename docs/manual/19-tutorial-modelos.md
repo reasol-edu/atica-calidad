@@ -274,7 +274,7 @@ La tabla se **lee del documento entregado**: mientras la revisión es un borrado
 cambia, la revisión ya entregada conserva lo que leyó, y la página avisa de que hay datos más recientes
 con un botón para crear una revisión nueva.
 
-![La revisión entregada de la 1ª evaluación: la tabla con las unidades, las horas programadas y las impartidas, el total, y los porcentajes calculados (desarrollo de la programación 50 %, horas impartidas 45 %)](img/tutorial-revision-entregada.png)
+![La revisión entregada de la 1ª evaluación de 1º DAM › Programación, aprobada, versión 1: el profesorado y la tabla con las seis unidades de la programación, sus horas programadas (total 160), las impartidas (total 72) y cómo fue la temporalización de las tres ya impartidas](img/tutorial-revision-entregada.png)
 
 **Qué aprendiste:** una tabla puede *leer* las filas de otro documento por su nombre interno, se rellena
 sola, se puede completar con columnas propias y se congela al entregar. Esto es lo que elimina la copia a
