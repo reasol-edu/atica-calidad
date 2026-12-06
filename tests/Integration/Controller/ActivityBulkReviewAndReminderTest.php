@@ -148,10 +148,12 @@ final class ActivityBulkReviewAndReminderTest extends ControllerTestCase
         $this->client->request('GET', '/actividades?category=' . $activity->getCategory()->getId()->toRfc4122() . '&activity=' . $activity->getId()->toRfc4122());
         $content = (string) $this->client->getResponse()->getContent();
 
-        $namePos = strpos($content, 'subidor, Nombre');
-        $docPos  = strpos($content, '>' . $one->getDocument()->getName());
-        self::assertNotFalse($namePos);
+        // (The rows come in no fixed order — PostgreSQL does not promise one —: the uploader is looked for from this document's name on,
+        // not in the whole page, where it could be the one of another row.)
+        $docPos = strpos($content, '>' . $one->getDocument()->getName());
         self::assertNotFalse($docPos);
+        $namePos = strpos($content, 'subidor, Nombre', $docPos);
+        self::assertNotFalse($namePos, 'the uploader comes after the document name');
         self::assertLessThan($namePos, $docPos, 'the document name comes first, the uploader after it');
     }
 
