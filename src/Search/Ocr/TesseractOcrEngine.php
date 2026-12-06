@@ -7,6 +7,8 @@ namespace App\Search\Ocr;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * OCR with Tesseract (recognition) and poppler-utils (pdfinfo and pdftoppm, to turn a PDF page into a picture). Optional: the
@@ -34,7 +36,7 @@ final class TesseractOcrEngine implements OcrEngineInterface
     private array $paths = [];
 
     private ?string $languages = null;
-    private ?string $reason    = null;
+    private ?TranslatableInterface $reason = null;
     private bool $checked      = false;
 
     public function __construct(
@@ -53,7 +55,7 @@ final class TesseractOcrEngine implements OcrEngineInterface
         return $this->languages !== null;
     }
 
-    public function unavailableReason(): ?string
+    public function unavailableReason(): ?TranslatableInterface
     {
         $this->check();
 
@@ -71,7 +73,7 @@ final class TesseractOcrEngine implements OcrEngineInterface
     {
         $out = $this->run([$this->tool('pdfinfo'), $pdfPath], self::INFO_TIMEOUT, 'pdfinfo');
         if (preg_match('/^Pages:\s+(\d+)/m', $out, $m) !== 1 || (int) $m[1] < 1) {
-            throw new OcrException('No se pudo contar las páginas del PDF.');
+            throw new OcrException('system.ocr.reason.page_count');
         }
 
         return (int) $m[1];
@@ -90,7 +92,7 @@ final class TesseractOcrEngine implements OcrEngineInterface
             ], self::RASTER_TIMEOUT, 'pdftoppm');
 
             if (!is_file($prefix . '.png')) {
-                throw new OcrException(\sprintf('La página %d no se pudo convertir en imagen.', $page));
+                throw new OcrException('system.ocr.reason.page_image', ['%page%' => $page]);
             }
 
             return $this->recognize($prefix . '.png', ['--dpi', '300']);
@@ -109,7 +111,9 @@ final class TesseractOcrEngine implements OcrEngineInterface
     {
         $this->check();
         if ($this->languages === null) {
-            throw new OcrUnavailableException($this->reason ?? 'OCR no disponible.');
+            throw $this->reason === null
+                ? new OcrUnavailableException('system.ocr.reason.unavailable')
+                : new OcrUnavailableException('system.ocr.reason.unavailable_because', ['%reason%' => $this->reason]);
         }
 
         return $this->run(
@@ -134,7 +138,7 @@ final class TesseractOcrEngine implements OcrEngineInterface
             }
         }
         if ($missing !== []) {
-            $this->reason = 'Faltan herramientas: ' . implode(', ', $missing) . '.';
+            $this->reason = new TranslatableMessage('system.ocr.reason.missing_tools', ['%tools%' => implode(', ', $missing)], 'admin');
 
             return;
         }
@@ -142,14 +146,14 @@ final class TesseractOcrEngine implements OcrEngineInterface
         try {
             $out = $this->run([$this->tool('tesseract'), '--list-langs'], self::INFO_TIMEOUT, 'tesseract');
         } catch (OcrException $e) {
-            $this->reason = 'Tesseract no responde: ' . $e->getMessage();
+            $this->reason = new TranslatableMessage('system.ocr.reason.tesseract_silent', ['%reason%' => $e], 'admin');
 
             return;
         }
 
         $installed = array_map('trim', preg_split('/\R/', $out) ?: []);
         if (!\in_array(self::REQUIRED_LANGUAGE, $installed, true)) {
-            $this->reason = 'Falta el idioma español de Tesseract («spa»).';
+            $this->reason = new TranslatableMessage('system.ocr.reason.language_missing', [], 'admin');
 
             return;
         }
@@ -159,7 +163,7 @@ final class TesseractOcrEngine implements OcrEngineInterface
 
     private function tool(string $name): string
     {
-        return $this->path($name) ?? throw new OcrUnavailableException(\sprintf('La herramienta «%s» no está instalada.', $name));
+        return $this->path($name) ?? throw new OcrUnavailableException('system.ocr.reason.tool_missing', ['%tool%' => $name]);
     }
 
     private function path(string $name): ?string
@@ -194,13 +198,17 @@ final class TesseractOcrEngine implements OcrEngineInterface
             $process->run();
         } catch (\Throwable $e) {
             // A timeout (ProcessTimedOutException) or a program that could not be started.
-            throw new OcrException(mb_strimwidth(\sprintf('%s no terminó: %s', $what, $e->getMessage()), 0, 240, '…'), 0, $e);
+            throw new OcrException('system.ocr.reason.tool_timeout', ['%tool%' => $what, '%reason%' => mb_strimwidth($e->getMessage(), 0, 200, '…')], $e);
         }
 
         if (!$process->isSuccessful()) {
             $error = trim($process->getErrorOutput());
 
-            throw new OcrException(mb_strimwidth(\sprintf('%s falló: %s', $what, $error !== '' ? $error : 'código ' . $process->getExitCode()), 0, 240, '…'));
+            // What the program wrote is its own text (not translated): bounded, so a verbose one does not fill the reason.
+            throw new OcrException('system.ocr.reason.tool_failed', [
+                '%tool%'   => $what,
+                '%reason%' => $error !== '' ? mb_strimwidth($error, 0, 200, '…') : new TranslatableMessage('system.ocr.reason.exit_code', ['%code%' => (int) $process->getExitCode()], 'admin'),
+            ]);
         }
 
         // tesseract prints the text on stdout; pdfinfo too. Both ignore stderr warnings.
@@ -211,7 +219,7 @@ final class TesseractOcrEngine implements OcrEngineInterface
     {
         $base = sys_get_temp_dir() . \DIRECTORY_SEPARATOR . 'atica-ocr-' . bin2hex(random_bytes(6));
         if (!mkdir($base, 0o700) && !is_dir($base)) {
-            throw new OcrException('No se pudo crear una carpeta temporal para el OCR.');
+            throw new OcrException('system.ocr.reason.temp_dir');
         }
 
         return $base;

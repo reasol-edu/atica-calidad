@@ -1,6 +1,7 @@
 <table width="100%" style="border-collapse:collapse;border-top:1px solid #e3d8c1;padding-top:4px;font-family:sourcesanspro,sans-serif;">
     <tr>
-        <td style="text-align:left;font-size:8.5pt;color:#93826a;">{{ app_name }} · generado el {{ pdfGeneratedAt|date('format.datetime'|trans) }}</td>
-        <td style="text-align:right;font-size:8.5pt;color:#93826a;">Página {PAGENO} de {nbpg}</td>
+        <td style="text-align:left;font-size:8.5pt;color:#93826a;">{{ app_name }} · {{ 'pdf.footer.generated'|trans({}, 'admin') }} {{ pdfGeneratedAt|date('format.datetime'|trans) }}</td>
+        {# {PAGENO} and {nbpg} are mPDF's own placeholders for the page number and the total: they go in as they are. #}
+        <td style="text-align:right;font-size:8.5pt;color:#93826a;">{{ 'pdf.footer.page'|trans({'%page%': '{PAGENO}', '%total%': '{nbpg}'}, 'admin') }}</td>
     </tr>
 </table>

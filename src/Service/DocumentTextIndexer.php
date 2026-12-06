@@ -15,6 +15,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Reads a stored file and records its text for the search: picks the extractor for its type, cleans and trims the text and
@@ -41,8 +42,8 @@ final class DocumentTextIndexer
     private const int EXTRACTION_MEMORY_BYTES = 512 * 1048576;
     private const int EXTRACTION_SECONDS      = 120;
 
-    /** Shown for a file whose reading never finished (the worker died on it: out of memory, or stuck). */
-    public const string INTERRUPTED = 'La lectura no terminó (el fichero agotó la memoria o tardó demasiado). Si ya se ha resuelto la causa, se puede reintentar.';
+    /** The reason (a translation key, domain `admin`) of a file whose reading never finished: the worker died on it (memory, or stuck). */
+    public const string INTERRUPTED = 'system.search_index.reason.interrupted';
 
     /** @param iterable<TextExtractorInterface> $extractors */
     public function __construct(
@@ -53,6 +54,7 @@ final class DocumentTextIndexer
         private readonly DocumentOcrService $ocr,
         private readonly ClockInterface $clock,
         private readonly LoggerInterface $logger,
+        private readonly TranslatorInterface $translator,
     ) {}
 
     /** Reads one file unless it already has a row from this version; returns whether it did any work. */
@@ -85,14 +87,15 @@ final class DocumentTextIndexer
 
         $tmp = tempnam(sys_get_temp_dir(), 'atica-idx-');
         if ($tmp === false) {
-            throw new \RuntimeException('No se pudo crear un fichero temporal para indexar.');
+            // Infrastructure, for Messenger to retry: it ends up, as it is, in the list of failed messages.
+            throw new \RuntimeException('Could not create a temporary file to read the document.');
         }
 
         // Written BEFORE reading: a file that exhausts the memory or hangs its parser kills the worker (a fatal error cannot be
         // caught), and without a row it would be the first one the sweep offers again on every restart, taking down the emails,
         // reminders and backups that share the worker. With this row the same version never opens it a second time; the real
         // outcome below replaces it, and "Reintentar los ficheros que fallaron" is the way back once the cause is fixed.
-        $this->record($fileId, TextIndexStatus::Failed, null, self::INTERRUPTED);
+        $this->record($fileId, TextIndexStatus::Failed, null, $this->translator->trans(self::INTERRUPTED, [], 'admin'));
 
         $scanned = false;
 
@@ -106,13 +109,14 @@ final class DocumentTextIndexer
                 $scanned = $this->ocr->looksScanned($meta['mimeType'], $tmp, TextNormalizer::clean($raw));
             } catch (ExtractionException $e) {
                 $this->logger->info('Text index: file {file} unreadable: {reason}', ['file' => $fileId->toRfc4122(), 'reason' => $e->getMessage()]);
-                $this->record($fileId, TextIndexStatus::Failed, null, mb_strimwidth($e->getMessage(), 0, 250, '…'));
+                // Stored already translated, short, for the administrator.
+                $this->record($fileId, TextIndexStatus::Failed, null, mb_strimwidth($e->trans($this->translator), 0, 250, '…'));
 
                 return true;
             } catch (\Throwable $e) {
                 // A parser tripping over a strange file (a TypeError deep inside) says nothing about the infrastructure: same verdict.
                 $this->logger->warning('Text index: file {file} made its extractor fail: {reason}', ['file' => $fileId->toRfc4122(), 'reason' => $e->getMessage()]);
-                $this->record($fileId, TextIndexStatus::Failed, null, 'Error inesperado al leer el fichero.');
+                $this->record($fileId, TextIndexStatus::Failed, null, $this->translator->trans('system.search_index.reason.unexpected', [], 'admin'));
 
                 return true;
             }

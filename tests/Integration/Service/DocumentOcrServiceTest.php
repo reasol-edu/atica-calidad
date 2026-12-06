@@ -34,7 +34,7 @@ final class DocumentOcrServiceTest extends RepositoryTestCase
         $files          = self::getContainer()->get(DocumentFileRepository::class);
         $this->engine   = new FakeOcrEngine();
         $this->settings = new FixedGlobalSettings(['search.ocr' => 'on']);
-        $this->ocr      = new DocumentOcrService($this->engine, $this->settings, $files, $this->texts, new NativeClock(), new NullLogger());
+        $this->ocr      = new DocumentOcrService($this->engine, $this->settings, $files, $this->texts, new NativeClock(), new NullLogger(), \App\Tests\Support\SpanishTranslator::create());
     }
 
     private function scan(string $filename = 'escaneo.pdf', string $mime = 'application/pdf', TextIndexStatus $status = TextIndexStatus::NoText, ?int $ocrPage = null): DocumentFile

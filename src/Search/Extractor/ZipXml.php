@@ -22,11 +22,11 @@ final class ZipXml
     {
         $zip = new \ZipArchive();
         if ($zip->open($path, \ZipArchive::RDONLY) !== true) {
-            throw new ExtractionException('El fichero no es un paquete ZIP válido.');
+            throw new ExtractionException('system.search_index.reason.zip_invalid');
         }
         if ($zip->numFiles > self::MAX_ENTRIES) {
             $zip->close();
-            throw new ExtractionException('El paquete contiene demasiadas partes.');
+            throw new ExtractionException('system.search_index.reason.zip_too_many');
         }
 
         return $zip;
@@ -55,7 +55,7 @@ final class ZipXml
             return null;
         }
         if ($stat['size'] > self::MAX_PART_BYTES) {
-            throw new ExtractionException('Una parte del documento es demasiado grande.');
+            throw new ExtractionException('system.search_index.reason.part_too_big');
         }
 
         $stream = $zip->getStream($name);
@@ -72,7 +72,7 @@ final class ZipXml
             $data .= $chunk;
             if (\strlen($data) > self::MAX_PART_BYTES) {
                 fclose($stream);
-                throw new ExtractionException('Una parte del documento es demasiado grande.');
+                throw new ExtractionException('system.search_index.reason.part_too_big');
             }
         }
         fclose($stream);
@@ -94,7 +94,7 @@ final class ZipXml
         $reader   = new \XMLReader();
         if (!$reader->XML($xml, null, LIBXML_NONET | LIBXML_NOWARNING | LIBXML_NOERROR)) {
             libxml_use_internal_errors($previous);
-            throw new ExtractionException('El documento contiene XML mal formado.');
+            throw new ExtractionException('system.search_index.reason.xml_malformed');
         }
 
         $text  = '';

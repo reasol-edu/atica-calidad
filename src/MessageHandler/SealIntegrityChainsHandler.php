@@ -34,7 +34,7 @@ final class SealIntegrityChainsHandler
             }
             $sealed = $this->integrity->sealMissing($centre);
             if ($sealed > 0) {
-                $this->logger->info('Cadena de integridad de {centre}: {count} revisiones en vigor selladas.', ['centre' => $centre->getName(), 'count' => $sealed]);
+                $this->logger->info('Integrity chain of {centre}: {count} current revisions sealed.', ['centre' => $centre->getName(), 'count' => $sealed]);
             }
         }
         $this->timestamper->stampAll();

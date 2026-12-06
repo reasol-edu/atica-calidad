@@ -44,6 +44,13 @@
      data-confirm-cancel-value="{{ 'ui.cancel'|trans }}"
      data-confirm-confirm-value="{{ 'ui.confirm_delete'|trans }}"
      data-confirm-close-value="{{ 'ui.close'|trans }}"
+     data-rich-text-labels="{{ {
+         heading2: 'rich_text.heading2'|trans, heading3: 'rich_text.heading3'|trans, bold: 'rich_text.bold'|trans, italic: 'rich_text.italic'|trans,
+         underline: 'rich_text.underline'|trans, quote: 'rich_text.quote'|trans, bullets: 'rich_text.bullets'|trans, numbers: 'rich_text.numbers'|trans,
+         left: 'rich_text.left'|trans, center: 'rich_text.center'|trans, right: 'rich_text.right'|trans, justify: 'rich_text.justify'|trans,
+         link: 'rich_text.link'|trans, clear: 'rich_text.clear'|trans, url: 'rich_text.url'|trans, apply: 'rich_text.apply'|trans,
+         unlink: 'rich_text.unlink'|trans, editor: 'rich_text.editor'|trans,
+     }|json_encode }}"
      class="h-full">
 
     {# Skip link: first focusable element, visible only when it receives keyboard focus. #}

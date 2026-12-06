@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Form;
 
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The page layout of a model's documents: the running header and footer (rich text with tables, where `{tokens}` stand for the centre's
@@ -53,8 +54,11 @@ final class FormLayout
      * What a header or footer says when neither the model nor the settings say anything: a table like the ones of the centre's usual
      * documents — name and town, title, then code, revision and page.
      */
-    public static function defaultHeader(): string
+    public static function defaultHeader(TranslatorInterface $translator): string
     {
+        // The words around the fields («REV: {revision}») are the translator's; the fields stay as they are.
+        $text = static fn (string $key): string => htmlspecialchars($translator->trans($key, [], 'forms'), \ENT_NOQUOTES);
+
         $cell = static fn (string $content): string => '<td style="' . self::CELL . '; text-align: center"><p style="text-align: center">' . $content . '</p></td>';
         $logo = static fn (string $token, string $width): string => '<td rowspan="3" data-colwidth="' . $width . '" style="' . self::CELL . '; text-align: center; vertical-align: middle"><p style="text-align: center">' . $token . '</p></td>';
 
@@ -66,15 +70,17 @@ final class FormLayout
             . '<td colspan="3" data-colwidth="480,232,272" style="' . self::CELL . '; text-align: center; vertical-align: middle; background-color: #eef2ea"><p style="text-align: center"><strong>{centro} - {localidad}</strong></p></td>'
             . $logo('{logo2}', '360') . '</tr>'
             . '<tr><td colspan="3" style="' . self::CELL . '; text-align: center"><p style="text-align: center"><strong>{titulo}</strong></p></td></tr>'
-            . '<tr>' . $cell('{codigo}') . $cell('REV: {revision}') . $cell('Página {pagina} de {paginas}') . '</tr>'
+            . '<tr>' . $cell('{codigo}') . $cell($text('layout.default.revision')) . $cell($text('layout.default.page')) . '</tr>'
             . '</tbody></table>';
     }
 
-    public static function defaultFooter(): string
+    public static function defaultFooter(TranslatorInterface $translator): string
     {
+        $date = htmlspecialchars($translator->trans('layout.default.date', [], 'forms'), \ENT_NOQUOTES);
+
         return '<table style="width: 100%; border-collapse: collapse"><tbody><tr>'
             . '<td style="border: none; padding: 2px"><p>{codigo}</p></td>'
-            . '<td style="border: none; padding: 2px; text-align: right"><p style="text-align: right">Fecha: {fecha_revision}</p></td>'
+            . '<td style="border: none; padding: 2px; text-align: right"><p style="text-align: right">' . $date . '</p></td>'
             . '</tr></tbody></table>';
     }
 

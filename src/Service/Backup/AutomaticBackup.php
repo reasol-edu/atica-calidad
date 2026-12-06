@@ -59,7 +59,7 @@ class AutomaticBackup
             return;
         }
         if ($this->restoreState->isRunning()) {
-            $this->logger->notice('Copia automática omitida: hay una restauración en curso.');
+            $this->logger->notice('Automatic backup skipped: a restore is in progress.');
 
             return;
         }
@@ -68,12 +68,12 @@ class AutomaticBackup
             $backup  = $this->library->saveAutomatic();
             $deleted = $this->library->pruneAutomatic($this->policy(), $this->maxSizeMb() * 1048576);
             $this->state->write(self::STATE, ['ok' => true, 'at' => time(), 'file' => $backup->name, 'size' => $backup->size, 'pruned' => $deleted]);
-            $this->logger->info('Copia automática guardada: {file} ({size} bytes); {pruned} antigua(s) eliminada(s).', ['file' => $backup->name, 'size' => $backup->size, 'pruned' => $deleted]);
+            $this->logger->info('Automatic backup saved: {file} ({size} bytes); {pruned} old one(s) removed.', ['file' => $backup->name, 'size' => $backup->size, 'pruned' => $deleted]);
         } catch (\Throwable $e) {
             // The reason is stored already translated: it is what Administration shows of the last run.
             $reason = BackupException::describe($e, $this->translator);
             $this->state->write(self::STATE, ['ok' => false, 'at' => time(), 'error' => mb_substr($reason, 0, 300)]);
-            $this->logger->error('La copia automática ha fallado: {reason}', ['reason' => $reason, 'exception' => $e]);
+            $this->logger->error('The automatic backup failed: {reason}', ['reason' => $reason, 'exception' => $e]);
         }
     }
 

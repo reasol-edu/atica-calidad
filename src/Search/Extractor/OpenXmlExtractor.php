@@ -33,7 +33,7 @@ final class OpenXmlExtractor implements TextExtractorInterface
         try {
             $parts = $this->partsToRead($zip);
             if ($parts === []) {
-                throw new ExtractionException('No es un documento de Office reconocible.');
+                throw new ExtractionException('system.search_index.reason.not_office');
             }
 
             $text = '';

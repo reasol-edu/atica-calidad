@@ -14,36 +14,41 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Checks the integrity chain of one centre or of all of them (RevisionIntegrity::verify()): exit code 1 if anything sealed was
  * altered, so it can run from cron and warn. --seal first seals what is in force without a seal; --quick does not read the files.
  */
-#[AsCommand(name: 'app:integrity:verify', description: 'Comprueba la cadena de integridad de los documentos de un centro (o de todos)')]
+#[AsCommand(name: 'app:integrity:verify')]
 final class IntegrityVerifyCommand extends Command
 {
     public function __construct(
         private readonly EducationalCentreRepository $centres,
         private readonly RevisionIntegrity $integrity,
+        private readonly TranslatorInterface $translator,
     ) {
         parent::__construct();
     }
 
     protected function configure(): void
     {
+        $t = fn (string $key): string => $this->translator->trans($key, domain: 'command');
         $this
-            ->addOption('centre', null, InputOption::VALUE_REQUIRED, 'Código del centro (todos si se omite)')
-            ->addOption('seal', null, InputOption::VALUE_NONE, 'Sella antes lo que está en vigor y aún no tiene sello')
-            ->addOption('quick', null, InputOption::VALUE_NONE, 'No vuelve a calcular el resumen de cada fichero');
+            ->setDescription($t('integrity_verify.description'))
+            ->addOption('centre', null, InputOption::VALUE_REQUIRED, $t('integrity_verify.option.centre'))
+            ->addOption('seal', null, InputOption::VALUE_NONE, $t('integrity_verify.option.seal'))
+            ->addOption('quick', null, InputOption::VALUE_NONE, $t('integrity_verify.option.quick'));
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io   = new SymfonyStyle($input, $output);
+        $t    = fn (string $key, array $params = []): string => $this->translator->trans($key, $params, 'command');
         $code = $input->getOption('centre');
         $list = is_string($code) ? array_filter([$this->centres->findByCode($code)]) : $this->centres->findAll();
         if ($list === []) {
-            $io->error('No hay ningún centro con ese código.');
+            $io->error($t('integrity_verify.no_centre'));
 
             return Command::FAILURE;
         }
@@ -51,42 +56,36 @@ final class IntegrityVerifyCommand extends Command
         $intact = true;
         foreach ($list as $centre) {
             if (!$this->integrity->isEnabled($centre)) {
-                $io->text(\sprintf('%s: cadena desactivada.', $centre->getName()));
+                $io->text($t('integrity_verify.disabled', ['%centre%' => $centre->getName()]));
 
                 continue;
             }
             if ($input->getOption('seal') === true) {
-                $io->text(\sprintf('%s: %d revisiones selladas ahora.', $centre->getName(), $this->integrity->sealMissing($centre)));
+                $io->text($t('integrity_verify.sealed', ['%centre%' => $centre->getName(), '%count%' => $this->integrity->sealMissing($centre)]));
             }
             $report = $this->integrity->verify($centre, $input->getOption('quick') !== true);
-            $intact = $this->show($io, $centre, $report) && $intact;
+            $intact = $this->show($io, $t, $centre, $report) && $intact;
         }
 
         return $intact ? Command::SUCCESS : Command::FAILURE;
     }
 
-    private function show(SymfonyStyle $io, EducationalCentre $centre, IntegrityReport $report): bool
+    /** @param \Closure(string, array<string, mixed>=): string $t */
+    private function show(SymfonyStyle $io, \Closure $t, EducationalCentre $centre, IntegrityReport $report): bool
     {
         $io->section($centre->getName());
-        $io->text(\sprintf('%d eslabones, %d ficheros comprobados. Último: nº %d, %s', $report->links, $report->filesChecked, $report->headedAt, $report->head ?? '—'));
-        foreach ([
-            'missing' => 'Eslabones que faltan',
-            'broken'  => 'Eslabones que no siguen al anterior',
-            'edited'  => 'Eslabones modificados',
-            'changed' => 'Revisiones cuya versión o fichero ya no es el sellado',
-            'files'   => 'Ficheros cuyo contenido ya no es el sellado',
-            'deleted' => 'Revisiones eliminadas después de sellarse',
-        ] as $property => $label) {
+        $io->text($t('integrity_verify.summary', ['%links%' => $report->links, '%files%' => $report->filesChecked, '%number%' => $report->headedAt, '%head%' => $report->head ?? '—']));
+        foreach (['missing', 'broken', 'edited', 'changed', 'files', 'deleted'] as $property) {
             if ($report->{$property} !== []) {
-                $io->text(\sprintf('%s: %s', $label, implode(', ', $report->{$property})));
+                $io->text($t('integrity_verify.problem', ['%label%' => $t('integrity_verify.problem.' . $property), '%items%' => implode(', ', $report->{$property})]));
             }
         }
         if ($report->isIntact()) {
-            $io->success('La cadena está íntegra.');
+            $io->success($t('integrity_verify.intact'));
 
             return true;
         }
-        $io->error('La cadena no está íntegra.');
+        $io->error($t('integrity_verify.not_intact'));
 
         return false;
     }
