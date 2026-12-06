@@ -35,7 +35,8 @@ final class HomeNotesTest extends TestCase
         foreach (['ana.ruiz2', 'ana', 'admin', 'direccion', 'p.sánchez', 'ruiz.ana', 'ANA.RUIZ.', 'x', 'calidad', 'e.cabrera'] as $other) {
             self::assertNull($notes->for(self::teacher($other)), $other);
         }
-        self::assertStringNotContainsString('ana', strtolower($entry));
+        // (The whole name, not a piece: the entry is random and "ana" alone shows up by chance in one of every few hundred.)
+        self::assertStringNotContainsString('anaruiz', strtolower($entry));
         self::assertMatchesRegularExpression('/^[A-Za-z0-9_-]+$/', $entry, 'base64url: no comma can be part of it');
     }
 
