@@ -192,12 +192,13 @@ Tres formas de buscar según el contexto —global sobre todo el árbol, local d
 
 ## Documentos que se rellenan en línea
 
-Un **modelo** define la estructura —secciones, textos, campos y tablas— de las fichas, actas, memorias y formularios que el centro repite cada curso. Quien lo rellena ve el mismo documento que verá quien lo revise, y la entrega queda guardada como **PDF** (también Word y LibreOffice) en el árbol.
+Un **modelo** define la estructura —secciones, textos, campos y tablas— de las fichas, actas y memorias que el centro repite cada curso. La entrega queda guardada como **PDF** (también Word y LibreOffice) en el árbol.
 
-- **Campos con datos de verdad**: números, fechas, opciones, escalas, adjuntos, valores **calculados** con fórmulas y **reglas de coherencia** que impiden entregar lo que no cuadra.
+- **Campos con datos de verdad**: números, fechas, opciones, escalas, adjuntos y valores **calculados**, con **reglas de coherencia** que impiden entregar lo que no cuadra.
 - **Tablas** de filas libres, fijas o tomadas de una lista del catálogo, con **totales al pie**.
 - **Secciones que se repiten** por las filas de una tabla, por un número o por cada elemento de una lista.
-- **Versiones y aprobación**: lo ya entregado no cambia nunca; funciona sin conexión y los datos se pueden explorar y usar en **indicadores**.
+- **Versiones y aprobación**: lo ya entregado no cambia nunca; los datos se pueden explorar y usar en **indicadores**.
+- **Formato de página por modelo**: encabezado y pie propios (por defecto, los del centro) y orientación vertical o apaisada.
 
 ---
 
@@ -298,6 +299,35 @@ Diez informes en **PDF** (con la plantilla de membrete del centro) y en **Excel*
 ## Panel de administración de la plataforma
 
 ![](img/plataforma.png)
+
+---
+
+## Modelos con IA: un formato abierto y documentado
+
+Los modelos se **exportan e importan como JSON**, y el formato está descrito al detalle (en inglés, con ejemplos comprobados) para que **una persona o una IA pueda leerlo y escribirlo**: [especificación del formato (`model-json-format.md`)](https://github.com/reasol-edu/atica-calidad/blob/main/docs/specs/model-json-format.md)
+
+**¿Para qué sirve?**
+
+- **Convertir** los formularios del centro (Word, Excel, PDF, papel) en modelos, sin rehacerlos a mano.
+- **Llevar modelos entre centros** y adaptarlos (textos, listas, encabezado, orientación).
+- **Entender o auditar** un modelo: pedir a la IA que explique qué recoge y qué calcula.
+
+**¿Cómo?** Pasa a la IA la especificación y el documento de origen, pide el JSON, impórtalo en **Modelos de documento → Importar** y revisa el borrador: nunca se publica solo.
+
+*Consejo: pide **solo el JSON** y que la IA repase el apartado «Problemas» antes de entregarlo.*
+
+---
+
+## Instrucciones de ejemplo (prompts)
+
+**Convertir un documento**
+> Lee la especificación adjunta del formato `atica-modelo` y el documento «Revisión.docx». Genera un JSON válido: una sección por apartado, campos con el tipo adecuado, tablas como tablas, porcentajes como campos calculados y orientación apaisada. Genera tú los UUID y no inventes nada.
+
+**Explicar o revisar un modelo**
+> Con la especificación adjunta, lee este JSON exportado y dime en lenguaje llano qué pide a quien lo rellena, qué se calcula solo, qué bloquea la entrega y qué mejorarías.
+
+**Adaptar un modelo**
+> Toma este JSON y genera otro igual para grado básico: cambia el título y el código, sustituye «módulo» por «ámbito» y deja el encabezado y el pie por defecto.
 
 ---
 

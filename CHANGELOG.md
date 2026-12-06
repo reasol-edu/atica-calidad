@@ -9,6 +9,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Added
 
+- Documentación: **especificación completa del formato JSON** de exportación de los modelos
+  (`docs/specs/model-json-format.md`, en inglés), pensada para que una persona o una IA pueda leer y generar
+  ficheros que se importen sin errores (por ejemplo, para convertir modelos existentes). Sus ejemplos se
+  importan en las pruebas. Una prueba nueva garantiza además que el encabezado, el pie, la orientación, el
+  tamaño y los márgenes de un modelo viajan con la exportación y la importación.
 - Modelos de documento: el editor permite poner un **nombre interno** (opcional) a cada campo, tabla y columna. Es como las
   tablas de entregas de otros modelos encuentran los datos que traen, y hasta ahora solo se podía poner a los totales al pie.
 - Modelos de documento: una tabla de entregas puede traer **una fila por cada fila de una tabla de la otra actividad**, en lugar
