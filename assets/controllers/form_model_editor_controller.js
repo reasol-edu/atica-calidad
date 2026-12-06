@@ -639,6 +639,17 @@ export default class extends Controller {
         return this.labelled(text, h('input', { class: INPUT, value: obj[prop] ?? '', maxlength, 'data-focus': obj.key, oninput: (e) => { obj[prop] = e.target.value; this.touch(); } }), extra);
     }
 
+    /**
+     * The internal name of a field, a table or a column: how another model's table of deliveries finds it. Optional; lowercase letters,
+     * numbers and «_» (the server tidies the rest).
+     */
+    internalName(obj) {
+        return h('div', { class: 'space-y-0.5' }, [
+            this.textInput(obj, 'name', this.l.internal_name, 'max-w-md', 60),
+            h('p', { class: 'text-xs text-gray-500', text: this.l.internal_name_hint }),
+        ]);
+    }
+
     checkbox(obj, prop, text) {
         return h('label', { class: 'inline-flex items-center gap-1.5 text-sm text-gray-700' }, [
             h('input', { type: 'checkbox', checked: obj[prop] === true, onchange: (e) => { obj[prop] = e.target.checked; this.touch(); } }),
@@ -1479,6 +1490,7 @@ export default class extends Controller {
         return h('div', { class: 'space-y-3' }, [
             this.textInput(block, 'label', this.l.label),
             ...this.fieldProps(block, {}),
+            this.internalName(block),
             this.textInput(block, 'help', this.l.help, '', 1000),
         ]);
     }
@@ -1512,7 +1524,7 @@ export default class extends Controller {
                 h('button', { type: 'button', class: BTN + ' text-red-700', title: this.l.remove, 'aria-label': this.l.remove, text: '✕', onclick: () => this.removeFrom(block.columns, i) }),
             ]),
             // What a column of a table of deliveries reads is the delivery's: type, requirement and limits are not the model's to say.
-            ...(delivered && c.sourceField ? this.sourceColumnProps(c, block) : this.fieldProps(c, { table: block })),
+            ...(delivered && c.sourceField ? this.sourceColumnProps(c, block) : [...this.fieldProps(c, { table: block }), this.internalName(c)]),
         ]));
 
         const parts = [
@@ -1545,6 +1557,7 @@ export default class extends Controller {
         if (delivered) {
             parts.push(this.deliveredConfig(block));
         }
+        parts.push(this.internalName(block));
         parts.push(h('div', { class: 'space-y-2' }, [
             h('p', { class: 'text-xs font-medium text-gray-600', text: this.l.columns }),
             ...columns,

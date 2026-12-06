@@ -9,6 +9,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Added
 
+- Modelos de documento: el editor permite poner un **nombre interno** (opcional) a cada campo, tabla y columna. Es como las
+  tablas de entregas de otros modelos encuentran los datos que traen, y hasta ahora solo se podía poner a los totales al pie.
 - Modelos de documento: una tabla de entregas puede traer **una fila por cada fila de una tabla de la otra actividad**, en lugar
   de una por entrega (por ejemplo, cada unidad de la temporalización de cada materia en la revisión de la programación). En
   «Filas» se elige la tabla del modelo de origen (debe tener nombre interno, igual que sus columnas) y cada columna lee una
