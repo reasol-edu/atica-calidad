@@ -6,7 +6,7 @@ del repositorio con `make`, no directamente desde esta carpeta.
 
 ## Ficheros
 
-- `index.md` y `01-*.md` a `18-*.md` — los capítulos del manual, en el orden en que aparecen tanto
+- `index.md` y `01-*.md` a `19-*.md` — los capítulos del manual, en el orden en que aparecen tanto
   en el PDF como en el índice de la web (ver [Cómo usar este manual](index.md#como-usar-este-manual)).
   Los capítulos 15 a 18 son las guías de despliegue (Plesk, Ubuntu a mano, despliegue continuo y
   Cloudflare Tunnel), que antes vivían aparte en `docs/despliegue/`. Los enlaces a ficheros del
@@ -86,6 +86,9 @@ rm -f var/capturas.db
 php bin/console doctrine:migrations:migrate -n
 php bin/console app:load-demo-data -n
 php bin/console app:load-demo-form-models -n   # solo para `capture-modelos-shots.mjs`
+php bin/console app:load-demo-module-programs -n   # para `capture-docentes`, `capture-evaluaciones` y el tutorial
+php bin/console app:load-demo-evaluations -n       # para `capture-evaluaciones` y el tutorial
+php bin/console app:load-demo-tutorial -n          # solo para `capture-tutorial-shots.mjs` (capítulo 19)
 php bin/console app:index-documents   # lee el texto de los PDF de la demo (no hay worker): imprescindible para `arbol-busqueda-contenido`
 php bin/console tailwind:build
 
@@ -104,6 +107,9 @@ SHOTS_BACKUP_DIR="$APP_BACKUP_DIR" node scripts/capture-copias-shots.mjs   # el 
 node scripts/capture-mejora-shots.mjs
 node scripts/capture-responsabilidades-shots.mjs
 node scripts/capture-modelos-shots.mjs   # entrega un formulario: después de las de solo lectura
+node scripts/capture-evaluaciones-shots.mjs
+node scripts/capture-docentes-shots.mjs
+node scripts/capture-tutorial-shots.mjs   # abre borradores (no entrega nada): capítulo 19, tutorial de modelos
 node scripts/capture-gestion-shots.mjs
 ```
 

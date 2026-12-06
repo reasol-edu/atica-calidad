@@ -1316,6 +1316,8 @@ export default class extends Controller {
                 }, this.l.delivered_table), 'max-w-md'),
                 h('p', { class: 'text-xs text-gray-500', text: tables.length === 0 ? this.l.delivered_no_tables : this.l.delivered_table_help }),
             );
+            // Drawn after the page was: its drop-down gets its search box like the others.
+            this.enhanceSelects();
         }
         const fields = block.sourceTable ? (table ? table.columns : []) : documentFields;
         if (fields.length === 0) {
