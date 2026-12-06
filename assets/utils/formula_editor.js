@@ -109,7 +109,8 @@ export function openMenu({ anchor, items, search = false, selected = null, onPic
             }
             const label = document.createElement('span');
             label.className = item.mono ? 'fx-menu-label fx-mono' : 'fx-menu-label';
-            label.textContent = item.label;
+            // «Tabla · columna»: the column (what is specific) is the label and the table goes under it, so a long name never hides it.
+            label.textContent = item.scope && item.name ? item.name : item.label;
             line.append(label);
             if (item.hint) {
                 const hint = document.createElement('span');
@@ -118,10 +119,11 @@ export function openMenu({ anchor, items, search = false, selected = null, onPic
                 line.append(hint);
             }
             li.append(line);
-            if (item.desc) {
+            const under = item.desc || (item.scope && item.name ? item.scope : '');
+            if (under) {
                 const desc = document.createElement('div');
                 desc.className = 'fx-menu-desc';
-                desc.textContent = item.desc;
+                desc.textContent = under;
                 li.append(desc);
             }
             if (item.value === selected) { li.classList.add('is-current'); }
@@ -230,7 +232,19 @@ export function pillElement(item, { id, fallback = '', labels = {} } = {}) {
     kind.textContent = item ? (labels['kind_' + (item.kind || 'field')] || '') : '?';
     const label = document.createElement('span');
     label.className = 'fx-pill-label';
-    label.textContent = item ? item.label : (fallback || labels.unknown_ref_short || id);
+    if (item && item.scope && item.name) {
+        // «Tabla · columna»: when there is no room the table gives way first (see the CSS), the column keeps its name.
+        const scope = document.createElement('span');
+        scope.className = 'fx-pill-scope';
+        scope.textContent = item.scope + ' · ';
+        const name = document.createElement('span');
+        name.className = 'fx-pill-name';
+        name.textContent = item.name;
+        label.classList.add('is-split');
+        label.append(scope, name);
+    } else {
+        label.textContent = item ? item.label : (fallback || labels.unknown_ref_short || id);
+    }
     const chev = document.createElement('span');
     chev.className = 'fx-pill-chev';
     chev.innerHTML = CHEVRON;
@@ -467,7 +481,7 @@ function mountLine(holder, { mode, value = '', refs = [], labels = {}, onChange 
     let quiet = false;           // Escape closed the suggestions: none until the next character
     let focused = false;
 
-    const refItems = () => refs.map((r) => ({ value: r.id, label: r.label, hint: r.hint, group: r.group, kind: r.kind, keywords: L['kind_' + r.kind] }));
+    const refItems = () => refs.map((r) => ({ value: r.id, label: r.label, scope: r.scope, name: r.name, hint: r.hint, group: r.group, kind: r.kind, keywords: L['kind_' + r.kind] }));
     const fnItems = () => FUNCTIONS.map((f) => ({
         value: f, label: f + '(' + ((L.fn && L.fn[f] && L.fn[f].args) || '') + ')', mono: true, group: L.functions,
         desc: L.fn && L.fn[f] ? L.fn[f].desc : '', keywords: f + ' ' + (L.fn && L.fn[f] ? (L.fn[f].keywords || '') + ' ' + L.fn[f].desc : ''),
