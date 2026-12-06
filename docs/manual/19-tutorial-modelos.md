@@ -229,10 +229,12 @@ Tres ajustes más antes de publicar:
   puede conectar a una **actividad** y rellenar.
 
 Ya tienes el modelo de la programación completo. Crea una actividad «Programación didáctica (FP)» que lo
-use, entregada por **módulo y grupo** (una lista del catálogo de Responsabilidades donde cada módulo
-tiene sus grupos), y cada docente rellenará la de su módulo en su grupo:
+use, entregada por **módulo y grupo**. En el catálogo de Responsabilidades eso es una lista con la forma
+que crea la importación de Séneca: los **grupos** (1º DAM, 1º DAW…) y, debajo de cada uno, los **módulos**
+que cursa. Cada hoja de la lista (1º DAM › Programación) es una entrega, y quien imparte ese módulo en ese
+grupo la rellena:
 
-![Formulario de la programación didáctica de Programación › 1º DAW, borrador de Noelia Bravo: los datos del módulo, el índice de secciones a la izquierda con una sección por cada unidad y el avance de los datos obligatorios](img/tutorial-rellenar-datos.png)
+![Formulario de la programación didáctica de 1º DAW › Programación, borrador de Noelia Bravo: los datos del módulo, el índice de secciones a la izquierda con una sección por cada unidad y el avance de los datos obligatorios](img/tutorial-rellenar-datos.png)
 
 ## Paso 8. Leer los datos de otro documento: la revisión
 
@@ -265,7 +267,7 @@ Y debajo, los **cálculos** del documento real, sin copiar nada: el número de u
 de desarrollo de la programación y el de horas impartidas, que son campos calculados con el recuento de la
 columna de horas impartidas y los totales. Al rellenar:
 
-![Formulario de la revisión de la 2ª evaluación de Programación › 1º DAM: la tabla trae las seis unidades de la programación con sus horas, y la persona escribe las horas impartidas y elige si la temporalización fue excesiva, suficiente o insuficiente; el aviso de arriba dice que se ha rellenado con lo entregado en la 1ª](img/tutorial-revision-rellenar.png)
+![Formulario de la revisión de la 2ª evaluación de 1º DAM › Programación: la tabla trae las seis unidades de la programación con sus horas, y la persona escribe las horas impartidas y elige si la temporalización fue excesiva, suficiente o insuficiente; el aviso de arriba dice que se ha rellenado con lo entregado en la 1ª](img/tutorial-revision-rellenar.png)
 
 La tabla se **lee del documento entregado**: mientras la revisión es un borrador se actualiza con el botón
 **Actualizar** (y siempre al abrirla); al entregarla, los datos se **congelan**. Si después la programación
@@ -280,10 +282,9 @@ mano entre documentos.
 
 ## Paso 9. Un modelo por grupo: el alcance de cada tabla
 
-Una consecuencia del paso anterior: la programación se entrega **por módulo y grupo**, y la revisión
-también, así que cada revisión puede leer **la programación de su mismo elemento**. Si prefieres una
-programación por módulo (sin grupos), la revisión sigue funcionando con *las de los elementos asociados a
-quien entrega*, que trae las programaciones de todos los grupos del módulo.
+Una consecuencia del paso anterior: la programación se entrega **por módulo y grupo** (una hoja de la lista,
+1º DAM › Programación), y la revisión también, así que cada revisión lee **la programación de su mismo
+elemento**: la de ese módulo en ese grupo, no la de otro.
 
 La regla general para elegir **Qué entregas** lee una tabla:
 
@@ -293,8 +294,12 @@ La regla general para elegir **Qué entregas** lee una tabla:
 | lea los de **todos los módulos de un departamento** (para el informe) | Las de los elementos asociados a quien entrega |
 | lea los de **todos** | Todas las entregas de la actividad |
 
-La asociación de los elementos con los departamentos es la misma de
-[Responsabilidades](06-responsabilidades.md): se hace una vez en el catálogo y sirve para todo.
+Para que «las de los elementos asociados a quien entrega» sepa qué módulos son de cada departamento, cada
+**hoja** de la lista se asocia a su departamento en
+[Responsabilidades](06-responsabilidades.md): un grupo mezcla módulos de varios departamentos (en 1º DAM,
+Programación es de Informática y Lengua de otro), así que la asociación va en el módulo, no en el grupo. Se
+hace **una vez** en el catálogo y sirve para todo: entregas, tablas, informes. Los docentes de cada módulo
+se asocian igual, o llegan con la importación de Séneca.
 
 ## Paso 10. Resumir muchos documentos en uno: el informe del departamento
 
@@ -325,7 +330,7 @@ La plantilla real tiene la tabla «Dificultades encontradas» con grupo, problem
 sabes del paso 6, es más cómodo **una sección por módulo**: se repite por las filas de la tabla de
 entregas, y la jefatura escribe los problemas y las soluciones de cada módulo en su sección.
 
-![Una de las secciones del informe, «Dificultades encontradas: Programación › 1º DAM», con los cuadros «Problemas» y «Soluciones propuestas»; el índice de la izquierda tiene una sección por cada módulo](img/tutorial-informe-secciones.png)
+![Una de las secciones del informe, «Dificultades encontradas: 1º DAM › Programación», con los cuadros «Problemas» y «Soluciones propuestas»; el índice de la izquierda tiene una sección por cada módulo](img/tutorial-informe-secciones.png)
 
 Si la tabla de arriba solo importa como fuente de las secciones, se puede ocultar y mostrar **solo las
 secciones**.

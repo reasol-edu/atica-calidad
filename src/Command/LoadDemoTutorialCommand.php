@@ -37,9 +37,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * Optional addition to `app:load-demo-data`, the fixtures of the manual's tutorial on models (docs/manual/19-tutorial-modelos.md). Run
  * after `app:load-demo-data` and `app:load-demo-evaluations` (it reuses the list «Evaluación» and its dates). It builds, in 8.1:
  *
- * - the list «Módulo y grupo» (module › group: Programación › 1º DAM and 1º DAW, Bases de Datos › 1º DAM and 1º DAW, Sistemas
- *   Informáticos › 1º DAM), the modules associated with the department of Informática and each group with its teacher, each
- *   with the evaluations of the FP modules;
+ * - the list «Módulo por grupo» (group › module, as the import of Séneca makes it: 1º DAM › Programación, Bases de Datos and Sistemas
+ *   Informáticos; 1º DAW › Programación and Bases de Datos), each module associated with the department of Informática and with its
+ *   teacher, and with the evaluations of the FP modules;
  * - the model «Programación didáctica (FP)» (MD850201): data of the module, a table of the units with their hours (the timing), a
  *   total, a calculated field and a section repeated once per row of that table;
  * - «Revisión de la programación didáctica (FP)» (MD850206): a table of the deliveries of the programming of the SAME element, whose
@@ -47,8 +47,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * - «Informe trimestral del departamento (FP)» (IN850403): a table of the reviews of the department's modules in that evaluation, a
  *   section per module and the assessment of the department;
  *
- * and an activity for each, with the starting state: the programming of Programación › 1º DAM and of Bases de Datos › 1º DAM
- * delivered, that of Programación › 1º DAW a draft, and the review of the 1ª of Programación › 1º DAM delivered.
+ * and an activity for each, with the starting state: the programming of 1º DAM › Programación and of 1º DAM › Bases de Datos
+ * delivered, that of 1º DAW › Programación a draft, and the review of the 1ª of 1º DAM › Programación delivered.
  */
 #[AsCommand(name: 'app:load-demo-tutorial', description: 'Crea los modelos y actividades del tutorial de modelos de documento (para las capturas del manual)')]
 final class LoadDemoTutorialCommand extends Command
@@ -151,18 +151,20 @@ final class LoadDemoTutorialCommand extends Command
 
         $this->startingState($programming, $review);
 
-        $io->success('Tutorial de modelos creado: lista «Módulo y grupo», «Programación didáctica (FP)» (Programación y Bases de Datos de 1º DAM entregadas, Programación de 1º DAW en borrador), «Revisión de la programación didáctica (FP)» (la 1ª entregada en Programación de 1º DAM) e «Informe trimestral del departamento (FP)».');
+        $io->success('Tutorial de modelos creado: lista «Módulo por grupo», «Programación didáctica (FP)» (Programación y Bases de Datos de 1º DAM entregadas, Programación de 1º DAW en borrador), «Revisión de la programación didáctica (FP)» (la 1ª entregada en Programación de 1º DAM) e «Informe trimestral del departamento (FP)».');
 
         return Command::SUCCESS;
     }
 
     /**
-     * «Módulo y grupo»: the modules (associated with the department of Informática) and, under each, its groups with their teacher
-     * and the evaluations of the FP modules (the list «Evaluación» is linked to the root).
+     * «Módulo por grupo», shaped like the catalogue of a real centre (what the import of Séneca makes): the groups, and under each the
+     * modules it takes — every leaf is a module of a group. A group mixes modules of several departments, so each leaf is associated
+     * with its own department (Informática here) and has its own teacher, and gets the evaluations of the FP modules (the list
+     * «Evaluación» is linked to the root).
      */
     private function moduleList(EducationalCentre $centre, ListItem $evals, SpecificProfile $head, ListItem $informatica): ListItem
     {
-        $root = (new ListItem())->setEducationalCentre($centre)->setName('Módulo y grupo')->setPosition($this->items->nextRootPosition($centre));
+        $root = (new ListItem())->setEducationalCentre($centre)->setName('Módulo por grupo')->setPosition($this->items->nextRootPosition($centre));
         $this->em->persist($root);
         $root->addLinkedList($evals);
 
@@ -171,18 +173,17 @@ final class LoadDemoTutorialCommand extends Command
             $values[$value->getName()] = $value;
         }
         $teachers = ['Programación' => 'n.bravo', 'Bases de Datos' => 'm.pardo', 'Sistemas Informáticos' => 'c.núñez'];
-        $modules  = [
-            'Programación'          => ['1º DAM', '1º DAW'],
-            'Bases de Datos'        => ['1º DAM', '1º DAW'],
-            'Sistemas Informáticos' => ['1º DAM'],
+        $groups   = [
+            '1º DAM' => ['Programación', 'Bases de Datos', 'Sistemas Informáticos'],
+            '1º DAW' => ['Programación', 'Bases de Datos'],
         ];
         $position = 0;
-        foreach ($modules as $module => $groups) {
-            $node = (new ListItem())->setEducationalCentre($centre)->setName($module)->setParent($root)->setPosition($position++);
-            $node->setAssociation($head, $informatica);
+        foreach ($groups as $group => $modules) {
+            $node = (new ListItem())->setEducationalCentre($centre)->setName($group)->setParent($root)->setPosition($position++);
             $this->em->persist($node);
-            foreach ($groups as $at => $group) {
-                $leaf = (new ListItem())->setEducationalCentre($centre)->setName($group)->setParent($node)->setPosition($at);
+            foreach ($modules as $at => $module) {
+                $leaf = (new ListItem())->setEducationalCentre($centre)->setName($module)->setParent($node)->setPosition($at);
+                $leaf->setAssociation($head, $informatica);
                 $teacher = $this->teachers->findByUsername($teachers[$module]);
                 if ($teacher instanceof Teacher) {
                     $leaf->addTeacher($teacher);
@@ -413,7 +414,7 @@ final class LoadDemoTutorialCommand extends Command
     {
         foreach ($this->slotBuilder->buildSlots($activity) as $slot) {
             $leaf = $slot->nameListItem;
-            if ($leaf === null || $leaf->getName() !== $group || $leaf->getParent()?->getName() !== $module) {
+            if ($leaf === null || $leaf->getName() !== $module || $leaf->getParent()?->getName() !== $group) {
                 continue;
             }
             if ($evaluation === null || ($slot->combination[0] ?? null)?->getName() === $evaluation) {
@@ -435,7 +436,7 @@ final class LoadDemoTutorialCommand extends Command
 
     /**
      * The starting state, through the same services the forms use: two programmings delivered and one in draft, and the review of the 1ª
-     * of Programación › 1º DAM delivered.
+     * of 1º DAM › Programación delivered.
      */
     private function startingState(Activity $programming, Activity $review): void
     {
@@ -462,7 +463,7 @@ final class LoadDemoTutorialCommand extends Command
             }
         }
 
-        // The review of the 1ª of Programación › 1º DAM: its rows come from the timing table above; the teacher gives the hours taught.
+        // The review of the 1ª of 1º DAM › Programación: its rows come from the timing table above; the teacher gives the hours taught.
         $r       = $this->review;
         $teacher = $this->teachers->findByUsername('n.bravo');
         $slot    = $this->slotOf($review, 'Programación', '1º DAM', '1ª');
