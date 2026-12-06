@@ -1,16 +1,26 @@
 # Presentación de ÁTICA Calidad
 
-Presentación introductoria de ÁTICA Calidad, escrita en [Marp](https://marp.app) (Markdown →
-diapositivas). Todavía es un esqueleto breve, acorde al estado inicial de la aplicación; crecerá a
-la vez que se vaya añadiendo la gestión documental del sistema de calidad.
+Presentación de ÁTICA Calidad, escrita en [Marp](https://marp.app) (Markdown → diapositivas): qué es,
+quién es quién y un recorrido por lo que hace (centro, Responsabilidades, árbol documental,
+actividades, modelos de documento, informes, mejora continua y administración de la plataforma).
+Se actualiza cuando cambian las funciones o las pantallas (ver `skills/release.md`).
 
 ## Ficheros
 
 - `atica-calidad.md` — fuente de las diapositivas (Marp).
-- `img/` — capturas incrustadas en la presentación. Son copias de dos del manual, así que se
-  actualizan al [regenerar las del manual](../manual/README.md#regenerar-las-capturas):
-  `arbol-documental.png` es `docs/manual/img/arbol-carpeta-contenido.png` y `actividades.png` es
-  `docs/manual/img/actividades-mias.png`.
+- `img/` — capturas incrustadas en la presentación, cada una en su propia diapositiva (clase
+  `captura`). Son copias de capturas del manual (`docs/manual/img/`), así que se actualizan al
+  [regenerar las del manual](../manual/README.md#regenerar-las-capturas):
+
+  | Imagen | Es la del manual |
+  |---|---|
+  | `arbol-documental.png` | `arbol-carpeta-contenido.png` |
+  | `actividades.png` | `actividades-mias.png` |
+  | `informes.png` | `informes-indice.png`, recortada a 1360×900 (`magick … -crop 1360x900+0+0`) |
+  | `modelos.png` | `tutorial-revision-rellenar.png` |
+  | `informe-departamento.png` | `tutorial-informe-rellenar.png` |
+  | `mejora-continua.png` | `mejora-tablero.png` |
+  | `plataforma.png` | `plataforma-panel.png` |
 
 ## Generar el PDF
 
@@ -21,7 +31,9 @@ make slides
 ```
 
 Genera `docs/slides/atica-calidad.pdf`. Requiere **Node.js** (usa `npx @marp-team/marp-cli`, sin
-instalación global) y `--allow-local-files` para incrustar las capturas locales.
+instalación global): `--allow-local-files` incrusta las capturas locales, `--prefer-offline` usa la copia en caché
+de marp en vez de consultar el registro de npm cada vez, y `--no-stdin` evita que se quede esperando a leer de la
+entrada estándar cuando no es un terminal (CI, scripts: sin esta opción se cuelga).
 
 ## Otros formatos
 

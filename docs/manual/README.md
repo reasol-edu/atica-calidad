@@ -128,7 +128,7 @@ por hecho los datos recién creados.
 
 Con las capturas del manual se actualizan también las de otros documentos:
 
-- **Presentación** (`docs/slides/img/`): copia `img/arbol-carpeta-contenido.png` como
-  `arbol-documental.png` e `img/actividades-mias.png` como `actividades.png`.
+- **Presentación** (`docs/slides/img/`): siete imágenes que son copias de capturas del manual (la tabla
+  está en [`docs/slides/README.md`](../slides/README.md)); después, `make slides`.
 - **Fichas** (`docs/cheatsheets/img/`, capturas de móvil): `node scripts/capture-cheatsheet-shots.mjs`,
   con la base recién sembrada (antes de `gestion`).
