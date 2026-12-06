@@ -40,7 +40,7 @@ final class PdfExtractor implements TextExtractorInterface
             return $document->getText(self::MAX_PAGES);
         } catch (\Throwable $e) {
             // The parser throws plain \Exception for an encrypted file, a broken cross-reference table, a missing xref…: all "unreadable" here.
-            throw new ExtractionException(mb_strimwidth('El PDF no se puede leer: ' . $e->getMessage(), 0, 240, '…'), 0, $e);
+            throw new ExtractionException('system.search_index.reason.pdf_unreadable', ['%reason%' => mb_strimwidth($e->getMessage(), 0, 200, '…')], $e);
         }
     }
 }

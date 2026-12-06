@@ -79,7 +79,7 @@
             <div class="grid gap-5 sm:grid-cols-2">
                 <div class="space-y-1.5">
                     <label for="ind-unit" class="{{ label }}">{{ 'indicator.unit'|trans({}, 'quality') }} {{ optional }}</label>
-                    <input id="ind-unit" name="unit" value="{{ values.unit }}" maxlength="20" placeholder="%, puntos, días…" class="{{ field }} border-gray-200">
+                    <input id="ind-unit" name="unit" value="{{ values.unit }}" maxlength="20" placeholder="{{ 'indicator.unit_placeholder'|trans({}, 'quality')|e('html_attr') }}" class="{{ field }} border-gray-200">
                 </div>
                 <fieldset class="space-y-1.5">
                     <legend class="{{ label }} mb-1.5">{{ 'indicator.direction.label'|trans({}, 'quality') }}</legend>

@@ -17,8 +17,11 @@ final class TesseractOcrEngineTest extends TestCase
 
         self::assertFalse($engine->isAvailable());
         self::assertNull($engine->languages());
-        self::assertStringContainsString('Tesseract', (string) $engine->unavailableReason());
-        self::assertStringContainsString('pdftoppm', (string) $engine->unavailableReason());
+        // The reason is translatable: the screen of the system status translates it (here, with the real Spanish texts).
+        $reason = $engine->unavailableReason()?->trans(\App\Tests\Support\SpanishTranslator::create());
+        self::assertStringStartsWith('Faltan herramientas: ', (string) $reason);
+        self::assertStringContainsString('Tesseract', (string) $reason);
+        self::assertStringContainsString('pdftoppm', (string) $reason);
     }
 
     public function testReadingWithoutToolsWaitsInsteadOfFailingTheFile(): void

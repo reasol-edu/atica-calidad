@@ -148,7 +148,7 @@ final class DocumentTextIndexerTest extends RepositoryTestCase
             }
         };
 
-        return new DocumentTextIndexer([$extractor], $files, $this->texts, $this->ocrService(), new NativeClock(), new NullLogger());
+        return new DocumentTextIndexer([$extractor], $files, $this->texts, $this->ocrService(), new NativeClock(), new NullLogger(), \App\Tests\Support\SpanishTranslator::create());
     }
 
     /** The OCR service with a fake engine; turned off (and its engine absent) unless $enabled. */
@@ -164,6 +164,7 @@ final class DocumentTextIndexerTest extends RepositoryTestCase
             $this->texts,
             new NativeClock(),
             new NullLogger(),
+            \App\Tests\Support\SpanishTranslator::create(),
         );
     }
 
@@ -200,7 +201,7 @@ final class DocumentTextIndexerTest extends RepositoryTestCase
             }
         };
 
-        return new DocumentTextIndexer([$extractor], $files, $this->texts, $this->ocrService($ocrOn, $engine), new NativeClock(), new NullLogger());
+        return new DocumentTextIndexer([$extractor], $files, $this->texts, $this->ocrService($ocrOn, $engine), new NativeClock(), new NullLogger(), \App\Tests\Support\SpanishTranslator::create());
     }
 
     public function testAScannedPdfStaysAsNoTextWhenOcrIsOff(): void
@@ -299,7 +300,8 @@ final class DocumentTextIndexerTest extends RepositoryTestCase
 
         // While the extractor ran, the file already had a "failed" row: if the process had died there, it would not be offered again...
         self::assertSame('failed', $duringRead['status'] ?? null);
-        self::assertSame(DocumentTextIndexer::INTERRUPTED, $duringRead['error'] ?? null);
+        self::assertSame(\App\Tests\Support\SpanishTranslator::create()->trans(DocumentTextIndexer::INTERRUPTED, [], 'admin'), $duringRead['error'] ?? null, 'stored already translated');
+        self::assertStringStartsWith('La lectura no terminó', (string) ($duringRead['error'] ?? ''));
         // ...and once it finished, the real outcome replaced it.
         $row = $this->row($file);
         self::assertNotNull($row);

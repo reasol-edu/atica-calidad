@@ -7,6 +7,8 @@ namespace App\Tests\Support;
 use App\Search\Ocr\OcrEngineInterface;
 use App\Search\Ocr\OcrException;
 use App\Search\Ocr\OcrUnavailableException;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /** An OCR engine that reads no real page: each page of a "PDF" yields the text given for it, and every call is recorded. */
 final class FakeOcrEngine implements OcrEngineInterface
@@ -38,9 +40,9 @@ final class FakeOcrEngine implements OcrEngineInterface
         return $this->available;
     }
 
-    public function unavailableReason(): ?string
+    public function unavailableReason(): ?TranslatableInterface
     {
-        return $this->available ? null : 'Faltan herramientas: Tesseract.';
+        return $this->available ? null : new TranslatableMessage('system.ocr.reason.missing_tools', ['%tools%' => 'Tesseract'], 'admin');
     }
 
     public function languages(): ?string
@@ -52,10 +54,10 @@ final class FakeOcrEngine implements OcrEngineInterface
     {
         ++$this->pageCountCalls;
         if (!$this->available) {
-            throw new OcrUnavailableException('no instalado');
+            throw new OcrUnavailableException('system.ocr.reason.unavailable');
         }
         if ($this->brokenPdf) {
-            throw new OcrException('No se pudo contar las páginas del PDF.');
+            throw new OcrException('system.ocr.reason.page_count');
         }
 
         return $this->pages;
@@ -64,10 +66,10 @@ final class FakeOcrEngine implements OcrEngineInterface
     public function recognizePdfPage(string $pdfPath, int $page): string
     {
         if (!$this->available) {
-            throw new OcrUnavailableException('no instalado');
+            throw new OcrUnavailableException('system.ocr.reason.unavailable');
         }
         if (\in_array($page, $this->failingPages, true)) {
-            throw new OcrException('tesseract no terminó');
+            throw new OcrException('system.ocr.reason.tool_timeout', ['%tool%' => 'tesseract', '%reason%' => 'timeout']);
         }
         $this->recognised[] = $page;
 
@@ -77,7 +79,7 @@ final class FakeOcrEngine implements OcrEngineInterface
     public function recognizeImage(string $imagePath): string
     {
         if (!$this->available) {
-            throw new OcrUnavailableException('no instalado');
+            throw new OcrUnavailableException('system.ocr.reason.unavailable');
         }
         ++$this->imagesRecognised;
 

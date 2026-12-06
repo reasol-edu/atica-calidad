@@ -31,7 +31,7 @@ final class OpenDocumentExtractor implements TextExtractorInterface
         try {
             $xml = ZipXml::read($zip, 'content.xml');
             if ($xml === null) {
-                throw new ExtractionException('No es un documento OpenDocument reconocible.');
+                throw new ExtractionException('system.search_index.reason.not_opendocument');
             }
 
             // Every text node of the body; paragraphs, headings, cells and list items are where words end, and text:s / text:tab are the runs of spaces.

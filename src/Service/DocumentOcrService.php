@@ -15,6 +15,7 @@ use App\Search\TextNormalizer;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * OCR for scanned documents, an optional extra of the search inside documents. Nothing here runs unless the administrator turned
@@ -55,6 +56,7 @@ final class DocumentOcrService
         private readonly DocumentFileTextRepository $texts,
         private readonly ClockInterface $clock,
         private readonly LoggerInterface $logger,
+        private readonly TranslatorInterface $translator,
     ) {}
 
     /** The administrator turned OCR on (whether or not the tools are there). */
@@ -155,7 +157,8 @@ final class DocumentOcrService
 
         $tmp = tempnam(sys_get_temp_dir(), 'atica-ocr-');
         if ($tmp === false) {
-            throw new \RuntimeException('No se pudo crear un fichero temporal para el OCR.');
+            // Infrastructure, for Messenger to retry: it ends up, as it is, in the list of failed messages.
+            throw new \RuntimeException('Could not create a temporary file for the OCR.');
         }
 
         $read  = 0;
@@ -170,7 +173,7 @@ final class DocumentOcrService
                 return 0;
             } catch (OcrException $e) {
                 $this->logger->info('OCR: file {file} unreadable: {reason}', ['file' => $fileId->toRfc4122(), 'reason' => $e->getMessage()]);
-                $this->texts->saveOcrProgress($fileId, $expected, TextIndexStatus::Failed, DocumentTextIndexer::VERSION, null, null, mb_strimwidth($e->getMessage(), 0, 250, '…'), $page, $this->clock->now());
+                $this->texts->saveOcrProgress($fileId, $expected, TextIndexStatus::Failed, DocumentTextIndexer::VERSION, null, null, mb_strimwidth($e->trans($this->translator), 0, 250, '…'), $page, $this->clock->now());
 
                 return 1;
             }

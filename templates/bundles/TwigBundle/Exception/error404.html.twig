@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="{{ app.request ? app.request.locale : 'es' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Página no encontrada · ÁTICA Calidad</title>
+    <title>{{ 'error.404.title'|trans({}, 'messages') }} · ÁTICA Calidad</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('static/favicon.svg') }}">
     <link rel="shortcut icon" href="{{ asset('static/favicon.ico') }}">
     <style>
@@ -254,7 +254,7 @@
     <div class="diamond diamond-c" data-speed="72"></div>
 
     <main class="page">
-        <div class="code-row" aria-label="Error 404">
+        <div class="code-row" aria-label="{{ 'error.code'|trans({'%code%': 404}, 'messages') }}">
             <span class="digit" aria-hidden="true">4</span>
             <div class="logo-ring" aria-hidden="true">
                 <img src="{{ asset('static/logo.svg') }}" alt="">
@@ -262,18 +262,18 @@
             <span class="digit" aria-hidden="true">4</span>
         </div>
 
-        <h1 class="title">Página no encontrada</h1>
-        <p class="subtitle">La dirección que buscas no existe o ha sido movida a otro lugar.</p>
+        <h1 class="title">{{ 'error.404.title'|trans({}, 'messages') }}</h1>
+        <p class="subtitle">{{ 'error.404.text'|trans({}, 'messages') }}</p>
 
         <div class="actions">
             <a href="/" class="btn-primary">
                 <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/>
                 </svg>
-                Volver al inicio
+                {{ 'error.home_back'|trans({}, 'messages') }}
             </a>
             <button type="button" data-page-action="back" class="btn-ghost">
-                Volver atrás
+                {{ 'error.back'|trans({}, 'messages') }}
             </button>
         </div>
     </main>

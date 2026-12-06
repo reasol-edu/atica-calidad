@@ -38,6 +38,17 @@ const LABELS = {
     link: 'Enlace', clear: 'Quitar formato', url: 'Dirección del enlace', apply: 'Aplicar', unlink: 'Quitar enlace', editor: 'Texto',
 };
 
+/** The labels the page's layout delivers (translated by the server in `data-rich-text-labels`); LABELS above is only the fallback. */
+function pageLabels() {
+    try {
+        const raw = document.querySelector('[data-rich-text-labels]')?.getAttribute('data-rich-text-labels');
+
+        return raw ? JSON.parse(raw) : {};
+    } catch {
+        return {};
+    }
+}
+
 /**
  * HTML written by the Quill editor this one replaced: its bullet lists are `<ol><li data-list="bullet">` (with a `.ql-ui` marker span
  * inside each item), which is neither a bullet list nor what the schema reads. Turns them into real `<ul>`/`<ol>` runs.
@@ -91,7 +102,7 @@ export function linkHref(value) {
  * @returns {{editor: Editor, focus: () => void, insertText: (text: string) => void, html: () => string, destroy: () => void}}
  */
 export function mountRichText(el, { html = '', placeholder = '', labels = {}, onChange = () => {}, onBlur = () => {}, extensions = [], htmlIn = (x) => x, htmlOut = (x) => x } = {}) {
-    const L = { ...LABELS, ...labels };
+    const L = { ...LABELS, ...pageLabels(), ...labels };
     el.classList.add('rich-box');
     const toolbar = document.createElement('div');
     toolbar.className = 'rich-toolbar';

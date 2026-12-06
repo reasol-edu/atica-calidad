@@ -87,7 +87,7 @@ final class NotificationMailer
         } catch (TransportExceptionInterface $e) {
             $success      = false;
             $errorMessage = $e->getMessage();
-            $this->logger->error('No se pudo enviar el aviso "{subject}": {error}', [
+            $this->logger->error('Could not send the notice "{subject}": {error}', [
                 'subject' => $fullSubject,
                 'error'   => $errorMessage,
             ]);

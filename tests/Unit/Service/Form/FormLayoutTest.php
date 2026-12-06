@@ -10,6 +10,7 @@ use App\Service\Form\Layout\LayoutHtml;
 use App\Service\Form\Layout\Paragraph;
 use App\Service\Form\Layout\Run;
 use App\Service\Form\Layout\Table;
+use App\Tests\Support\SpanishTranslator;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
@@ -104,27 +105,30 @@ final class FormLayoutTest extends TestCase
 
     public function testTheDefaultHeaderAndFooterUseOnlyKnownTokens(): void
     {
-        foreach ([FormLayout::defaultHeader(), FormLayout::defaultFooter()] as $html) {
+        foreach ([FormLayout::defaultHeader(SpanishTranslator::create()), FormLayout::defaultFooter(SpanishTranslator::create())] as $html) {
             preg_match_all('/\{([a-z_]+)\}/', $html, $m);
             self::assertSame([], array_diff($m[1], FormLayout::TOKENS));
         }
     }
 
-    public function testTheDefaultHeaderIsTheOneTheMigrationSeeds(): void
+    public function testTheSpanishDefaultsAreTheTextsTheSettingsUsedToSeed(): void
     {
-        // (The migration has one file per engine, each with the same class name: the SQLite one is enough. When the suite runs on
-        // PostgreSQL or MySQL, the restore tests may have loaded that engine's one already: then that one is used.)
-        if (!class_exists(\DoctrineMigrations\Version20261123160000::class, false)) {
-            require_once __DIR__ . '/../../../../migrations/sqlite/Version20261123160000.php';
+        // Since the settings' default is empty, the built-in header and footer are the application's own: in Spanish they are the texts
+        // the migration restores on the way down, so nobody sees a change. (One migration file per engine, same class name: the SQLite
+        // one is enough; when the suite runs on PostgreSQL or MySQL the restore tests may have loaded that engine's one already.)
+        if (!class_exists(\DoctrineMigrations\Version20261206120000::class, false)) {
+            require_once __DIR__ . '/../../../../migrations/sqlite/Version20261206120000.php';
         }
-        $seeded = (new \ReflectionClassConstant(\DoctrineMigrations\Version20261123160000::class, 'NEW'))->getValue();
+        $header = (new \ReflectionClassConstant(\DoctrineMigrations\Version20261206120000::class, 'HEADER'))->getValue();
+        $footer = (new \ReflectionClassConstant(\DoctrineMigrations\Version20261206120000::class, 'FOOTER'))->getValue();
 
-        self::assertSame($seeded, FormLayout::defaultHeader(), 'the setting\'s default and the built-in one are the same');
+        self::assertSame($header, FormLayout::defaultHeader(SpanishTranslator::create()));
+        self::assertSame($footer, FormLayout::defaultFooter(SpanishTranslator::create()));
     }
 
     public function testMergedCellsAreReadIntoAGridAndTheDefaultHeaderIsThreeRows(): void
     {
-        $blocks = (new LayoutHtml())->parse(FormLayout::defaultHeader());
+        $blocks = (new LayoutHtml())->parse(FormLayout::defaultHeader(SpanishTranslator::create()));
         self::assertCount(1, $blocks);
         $table = $blocks[0];
         self::assertInstanceOf(Table::class, $table);
@@ -187,7 +191,7 @@ final class FormLayoutTest extends TestCase
         // with or without the logo.
         self::assertStringContainsString('width: 50%', $out);
 
-        $header = $html->toPdfHtml($html->parse(FormLayout::defaultHeader()), 9, []);
+        $header = $html->toPdfHtml($html->parse(FormLayout::defaultHeader(SpanishTranslator::create())), 9, []);
         self::assertSame(2, substr_count($header, 'width: 21.13%'), 'each logo: 360 of 1704, the same');
         self::assertStringContainsString('width: 57.75%', $header, 'the text: three columns');
         self::assertStringContainsString('text-align: right', $out);

@@ -301,16 +301,18 @@
                         </div>
 
                     {% elseif def.type.value == 'layout' %}
-                        {# The running header or footer of the documents: a table editor (Tiptap) kept out of the LiveComponent's morphing. #}
+                        {# The running header or footer of the documents: a table editor (Tiptap) kept out of the LiveComponent's morphing.
+                           Their default is empty: what applies without a value is the application's own, written in the language of the screen. #}
+                        {% set builtIn = doc_layout_default(key == 'forms.document_footer' ? 'footer' : 'header') %}
                         {% if parentLock is not null %}
                             <div class="w-full overflow-x-auto rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500">
-                                {{ effective|sanitize_html('app.doc_layout') }}
+                                {{ (effective ?: builtIn)|sanitize_html('app.doc_layout') }}
                             </div>
                         {% else %}
                             {{ include('components/_doc_layout_editor.html.twig', {
                                 id: 'setting-layout-' ~ keySlug,
-                                value: displayValue ?? effective ?? '',
-                                default: def.defaultValue,
+                                value: displayValue ?? (effective ?: builtIn),
+                                default: builtIn,
                                 input: 'data-controller="setting-save" data-action="change->setting-save#save" data-setting-key="' ~ key|e('html_attr') ~ '"',
                                 sample_scope: scope,
                                 sample_centre: centre,

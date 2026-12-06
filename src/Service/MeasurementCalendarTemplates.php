@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\AcademicYear;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The starting points for a measurement calendar: by evaluation (1.ª, 2.ª, 3.ª, Final 1 and
@@ -16,7 +17,12 @@ final class MeasurementCalendarTemplates
 {
     public const array KEYS = ['evaluations', 'terms', 'monthly', 'year'];
 
-    private const array MONTHS = [9 => 'Septiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre', 1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril', 5 => 'Mayo', 6 => 'Junio'];
+    /** The months of the academic year, in order: September to June (their names are the calendar's `month.N`). */
+    private const array MONTHS = [9, 10, 11, 12, 1, 2, 3, 4, 5, 6];
+
+    public function __construct(
+        private readonly TranslatorInterface $translator,
+    ) {}
 
     /**
      * @return list<array{name: string, start: \DateTimeImmutable, end: \DateTimeImmutable}>
@@ -26,31 +32,33 @@ final class MeasurementCalendarTemplates
         $first = self::firstYear($year, $today);
         $d     = static fn (int $y, int $m, int $day): \DateTimeImmutable => (new \DateTimeImmutable())->setDate($y, $m, $day)->setTime(0, 0);
         $next  = $first + 1;
+        // The names are written when the calendar is created (they are stored with it), in the language of that moment.
+        $t = fn (string $id): string => $this->translator->trans('calendar_template.' . $id, [], 'quality');
 
         return match ($key) {
             'evaluations' => [
-                ['name' => '1.ª evaluación', 'start' => $d($first, 9, 15), 'end' => $d($first, 12, 22)],
-                ['name' => '2.ª evaluación', 'start' => $d($next, 1, 8), 'end' => $d($next, 3, 27)],
-                ['name' => '3.ª evaluación', 'start' => $d($next, 4, 6), 'end' => $d($next, 6, 22)],
-                ['name' => 'Final 1', 'start' => $d($next, 6, 22), 'end' => $d($next, 6, 25)],
-                ['name' => 'Final 2', 'start' => $d($next, 6, 25), 'end' => $d($next, 6, 30)],
+                ['name' => $t('evaluation_1'), 'start' => $d($first, 9, 15), 'end' => $d($first, 12, 22)],
+                ['name' => $t('evaluation_2'), 'start' => $d($next, 1, 8), 'end' => $d($next, 3, 27)],
+                ['name' => $t('evaluation_3'), 'start' => $d($next, 4, 6), 'end' => $d($next, 6, 22)],
+                ['name' => $t('final_1'), 'start' => $d($next, 6, 22), 'end' => $d($next, 6, 25)],
+                ['name' => $t('final_2'), 'start' => $d($next, 6, 25), 'end' => $d($next, 6, 30)],
             ],
             'terms' => [
-                ['name' => '1.er trimestre', 'start' => $d($first, 9, 15), 'end' => $d($first, 12, 22)],
-                ['name' => '2.º trimestre', 'start' => $d($next, 1, 8), 'end' => $d($next, 3, 27)],
-                ['name' => '3.er trimestre', 'start' => $d($next, 4, 6), 'end' => $d($next, 6, 22)],
+                ['name' => $t('term_1'), 'start' => $d($first, 9, 15), 'end' => $d($first, 12, 22)],
+                ['name' => $t('term_2'), 'start' => $d($next, 1, 8), 'end' => $d($next, 3, 27)],
+                ['name' => $t('term_3'), 'start' => $d($next, 4, 6), 'end' => $d($next, 6, 22)],
             ],
             'monthly' => array_map(
-                static function (int $month) use ($first, $next, $d): array {
+                function (int $month) use ($first, $next, $d): array {
                     $start = $d($month >= 9 ? $first : $next, $month, 1);
 
-                    return ['name' => self::MONTHS[$month], 'start' => $start, 'end' => $start->modify('last day of this month')];
+                    return ['name' => $this->translator->trans('month.' . $month, [], 'calendar'), 'start' => $start, 'end' => $start->modify('last day of this month')];
                 },
-                array_keys(self::MONTHS),
+                self::MONTHS,
             ),
             'year' => [
                 // No year in the name: copied into the next year, it has to keep reading right.
-                ['name' => 'Curso completo', 'start' => $d($first, 9, 15), 'end' => $d($next, 6, 30)],
+                ['name' => $t('year'), 'start' => $d($first, 9, 15), 'end' => $d($next, 6, 30)],
             ],
             default => throw new \InvalidArgumentException(\sprintf('Unknown measurement calendar template "%s".', $key)),
         };

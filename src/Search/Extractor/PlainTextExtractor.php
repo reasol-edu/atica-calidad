@@ -29,7 +29,7 @@ final class PlainTextExtractor implements TextExtractorInterface
         // Four bytes per character is the most UTF-8 spends, so this always covers $maxChars.
         $raw = file_get_contents($path, false, null, 0, max(1, $maxChars * 4));
         if ($raw === false) {
-            throw new ExtractionException('No se pudo leer el fichero.');
+            throw new ExtractionException('system.search_index.reason.read_file');
         }
 
         if (str_starts_with($raw, "\xEF\xBB\xBF")) {

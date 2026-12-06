@@ -78,7 +78,7 @@ class ProfileMailer
         try {
             $this->mailer->send($email);
         } catch (TransportExceptionInterface $e) {
-            $this->logger->error('No se pudo enviar el email "{subject}": {error}', [
+            $this->logger->error('Could not send the email "{subject}": {error}', [
                 'subject' => $email->getSubject(),
                 'error'   => $e->getMessage(),
             ]);
@@ -99,7 +99,7 @@ class ProfileMailer
             $this->bodyRenderer->render($email);
             $this->transport->send($email);
         } catch (TransportExceptionInterface $e) {
-            $this->logger->error('No se pudo enviar el email "{subject}": {error}', [
+            $this->logger->error('Could not send the email "{subject}": {error}', [
                 'subject' => $email->getSubject(),
                 'error'   => $e->getMessage(),
             ]);

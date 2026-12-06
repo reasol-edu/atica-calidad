@@ -9,6 +9,7 @@ use App\Service\AppSettingsInterface;
 use App\Service\Form\Layout\Image;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Turns the layout of a model into what a file needs (DocumentLayout): the header, footer and margins of the model, or the centre's (or
@@ -29,6 +30,7 @@ final class FormLayoutResolver
         private readonly AppSettingsInterface $settings,
         #[Autowire(service: 'html_sanitizer.sanitizer.app.doc_layout')]
         private readonly HtmlSanitizerInterface $sanitizer,
+        private readonly TranslatorInterface $translator,
     ) {}
 
     /**
@@ -39,8 +41,8 @@ final class FormLayoutResolver
     public function inherited(EducationalCentre $centre): array
     {
         return [
-            'header'  => FormLayout::html($this->settings->getForCentre(self::HEADER_SETTING, $centre), $this->sanitizer) ?? FormLayout::defaultHeader(),
-            'footer'  => FormLayout::html($this->settings->getForCentre(self::FOOTER_SETTING, $centre), $this->sanitizer) ?? FormLayout::defaultFooter(),
+            'header'  => FormLayout::html($this->settings->getForCentre(self::HEADER_SETTING, $centre), $this->sanitizer) ?? FormLayout::defaultHeader($this->translator),
+            'footer'  => FormLayout::html($this->settings->getForCentre(self::FOOTER_SETTING, $centre), $this->sanitizer) ?? FormLayout::defaultFooter($this->translator),
             'margins' => [
                 'top'    => $this->margin('top', $centre),
                 'right'  => $this->margin('right', $centre),

@@ -85,7 +85,7 @@ final class IndicatorTest extends TestCase
 
     public function testTemplatesTakeTheYearFromItsName(): void
     {
-        $templates = new MeasurementCalendarTemplates();
+        $templates = new MeasurementCalendarTemplates(\App\Tests\Support\SpanishTranslator::create());
         $today     = new \DateTimeImmutable('2026-10-01');
 
         $evaluations = $templates->periods('evaluations', $this->year('2026-2027'), $today);

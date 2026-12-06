@@ -11,6 +11,7 @@ use App\Service\Form\FormLayout;
 use App\Service\TenantContext;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -22,11 +23,21 @@ final class DocLayoutExtension extends AbstractExtension
         private readonly UrlGeneratorInterface $urls,
         private readonly ClockInterface $clock,
         private readonly AppSettingsInterface $settings,
+        private readonly TranslatorInterface $translator,
     ) {}
 
     public function getFunctions(): array
     {
-        return [new TwigFunction('doc_layout_sample', $this->sample(...))];
+        return [
+            new TwigFunction('doc_layout_sample', $this->sample(...)),
+            new TwigFunction('doc_layout_default', $this->builtIn(...)),
+        ];
+    }
+
+    /** The built-in header or footer (`header` or `footer`), in the language of the application: what the editors show when nothing is stored. */
+    public function builtIn(string $part): string
+    {
+        return $part === 'footer' ? FormLayout::defaultFooter($this->translator) : FormLayout::defaultHeader($this->translator);
     }
 
     /**
@@ -49,10 +60,10 @@ final class DocLayoutExtension extends AbstractExtension
         $today = $this->clock->now()->format('d/m/Y');
 
         $sample = [
-            'centro'           => $centre?->getName() ?? 'IES Nombre del centro',
-            'localidad'        => $centre?->getCity() ?? 'Localidad',
+            'centro'           => $centre?->getName() ?? $this->translator->trans('layout.sample.centre', [], 'forms'),
+            'localidad'        => $centre?->getCity() ?? $this->translator->trans('layout.sample.city', [], 'forms'),
             'codigo'           => $code !== null && $code !== '' ? $code : 'MD850211',
-            'titulo'           => $title !== null && $title !== '' ? $title : 'Título del modelo',
+            'titulo'           => $title !== null && $title !== '' ? $title : $this->translator->trans('layout.sample.title', [], 'forms'),
             'revision'         => '2',
             'fecha_revision'   => $today,
             'fecha_aprobacion' => $today,

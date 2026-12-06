@@ -61,7 +61,7 @@ class SystemStatusController extends AbstractController
                 'enabled'   => $this->ocr->isEnabled(),
                 'usable'    => $this->ocr->isUsable(),
                 'languages' => $this->ocrEngine->languages(),
-                'reason'    => $this->ocrEngine->unavailableReason(),
+                'reason'    => $this->ocrEngine->unavailableReason()?->trans($this->translator),
                 'awaiting'  =>$this->ocr->isUsable() ? $this->searchTexts->countAwaitingOcr(DocumentOcrService::mimeTypes(), DocumentOcrService::MAX_BYTES) : 0,
             ],
             'backup'       => $this->automaticBackup->status(),
