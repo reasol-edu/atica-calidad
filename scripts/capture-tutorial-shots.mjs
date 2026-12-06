@@ -144,6 +144,13 @@ await shot('editor-aprobacion', async () => {
 });
 await shot('editor-encabezado', async () => {
     await page.locator('button', { hasText: /^Ajustes$/ }).first().click({ force: true });
+// The same tab, whole: header and footer («Personalizar para este modelo»), first-page header, margins, orientation and size
+// (docs/manual/img/modelos-editor-pagina.png, chapter 12: «Encabezado, pie de página y formato»).
+await shot('editor-pagina', async () => {
+    const panel = page.locator('div').filter({ has: page.getByText('Orientación de la página') }).filter({ has: page.getByText('Pie de página') }).last();
+    await panel.scrollIntoViewIfNeeded();
+    await panel.screenshot({ path: `${outDir}/modelos-editor-pagina.png` });
+});
     await page.waitForTimeout(800);
     await page.screenshot({ path: png('editor-encabezado') });
 });

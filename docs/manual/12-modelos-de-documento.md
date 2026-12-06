@@ -548,14 +548,22 @@ la fecha. Se cambian en esos mismos ajustes: la plataforma
 tiene los suyos y cada centro puede poner los propios. Debajo de cada editor hay una **vista previa con datos de
 ejemplo** (el nombre, la localidad y los logotipos del centro), que se actualiza mientras se escribe.
 
-Cada modelo puede además personalizarlos en su pestaña **Ajustes**, donde también se elige:
+Cada modelo puede además personalizarlos en su pestaña **Ajustes**. **Por defecto no personaliza nada**: usa el
+encabezado, el pie y los márgenes del centro (o, en su defecto, los de la plataforma) y el documento sale en
+**vertical**. Marcando **«Personalizar para este modelo»** junto al encabezado o al pie se edita uno propio, y
+desmarcarlo vuelve a los del centro.
+
+![Pestaña Ajustes de un modelo, sin personalizar: el encabezado y el pie predeterminados del centro con su casilla «Personalizar para este modelo» desmarcada, «Distinto en la primera página» desmarcada, los márgenes del centro (10, 15, 10 y 15 mm) sin poder cambiarse, la orientación «Vertical» elegida y el tamaño del contenido al 100 %](img/modelos-editor-pagina.png)
+
+En la misma pestaña también se elige:
 
 - **Encabezado de la primera página**: por defecto es el mismo que el de las demás; si se activa «Distinto en la
   primera página», se edita aparte (por ejemplo, para poner ahí los logotipos).
 - **Márgenes**: superior (hasta el encabezado), derecho, inferior (hasta el pie) e izquierdo, en milímetros.
   El centro y la plataforma tienen los suyos en los ajustes; el contenido empieza siempre debajo del
   encabezado y termina encima del pie, sea cual sea su altura.
-- **Orientación de la página**: vertical o apaisado.
+- **Orientación de la página**: **vertical** (la de siempre) o **apaisado**, para los modelos con tablas anchas. Vale
+  para el PDF, para Word y para LibreOffice.
 - **Tamaño del contenido**: un deslizador del 50 % al 150 % (el 100 % es el tamaño normal) para reducir o
   ampliar el texto del documento; el encabezado y el pie no cambian de tamaño.
 
@@ -587,8 +595,18 @@ En **Modelos de documento**:
 
 - **Exportar → JSON (otro centro)** descarga el modelo; **Importar** (arriba a la derecha; el archivo se suelta en la zona de arrastre) lo crea en otro centro
   (o en el mismo) como un **borrador nuevo**, que hay que revisar y enviar a revisión como cualquier
-  otro. Los pasos de aprobación no viajan, porque nombran perfiles de un centro concreto. Una
+  otro. Con el modelo viajan su contenido, sus fórmulas y reglas y **su formato de página: el encabezado y
+  el pie propios (si los personalizaba; si no, el modelo importado usa los del centro de destino), el
+  encabezado de la primera página, la orientación, el tamaño del contenido y los márgenes**. Los pasos de
+  aprobación no viajan, porque nombran perfiles de un centro concreto. Una
   [tabla con una fila por entrega](#tablas-de-entregas) lee el modelo del mismo título del centro.
+- **Generar o convertir modelos con una IA.** El fichero JSON tiene un formato documentado al
+  detalle, pensado para que una persona o un asistente de IA pueda **leerlo** (entender qué pide un
+  modelo) o **escribirlo desde cero** a partir de un formulario en papel, un documento de Word o una hoja de
+  cálculo. La especificación, en inglés y con ejemplos que se comprueban en cada versión, está en
+  [`docs/specs/model-json-format.md`](https://github.com/reasol-edu/atica-calidad/blob/main/docs/specs/model-json-format.md).
+  Lo importado siempre queda como borrador y la aplicación avisa de lo que no encaja (una lista que el
+  centro no tiene, una tabla sin modelo de origen), así que conviene revisarlo antes de publicarlo.
 - **Duplicar** crea una copia del borrador, «Copia de …», para partir de un modelo parecido.
 - **Importar desde Word u OpenDocument** (`.docx`, `.odt`) hace un **primer borrador**: los títulos
   pasan a ser secciones, los párrafos textos fijos y las tablas tablas de filas libres cuyas columnas
