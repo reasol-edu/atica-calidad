@@ -152,7 +152,7 @@ final class FormDeliveredRowsTest extends TestCase
 
         $rows = FormDeliveredRows::rowsFromData($definition, $data)['sections'][0]['blocks'][0]['rows'];
 
-        self::assertSame([['key' => 'r1', 'label' => 'Programación', 'status' => 'delivered', 'approval' => 'approved', 'revision' => null, 'document' => null, 'teachers' => ['Noelia']]], $rows);
+        self::assertSame([['key' => 'r1', 'slot' => '', 'label' => 'Programación', 'status' => 'delivered', 'approval' => 'approved', 'revision' => null, 'document' => null, 'teachers' => ['Noelia']]], $rows);
         self::assertSame([], FormDeliveredRows::rowsFromData($definition, [])['sections'][0]['blocks'][0]['rows'], 'nothing read, no rows');
     }
 

@@ -646,6 +646,8 @@ final class FormDefinitionNormalizer
             // A column of a table of deliveries may read a named field of each delivery: its type is limited to what can be shown and
             // it is never typed in, so nothing else of a field applies (the delivery decides it).
             $sourceField = $delivered ? $this->name($column['sourceField'] ?? '') : '';
+            // Rows of a table of the source (phase 4, piece 3): each column reads a column of that table, never «the delivery of a value».
+            $ofTable     = $delivered && $this->name($raw['sourceTable'] ?? '') !== '';
             if ($sourceField !== '' && !in_array($column['fieldType'] ?? '', FormDefinition::DELIVERED_TYPES, true)) {
                 $column['fieldType'] = 'short';
             }
@@ -665,7 +667,7 @@ final class FormDefinitionNormalizer
                     'sourceField'     => $sourceField,
                     // Only the delivery of this value of a list the source splits by («Evaluación › 1ª»): a column per evaluation, a row
                     // per subject (FormDeliveredRows::readByValue()). '' = the delivery of each row.
-                    'sourceValue'     => $sourceField !== '' && is_string($column['sourceValue'] ?? null) && FormListOptions::isItemId(strtolower(trim($column['sourceValue'])))
+                    'sourceValue'     => !$ofTable && $sourceField !== '' && is_string($column['sourceValue'] ?? null) && FormListOptions::isItemId(strtolower(trim($column['sourceValue'])))
                         ? strtolower(trim($column['sourceValue'])) : '',
                     // How a number read from a delivery shows: null, as it comes (up to six decimals); 0–6, always that many.
                     'displayDecimals' => $sourceField !== '' && $props['fieldType'] === 'number' && is_numeric($column['displayDecimals'] ?? null)
@@ -720,6 +722,8 @@ final class FormDefinitionNormalizer
             $deliveries = [
                 'sourceModel' => FormListOptions::isItemId($model) ? $model : '',
                 'sourceScope' => in_array($scope, FormDefinition::DELIVERED_SCOPES, true) ? $scope : 'own',
+                // Rows of a table of the source: the internal name of a table of that model; '' = a row per delivery.
+                'sourceTable' => $this->name($raw['sourceTable'] ?? ''),
                 'showStatus'  => ($raw['showStatus'] ?? true) !== false,
                 // Only the sections that repeat by it show (phase 4, piece 2): the grid is not drawn on the fill page (its line with
                 // where the rows come from and «Actualizar» stays) and the table is not printed.

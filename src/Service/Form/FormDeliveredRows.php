@@ -109,10 +109,13 @@ final class FormDeliveredRows
             }));
             ['slots' => $slots, 'assumedAll' => $assumedAll] = $this->inScope($candidates, $source, FormDefinition::str($block['sourceScope'] ?? 'own'), $slotKey, $positions === []);
 
-            // Columns pinned to a value of a list the source splits by: one row per delivery without that list, a column per value.
-            ['rows' => $rows, 'values' => $values] = $pinned !== []
-                ? $this->readByValue($source, $slots, $pinned, $columns, $loaded, array_keys($positions), $position)
-                : $this->readBySlot($source, $slots, $columns, $loaded, array_keys($positions));
+            // A table of the source (piece 3): a row per row of that table in each delivery. Columns pinned to a value of a list the
+            // source splits by: one row per delivery without that list, a column per value. Otherwise, a row per delivery.
+            ['rows' => $rows, 'values' => $values] = self::sourceTable($block) !== ''
+                ? $this->readByTable($source, $slots, self::sourceTable($block), $columns, $loaded, array_keys($positions))
+                : ($pinned !== []
+                    ? $this->readByValue($source, $slots, $pinned, $columns, $loaded, array_keys($positions), $position)
+                    : $this->readBySlot($source, $slots, $columns, $loaded, array_keys($positions)));
 
             $readings[$key] = [
                 'sources' => ['activity' => $id, 'title' => $source->getTitle(), 'at' => $now, 'assumedAll' => $assumedAll, 'teachersAsked' => $source->isTeachersDeliver(), 'rows' => $rows]
@@ -166,6 +169,148 @@ final class FormDeliveredRows
         }
 
         return ['rows' => $rows, 'values' => $values];
+    }
+
+    /**
+     * One row per ROW of a table of each delivery of the source (the timing of the subject, say): the columns read the columns of that
+     * table by their internal name; the delivery is the row's «procedencia» (its label). A delivery that is not there yet, or whose
+     * table has no row with anything in the columns read, is one row with no cells, so it still shows (and counts as pending).
+     * The row's key comes from the delivery and the row of the table: the same row, the same key, whatever the order.
+     *
+     * @param list<ActivitySubmissionSlot>                                                                                                                                      $slots
+     * @param array<string, string>                                                                                                                                             $columns column key → name of the column of the source table
+     * @param array{slots: list<ActivitySubmissionSlot>, byValue: array<int, array<string, list<ActivitySubmissionSlot>>>, delivered: array<string, FormSubmissionRevision>, drafts: array<string, bool>} $loaded
+     * @param list<int>                                                                                                                                                         $shared
+     *
+     * @return array{rows: list<array<string, mixed>>, values: array<string, array<string, mixed>>}
+     */
+    private function readByTable(Activity $source, array $slots, string $table, array $columns, array $loaded, array $shared): array
+    {
+        $names  = array_count_values(array_map(static fn (ActivitySubmissionSlot $s): string => self::rowLabel($s, $shared, false), $slots));
+        $rows   = [];
+        $values = [];
+        foreach ($slots as $slot) {
+            $slotKeyOf = $slot->key();
+            $filled    = $loaded['delivered'][$slotKeyOf] ?? null;
+            $revision  = $filled?->getRevision();
+            $meta      = [
+                'slot'     => $slotKeyOf,
+                'label'    => self::rowLabel($slot, $shared, ($names[self::rowLabel($slot, $shared, false)] ?? 0) > 1),
+                'status'   => $filled !== null ? 'delivered' : (($loaded['drafts'][$slotKeyOf] ?? false) ? 'draft' : 'none'),
+                'approval' => $revision === null ? null : ($revision->isRejected() ? 'rejected' : ($revision->isPendingReview() ? 'pending' : 'approved')),
+                'revision' => $revision?->getId()->toRfc4122(),
+                'version'  => $revision?->getVersion(),
+                'document' => $revision?->getDocument()->getId()->toRfc4122(),
+                'teachers' => array_map(static fn ($t): string => $t->getName()->full(), $this->responsibility->teachersOf($source, $slot)),
+            ];
+
+            $found = 0;
+            foreach ($filled === null ? [] : $this->tableCells($filled, $table, $columns) as $sourceRow => $cells) {
+                $rowKey          = self::rowKey($slotKeyOf . '|' . $sourceRow);
+                $rows[]          = ['key' => $rowKey, 'source' => $sourceRow] + $meta;
+                $values[$rowKey] = $cells;
+                ++$found;
+            }
+            if ($found === 0) {
+                $rows[] = ['key' => self::rowKey($slotKeyOf), 'source' => ''] + $meta;
+            }
+        }
+
+        return ['rows' => $rows, 'values' => $values];
+    }
+
+    /**
+     * The rows of the table $table (by its internal name) in the data a delivery was filled with, as the cells the columns read: by
+     * the row's own key, the cell of each column (those without a value left out); the rows that give none are left out. A table or a
+     * column that is not in that revision of the model, or whose type does not fit, is nothing — never an error.
+     *
+     * @param array<string, string> $columns column key → name of the column of the source table
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function tableCells(FormSubmissionRevision $filled, string $table, array $columns): array
+    {
+        $modelRevision = $filled->getModelRevision();
+        $tables        = $this->namedTables[$modelRevision->getId()->toRfc4122()] ??= self::namedTables($modelRevision->getDefinition());
+        $def           = $tables[$table] ?? null;
+        if ($def === null) {
+            return [];
+        }
+        $data     = FormDefinition::map($filled->getData()['tables'] ?? null) ?? [];
+        $snapshot = $filled->getOptionsSnapshot() ?? [];
+
+        $out = [];
+        foreach (FormDefinition::listOf($data[FormDefinition::str($def['block']['key'] ?? '')] ?? []) as $at => $row) {
+            $cells = [];
+            foreach ($columns as $columnKey => $name) {
+                $column = $def['columns'][$name] ?? null;
+                if ($column === null) {
+                    continue;
+                }
+                $value = self::value($column, $row[FormDefinition::str($column['key'] ?? '')] ?? null, $snapshot);
+                if ($value !== null) {
+                    $cells[$columnKey] = $value;
+                }
+            }
+            if ($cells !== []) {
+                $rowKey = FormDefinition::str($row['_key'] ?? '');
+                $out[$rowKey !== '' ? $rowKey : 'n' . $at] = $cells;
+            }
+        }
+
+        return $out;
+    }
+
+    /** @var array<string, array<string, array{block: array<string, mixed>, columns: array<string, array<string, mixed>>}>> the tables by name, by model revision id */
+    private array $namedTables = [];
+
+    /**
+     * The tables of a definition a table of deliveries can read the rows of, by their internal name: those of the document itself
+     * (not inside a repeating section) that have a name, with their columns that have a name and a type a column can show, by name.
+     * Double-entry tables, tables of deliveries and the columns they read are left out.
+     *
+     * @param array<string, mixed> $definition
+     *
+     * @return array<string, array{block: array<string, mixed>, columns: array<string, array<string, mixed>>}>
+     */
+    public static function namedTables(array $definition): array
+    {
+        $out   = [];
+        $visit = static function (mixed $sections) use (&$visit, &$out): void {
+            foreach (FormDefinition::listOf($sections) as $section) {
+                if (FormDefinition::map($section['repeat'] ?? null) !== null) {
+                    continue;
+                }
+                foreach (FormDefinition::listOf($section['blocks'] ?? []) as $block) {
+                    $name = FormDefinition::str($block['name'] ?? '');
+                    if (($block['type'] ?? '') !== 'table' || $name === '' || isset($out[$name]) || in_array($block['mode'] ?? '', ['matrix', 'delivered'], true)) {
+                        continue;
+                    }
+                    $columns = [];
+                    foreach (FormDefinition::listOf($block['columns'] ?? []) as $column) {
+                        $columnName = FormDefinition::str($column['name'] ?? '');
+                        if ($columnName !== '' && self::columnTypeFor(FormDefinition::str($column['fieldType'] ?? '')) !== null) {
+                            $columns[$columnName] ??= $column;
+                        }
+                    }
+                    $out[$name] = ['block' => $block, 'columns' => $columns];
+                }
+                $visit($section['children'] ?? []);
+            }
+        };
+        $visit($definition['sections'] ?? []);
+
+        return $out;
+    }
+
+    /**
+     * The internal name of the table of the source whose rows this table of deliveries shows; '' = a row per delivery.
+     *
+     * @param array<string, mixed> $block
+     */
+    public static function sourceTable(array $block): string
+    {
+        return FormDefinition::str($block['sourceTable'] ?? '');
     }
 
     /**
@@ -320,10 +465,14 @@ final class FormDeliveredRows
                 $read[FormDefinition::str($row['key'] ?? '')] = $revisionsOf($row);
             }
             $newer = 0;
+            $seen  = [];
             foreach (FormDefinition::listOf($reading['sources']['rows'] ?? []) as $row) {
-                $before = $read[FormDefinition::str($row['key'] ?? '')] ?? [];
+                // The rows of a table of the source are several per delivery: one delivery counts once.
+                $delivery = FormDefinition::str($row['slot'] ?? '') ?: FormDefinition::str($row['key'] ?? '');
+                $before   = $read[FormDefinition::str($row['key'] ?? '')] ?? [];
                 foreach ($revisionsOf($row) as $value => $revision) {
-                    if ($revision !== null && ($before[$value] ?? null) !== $revision) {
+                    if ($revision !== null && ($before[$value] ?? null) !== $revision && !isset($seen[$delivery])) {
+                        $seen[$delivery] = true;
                         ++$newer;
                         break;
                     }
@@ -953,6 +1102,7 @@ final class FormDeliveredRows
                         $source = FormDefinition::map($sources[FormDefinition::str($block['key'] ?? '')] ?? null) ?? [];
                         $block['rows'] = array_map(static fn (array $r): array => [
                             'key'      => FormDefinition::str($r['key'] ?? ''),
+                            'slot'     => FormDefinition::str($r['slot'] ?? ''),
                             'label'    => FormDefinition::str($r['label'] ?? ''),
                             'status'   => FormDefinition::str($r['status'] ?? 'none'),
                             'approval' => is_string($r['approval'] ?? null) ? $r['approval'] : null,
@@ -1003,6 +1153,7 @@ final class FormDeliveredRows
                 $rows[]   = [
                     'key'      => $rowKey,
                     'slot'     => mb_substr(FormDefinition::str($row['slot'] ?? ''), 0, 400),
+                    'source'   => mb_substr(FormDefinition::str($row['source'] ?? ''), 0, 64),
                     'label'    => mb_substr(FormDefinition::str($row['label'] ?? ''), 0, 500),
                     'status'   => in_array($status, self::STATUSES, true) ? $status : 'none',
                     'approval' => in_array($approval, self::APPROVALS, true) ? $approval : null,

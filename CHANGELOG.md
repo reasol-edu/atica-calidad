@@ -7,6 +7,15 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+
+- Modelos de documento: una tabla de entregas puede traer **una fila por cada fila de una tabla de la otra actividad**, en lugar
+  de una por entrega (por ejemplo, cada unidad de la temporalización de cada materia en la revisión de la programación). En
+  «Filas» se elige la tabla del modelo de origen (debe tener nombre interno, igual que sus columnas) y cada columna lee una
+  columna de esa tabla. La primera columna dice de qué entrega viene la fila, las entregas sin datos siguen apareciendo, lo
+  que se escribe en las columnas propias se queda con su fila al volver a leer, y el aviso «Hay datos más recientes» cuenta
+  cada entrega una sola vez. El editor avisa si la tabla o una de sus columnas desaparece del modelo de origen.
+
 ## [2.18.0] - 2026-12-06
 
 Una migración: añade a los elementos del catálogo la marca «No heredar», desmarcada en todos. Se aplica sola al arrancar (en

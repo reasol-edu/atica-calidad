@@ -189,10 +189,21 @@ final class FormModelService
                     $problems[] = ['code' => 'delivered_values_lists', 'params' => ['%label%' => $label]];
                 }
             }
-            $fields = FormDeliveredRows::namedFields($force->getDefinition());
+            // The rows of a table of the source: the columns read the columns of that table, not the named fields of the document.
+            $tableName = FormDeliveredRows::sourceTable($block);
+            $tableGone = false;
+            if ($tableName !== '') {
+                $fields    = FormDeliveredRows::namedTables($force->getDefinition())[$tableName]['columns'] ?? null;
+                $tableGone = $fields === null;
+                if ($tableGone) {
+                    $problems[] = ['code' => 'delivered_table_gone', 'params' => ['%label%' => $label, '%table%' => $tableName, '%model%' => $source->getDocument()->getName()]];
+                }
+            } else {
+                $fields = FormDeliveredRows::namedFields($force->getDefinition());
+            }
             foreach (FormDefinition::listOf($block['columns'] ?? []) as $column) {
                 $name = FormDefinition::str($column['sourceField'] ?? '');
-                if ($name === '') {
+                if ($name === '' || $tableGone) {
                     continue;
                 }
                 $field = $fields[$name] ?? null;

@@ -47,6 +47,9 @@ final class FormDeliveredRowsTest extends ControllerTestCase
     /** @var array<string, string> */
     private array $keys = [];
 
+    /** @var array<int, string> the keys of the rows of the timing table, by position */
+    private array $rowKeys = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -98,12 +101,19 @@ final class FormDeliveredRowsTest extends ControllerTestCase
         $this->keys = [
             'hours' => FormDefinition::newKey(), 'done' => FormDefinition::newKey(), 'notes' => FormDefinition::newKey(),
             'table' => FormDefinition::newKey(), 'colHours' => FormDefinition::newKey(), 'colDone' => FormDefinition::newKey(), 'colOwn' => FormDefinition::newKey(),
+            // The timing table of the reviews (piece 3: its rows are read by another document).
+            'timing' => FormDefinition::newKey(), 'timingUnit' => FormDefinition::newKey(), 'timingHours' => FormDefinition::newKey(),
+            'rows' => FormDefinition::newKey(), 'rowUnit' => FormDefinition::newKey(), 'rowHours' => FormDefinition::newKey(), 'rowOwn' => FormDefinition::newKey(),
         ];
         $source = $service->create($models, 'Revisión trimestral PD', 'REV');
         $service->saveDraft($source, ['version' => 1, 'sections' => [['key' => FormDefinition::newKey(), 'title' => 'Datos', 'blocks' => [
             ['key' => $this->keys['hours'], 'type' => 'field', 'fieldType' => 'number', 'name' => 'horas_previstas', 'label' => 'Horas previstas'],
             ['key' => $this->keys['done'], 'type' => 'field', 'fieldType' => 'number', 'name' => 'horas_impartidas', 'label' => 'Horas impartidas'],
             ['key' => $this->keys['notes'], 'type' => 'field', 'fieldType' => 'long', 'name' => 'observaciones', 'label' => 'Observaciones'],
+            ['key' => $this->keys['timing'], 'type' => 'table', 'mode' => 'free', 'name' => 'temporalizacion', 'label' => 'Temporalización', 'columns' => [
+                ['key' => $this->keys['timingUnit'], 'name' => 'unidad', 'label' => 'Unidad', 'fieldType' => 'short'],
+                ['key' => $this->keys['timingHours'], 'name' => 'horas', 'label' => 'Horas', 'fieldType' => 'number'],
+            ]],
         ]]]], $source->getDraftVersion(), $this->admin);
         $service->sendToReview($source, $this->admin, null);
 
@@ -283,6 +293,107 @@ final class FormDeliveredRowsTest extends ControllerTestCase
         $cycle      = self::getContainer()->get(ActivityDeadlineChecker::class)->currentCycleKey($report);
 
         return self::getContainer()->get(FormDeliveredRows::class)->read($definition, $report, $cycle, $this->slotKey($subprofile));
+    }
+
+    /**
+     * The block of a table of the report that reads the rows of the timing table of the reviews: one row per unit of each subject,
+     * the delivery (the subject) as the origin of each.
+     *
+     * @return array<string, mixed>
+     */
+    private function timingDefinition(): array
+    {
+        $report = $this->fresh($this->report);
+        $report->setDeliverySource($this->keys['rows'], $this->fresh($this->reviews));
+        $this->flush();
+
+        return ['sections' => [['blocks' => [[
+            'key' => $this->keys['rows'], 'type' => 'table', 'mode' => 'delivered', 'sourceTable' => 'temporalizacion', 'sourceScope' => 'own', 'rows' => [],
+            'columns' => [
+                ['key' => $this->keys['rowUnit'], 'fieldType' => 'short', 'sourceField' => 'unidad'],
+                ['key' => $this->keys['rowHours'], 'fieldType' => 'number', 'sourceField' => 'horas'],
+                ['key' => $this->keys['rowOwn'], 'fieldType' => 'long'],
+            ],
+        ]], 'children' => []]]];
+    }
+
+    /** @param list<array{string, int}> $units */
+    private function reviewWithTiming(ListItem $subprofile, ListItem $subject, array $units): void
+    {
+        $service    = self::getContainer()->get(FormSubmissionService::class);
+        $teacher    = $this->em->getRepository(Teacher::class)->find($subprofile === $this->informatica ? $this->claudia->getId() : $this->pablo->getId());
+        $slot       = $service->slotFor($this->fresh($this->reviews), $this->slotKey($subprofile, $subject));
+        self::assertNotNull($slot);
+        self::assertNotNull($teacher);
+        $rows = [];
+        foreach ($units as $at => [$unit, $hours]) {
+            // The key of a row is its own for good (the browser makes one for each row it adds): the same unit, the same key.
+            $rows[] = ['_key' => $this->rowKeys[$at] ??= FormDefinition::newKey(), $this->keys['timingUnit'] => $unit, $this->keys['timingHours'] => $hours];
+        }
+        $submission = $service->open($this->fresh($this->reviews), $slot);
+        if (!$submission->hasDraft()) {
+            $service->startCorrection($submission);
+        }
+        $service->save($submission, ['fields' => [$this->keys['hours'] => 10], 'tables' => [$this->keys['timing'] => $rows]], $submission->getDraftVersion(), $teacher);
+        $service->deliver($submission, $slot, $teacher);
+        $this->clear();
+    }
+
+    public function testATableOfTheSourceGivesARowPerRowOfEachDeliveryWithItsOriginAndKeepsWhatIsTypedInItsOwnColumns(): void
+    {
+        $this->reviewWithTiming($this->informatica, $this->programacion, [['Unidad 1', 12], ['Unidad 2', 8]]);
+        $this->review($this->informatica, $this->bases, 20, draftOnly: true);
+        $definition = $this->timingDefinition();
+        $report     = $this->fresh($this->report);
+        $cycle      = self::getContainer()->get(ActivityDeadlineChecker::class)->currentCycleKey($report);
+        $rowsService = self::getContainer()->get(FormDeliveredRows::class);
+
+        $readings = $rowsService->read($definition, $report, $cycle, $this->slotKey($this->informatica));
+        $reading  = $readings[$this->keys['rows']];
+        $rows     = $reading['sources']['rows'];
+
+        // Programación: its two units; Bases de datos: nothing delivered, one empty row so it still shows.
+        self::assertSame(['Programación', 'Programación', 'Bases de datos'], array_column($rows, 'label'));
+        self::assertSame([$this->rowKeys[0], $this->rowKeys[1], ''], array_column($rows, 'source'));
+        self::assertSame(['delivered', 'delivered', 'draft'], array_column($rows, 'status'));
+        self::assertSame([$this->keys['rowUnit'] => 'Unidad 1', $this->keys['rowHours'] => 12], $reading['values'][$rows[0]['key']]);
+        self::assertSame([$this->keys['rowUnit'] => 'Unidad 2', $this->keys['rowHours'] => 8], $reading['values'][$rows[1]['key']]);
+        self::assertArrayNotHasKey($rows[2]['key'], $reading['values']);
+        self::assertSame(FormDeliveredRows::rowKey($this->slotKey($this->informatica, $this->programacion) . '|' . $this->rowKeys[0]), $rows[0]['key']);
+
+        // What the head typed in their own column stays with its row when it is read again; the cells read come back from the origin.
+        $data = FormDeliveredRows::inject([], $readings);
+        $data['tables'][$this->keys['rows']][1][$this->keys['rowOwn']] = 'Más tiempo';
+        $again = FormDeliveredRows::inject($data, $rowsService->read($definition, $report, $cycle, $this->slotKey($this->informatica)));
+        self::assertSame('Más tiempo', $again['tables'][$this->keys['rows']][1][$this->keys['rowOwn']]);
+        self::assertSame(0, FormDeliveredRows::changes($data, $again, $readings)['count']);
+
+        // A row more in the origin is one change; the delivery counts once for «hay datos más recientes».
+        $this->reviewWithTiming($this->informatica, $this->programacion, [['Unidad 1', 12], ['Unidad 2', 8], ['Unidad 3', 6]]);
+        $report  = $this->fresh($this->report);
+        $newer   = $rowsService->read($this->timingDefinition(), $report, $cycle, $this->slotKey($this->informatica));
+        self::assertSame(1, FormDeliveredRows::changes($again, FormDeliveredRows::inject($again, $newer), $newer)['count']);
+    }
+
+    public function testTheModelSaysWhenTheTableOfTheSourceOrItsColumnsAreGone(): void
+    {
+        $definition = $this->timingDefinition();
+        $service    = self::getContainer()->get(FormModelService::class);
+        $centre     = $this->em->getRepository(EducationalCentre::class)->find($this->centre->getId());
+        $target     = $this->fresh($this->report)->getFormModel();
+        $block      = $definition['sections'][0]['blocks'][0];
+        $block['sourceModel'] = $this->fresh($this->reviews)->getFormModel()?->getId()->toRfc4122();
+
+        // (Only the problems of the table of deliveries: the sample has no titles or labels.)
+        $codes = fn (array $block): array => array_values(array_filter(
+            array_column($service->problems(['sections' => [['blocks' => [$block], 'children' => []]]], $centre, $target), 'code'),
+            static fn (string $c): bool => str_starts_with($c, 'delivered'),
+        ));
+
+        self::assertSame([], $codes($block));
+        self::assertSame(['delivered_table_gone'], $codes(['sourceTable' => 'otra'] + $block));
+        $block['columns'][1]['sourceField'] = 'minutos';
+        self::assertSame(['delivered_field_gone'], $codes($block));
     }
 
     public function testTheHeadSeesTheDeliveriesOfTheSubjectsOfTheirDepartmentWithTheirStateAndValues(): void
