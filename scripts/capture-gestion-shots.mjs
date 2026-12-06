@@ -61,7 +61,8 @@ await page.goto(`${baseUrl}/actividades?tab=view`);
 await page.waitForLoadState('networkidle');
 await page.locator('button:has-text("Seguimiento del SGC")').first().click();
 // The innermost match (last in document order) is the activity's own card, not the page's containers.
-const audit = page.locator('div.rounded-2xl', { has: page.locator('h3:text-is("Auditoría interna (planificación)")') }).last();
+// (The title is no longer an h3: found by its exact text.)
+const audit = page.locator('div.rounded-2xl', { has: page.getByText('Auditoría interna (planificación)', { exact: true }) }).last();
 await audit.waitFor();
 await page.waitForTimeout(800);   // let the Stimulus dropdown connect, or the toggle click does nothing
 // The dropdown closes on any scroll: bring the card into view first, so the click does not scroll.

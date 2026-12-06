@@ -474,7 +474,7 @@ Un perfil específico es una responsabilidad personalizada del centro — a dife
 fijos (responsable de calidad, auditor/a interno/a), cada centro define los suyos con el nombre que
 necesite: «Tutor/a», «Jefe/a de Departamento», «Coordinador/a TIC»...
 
-![Perfiles específicos: doce perfiles, cada uno con el número de docentes asignados y, si procede, un icono de lista (asociado a una lista) o de ojo tachado (inactivo), y el formulario para crear uno nuevo](img/responsabilidades-perfiles.png)
+![Perfiles específicos: trece perfiles, cada uno con el número de docentes asignados y, si procede, un icono de lista (asociado a una lista) o de ojo tachado (inactivo), y el formulario para crear uno nuevo](img/responsabilidades-perfiles.png)
 
 La lista muestra, a la derecha de cada perfil, tres pistas: el **icono de lista** si está
 asociado a una (como «Tutor/a», «Jefe/a de Departamento», «Coordinador/a de Nivel» y «Coordinador/a de

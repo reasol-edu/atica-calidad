@@ -183,7 +183,9 @@ await shot('modelos-copias-lista');
 
 // ── 4. Delivering it: the reviewer's view keeps reading as it was delivered ───
 await page.locator('form[action$="/entregar"] button[type="submit"]').click();
-await settle();
+// (The page it lands on keeps the network busy: wait for the page, not for the quiet.)
+await page.waitForLoadState('load');
+await page.waitForTimeout(1500);
 const revisionId = id('select hex(revision_id) from form_submission_revision limit 1');
 await page.goto(`${baseUrl}/formularios/revision/${revisionId}`);
 await shot('modelos-entregado');
@@ -235,7 +237,8 @@ await page.getByRole('button', { name: 'Seleccionar varios' }).click();
 await page.waitForTimeout(800);
 await page.locator('input[type="checkbox"][data-model="bulkSelectedIds"]:visible').first().check();
 await page.waitForTimeout(1000);
-await page.locator('.ts-wrapper:visible').last().locator('.ts-control').click();
+// (The bar has more pickers now — the people to assign —: the one to move to is the one that says «Mover dentro de…».)
+await page.locator('.ts-wrapper:visible').filter({ has: page.locator('input[placeholder^="Mover dentro"]') }).first().locator('.ts-control').click();
 await page.locator('.ts-dropdown .option:visible', { hasText: 'Grupo' }).first().click();
 await page.waitForTimeout(600);
 await page.locator('button[data-live-action-param="bulkMoveSelected"]').click();

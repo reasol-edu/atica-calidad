@@ -168,6 +168,9 @@ await page.waitForLoadState('networkidle');
 await page.goto(`${baseUrl}/actividades?tab=view`);
 await page.waitForLoadState('networkidle');
 await page.click('text=Sobre programaciones didácticas');
+// (The history is a part of the card once the activity is open.)
+await page.getByText('Programaciones didácticas', { exact: true }).first().click();
+await page.waitForTimeout(800);
 await page.locator('button[title="Más acciones"]').first().waitFor();
 await page.locator('button[title="Más acciones"]').first().click();
 await page.click('text=Historial de cambios');

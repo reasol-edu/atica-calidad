@@ -138,6 +138,14 @@ No screenshot exists, on purpose, for first start, backups and updates: they are
 5. After adding any Tailwind class, `php bin/console tailwind:build` (the dev server serves what was
    built). If the Tailwind binary is killed (signal 9) on macOS, its signature is invalid:
    `codesign --force --sign - <path to the binary>`.
+5b. **Which demo commands go in which database.** The scripts of the older chapters expect the base demo
+   (`app:load-demo-data` + `app:load-demo-form-models`): `app:load-demo-module-programs` and `app:load-demo-evaluations`
+   add activities to the same category and break their selectors (`actividades` clicks «Programaciones didácticas»).
+   Use **one database per set** and one server per database: base (the older scripts), base + `module-programs` +
+   `evaluations` (`evaluaciones`, `docentes`), and that + `app:load-demo-tutorial` (`tutorial`).
+5c. **Run the scripts from the repo root, with the throwaway database exported** (`DATABASE_URL`, `APP_ENV`,
+   `MIGRATIONS_PATH`, and `APP_BACKUP_DIR` for `copias`): some of them run `php bin/console` themselves
+   (`app:backup`) with relative paths, and without `DATABASE_URL` they would use `.env.local`'s — the real database.
 6. **Run order**: the read-only scripts in any order, then `capture-responsabilidades`, and
    `capture-gestion` **last** (it deletes an activity and a submission the others expect).
 7. **Read every PNG** before committing it: a clipped dropdown, a half-rendered Live Component or a
