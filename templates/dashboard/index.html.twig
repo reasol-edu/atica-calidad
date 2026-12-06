@@ -13,7 +13,7 @@
     {# ── Header ────────────────────────────────────────────────────────────── #}
     <div>
         <h1 class="text-2xl font-bold text-gray-900">
-            {{ 'greeting'|trans({'%name%': app.user.name.firstName}, 'dashboard') }}
+            {{ home_note() ?? 'greeting'|trans({'%name%': app.user.name.firstName}, 'dashboard') }}
         </h1>
         {% if vy %}
             <p class="mt-1 text-sm {{ viewing_past ? 'text-amber-600 font-medium' : 'text-gray-500' }}">
