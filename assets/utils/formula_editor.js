@@ -236,7 +236,7 @@ export function pillElement(item, { id, fallback = '', labels = {} } = {}) {
         // «Tabla · columna»: when there is no room the table gives way first (see the CSS), the column keeps its name.
         const scope = document.createElement('span');
         scope.className = 'fx-pill-scope';
-        scope.textContent = item.scope + ' · ';
+        scope.textContent = item.scope + (item.sep ?? ' · ');
         const name = document.createElement('span');
         name.className = 'fx-pill-name';
         name.textContent = item.name;
@@ -481,7 +481,7 @@ function mountLine(holder, { mode, value = '', refs = [], labels = {}, onChange 
     let quiet = false;           // Escape closed the suggestions: none until the next character
     let focused = false;
 
-    const refItems = () => refs.map((r) => ({ value: r.id, label: r.label, scope: r.scope, name: r.name, hint: r.hint, group: r.group, kind: r.kind, keywords: L['kind_' + r.kind] }));
+    const refItems = () => refs.map((r) => ({ value: r.id, label: r.label, scope: r.scope, name: r.name, sep: r.sep, hint: r.hint, group: r.group, kind: r.kind, keywords: L['kind_' + r.kind] }));
     const fnItems = () => FUNCTIONS.map((f) => ({
         value: f, label: f + '(' + ((L.fn && L.fn[f] && L.fn[f].args) || '') + ')', mono: true, group: L.functions,
         desc: L.fn && L.fn[f] ? L.fn[f].desc : '', keywords: f + ' ' + (L.fn && L.fn[f] ? (L.fn[f].keywords || '') + ' ' + L.fn[f].desc : ''),
