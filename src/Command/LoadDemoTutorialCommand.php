@@ -61,9 +61,6 @@ final class LoadDemoTutorialCommand extends Command
     /** @var array<string, string> the keys of the review's model */
     private array $review = [];
 
-    /** @var array<string, string> the keys of the report's model */
-    private array $report = [];
-
     /** @var array<string, string> the keys of the options of the choices, by name */
     private array $options = [];
 
@@ -213,10 +210,7 @@ final class LoadDemoTutorialCommand extends Command
         $this->em->flush();
 
         $model = $this->models->create($modelsFolder, 'Programación didáctica (FP)', 'MD850201');
-        $k     = [];
-        foreach (['module', 'cycle', 'course', 'hours', 'authors', 'outcomes', 'timing', 'cTrim', 'cNum', 'cUnit', 'cHours', 'tHours', 'free', 'method', 'assess', 'perUnit', 'ra', 'content', 'activities', 'tools'] as $name) {
-            $k[$name] = FormDefinition::newKey();
-        }
+        $k = $this->keys('module', 'cycle', 'course', 'hours', 'authors', 'outcomes', 'timing', 'cTrim', 'cNum', 'cUnit', 'cHours', 'tHours', 'free', 'method', 'assess', 'perUnit', 'ra', 'content', 'activities', 'tools');
         $this->pd = $k;
         $this->models->saveDraft($model, ['version' => 1, 'sections' => [
             ['key' => FormDefinition::newKey(), 'title' => 'Datos del módulo', 'numbered' => true, 'help' => '', 'children' => [], 'blocks' => [
@@ -283,10 +277,7 @@ final class LoadDemoTutorialCommand extends Command
 
         $pdModel = $programming->getFormModel() ?? throw new \LogicException('The programming has no model.');
         $model   = $this->models->create($pdModel->getDocument()->getFolder(), 'Revisión de la programación didáctica (FP)', 'MD850206');
-        $k       = [];
-        foreach (['table', 'cUnit', 'cPlanned', 'cGiven', 'cFit', 'tPlanned', 'tGiven', 'units', 'given', 'pctUnits', 'pctHours', 'missed', 'causes', 'evaluated', 'passed', 'pctPassed', 'adequacy', 'cItem', 'cOk', 'other', 'proposals', 'teachers'] as $name) {
-            $k[$name] = FormDefinition::newKey();
-        }
+        $k = $this->keys('table', 'cUnit', 'cPlanned', 'cGiven', 'cFit', 'tPlanned', 'tGiven', 'units', 'given', 'pctUnits', 'pctHours', 'missed', 'causes', 'evaluated', 'passed', 'pctPassed', 'adequacy', 'cItem', 'cOk', 'other', 'proposals', 'teachers');
         $this->review = $k;
         $fit = [['key' => $this->options['excesiva'], 'label' => 'Excesiva'], ['key' => $this->options['suficiente'], 'label' => 'Suficiente'], ['key' => $this->options['insuficiente'], 'label' => 'Insuficiente']];
         $ok  = [['key' => $this->options['adecuado'], 'label' => 'Adecuado'], ['key' => $this->options['no_adecuado'], 'label' => 'No adecuado']];
@@ -352,11 +343,7 @@ final class LoadDemoTutorialCommand extends Command
 
         $reviewModel = $review->getFormModel() ?? throw new \LogicException('The review has no model.');
         $model       = $this->models->create($reviewModel->getDocument()->getFolder(), 'Informe trimestral del departamento (FP)', 'IN850403');
-        $k           = [];
-        foreach (['table', 'cDev', 'cHours', 'cEval', 'cPassed', 'cPct', 'evolution', 'perModule', 'problems', 'solutions', 'overall', 'changes', 'resources'] as $name) {
-            $k[$name] = FormDefinition::newKey();
-        }
-        $this->report = $k;
+        $k = $this->keys('table', 'cDev', 'cHours', 'cEval', 'cPassed', 'cPct', 'evolution', 'perModule', 'problems', 'solutions', 'overall', 'changes', 'resources');
         $this->models->saveDraft($model, ['version' => 1, 'sections' => [
             ['key' => FormDefinition::newKey(), 'title' => 'Resumen estadístico', 'numbered' => true, 'help' => 'Los porcentajes son acumulados: este trimestre y los anteriores.', 'children' => [], 'blocks' => [
                 ['key' => $k['table'], 'type' => 'table', 'mode' => 'delivered', 'label' => 'Módulos del departamento', 'rowHeader' => 'Módulo y grupo', 'sourceModel' => $reviewModel->getId()->toRfc4122(), 'sourceScope' => 'own', 'showStatus' => true, 'columns' => [
@@ -398,10 +385,21 @@ final class LoadDemoTutorialCommand extends Command
         $this->em->persist($activity);
     }
 
+    /** @return array<string, string> a new key for each name */
+    private function keys(string ...$names): array
+    {
+        $keys = [];
+        foreach ($names as $name) {
+            $keys[$name] = FormDefinition::newKey();
+        }
+
+        return $keys;
+    }
+
     /** @param array<string, array{int, int, int, int}> $dates */
     private function setDates(EducationalCentre $centre, Activity $activity, ListItem $evals, array $dates): void
     {
-        $ranges = [];
+        $ranges = [['startDay' => 1, 'startMonth' => 9, 'endDay' => 30, 'endMonth' => 6]];
         foreach ($this->items->findLeafDescendants($evals) as $value) {
             [$sd, $sm, $ed, $em] = $dates[$value->getName()] ?? [1, 9, 30, 6];
             $activity->setDeadlineOverride($value, $sd, $sm, $ed, $em);
@@ -426,7 +424,7 @@ final class LoadDemoTutorialCommand extends Command
         return null;
     }
 
-    /** @return list<array{string, int, string, int}> the units of a module: trimester, number, name, hours */
+    /** @return list<array{int, int, string, int}> the units of a module: trimester, number, name, hours */
     private function units(string $module): array
     {
         return match ($module) {
@@ -442,7 +440,7 @@ final class LoadDemoTutorialCommand extends Command
     private function startingState(Activity $programming, Activity $review): void
     {
         $k = $this->pd;
-        foreach ([['Programación', '1º DAM', 'n.bravo', true], ['Bases de Datos', '1º DAM', 'm.pardo', true], ['Programación', '1º DAW', 'n.bravo', false]] as [$module, $group, $username, $deliver]) {
+        foreach ([['Programación', '1º DAM', 'n.bravo'], ['Bases de Datos', '1º DAM', 'm.pardo'], ['Programación', '1º DAW', 'n.bravo']] as [$module, $group, $username]) {
             $teacher = $this->teachers->findByUsername($username);
             $slot    = $this->slotOf($programming, $module, $group);
             if ($teacher === null || $slot === null) {
@@ -458,12 +456,9 @@ final class LoadDemoTutorialCommand extends Command
             ], 'tables' => [$k['timing'] => $rows]];
             $submission = $this->submissions->open($programming, $slot);
             $this->submissions->save($submission, $data, $submission->getDraftVersion(), $teacher);
-            if ($deliver) {
-                try {
-                    $this->submissions->deliver($submission, $slot, $teacher);
-                } catch (\App\Service\Form\FormException $e) {
-                    throw new \RuntimeException($e->getMessage() . ' ' . json_encode($e->problems, \JSON_UNESCAPED_UNICODE), 0, $e);
-                }
+            // The 1º DAW one stays a draft.
+            if ($group === '1º DAM') {
+                $this->submissions->deliver($submission, $slot, $teacher);
             }
         }
 
@@ -480,7 +475,7 @@ final class LoadDemoTutorialCommand extends Command
         $given      = [20, 30, 22];
         $rows       = [];
         // Every row comes back (the ones left out would be read again): the units already taught carry their hours, the rest nothing.
-        foreach (FormDefinition::listOf(($read['tables'] ?? [])[$r['table']] ?? []) as $at => $row) {
+        foreach (FormDefinition::listOf((FormDefinition::map($read['tables'] ?? null) ?? [])[$r['table']] ?? []) as $at => $row) {
             $rows[] = ['_key' => FormDefinition::str($row['_key'] ?? '')] + (isset($given[$at]) ? [$r['cGiven'] => $given[$at], $r['cFit'] => $fit[$at]] : []);
         }
         $this->submissions->save($submission, ['fields' => [
