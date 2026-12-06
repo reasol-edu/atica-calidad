@@ -775,9 +775,13 @@ input[type="search"]::-ms-clear { display: none; }
     user-select: none;
     white-space: nowrap;
 }
+/* A pill is a node ProseMirror marks contenteditable="false", and its base stylesheet gives those `white-space: normal` (with more weight
+   than the `nowrap` above): a long reference then broke in two lines and the kind («TABLA») was squeezed into «TABL / A». */
+.ProseMirror .fx-pill[contenteditable="false"] { white-space: nowrap; }
 .fx-pill:hover { filter: brightness(0.97); }
 .fx-pill.is-selected, .ProseMirror-selectednode .fx-pill { outline: 2px solid var(--color-forest-500); outline-offset: 1px; }
 .fx-pill-kind {
+    flex-shrink: 0;
     padding: 0 0.375rem;
     border-radius: 9999px;
     background: var(--fx-tag);

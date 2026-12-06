@@ -7,6 +7,12 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Editor de fórmulas de los modelos: las cápsulas de los datos con un nombre largo (por ejemplo, una columna de una tabla) se partían en dos
+  líneas y su etiqueta («TABLA», «CAMPO»…) quedaba aplastada en «TABL» y «A». Ahora son cápsulas de una sola línea, recortadas con
+  puntos suspensivos si el nombre no cabe.
+
 ## [2.19.0] - 2026-12-06
 
 Una migración: el encabezado y el pie predeterminados de los documentos dejan de guardarse como texto en el ajuste (la aplicación
