@@ -965,7 +965,7 @@ export default class extends Controller {
         }
         this.fieldList().forEach((f) => refs.push({ id: 'f:' + f.key, label: f.label || '…', kind: 'field', group: fx.group_fields, hint: typeOf(f) }));
         this.tableList().filter((t) => t.mode !== 'matrix').forEach((t) => (t.columns || []).forEach((c) => refs.push({
-            id: 't:' + t.key + '.' + c.key, label: (t.label || '…') + ' · ' + (c.label || '…'), kind: 'column', group: fx.group_tables, hint: typeOf(c),
+            id: 't:' + t.key + '.' + c.key, label: (t.label || '…') + ' · ' + (c.label || '…'), scope: t.label || '…', name: c.label || '…', kind: 'column', group: fx.group_tables, hint: typeOf(c),
         })));
         // The same across the copies of a repeating section.
         const visit = (sections) => {
@@ -977,7 +977,7 @@ export default class extends Controller {
                             id: 'c:' + s.key + '.f:' + f.key, label: (f.label || '…'), kind: 'copies', group: fx.group_copies, hint: where,
                         }));
                         x.blocks.filter((b) => b.type === 'table' && b.mode !== 'matrix').forEach((t) => (t.columns || []).forEach((c) => refs.push({
-                            id: 'c:' + s.key + '.t:' + t.key + '.' + c.key, label: (t.label || '…') + ' · ' + (c.label || '…'), kind: 'copies', group: fx.group_copies, hint: where,
+                            id: 'c:' + s.key + '.t:' + t.key + '.' + c.key, label: (t.label || '…') + ' · ' + (c.label || '…'), scope: t.label || '…', name: c.label || '…', kind: 'copies', group: fx.group_copies, hint: where,
                         })));
                         sub(x.children);
                     });

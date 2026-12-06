@@ -757,7 +757,8 @@ input[type="search"]::-ms-clear { display: none; }
 .fx-pill-wrap { display: inline; }
 .fx-pill {
     display: inline-flex;
-    max-width: 18rem;
+    /* As wide as the line when it is narrow (a phone), never wider than this when it is not. */
+    max-width: min(100%, 26rem);
     align-items: center;
     gap: 0.25rem;
     margin: 0 0.0625rem;
@@ -791,7 +792,13 @@ input[type="search"]::-ms-clear { display: none; }
     letter-spacing: 0.02em;
     text-transform: uppercase;
 }
+/* A reference to a column is «Table · column»: the column is the specific part, so when there is no room the table gives way first
+   (the column does not shrink at all, so it can vanish) and the column keeps its whole name; only a name longer than the pill is cut. The whole text is the
+   pill's title and aria-label. */
 .fx-pill-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fx-pill-label.is-split { display: flex; }
+.fx-pill-scope { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; opacity: 0.75; white-space: pre; }
+.fx-pill-name { flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .fx-pill-chev { display: inline-flex; opacity: 0.6; }
 .fx-pill-chev svg { width: 0.875rem; height: 0.875rem; }
 .fx-kind-field   { --fx-bg: #f3f6f0; --fx-border: #c7d8bc; --fx-text: #2e3b27; --fx-tag: #5a7550; }

@@ -10,8 +10,10 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 ### Fixed
 
 - Editor de fórmulas de los modelos: las cápsulas de los datos con un nombre largo (por ejemplo, una columna de una tabla) se partían en dos
-  líneas y su etiqueta («TABLA», «CAMPO»…) quedaba aplastada en «TABL» y «A». Ahora son cápsulas de una sola línea, recortadas con
-  puntos suspensivos si el nombre no cabe.
+  líneas y su etiqueta («TABLA», «CAMPO»…) quedaba aplastada en «TABL» y «A». Ahora son cápsulas de una sola línea. Cuando se trata de
+  una columna de una tabla, el nombre de la **columna** (lo específico) va en negrita y se lee entero, y es el de la **tabla** el que
+  se recorta primero si falta sitio (en el móvil, por ejemplo); la cápsula se adapta al ancho de la línea. En la lista de datos para
+  insertar, la columna va como título y la tabla debajo, para que un nombre largo no la oculte.
 
 ## [2.19.0] - 2026-12-06
 
