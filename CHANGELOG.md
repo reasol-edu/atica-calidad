@@ -7,6 +7,12 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.19.0] - 2026-12-06
+
+Una migración: el encabezado y el pie predeterminados de los documentos dejan de guardarse como texto en el ajuste (la aplicación
+los construye ella misma, en el idioma de la pantalla). Lo que cada centro o la plataforma hayan escrito se queda como está y los
+documentos se ven igual. Se aplica sola al arrancar (en Plesk, con `doctrine:migrations:migrate`).
+
 ### Added
 
 - Documentación: **especificación completa del formato JSON** de exportación de los modelos
