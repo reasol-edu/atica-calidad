@@ -25,7 +25,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 <div class="step">
   <span class="num">2</span>
   <div class="text">
-    <p>Sin escribir nada ya tienes un acceso directo: cambio de curso académico.</p>
+    <p>Sin escribir nada ya tienes dos accesos directos: <strong>Comunicar incidencia</strong> (abre una ficha de Mejora continua) y <strong>Cambiar de curso</strong> académico.</p>
   </div>
 </div>
 
@@ -33,7 +33,8 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
   <span class="num">3</span>
   <div class="text">
     <p>Escribe al menos 2 letras. Los resultados salen agrupados por tipo: carpetas, documentos,
-    categorías de actividades, actividades…</p>
+    categorías de actividades, actividades… Por defecto solo busca en el curso actual: marca
+    <strong>Incluir cursos anteriores</strong> para encontrar también entregas de cursos pasados.</p>
     <img src="img/busqueda-rapida-3.png" alt="Resultados de buscar «program», agrupados por tipo">
   </div>
 </div>

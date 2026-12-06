@@ -65,7 +65,7 @@ dev-stop:
 slides:
 	@command -v npx >/dev/null 2>&1 || { echo "Necesitas Node.js/npx para generar la presentación. Instala Node y reintenta."; exit 1; }
 	sed -e 's/{{VERSION}}/$(VERSION)/g' -e 's#{{PUB_DATE}}#$(PUB_DATE)#g' docs/slides/atica-calidad.md > docs/slides/_build.md
-	npx --yes @marp-team/marp-cli docs/slides/_build.md --allow-local-files -o docs/slides/atica-calidad.pdf
+	npx --yes --prefer-offline @marp-team/marp-cli --no-stdin docs/slides/_build.md --allow-local-files -o docs/slides/atica-calidad.pdf
 	rm -f docs/slides/_build.md
 
 ## Genera las fichas de referencia rápida (docs/cheatsheets/ficha-*.pdf), una por función básica
@@ -81,7 +81,7 @@ cheatsheets:
 		base=$$(basename "$$f" .md); \
 		case "$$base" in README|_build) continue ;; esac; \
 		sed -e 's/{{VERSION}}/$(VERSION)/g' -e 's#{{PUB_DATE}}#$(PUB_DATE)#g' "$$f" > docs/cheatsheets/_build.md; \
-		npx --yes @marp-team/marp-cli docs/cheatsheets/_build.md --allow-local-files \
+		npx --yes --prefer-offline @marp-team/marp-cli --no-stdin docs/cheatsheets/_build.md --allow-local-files \
 			--theme-set docs/cheatsheets/theme.css -o "docs/cheatsheets/ficha-$$base.pdf"; \
 	done
 	rm -f docs/cheatsheets/_build.md
@@ -118,7 +118,7 @@ docs-pdf:
 		"/Applications/Chromium.app/Contents/MacOS/Chromium" \
 		"$$(command -v google-chrome)" "$$(command -v chromium)" "$$(command -v chromium-browser)"; do \
 		[ -x "$$c" ] && echo "$$c" && break; done)}"; \
-		PUPPETEER_EXECUTABLE_PATH="$$CHROME" npx --yes pagedjs-cli _build.html -o atica-calidad-manual.pdf
+		PUPPETEER_EXECUTABLE_PATH="$$CHROME" npx --yes --prefer-offline pagedjs-cli _build.html -o atica-calidad-manual.pdf
 
 ## Construye la web del manual (docs/manual-site/) con MkDocs Material.
 ##

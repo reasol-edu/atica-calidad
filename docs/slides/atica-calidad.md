@@ -28,6 +28,7 @@ style: |
   tr:nth-child(even) { background: var(--nx-accent-soft); }
   code { background: var(--nx-accent-soft); color: var(--nx-ink); }
   header { color: var(--nx-muted); font-size: 16px; }
+  section.captura img { max-height: 470px; margin-top: 4px; }
   section img { display: block; max-width: 100%; max-height: 280px; margin: 12px auto 0; border: 1px solid #c7d8bc; border-radius: 6px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
 ---
 
@@ -39,21 +40,17 @@ style: |
 
 ## ¿Qué es ÁTICA Calidad?
 
-Una aplicación web para organizar la documentación, los plazos y los responsables del **sistema de
-gestión de la calidad (SGC)** de un centro educativo, en un solo lugar y con acceso diferenciado
-por docente y por centro.
+Una aplicación web para organizar la documentación, los plazos y los responsables del **sistema de gestión de la calidad (SGC)** de un centro educativo, y para **gestionar la mejora continua** con los propios documentos, en un solo lugar y con acceso diferenciado por docente y por centro.
 
 - **Multi-centro**: un mismo servidor puede alojar varios centros con datos separados.
-- Acceso con usuario y contraseña propios, o mediante autenticación externa (iSéneca), y, si se
-  activa, un segundo paso con un código del móvil.
+- Acceso con usuario y contraseña propios, o mediante autenticación externa (iSéneca), y, si se activa, un segundo paso con un código del móvil.
+- **Instalable como app** en el móvil y con búsqueda desde cualquier pantalla (**⌘K**).
 
 ---
 
 ## Estado del proyecto
 
-La base técnica, el acceso, la administración del centro, el calendario, Responsabilidades, el
-**árbol documental** —el contenido central del SGC— y **Actividades**, con sus avisos por correo,
-ya están construidos. La aplicación se irá ampliando a partir de aquí (empezando por Informes).
+La aplicación cubre ya el ciclo completo de un SGC: el **árbol documental** con sus revisiones y aprobaciones, las **actividades** con plazos y entregas, los **modelos de documento** que se rellenan en línea, los **informes** para auditar, la **mejora continua** (incidencias, plan de mejora, indicadores, auditorías y revisión por la dirección) y la **administración del centro y de la plataforma**, con copias de seguridad y avisos por correo.
 
 ---
 
@@ -63,24 +60,21 @@ ya están construidos. La aplicación se irá ampliando a partir de aquí (empez
 
 ## Docente
 
-Accede a la aplicación con su usuario y consulta el **calendario** del centro.
+Entrega las **actividades** que le tocan, rellena los **documentos** que se le piden, comunica **incidencias** y consulta el calendario y el árbol documental.
 
 ## Responsable de calidad / Auditor/a interno/a
 
-Perfiles asignables a docentes concretos, con acceso completo al árbol documental del centro para
-coordinar y auditar su sistema de gestión de la calidad. El responsable de calidad, además,
-gestiona **Responsabilidades** (siguiente sección).
+Perfiles asignables a docentes concretos, con acceso completo al árbol documental del centro para coordinar y auditar su sistema de gestión de la calidad. El responsable de calidad, además, gestiona **Responsabilidades**, los **modelos de documento** y la **mejora continua**.
 
 ---
 
 ## Equipo directivo / Administración del centro
 
-Configura el centro educativo: cursos académicos, docentes, días no lectivos, perfiles y ajustes.
-También gestiona Responsabilidades.
+Configura el centro educativo: cursos académicos, docentes, días no lectivos, perfiles y ajustes. También gestiona Responsabilidades, y prepara cada **curso nuevo** paso a paso.
 
 ## Administración de la plataforma
 
-Mantiene el servidor y gestiona todos los centros alojados en él.
+Mantiene el servidor y gestiona todos los centros alojados en él: ajustes globales, copias de seguridad, actualizaciones y registro de actividad.
 
 ---
 
@@ -90,10 +84,7 @@ Mantiene el servidor y gestiona todos los centros alojados en él.
 
 ## Navegación y eventos
 
-El calendario muestra los días lectivos del curso académico, con los festivos y días no lectivos
-marcados. El equipo directivo puede programar **eventos** de centro, generales o restringidos a
-perfiles o subperfiles concretos de Responsabilidades. El detalle de cada día muestra también las
-**actividades** del docente cuyo plazo vence esa fecha.
+El calendario muestra los días lectivos del curso académico, con los festivos y días no lectivos marcados. El equipo directivo puede programar **eventos** de centro, generales o restringidos a perfiles o subperfiles concretos de Responsabilidades. El detalle de cada día muestra también las **actividades** del docente cuyo plazo vence esa fecha.
 
 ---
 
@@ -103,21 +94,18 @@ perfiles o subperfiles concretos de Responsabilidades. El detalle de cada día m
 
 ## Preparar el curso académico
 
-- **Cursos académicos** — crear y activar el curso.
+- **Cursos académicos** — crear y activar el curso, y **preparar el nuevo** siguiendo una guía de pasos.
 - **Docentes del centro** — altas manuales o importación desde Séneca.
 - **Días no lectivos** — importables desde el calendario escolar oficial o desde Séneca.
 - **Perfiles** — responsable de calidad y auditor/a interno/a del centro.
-- **Registro de avisos por correo** y **ajustes del centro**.
+- **Registro de avisos por correo**, **motivos de rechazo** y **ajustes del centro**.
 
 ---
 
 ## Integridad y seguridad (opcionales)
 
-- **Integridad de los documentos** — cada revisión que entra en vigor queda sellada y encadenada a
-  la anterior: se puede demostrar ante una auditoría que lo aprobado no se ha alterado después. Con
-  un sello de tiempo RFC 3161 opcional.
-- **Verificación en dos pasos** — un código del móvil además de la contraseña: opcional para todos
-  u obligatoria para los administradores.
+- **Integridad de los documentos** — cada revisión que entra en vigor queda sellada y encadenada a la anterior: se puede demostrar ante una auditoría que lo aprobado no se ha alterado después. Con un sello de tiempo RFC 3161 opcional.
+- **Verificación en dos pasos** — un código del móvil además de la contraseña: opcional para todos u obligatoria para los administradores.
 - Las dos vienen **desactivadas**: cada centro decide si las usa.
 
 ---
@@ -135,36 +123,18 @@ Grupo → 1º ESO A, 1º ESO B, 2º DAW...
 Enseñanza → Formación Profesional → DAW → 1º DAW, 2º DAW
 ```
 
-El Catálogo del centro muestra solo las **listas**; cada una se gestiona en **su propia
-pantalla**, y se pueden **mover elementos de una lista a otra** (con aviso si cambian los perfiles
-que les corresponden).
-
-Cada lista se asocia a **otras listas** (Materia con Departamento y Evaluación) y cada elemento a
-**elementos de ellas** (su departamento, sus evaluaciones); quién entrega lo decide cada actividad.
-Un elemento tiene también **docentes asociados** (quien imparte esa materia en ese grupo); todo se
-acumula a lo largo de la rama. Los grupos y las materias
-se importan desde Séneca (por grupo o por materia), con sus docentes. Los elementos inactivos o en
-uso no se pierden ni se pueden borrar por accidente.
+Cada lista se gestiona en **su propia pantalla**, se asocia a **otras listas** (Materia con Departamento y Evaluación) y cada elemento a **elementos de ellas** (su departamento, sus evaluaciones); todo se acumula a lo largo de la rama, salvo que un elemento marque **«No heredar»**. Un elemento tiene también **docentes asociados** (quien imparte esa materia en ese grupo). Los grupos y las materias se importan desde Séneca, con sus docentes.
 
 ---
 
 ## Perfiles específicos → subperfiles
 
-Cada centro crea sus propias responsabilidades (tutorías, jefaturas...) y les asigna docentes,
-directamente o **asociadas a una lista**: entonces cada hoja genera un subperfil automático.
+Cada centro crea sus propias responsabilidades (tutorías, jefaturas...) y les asigna docentes, directamente o **asociadas a una lista**: entonces cada hoja genera un subperfil automático.
 
 - «Tutor/a» + lista «Grupo» → *Tutor/a 1º ESO A*, *Tutor/a 1º ESO B*...
 - «Coordinador/a de FFEOE» + «Formación Profesional» → *… 1º DAM*, *… 2º DAM*, *… 1º DAW*, *… 2º DAW*
 
-Estos mismos perfiles y subperfiles también sirven para restringir eventos del calendario a quien
-corresponda.
-
----
-
-## Asignar perfiles
-
-Vista transversal sobre las asignaciones ya hechas, por perfil o por docente, con aviso de
-docentes fuera del curso activo y borrado masivo de esas asignaciones.
+Los mismos perfiles sirven para restringir eventos, carpetas y entregas a quien corresponda, y la vista **Asignar perfiles** avisa de docentes fuera del curso activo.
 
 ---
 
@@ -174,12 +144,16 @@ docentes fuera del curso activo y borrado masivo de esas asignaciones.
 
 ## Secciones, carpetas, documentos y revisiones
 
-- **Secciones** — la estructura del árbol (como el índice de una carpeta física), restringible por
-  perfil de Responsabilidades. Se editan en la pestaña **Editar árbol**.
-- **Carpetas** — dentro de cada sección, con cuatro listas de perfiles independientes: quién la
-  **gestiona**, quién puede **subir**, a quién se le **muestra** y quién da el **visto bueno**.
-- **Documentos y revisiones** — cada documento guarda su historial completo de versiones; si la
-  carpeta lo exige, una revisión nueva queda **pendiente** hasta que se aprueba o se rechaza.
+- **Secciones** — la estructura del árbol (como el índice de una carpeta física), restringible por perfil de Responsabilidades.
+- **Carpetas** — con cuatro listas de perfiles independientes: quién la **gestiona**, quién puede **subir**, a quién se le **muestra** y quién da el **visto bueno**.
+- **Documentos y revisiones** — cada documento guarda su historial completo de versiones; si la carpeta lo exige, una revisión nueva queda **pendiente** hasta que se aprueba o se rechaza.
+- **Acuse de lectura**, **papelera** con recuperación y **exportar e importar** la estructura.
+
+---
+
+<!-- _class: captura -->
+
+## El árbol documental, en pantalla
 
 ![](img/arbol-documental.png)
 
@@ -187,7 +161,7 @@ docentes fuera del curso activo y borrado masivo de esas asignaciones.
 
 ## Búsqueda
 
-Tres formas de buscar según el contexto —global sobre todo el árbol, local dentro de una sección, o la paleta de comandos (**⌘K**) desde cualquier pantalla— con resultados resaltados y acceso directo a la sección, carpeta o documento que coincide.
+Tres formas de buscar según el contexto —global sobre todo el árbol, local dentro de una sección, o la paleta de comandos (**⌘K**) desde cualquier pantalla— con resultados resaltados y acceso directo a lo que coincide. También **dentro de los documentos** (PDF, Word, Excel, PowerPoint, LibreOffice y texto) y, con el OCR opcional, en los escaneados.
 
 ---
 
@@ -197,27 +171,133 @@ Tres formas de buscar según el contexto —global sobre todo el árbol, local d
 
 ## Plazos y entregas, por categoría
 
-- Categorías propias del centro — misma idea que las secciones del árbol documental.
-  Se editan en **Actividades → Editar categorías**.
-- Fecha límite (día y mes, se repite cada curso) y, opcionalmente, una **carpeta**
-  vinculada: entonces se completa **entregando un documento** (mismo flujo de
-  aprobar/rechazar); sin carpeta, se completa a mano.
-- Sin carpeta, puede restringirse a uno o varios perfiles/subperfiles: solo es
-  pendiente para quien los tenga.
-- **Una entrega por** materia y evaluación (o departamento y trimestre…): una sola
-  actividad para todo el curso, con las fechas de cada evaluación.
-- **Mis actividades** resume lo pendiente y lo vencido; el panel principal y el
-  calendario avisan también de los próximos plazos.
+- Fecha límite (día y mes, se repite cada curso) y, opcionalmente, una **carpeta** vinculada: entonces se completa **entregando un documento** (mismo flujo de aprobar/rechazar); sin carpeta, se completa a mano. Puede entregarse **rellenando un modelo de documento** en línea.
+- **Una entrega por** materia y evaluación (o departamento y trimestre…): una sola actividad para todo el curso, con las fechas de cada evaluación.
+- **Cola de revisión**, revisión de varias entregas a la vez, **seguimiento** y **recordatorios** a quien no ha entregado, **edición en bloque** e **historial de cambios**.
+- **Mis actividades** resume lo pendiente y lo vencido; el panel principal y el calendario avisan también de los próximos plazos.
+
+---
+
+<!-- _class: captura -->
+
+## Mis actividades, en pantalla
 
 ![](img/actividades.png)
 
 ---
 
-## Avisos por correo
+# Modelos de documento
 
-Documento pendiente de revisar, aceptado o rechazado, y actividad pendiente de
-completar: cada uno, configurable en **desactivado**, **individual** (al instante)
-o **resumen diario** — a nivel global, de centro o personal.
+---
+
+## Documentos que se rellenan en línea
+
+Un **modelo** define la estructura —secciones, textos, campos y tablas— de las fichas, actas, memorias y formularios que el centro repite cada curso. Quien lo rellena ve el mismo documento que verá quien lo revise, y la entrega queda guardada como **PDF** (también Word y LibreOffice) en el árbol.
+
+- **Campos con datos de verdad**: números, fechas, opciones, escalas, adjuntos, valores **calculados** con fórmulas y **reglas de coherencia** que impiden entregar lo que no cuadra.
+- **Tablas** de filas libres, fijas o tomadas de una lista del catálogo, con **totales al pie**.
+- **Secciones que se repiten** por las filas de una tabla, por un número o por cada elemento de una lista.
+- **Versiones y aprobación**: lo ya entregado no cambia nunca; funciona sin conexión y los datos se pueden explorar y usar en **indicadores**.
+
+---
+
+## Documentos enlazados: mide una vez, copia nunca
+
+Una tabla puede **leer las entregas de otra actividad** y traer sus datos, sin copiar nada a mano:
+
+- **La programación didáctica** lista sus unidades con su temporalización; cada unidad se detalla en una **sección que se repite**.
+- **La revisión de la programación** trae esas unidades —una fila por unidad, de su mismo módulo y grupo— y el profesorado solo anota las horas impartidas; los porcentajes salen calculados.
+- **El informe del departamento** resume las revisiones de todos sus módulos, con medias, sumas y un total ponderado, y una sección por módulo para las dificultades.
+
+Los datos se leen en vivo mientras el documento es un borrador y se **congelan al entregarlo**.
+
+---
+
+<!-- _class: captura -->
+
+## La revisión rellena sola las unidades de la programación
+
+![](img/modelos.png)
+
+---
+
+## El informe del departamento
+
+La jefatura ve una fila por módulo, con el **estado de su revisión** (entregada, sin empezar), puede **recordar** a quien aún no la ha entregado y escribe sus conclusiones sobre datos que ya están en el sistema. Si una revisión cambia después, el informe avisa de que **hay datos más recientes**.
+
+---
+
+<!-- _class: captura -->
+
+## El informe del departamento, con los datos de las revisiones
+
+![](img/informe-departamento.png)
+
+---
+
+# Informes
+
+---
+
+## Para auditar y para decidir
+
+Diez informes en **PDF** (con la plantilla de membrete del centro) y en **Excel**:
+
+- **Listado maestro de documentos**, **revisiones de documentos** y **acuses de lectura**.
+- **Estado** y **cumplimiento** de las actividades.
+- **No conformidades**, **plan de mejora** y **cuadro de indicadores**.
+- **Perfiles y docentes asignados** y **datos de modelos** (los valores de los documentos rellenados, para filtrar y llevar a una hoja de cálculo).
+
+---
+
+<!-- _class: captura -->
+
+## Portada de Informes
+
+![](img/informes.png)
+
+---
+
+# Mejora continua
+
+---
+
+## Del problema a la eficacia
+
+- **Fichas de incidencia y no conformidad** — cualquier docente comunica una incidencia; el equipo la clasifica, analiza las causas, define **acciones** y verifica su eficacia antes de cerrarla.
+- **Plan de mejora** — todas las acciones, con responsable, plazo y estado.
+- **Indicadores** — con meta, umbral de alerta y **calendarios de medición**; pueden calcularse solos desde los **documentos rellenados**, y un valor fuera de meta propone una acción.
+- **Auditoría interna** — programa del curso, preparación con listas de comprobación, informe y cierre.
+- **Revisión por la dirección** — reúne los datos del curso, se anota la reunión y se registran las decisiones.
+
+---
+
+<!-- _class: captura -->
+
+## Mejora continua: el tablero
+
+![](img/mejora-continua.png)
+
+---
+
+# Administración de la plataforma
+
+---
+
+## Un servidor, varios centros
+
+- **Panel de administración**: centros, docentes y ajustes globales con **bloqueo** (el centro no puede cambiar lo que fija la plataforma).
+- **Correo** por cola, con tres modos de aviso —**desactivado**, **individual** o **resumen diario**— a nivel global, de centro o personal.
+- **Copias de seguridad** cifradas y **restauración** desde el panel o por comandos.
+- **Actualización** guiada con aviso opcional de versión nueva, **modo mantenimiento**, **estado del sistema** y **registro de actividad**.
+
+---
+
+<!-- _class: captura -->
+
+## Panel de administración de la plataforma
+
+![](img/plataforma.png)
 
 ---
 
@@ -225,10 +305,8 @@ o **resumen diario** — a nivel global, de centro o personal.
 
 ---
 
-## Una base sólida para construir encima
+## Una herramienta para demostrar que se hace lo que se dice
 
-ÁTICA Calidad parte de una infraestructura ya probada (Symfony, multi-centro, autenticación,
-generación de PDF, sistema de ajustes) para poder centrar el desarrollo en lo específico de la
-gestión documental de la calidad, sin reconstruir esa base desde cero.
+ÁTICA Calidad reúne en un solo sitio los documentos, los plazos, los responsables y la mejora continua del sistema de calidad, y hace que los documentos **se alimenten unos de otros** en vez de copiarse a mano. Funciona hoy en el centro y sigue creciendo con él.
 
 **Gracias por tu tiempo.**
