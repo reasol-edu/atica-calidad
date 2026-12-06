@@ -13,7 +13,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
   líneas y su etiqueta («TABLA», «CAMPO»…) quedaba aplastada en «TABL» y «A». Ahora son cápsulas de una sola línea. Cuando se trata de
   una columna de una tabla, el nombre de la **columna** (lo específico) va en negrita y se lee entero, y es el de la **tabla** el que
   se recorta primero si falta sitio (en el móvil, por ejemplo); la cápsula se adapta al ancho de la línea. En la lista de datos para
-  insertar, la columna va como título y la tabla debajo, para que un nombre largo no la oculte.
+  insertar, la columna va como título y la tabla debajo, para que un nombre largo no la oculte. Lo mismo para las referencias a tablas
+  de doble entrada («Suma de cada fila de «Resultados»»): el nombre de la tabla se lee entero y es el verbo el que cede.
 
 ## [2.19.0] - 2026-12-06
 

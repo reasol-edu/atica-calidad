@@ -989,9 +989,12 @@ export default class extends Controller {
         visit(this.def.sections);
         this.tableList().filter((t) => t.mode === 'matrix').forEach((t) => {
             const name = '«' + (t.label || '…') + '»';
-            refs.push({ id: 'm:' + t.key, label: this.l.formula_matrix + ' ' + name, kind: 'matrix', group: fx.group_matrix });
-            refs.push({ id: 'm:' + t.key + '.rows', label: this.l.formula_matrix_rows + ' ' + name, kind: 'matrix', group: fx.group_matrix });
-            refs.push({ id: 'm:' + t.key + '.cols', label: this.l.formula_matrix_cols + ' ' + name, kind: 'matrix', group: fx.group_matrix });
+            // «Suma de cada fila de «Resultados»»: what it does (generic) and the table (specific), told apart so that the name wins when
+            // there is little room (sep ' ': it reads as a phrase, not as «table · column»).
+            const matrix = (id, verb) => refs.push({ id, label: verb + ' ' + name, scope: verb, name, sep: ' ', kind: 'matrix', group: fx.group_matrix });
+            matrix('m:' + t.key, this.l.formula_matrix);
+            matrix('m:' + t.key + '.rows', this.l.formula_matrix_rows);
+            matrix('m:' + t.key + '.cols', this.l.formula_matrix_cols);
         });
         return refs;
     }
