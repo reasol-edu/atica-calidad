@@ -292,6 +292,11 @@ summary:focus-visible {
   user-select: auto !important;
   box-shadow: none !important;
 }
+/* A drop-down of one choice: the chosen item and the search box share the line (the item gives way: its text wraps or, for a path, its
+   branch is cut) instead of the box dropping to a second line of its own when the control opens. */
+.ts-wrapper.single .ts-control { flex-wrap: nowrap; }
+.ts-wrapper.single .ts-control > .item { flex: 0 1 auto; min-width: 0; }
+.ts-wrapper.single .ts-control > input { flex: 1 1 2rem; min-width: 2rem; }
 .ts-control > input::-ms-clear { display: none; }
 .ts-control > input:focus { outline: none !important; }
 .has-items .ts-control > input { margin: 0px 4px !important; }
