@@ -56,6 +56,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
     organizar el nuevo documento y toca <strong>Añadir carpeta</strong>.</p>
     <p>Solo lo ves si eres responsable de calidad, equipo directivo/administración del centro, o
     administración de la plataforma.</p>
+    <img class="captura-escritorio" src="img/ficha-arbol-1-carpeta.png" alt="Árbol documental, pestaña Ver: una carpeta con sus documentos">
   </div>
 </div>
 
@@ -78,6 +79,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
     quién debe dar el <strong>visto bueno</strong> a cada revisión nueva.</p>
     <p>Deja una lista vacía para el comportamiento más abierto: visible para todo el mundo, o —en
     el caso del visto bueno— publicación directa sin revisión.</p>
+    <img class="captura-escritorio" src="img/ficha-arbol-2-ajustes.png" alt="Ajustes de una carpeta: perfiles responsables, de subida, de visibilidad y de revisión">
   </div>
 </div>
 
@@ -135,6 +137,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
     <strong>pendiente de visto bueno</strong> hasta que alguien con ese permiso la apruebe o la
     rechace, con un resultado opcional en texto libre.</p>
     <p>Aprobarla la convierte automáticamente en la revisión activa del documento.</p>
+    <img class="captura-escritorio" src="img/ficha-arbol-4-revision.png" alt="Documentos pendientes de revisión con los botones de aprobar y rechazar">
   </div>
 </div>
 

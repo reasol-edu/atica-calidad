@@ -20,6 +20,21 @@ const INPUT = 'w-full min-w-0 rounded-lg border border-gray-200 px-2.5 py-1.5 te
  * cannot overwrite each other. Every element has a stable `key` that the editor creates and never shows.
  */
 /* stimulusFetch: 'lazy' */
+/**
+ * An option or the chosen item of a drop-down. A path of the catalogue («Enseñanza › Formación Profesional › DAM › 1º DAM», «Evaluación › 1ª»)
+ * is drawn in two: the branch (muted) and the last name (the specific part); when there is no room the branch gives way first, so a long
+ * path no longer loses the name at its end. Anything else is drawn as Tom Select would.
+ */
+function pathRow(data, escape) {
+    const text = String(data.text ?? '');
+    const at = text.lastIndexOf(' › ');
+    if (at < 0) {
+        return '<div>' + escape(text) + '</div>';
+    }
+
+    return '<div class="ts-path" title="' + escape(text) + '"><span class="ts-path-scope">' + escape(text.slice(0, at + 3)) + '</span><span class="ts-path-name">' + escape(text.slice(at + 3)) + '</span></div>';
+}
+
 export default class extends Controller {
     static targets = ['canvas', 'outline', 'status', 'problems', 'code', 'send', 'bar', 'summary', 'panel', 'openSend', 'tabs', 'rules', 'approval', 'scale', 'scaleOutput', 'approve'];
     static values = { config: Object, labels: Object };
@@ -670,7 +685,7 @@ export default class extends Controller {
     enhanceSelects() {
         for (const el of this.pendingSelects) {
             if (el.isConnected) {
-                this.tomSelects.push(new TomSelect(el, { create: false, maxOptions: null, allowEmptyOption: true, dropdownParent: 'body' }));
+                this.tomSelects.push(new TomSelect(el, { create: false, maxOptions: null, allowEmptyOption: true, dropdownParent: 'body', render: { option: pathRow, item: pathRow } }));
             }
         }
         this.pendingSelects = [];

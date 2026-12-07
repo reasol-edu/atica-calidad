@@ -89,11 +89,11 @@ Se puede ver en pantalla y descargar en **PDF** o **Excel**. Para cursos pasados
 una aproximación (las entregas de hoy si la actividad tiene carpeta, o los docentes del curso de
 ese año si es manual) y «en plazo» se mide frente al plazo general de la actividad.
 
-![Informe «Cumplimiento de las actividades» en pantalla: selectores de curso y de curso con el que comparar, resumen del curso («se ha hecho 6 de 200») y una fila por actividad con lo esperado, lo hecho y los porcentajes](img/informes-cumplimiento.png)
+![Informe «Cumplimiento de las actividades» en pantalla: selectores de curso y de curso con el que comparar, resumen del curso («se ha hecho 6 de 201») y una fila por actividad con lo esperado, lo hecho y los porcentajes](img/informes-cumplimiento.png)
 
 Arriba se elige el **curso** y, opcionalmente, **con cuál compararlo** (aquí, *Sin comparar*). La
 frase de debajo resume el curso entero
-(«se ha hecho 6 de 200»). Los botones **PDF** y **Excel** descargan lo que se está viendo.
+(«se ha hecho 6 de 201»). Los botones **PDF** y **Excel** descargan lo que se está viendo.
 
 ## No conformidades {#no-conformidades}
 

@@ -58,6 +58,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
     <p>Toca la flecha del elemento para entrar en él y seguir añadiendo hijos dentro (por ejemplo,
     <strong>1º ESO</strong>, y dentro de él, <strong>1º ESO-A</strong> y <strong>1º ESO-B</strong>).
     No hay límite de niveles.</p>
+    <img class="captura-escritorio" src="img/ficha-resp-1-lista.png" alt="Catálogo del centro: lista de listas con el formulario para añadir una raíz">
   </div>
 </div>
 
@@ -91,6 +92,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
     corresponda (por ejemplo, <strong>Grupo</strong>) y selecciónalo.</p>
     <p>Cada hoja descendiente pasa a ser un <strong>subperfil</strong> automático: <em>Tutor/a 1º
     ESO-A</em>, <em>Tutor/a 1º ESO-B</em>...</p>
+    <img class="captura-escritorio" src="img/ficha-resp-3-asociar.png" alt="Panel del perfil «Coordinador/a de Nivel»: el elemento del catálogo asociado y los subperfiles que genera">
   </div>
 </div>
 
@@ -123,6 +125,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
     <p>Si está asociado, selecciona primero el subperfil que corresponda (por ejemplo, <em>Tutor/a
     1º ESO-A</em>) en la sección <strong>Subperfiles</strong>, y después busca y asigna sus
     docentes — cada subperfil lleva los suyos, independientes de los demás.</p>
+    <img class="captura-escritorio" src="img/ficha-resp-4-asignar.png" alt="Panel de un subperfil con el cuadro «Buscar docente por nombre» para asignar docentes">
   </div>
 </div>
 

@@ -7,6 +7,10 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+
+- Editor de modelos: en los desplegables que muestran un camino del catálogo («Enseñanza › Formación Profesional › DAM», «Evaluación › 1ª»), el último nombre —lo específico— va en negrita y es la rama la que se recorta si falta sitio, en lugar de perder el nombre al final.
+
 ## [2.19.1] - 2026-12-06
 
 ### Fixed

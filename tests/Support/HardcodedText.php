@@ -76,6 +76,11 @@ final class HardcodedText
             return true;
         }
         $words = preg_split('/[^\p{L}]+/u', mb_strtolower($text), -1, \PREG_SPLIT_NO_EMPTY) ?: [];
+        // A short phrase a button or a menu says starts with one of those words («Cerrar ventana», «Guardar cambios»): two to four
+        // words, the first capitalised, is text for a user (a lowercase one is a value or a key of the code).
+        if (\count($words) >= 2 && \count($words) <= 4 && \in_array($words[0], self::UI_WORDS, true) && mb_substr($text, 0, 1) !== mb_strtolower(mb_substr($text, 0, 1))) {
+            return true;
+        }
         if (\count($words) < 3 || !str_contains($text, ' ')) {
             return false;
         }

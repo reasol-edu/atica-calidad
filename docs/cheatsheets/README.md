@@ -17,7 +17,7 @@ nuevas fichas a medida que crezca.
   para el móvil, con capturas generadas por `scripts/capture-cheatsheet-shots.mjs`.
 - `curso-nuevo.md`, `responsabilidades.md`, `arbol-documental.md` — fichas para el equipo
   directivo / responsable de calidad, pensadas para escritorio (a diferencia de las demás), usando
-  la clase `.captura-escritorio` de `theme.css` (todavía sin capturas).
+  la clase `.captura-escritorio` de `theme.css` (con capturas recortadas de las del manual).
 - Todas las fichas comparten el mismo mecanismo de versión/fecha que `docs/slides/atica-calidad.md`
   (marcadores `{{VERSION}}`/`{{PUB_DATE}}` sustituidos por `make cheatsheets`).
 - `theme.css` — tema Marp compartido por las fichas (página A4 vertical, paleta de marca).

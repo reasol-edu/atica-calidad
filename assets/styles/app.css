@@ -793,12 +793,18 @@ input[type="search"]::-ms-clear { display: none; }
     text-transform: uppercase;
 }
 /* A reference to a column is «Table · column»: the column is the specific part, so when there is no room the table gives way first
-   (the column does not shrink at all, so it can vanish) and the column keeps its whole name; only a name longer than the pill is cut. The whole text is the
+   (it shrinks a thousand times faster, down to a deliberate «…»; a clipped half-glyph would look like a mistake) and the column keeps its whole name; only a name longer than the pill is cut. The whole text is the
    pill's title and aria-label. */
 .fx-pill-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .fx-pill-label.is-split { display: flex; }
-.fx-pill-scope { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; opacity: 0.75; white-space: pre; }
-.fx-pill-name { flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.fx-pill-scope { flex: 0 1000 auto; min-width: 2.5ch; overflow: hidden; text-overflow: ellipsis; font-weight: 400; opacity: 0.75; white-space: pre; }
+.fx-pill-name { flex: 0 1 auto; min-width: 3ch; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+
+/* A path of the catalogue in a drop-down of the model editor (see pathRow()): the branch gives way before the last name does. */
+.ts-path { display: flex; min-width: 0; }
+.ts-control > .ts-path.item { display: inline-flex; max-width: calc(100% - 3rem); vertical-align: baseline; }
+.ts-path-scope { flex: 0 1000 auto; min-width: 2.5ch; overflow: hidden; text-overflow: ellipsis; white-space: pre; opacity: 0.7; }
+.ts-path-name { flex: 0 1 auto; min-width: 3ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .fx-pill-chev { display: inline-flex; opacity: 0.6; }
 .fx-pill-chev svg { width: 0.875rem; height: 0.875rem; }
 .fx-kind-field   { --fx-bg: #f3f6f0; --fx-border: #c7d8bc; --fx-text: #2e3b27; --fx-tag: #5a7550; }
