@@ -129,9 +129,12 @@ h1 {
    móviles en retrato (limitadas por alto); una captura de escritorio apaisada necesita lo
    contrario, limitarse por ancho, para que el texto de la interfaz siga siendo legible en la
    página impresa. */
-.captura-escritorio {
+.captura-escritorio,
+.step img.captura-escritorio {
   display: block;
   width: 100%;
+  max-width: 100%;
+  max-height: none;
   margin-top: 4mm;
   border: 1px solid #c7d8bc;
   border-radius: 2mm;

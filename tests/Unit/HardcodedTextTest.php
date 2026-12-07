@@ -69,7 +69,7 @@ final class HardcodedTextTest extends TestCase
             mkdir("$dir/$sub", 0o777, true);
         }
         file_put_contents("$dir/src/A.php", "<?php\n// Un comentario con acentos: está permitido\n\$a = ['ok', '/ruta/de-la-pagina', 'Tienes que revisar los datos', \"Mensaje con {\$x} de aviso para la persona\"];\n\$b = 'user.not_found';\n");
-        file_put_contents("$dir/templates/a.html.twig", "{# Comentario con acentos #}\n<p>Guardar los cambios del documento</p>\n<button title=\"Cerrar\">{{ 'ui.close'|trans }}</button>\n<input placeholder=\"{{ 'x'|trans }}\">\n<script>var x = 'Mensaje con acentos: ñ';</script>\n{{ 'Sin traducir: ¿seguro?' }}\n");
+        file_put_contents("$dir/templates/a.html.twig", "{# Comentario con acentos #}\n<p>Guardar los cambios del documento</p>\n<button title=\"Cerrar ventana\">{{ 'ui.close'|trans }}</button>\n<input placeholder=\"{{ 'x'|trans }}\">\n<script>var x = 'Mensaje con acentos: ñ';</script>\n{{ 'Sin traducir: ¿seguro?' }}\n");
         file_put_contents("$dir/assets/a.js", "// comentario con acentos: á\nconst re = /[áéí]+/;\nconst a = 'Texto para el usuario';\nconst b = `Hola \${name}, bienvenido a la página`;\nconst c = 'dataset-key';\n");
 
         $texts = array_map(static fn (array $f): string => $f['file'] . ' ' . $f['text'], HardcodedText::scan($dir));
@@ -77,7 +77,7 @@ final class HardcodedTextTest extends TestCase
         self::assertContains('src/A.php Tienes que revisar los datos', $texts);
         self::assertContains('src/A.php Mensaje con % de aviso para la persona', $texts);
         self::assertContains('templates/a.html.twig Guardar los cambios del documento', $texts);
-        self::assertContains('templates/a.html.twig Cerrar', $texts);
+        self::assertContains('templates/a.html.twig Cerrar ventana', $texts);
         self::assertContains('templates/a.html.twig Sin traducir: ¿seguro?', $texts);
         self::assertContains('assets/a.js Texto para el usuario', $texts);
         self::assertContains('assets/a.js Hola , bienvenido a la página', $texts);

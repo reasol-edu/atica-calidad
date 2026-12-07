@@ -64,6 +64,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
     ejemplo, <strong>2026-2027</strong>) y márcalo como <strong>activo</strong>.</p>
     <p>Solo puede haber un curso activo por centro: es el curso de referencia para las altas de
     docentes. Los cursos anteriores no se pierden — quedan disponibles como histórico.</p>
+    <img class="captura-escritorio" src="img/ficha-curso-1-cursos.png" alt="Centro educativo › Cursos académicos">
   </div>
 </div>
 
@@ -86,6 +87,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
     <p>La aplicación crea los docentes que no existan y añade al curso activo tanto los recién
     creados como los que ya existieran, sin modificar sus datos. Se aceptan ficheros en UTF-8 y
     en Windows-1252.</p>
+    <img class="captura-escritorio" src="img/ficha-curso-2-docentes.png" alt="Importar los docentes desde el CSV de Séneca">
   </div>
 </div>
 
@@ -115,6 +117,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
     <p>Deja marcada <strong>Asociar también los docentes</strong>: cada materia de cada grupo queda
     con los docentes que le da el fichero. La previsualización dice quién entra y quién sale, y qué
     nombres no encuentra en el curso; las asociaciones con perfiles no se tocan.</p>
+    <img class="captura-escritorio" src="img/ficha-curso-3-materias.png" alt="Previsualización de la importación de materias con los docentes asociados">
   </div>
 </div>
 
@@ -148,6 +151,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
     </ul>
     <p>Las fechas repetidas se detectan y no se duplican, así que el mismo fichero se puede
     reimportar sin riesgo. También se pueden añadir, editar o eliminar días sueltos a mano.</p>
+    <img class="captura-escritorio" src="img/ficha-curso-4-dias.png" alt="Días no lectivos del centro">
   </div>
 </div>
 
@@ -171,6 +175,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
     <p>Desde <strong>Centro educativo › Perfiles</strong>, busca y asigna a los docentes que
     ejercerán como <strong>responsable de calidad</strong> y <strong>auditor/a interno/a</strong>
     del centro. La asignación es permanente: no hace falta repetirla cada curso.</p>
+    <img class="captura-escritorio" src="img/ficha-curso-5-perfiles.png" alt="Perfiles del centro: responsable de calidad y auditor/a interno/a">
   </div>
 </div>
 
