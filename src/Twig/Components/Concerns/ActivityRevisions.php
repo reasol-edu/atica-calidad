@@ -317,26 +317,19 @@ trait ActivityRevisions
 
     /**
      * Every id reaching this component from the client (LiveArgs, writable LiveProps) goes through
-     * these two: a bare findById() would happily return another centre's activity or document, and
-     * a permission check against $this->centre (e.g. requireEditPermission()) says nothing about
-     * where the entity itself lives.
+     * these two: they only find what lives in $this->centre — a permission check against it (e.g.
+     * requireEditPermission()) says nothing about where the entity itself lives.
      */
     private function findActivity(string $id): ?Activity
     {
-        $activity = $this->activities->findById($id);
-        // By id: the centre of the component and the activity's may be two instances of the same row.
-        if ($activity === null || !$activity->getCategory()->getEducationalCentre()->getId()->equals($this->centre->getId())) {
-            return null;
-        }
+        $activity = $this->activities->findByIdAndCentre($id, $this->centre);
 
         // A hidden activity doesn't exist for anyone but whoever can edit activities.
-        return $activity->isHidden() && !$this->canEdit() ? null : $activity;
+        return $activity !== null && $activity->isHidden() && !$this->canEdit() ? null : $activity;
     }
 
     private function findDocument(string $id): ?Document
     {
-        $document = $this->documents->findById($id);
-
-        return $document !== null && $document->getFolder()->getDocumentSection()->getEducationalCentre() === $this->centre ? $document : null;
+        return $this->documents->findByIdAndCentre($id, $this->centre);
     }
 }

@@ -64,6 +64,16 @@ class EducationalCentre
         return $this->id;
     }
 
+    /**
+     * Whether $other is this same centre — by id, not by object: the centre of the session and the one an entity points at can be two
+     * instances of the same row (loaded by different managers, or before and after a clear()). The one way to ask "does this live in
+     * the centre?" of something reached through its relations.
+     */
+    public function isSameAs(EducationalCentre $other): bool
+    {
+        return $this === $other || $this->id->equals($other->getId());
+    }
+
     public function getCode(): string
     {
         return $this->code;

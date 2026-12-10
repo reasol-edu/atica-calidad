@@ -127,8 +127,8 @@ class FormModelController extends AbstractController
         }
 
         $name   = trim($request->request->getString('name'));
-        $folder = $this->folders->findById($request->request->getString('folder'));
-        if ($name === '' || $folder === null || $folder->getEducationalCentre()->getId()->toRfc4122() !== $centre->getId()->toRfc4122()) {
+        $folder = $this->folders->findByIdAndCentre($request->request->getString('folder'), $centre);
+        if ($name === '' || $folder === null) {
             $this->addFlash('error', $this->translator->trans('model.error.create', [], 'forms'));
 
             return $this->redirectToRoute('app_form_models');

@@ -541,9 +541,8 @@ class FormFillController extends AbstractController
      */
     private function context(string $activityId, string $slotKey, EducationalCentre $centre, bool $writing = false): array
     {
-        $activity = $this->activities->findById($activityId);
+        $activity = $this->activities->findByIdAndCentre($activityId, $centre);
         if ($activity === null
-            || $activity->getCategory()->getEducationalCentre()->getId()->toRfc4122() !== $centre->getId()->toRfc4122()
             || !$activity->isForm()
             || ($activity->isHidden() && !$this->isGranted(EducationalCentreVoter::RESPONSIBILITIES, $centre))
         ) {

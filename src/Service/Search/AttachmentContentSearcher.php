@@ -89,12 +89,12 @@ final class AttachmentContentSearcher
         $audit   = $attachment->getAuditItem()?->getAudit();
 
         if ($finding !== null) {
-            return $finding->getEducationalCentre() === $centre && $this->authorization->isGranted(QualityVoter::FINDING_VIEW, $finding);
+            return $finding->getEducationalCentre()->isSameAs($centre) && $this->authorization->isGranted(QualityVoter::FINDING_VIEW, $finding);
         }
-        if ($action !== null && $action->getEducationalCentre() === $centre) {
+        if ($action !== null && $action->getEducationalCentre()->isSameAs($centre)) {
             return $this->authorization->isGranted(QualityVoter::ACTION_VIEW, $action);
         }
-        if ($audit !== null && $audit->getEducationalCentre() === $centre) {
+        if ($audit !== null && $audit->getEducationalCentre()->isSameAs($centre)) {
             return $this->authorization->isGranted(QualityVoter::AUDIT_VIEW, $audit);
         }
 

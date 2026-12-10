@@ -218,7 +218,7 @@ class ListItemTreeComponent extends AbstractController
         $this->centre = $centre;
 
         if ($root !== null) {
-            if (!$root->isRoot() || $root->getEducationalCentre() !== $centre) {
+            if (!$root->isRoot() || !$root->getEducationalCentre()->isSameAs($centre)) {
                 throw new NotFoundHttpException();
             }
             $this->root            = $root;

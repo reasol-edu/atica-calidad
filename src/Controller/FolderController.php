@@ -377,12 +377,7 @@ class FolderController extends AbstractController
 
     private function requireFolder(string $folderId, EducationalCentre $centre): Folder
     {
-        $folder = $this->folders->findById($folderId);
-        if ($folder === null || $folder->getEducationalCentre()->getId()->toRfc4122() !== $centre->getId()->toRfc4122()) {
-            throw $this->createNotFoundException();
-        }
-
-        return $folder;
+        return $this->folders->findByIdAndCentre($folderId, $centre) ?? throw $this->createNotFoundException();
     }
 
     private function requireDocument(string $documentId, Folder $folder): Document

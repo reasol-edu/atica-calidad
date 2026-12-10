@@ -182,7 +182,7 @@ class ReviewQueueComponent extends AbstractController
         $revision = $id === '' ? null : $this->revisions->find($id);
         if ($revision === null
             || !$revision->isPendingReview()
-            || $revision->getDocument()->getFolder()->getDocumentSection()->getEducationalCentre()->getId()->toRfc4122() !== $this->centre->getId()->toRfc4122()) {
+            || !$revision->getDocument()->getFolder()->getEducationalCentre()->isSameAs($this->centre)) {
             throw $this->createNotFoundException();
         }
         $this->denyAccessUnlessGranted(FolderVoter::REVIEW, $revision->getDocument()->getFolder());

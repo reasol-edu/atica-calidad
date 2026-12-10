@@ -490,8 +490,7 @@ trait ActivityFormActions
         // A model only makes sense where there is a folder to keep what is delivered; an id from another centre never matches.
         $activity->setFormModel($folder !== null && $this->formModelId !== '' ? $this->formModels->findByIdAndCentre($this->formModelId, $this->centre) : null);
         $activity->setFormDraftsForAll($activity->isForm() && $this->formDraftsForAll);
-        $source = $activity->isForm() && $this->formPrefillSourceId !== '' ? $this->activities->findById($this->formPrefillSourceId) : null;
-        $activity->setFormPrefillSource($source !== null && $source->getCategory()->getEducationalCentre()->getId()->equals($this->centre->getId()) ? $source : null);
+        $activity->setFormPrefillSource($activity->isForm() ? $this->activities->findByIdAndCentre($this->formPrefillSourceId, $this->centre) : null);
         // The tables the model has now, with what was chosen; the choices of tables it no longer has go.
         foreach (array_keys($activity->getDeliverySources()) as $blockKey) {
             if (!isset($deliverySources[$blockKey])) {

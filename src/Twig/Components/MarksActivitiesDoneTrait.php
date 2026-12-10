@@ -76,9 +76,8 @@ trait MarksActivitiesDoneTrait
 
     private function requireActivity(string $activityId): Activity
     {
-        $activity = $this->activities->findById($activityId);
-        if ($activity === null || $activity->isHidden()
-            || $activity->getCategory()->getEducationalCentre()->getId()->toRfc4122() !== $this->centre->getId()->toRfc4122()) {
+        $activity = $this->activities->findByIdAndCentre($activityId, $this->centre);
+        if ($activity === null || $activity->isHidden()) {
             throw $this->createNotFoundException();
         }
 

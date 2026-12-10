@@ -511,10 +511,7 @@ class IndicatorController extends AbstractController
     {
         $v        = $this->sourceValues($request, $indicator);
         [$activityId, $fieldKey] = array_pad(explode('|', $v['field'], 2), 2, '');
-        $activity = $activityId === '' ? null : $this->activities->findById($activityId);
-        if ($activity !== null && $activity->getCategory()->getEducationalCentre()->getId()->toRfc4122() !== $centre->getId()->toRfc4122()) {
-            $activity = null;
-        }
+        $activity = $this->activities->findByIdAndCentre($activityId, $centre);
         // The field must be one of that activity's model: nothing else is accepted from the browser.
         $allowed = [];
         foreach ($this->sourceChoices->forCentre($centre) as $choice) {
