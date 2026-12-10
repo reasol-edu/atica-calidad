@@ -18,7 +18,7 @@ use Symfony\Component\Uid\Uuid;
  * is entirely a function of its activities' own folders (see Activity).
  */
 #[ORM\Entity(repositoryClass: ActivityCategoryRepository::class)]
-class ActivityCategory
+class ActivityCategory implements Positioned
 {
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]

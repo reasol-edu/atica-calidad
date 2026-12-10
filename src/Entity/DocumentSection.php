@@ -19,7 +19,7 @@ use Symfony\Component\Uid\Uuid;
  * entity only captures the association.
  */
 #[ORM\Entity(repositoryClass: DocumentSectionRepository::class)]
-class DocumentSection
+class DocumentSection implements Positioned
 {
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]

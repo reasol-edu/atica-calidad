@@ -18,7 +18,7 @@ use Symfony\Component\Uid\Uuid;
  * form what the user thinks of as "a list".
  */
 #[ORM\Entity(repositoryClass: ListItemRepository::class)]
-class ListItem
+class ListItem implements Positioned
 {
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]

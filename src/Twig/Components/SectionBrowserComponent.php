@@ -40,6 +40,7 @@ use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
+use App\Twig\Components\Concerns\FlashesInPlace;
 use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
@@ -58,6 +59,7 @@ class SectionBrowserComponent extends AbstractController
     use AuthorizedOnEveryRequest;
     use DefaultActionTrait;
     use ComponentToolsTrait;
+    use FlashesInPlace;
     use SectionNavigation;
     use SectionFolders;
     use SectionReadAcknowledgement;
@@ -338,10 +340,4 @@ class SectionBrowserComponent extends AbstractController
     private function t(string $key): string
     {
         return $this->translator->trans($key, [], 'admin');
-    }
-
-    private function flashSuccess(string $message): void
-    {
-        $this->dispatchBrowserEvent('flash:show', ['type' => 'success', 'message' => $message]);
-    }
-}
+    }}
