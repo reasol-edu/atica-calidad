@@ -1,15 +1,16 @@
 /**
- * The confirmation dialog of the application (the same look and behaviour as the `confirm` Stimulus controller: role="dialog",
- * focus trapped, Escape or a click on the backdrop cancels, focus goes back to where it was) for what is not a form: resolves to true
- * when the person accepts. The button texts are the layout's (`data-confirm-*-value` of <html>).
+ * The confirmation dialog of the application — the `confirm` Stimulus controller opens it for forms, scripts call it directly:
+ * role="dialog", focus trapped, Escape or a click on the backdrop cancels, focus goes back to where it was. Resolves to true when
+ * the person accepts. The button texts are the layout's (`data-confirm-*-value` of <html>); the accept one can be given instead.
  *
  * @param {string} message
+ * @param {{acceptLabel?: string}} [options]
  * @returns {Promise<boolean>}
  */
-export function confirmDialog(message) {
+export function confirmDialog(message, { acceptLabel = '' } = {}) {
     const values = (document.querySelector('[data-controller~="confirm"]') || document.documentElement).dataset;
     const cancelText = values.confirmCancelValue || 'Cancelar';
-    const acceptText = values.confirmConfirmValue || 'Aceptar';
+    const acceptText = acceptLabel || values.confirmConfirmValue || 'Aceptar';
     const closeText = values.confirmCloseValue || cancelText;
 
     return new Promise((resolve) => {
