@@ -7,6 +7,12 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Security
+
+- Se actualizan tres dependencias de PHP con vulnerabilidades publicadas: `smalot/pdfparser` 2.15.0 (un PDF manipulado podía
+  bloquear la lectura de su texto para el buscador), `phpseclib` 4.0.4 y `spomky-labs/otphp` 11.6.0 (verificación en dos pasos).
+  `composer audit` vuelve a quedar sin avisos. No hay cambios de comportamiento.
+
 ## [2.19.3] - 2026-12-10
 
 Una migración: los plazos de actividad guardados con un día que su mes no tiene pasan al último día real de ese mes. Se aplica
