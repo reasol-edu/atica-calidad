@@ -154,6 +154,30 @@ final class CentreTeacherControllerTest extends ControllerTestCase
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
     }
 
+    public function testRegisterRejectsAnEmailAnotherAccountUses(): void
+    {
+        [$centre, $year, $admin] = $this->centreWithAdminAndActiveYear();
+        $existing = $this->teacher('ya_existe')->setEmail('compartido@example.org');
+        $this->persist($centre, $year, $admin, $existing);
+        $centreId = $centre->getId()->toRfc4122();
+
+        $this->loginAs($admin, $centre);
+        $this->client->request('GET', "/centro/{$centreId}/docentes-curso/registrar");
+        $this->client->request('POST', "/centro/{$centreId}/docentes-curso/registrar", [
+            '_token'      => $this->csrfToken('register_centre_teacher'),
+            'first_name'  => 'Nombre',
+            'last_name'   => 'Apellido',
+            'username'    => 'nuevo',
+            'email'       => 'compartido@example.org',
+            'password'    => 'contraseña-larga-123',
+            'active'      => '1',
+            'auth_method' => 'local',
+        ]);
+
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertStringContainsString('Ese correo ya lo usa otra cuenta', (string) $this->client->getResponse()->getContent());
+    }
+
     public function testRemoveTakesTheTeacherOutOfTheActiveYear(): void
     {
         [$centre, $year, $admin] = $this->centreWithAdminAndActiveYear();

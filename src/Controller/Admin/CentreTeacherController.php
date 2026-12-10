@@ -12,6 +12,7 @@ use App\Entity\Teacher;
 use App\Repository\EducationalCentreRepository;
 use App\Repository\TeacherRepository;
 use App\Service\CentreTeacherImporter;
+use App\Service\TeacherAccountValidator;
 use App\Service\TeacherImportRow;
 use App\Service\TenantContext;
 use App\Service\UploadLimits;
@@ -41,6 +42,7 @@ class CentreTeacherController extends AbstractController
         private readonly TenantContext $tenantContext,
         private readonly CentreTeacherImporter $importer,
         private readonly UploadLimits $uploadLimits,
+        private readonly TeacherAccountValidator $validator,
     ) {}
 
     #[Route('', name: 'app_centre_teachers_index')]
@@ -243,11 +245,7 @@ class CentreTeacherController extends AbstractController
                 'external' => $request->request->getString('auth_method') === 'external',
             ];
 
-            $errors = $this->validateTeacher($values, !$flags['external']);
-
-            if (empty($errors['username']) && $this->teachers->findByUsername($values['username']) !== null) {
-                $errors['username'] = $this->t('teacher.error.username_duplicate');
-            }
+            $errors = $this->validator->validate($values, !$flags['external']);
 
             if (empty($errors)) {
                 $teacher = new Teacher(new PersonName($values['first_name'], $values['last_name']));
@@ -325,36 +323,5 @@ class CentreTeacherController extends AbstractController
         }
 
         return $centre;
-    }
-
-    /**
-     * @param  array<string, string> $values
-     * @return array<string, string>
-     */
-    private function validateTeacher(array $values, bool $passwordRequired): array
-    {
-        $errors = [];
-
-        if ($values['first_name'] === '') {
-            $errors['first_name'] = $this->t('teacher.error.first_name_required');
-        }
-
-        if ($values['last_name'] === '') {
-            $errors['last_name'] = $this->t('teacher.error.last_name_required');
-        }
-
-        if ($values['username'] === '') {
-            $errors['username'] = $this->t('teacher.error.username_required');
-        }
-
-        if ($values['email'] !== '' && !filter_var($values['email'], FILTER_VALIDATE_EMAIL)) {
-            $errors['email'] = $this->t('teacher.error.email_invalid');
-        }
-
-        if ($passwordRequired && $values['password'] === '') {
-            $errors['password'] = $this->t('teacher.error.password_required');
-        }
-
-        return $errors;
     }
 }

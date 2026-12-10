@@ -9,6 +9,7 @@ use App\Entity\PersonName;
 use App\Entity\Teacher;
 use App\Pagination\Paginator;
 use App\Repository\TeacherRepository;
+use App\Service\TeacherAccountValidator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -33,6 +34,7 @@ class TeacherController extends AbstractController
         private readonly \App\Repository\FormSubmissionRepository $formSubmissions,
         private readonly \Psr\Log\LoggerInterface $logger,
         private readonly \App\Service\ActivityLogger $activityLogger,
+        private readonly TeacherAccountValidator $validator,
     ) {}
 
     #[Route('', name: 'app_admin_teachers_index')]
@@ -68,11 +70,7 @@ class TeacherController extends AbstractController
             $flags['force_password_change'] = !$flags['external']
                 && $request->request->getString('force_password_change') === 'yes';
 
-            $errors = $this->validateTeacher($values, !$flags['external']);
-
-            if (empty($errors['username']) && $this->teachers->findByUsername($values['username']) !== null) {
-                $errors['username'] = $this->t('teacher.error.username_duplicate');
-            }
+            $errors = $this->validator->validate($values, !$flags['external']);
 
             if (empty($errors)) {
                 $teacher = new Teacher(new PersonName($values['first_name'], $values['last_name']));
@@ -169,13 +167,7 @@ class TeacherController extends AbstractController
                 }
             }
 
-            $errors = $this->validateTeacher($values, false);
-
-            $existing = $this->teachers->findByUsername($values['username']);
-            if (empty($errors['username']) && $existing !== null
-                && $existing->getId()->toRfc4122() !== $id) {
-                $errors['username'] = $this->t('teacher.error.username_duplicate');
-            }
+            $errors = $this->validator->validate($values, false, $teacher);
 
             if (empty($errors)) {
                 $teacher->setName(new PersonName($values['first_name'], $values['last_name']))
@@ -268,36 +260,5 @@ class TeacherController extends AbstractController
         }
 
         return $this->redirectToRoute('app_admin_teachers_index');
-    }
-
-    /**
-     * @param  array<string, string> $values
-     * @return array<string, string>
-     */
-    private function validateTeacher(array $values, bool $passwordRequired): array
-    {
-        $errors = [];
-
-        if ($values['first_name'] === '') {
-            $errors['first_name'] = $this->t('teacher.error.first_name_required');
-        }
-
-        if ($values['last_name'] === '') {
-            $errors['last_name'] = $this->t('teacher.error.last_name_required');
-        }
-
-        if ($values['username'] === '') {
-            $errors['username'] = $this->t('teacher.error.username_required');
-        }
-
-        if ($values['email'] !== '' && !filter_var($values['email'], FILTER_VALIDATE_EMAIL)) {
-            $errors['email'] = $this->t('teacher.error.email_invalid');
-        }
-
-        if ($passwordRequired && $values['password'] === '') {
-            $errors['password'] = $this->t('teacher.error.password_required');
-        }
-
-        return $errors;
     }
 }

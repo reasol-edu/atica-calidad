@@ -9,6 +9,9 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Fixed
 
+- Docentes: al dar de alta o editar una cuenta desde la administración, o al registrar a alguien en un centro, ya no se admite un
+  correo que use otra cuenta (como ya ocurría al editar el propio perfil o al importar). Dos cuentas que ya compartían correo se
+  pueden seguir editando mientras no se cambie.
 - Perfiles del centro: como responsable de calidad o auditor interno solo se puede nombrar a profesorado del centro (o a quien ya
   tenía ese papel). Hasta ahora una petición manipulada podía añadir a alguien de otro centro, y un identificador mal formado daba
   un error en lugar de ignorarse.
