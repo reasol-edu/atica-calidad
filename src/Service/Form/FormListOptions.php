@@ -369,7 +369,7 @@ final class FormListOptions
         $definition = $this->mapSpecs($definition, function (array $spec) use ($centre, &$unlinked, &$index): array {
             $path = array_values(array_filter(array_map('strval', array_filter(is_array($spec['listPath'] ?? null) ? $spec['listPath'] : [], 'is_scalar')), static fn (string $n): bool => $n !== ''));
             unset($spec['listPath']);
-            if (!in_array($spec['fieldType'] ?? '', ['choice', 'multichoice'], true)) {
+            if (!in_array(FieldType::of($spec), [FieldType::Choice, FieldType::MultiChoice], true)) {
                 unset($spec['list']);
 
                 return $spec;
@@ -700,7 +700,7 @@ final class FormListOptions
         $key      = FormDefinition::str($block['key'] ?? '');
         $computed = [];
         foreach (FormDefinition::listOf($block['columns'] ?? []) as $column) {
-            if (($column['fieldType'] ?? '') === 'calculated') {
+            if (FieldType::of($column) === FieldType::Calculated) {
                 $computed[FormDefinition::str($column['key'] ?? '')] = true;
             }
         }
@@ -772,14 +772,14 @@ final class FormListOptions
         $computed = $starter = [];
         foreach (FormDefinition::blocks(['sections' => [$section]]) as $entry) {
             $block = $entry['block'];
-            if (($block['fieldType'] ?? '') === 'calculated') {
+            if (FieldType::of($block) === FieldType::Calculated) {
                 $computed[FormDefinition::str($block['key'] ?? '')] = true;
             }
             if (($block['type'] ?? '') === 'text' && ($block['mode'] ?? '') === 'starter') {
                 $starter[FormDefinition::str($block['key'] ?? '')] = true;
             }
             foreach (FormDefinition::listOf($block['columns'] ?? []) as $column) {
-                if (($column['fieldType'] ?? '') === 'calculated') {
+                if (FieldType::of($column) === FieldType::Calculated) {
                     $computed[FormDefinition::str($column['key'] ?? '')] = true;
                 }
             }

@@ -56,7 +56,7 @@ final class FormAttachmentService
             throw new FormException('error.locked');
         }
         $block = FormIndex::of($definition)->fields[$fieldKey] ?? null;
-        if ($block === null || ($block['fieldType'] ?? '') !== 'attachment') {
+        if ($block === null || FieldType::of($block) !== FieldType::Attachment) {
             throw new FormException('attachment.not_a_field');
         }
         if (!$file->isValid() || $this->limits->validate([$file]) !== []) {

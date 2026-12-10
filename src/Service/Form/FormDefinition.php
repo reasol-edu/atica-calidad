@@ -27,14 +27,6 @@ final class FormDefinition
 {
     public const int VERSION = 1;
 
-    /**
-     * `calculated` (from a formula) and `relation` (picks rows of another table; table columns only) are not typed in as such. `scale` is
-     * a rating from 1 to `points` (a whole number), with optional words for both ends (`lowLabel`, `highLabel`): a survey answer.
-     * `attachment` holds files (up to `maxFiles`; `printPages` puts the pages of attached PDFs at the end of the delivered PDF): blocks
-     * only, never a table cell. Its value is a list of `{id, name, size, mime}` of FormAttachment rows of the same submission.
-     */
-    public const array FIELD_TYPES = ['short', 'long', 'number', 'date', 'time', 'bool', 'choice', 'multichoice', 'calculated', 'relation', 'scale', 'attachment'];
-
     /** How many files a field «Adjuntos» may hold, at most and when the model says nothing. */
     public const int ATTACHMENT_MAX_FILES     = 10;
     public const int ATTACHMENT_DEFAULT_FILES = 5;
@@ -64,9 +56,6 @@ final class FormDefinition
     public const int SCALE_MAX_POINTS     = 10;
     public const int SCALE_DEFAULT_POINTS = 5;
 
-    /** The types whose value is a number (formulas, totals at the foot, the summary of a row, indicators that average). */
-    public const array NUMERIC_TYPES = ['number', 'calculated', 'scale'];
-
     public const array TEXT_MODES = ['fixed', 'starter', 'fill'];
 
     /**
@@ -78,9 +67,6 @@ final class FormDefinition
      * data of each document (`data.sources`).
      */
     public const array TABLE_MODES = ['free', 'fixed', 'matrix', 'counted', 'delivered'];
-
-    /** The types a column that reads a delivery can show (any other field type arrives as text, see FormDeliveredRows::value()). */
-    public const array DELIVERED_TYPES = ['number', 'short', 'long', 'date', 'time', 'bool'];
 
     /** Whose deliveries a table of deliveries shows: those of the elements associated with whoever delivers, or all. */
     public const array DELIVERED_SCOPES = ['own', 'all', 'same'];

@@ -100,7 +100,7 @@ final class FormAttachments
         $fields               = is_array($scope['fields'] ?? null) ? $scope['fields'] : [];
         foreach ($blocks as $block) {
             $key = FormDefinition::str($block['key'] ?? '');
-            if (($block['type'] ?? '') !== 'field' || ($block['fieldType'] ?? '') !== 'attachment' || !is_array($fields[$key] ?? null)) {
+            if (($block['type'] ?? '') !== 'field' || FieldType::of($block) !== FieldType::Attachment || !is_array($fields[$key] ?? null)) {
                 continue;
             }
             $files = $fn(FormDefinition::listOf($fields[$key]), $block);

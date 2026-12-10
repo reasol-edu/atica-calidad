@@ -173,7 +173,7 @@ final class FormDataNormalizer
                 $rows = $this->countedRows($block, $rows, $chain);
             }
             foreach (FormDefinition::listOf($block['columns'] ?? []) as $column) {
-                if (($column['fieldType'] ?? '') !== 'relation') {
+                if (FieldType::of($column) !== FieldType::Relation) {
                     continue;
                 }
                 $columnKey = FormDefinition::str($column['key'] ?? '');
@@ -480,7 +480,7 @@ final class FormDataNormalizer
     {
         foreach (FormDefinition::listOf($block['columns'] ?? []) as $column) {
             // A calculated cell always has a value: it says nothing about whether somebody filled the row in.
-            if (($column['fieldType'] ?? '') === 'calculated') {
+            if (FieldType::of($column) === FieldType::Calculated) {
                 continue;
             }
             $value = $row[FormDefinition::str($column['key'] ?? '')] ?? null;
@@ -577,23 +577,24 @@ final class FormDataNormalizer
      */
     public function coerce(array $spec, mixed $value): string|int|float|bool|array|null
     {
-        $type = FormDefinition::str($spec['fieldType'] ?? 'short');
+        // No type is a short text; one this version does not know takes no value.
+        $type = isset($spec['fieldType']) ? FieldType::of($spec) : FieldType::Short;
 
         // A «texto largo» field has rich text, and so has a column of a table of deliveries that reads one (the other cells of a table
         // keep plain text).
-        if ($type === 'long' && (($spec['type'] ?? '') === 'field' || FormDefinition::str($spec['sourceField'] ?? '') !== '')) {
+        if ($type === FieldType::Long && (($spec['type'] ?? '') === 'field' || FormDefinition::str($spec['sourceField'] ?? '') !== '')) {
             return $this->richText($value);
         }
 
         switch ($type) {
-            case 'short':
-            case 'long':
+            case FieldType::Short:
+            case FieldType::Long:
                 $text = is_scalar($value) ? trim((string) $value) : '';
-                $text = $type === 'short' ? trim(strip_tags(str_replace(["\r", "\n"], ' ', $text))) : strip_tags($text);
+                $text = $type === FieldType::Short ? trim(strip_tags(str_replace(["\r", "\n"], ' ', $text))) : strip_tags($text);
 
-                return $text === '' ? null : mb_substr($text, 0, $type === 'short' ? 255 : 20000);
+                return $text === '' ? null : mb_substr($text, 0, $type === FieldType::Short ? 255 : 20000);
 
-            case 'number':
+            case FieldType::Number:
                 if (is_string($value)) {
                     $value = str_replace(',', '.', trim($value));
                 }
@@ -603,20 +604,20 @@ final class FormDataNormalizer
 
                 return $value + 0;
 
-            case 'date':
+            case FieldType::Date:
                 $date = is_string($value) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $value) : false;
 
                 return $date !== false && $date->format('Y-m-d') === $value ? $value : null;
 
-            case 'time':
+            case FieldType::Time:
                 $time = is_string($value) ? \DateTimeImmutable::createFromFormat('!H:i', $value) : false;
 
                 return $time !== false && $time->format('H:i') === $value ? $value : null;
 
-            case 'bool':
+            case FieldType::Bool:
                 return is_bool($value) ? $value : null;
 
-            case 'scale':
+            case FieldType::Scale:
                 // A whole number from 1 to the scale's points; anything else (0, 3.5, beyond the top, a text) is no answer.
                 $points = FormDefinition::int($spec['points'] ?? FormDefinition::SCALE_DEFAULT_POINTS) ?: FormDefinition::SCALE_DEFAULT_POINTS;
                 if (is_string($value) && preg_match('/^\s*\d+\s*$/', $value) === 1) {
@@ -628,7 +629,7 @@ final class FormDataNormalizer
 
                 return is_int($value) && $value >= 1 && $value <= $points ? $value : null;
 
-            case 'attachment':
+            case FieldType::Attachment:
                 // The files of the field: only the shape is checked here (the service keeps only the submission's own attachments, and
                 // rewrites name, size and type from them: FormAttachments::restrict()).
                 $files = [];
@@ -643,21 +644,21 @@ final class FormDataNormalizer
                 // out (FormAttachmentService::restrict()), or a forged one would push a real one off the list.
                 return $files === [] ? null : array_slice(array_values($files), 0, FormDefinition::ATTACHMENT_MAX_FILES);
 
-            case 'calculated':
+            case FieldType::Calculated:
                 return null; // never typed: FormCalculator
 
-            case 'relation':
+            case FieldType::Relation:
                 // The keys of rows of another table; which ones exist is decided with the scope's tables (relatedData()).
                 $keys = array_values(array_filter(is_array($value) ? $value : [$value], static fn ($v): bool => is_string($v) && $v !== '' && strlen($v) <= 40));
 
                 return $keys === [] ? null : (($spec['multiple'] ?? false) === true ? $keys : $keys[0]);
 
-            case 'choice':
+            case FieldType::Choice:
                 $key = is_string($value) ? $value : '';
 
                 return $this->optionKeys($spec, [$key]) === [] ? null : $key;
 
-            case 'multichoice':
+            case FieldType::MultiChoice:
                 $keys = $this->optionKeys($spec, is_array($value) ? array_map(static fn ($v): string => is_string($v) ? $v : '', array_values($value)) : []);
 
                 return $keys === [] ? null : $keys;

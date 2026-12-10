@@ -48,7 +48,7 @@ final class FormFlatData
 
                 switch ($block['type'] ?? '') {
                     case 'field':
-                        if (($block['fieldType'] ?? '') !== 'calculated') {
+                        if (FieldType::of($block) !== FieldType::Calculated) {
                             $out[$path . '|' . $key] = ['path' => $path, 'block' => $key, 'row' => null, 'column' => null, 'value' => $fields[$key] ?? null];
                         }
                         break;
@@ -63,7 +63,7 @@ final class FormFlatData
                         $columns = ($block['mode'] ?? '') === 'matrix'
                             ? array_map(static fn (array $r): string => FormDefinition::str($r['_key'] ?? ''), FormScopes::rows(FormDefinition::listOf($instance['chain'] ?? []), FormDefinition::str($block['colTable'] ?? '')))
                             // What a column reads from another delivery is nobody's edit here either.
-                            : array_map(static fn (array $c): string => FormDefinition::str($c['key'] ?? ''), array_filter(FormDefinition::listOf($block['columns'] ?? []), static fn (array $c): bool => ($c['fieldType'] ?? '') !== 'calculated' && FormDefinition::str($c['sourceField'] ?? '') === ''));
+                            : array_map(static fn (array $c): string => FormDefinition::str($c['key'] ?? ''), array_filter(FormDefinition::listOf($block['columns'] ?? []), static fn (array $c): bool => FieldType::of($c) !== FieldType::Calculated &&FormDefinition::str($c['sourceField'] ?? '') === ''));
                         foreach (FormDefinition::listOf($tables[$key] ?? []) as $row) {
                             $rowKey = FormDefinition::str($row['_key'] ?? '');
                             foreach ($columns as $column) {

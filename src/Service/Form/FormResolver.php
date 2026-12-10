@@ -136,15 +136,15 @@ final class FormResolver
                     $value = $this->format($block, $fields[$key] ?? null, $chain, $index);
                     $item  = ['key' => $key, 'label' => $label, 'value' => $value, 'empty' => $value === ''];
                     // A «texto largo» is rich text: the document shows its HTML (the value stays the plain text).
-                    if ($value !== '' && ($block['fieldType'] ?? '') === 'long' && is_string($fields[$key] ?? null)) {
+                    if ($value !== '' && FieldType::of($block) === FieldType::Long &&is_string($fields[$key] ?? null)) {
                         $item['html'] = FormRichText::html($fields[$key]);
                     }
                     // A rating without an answer prints its points, to tick on paper (the blank model, an unanswered one).
-                    if ($value === '' && ($block['fieldType'] ?? '') === 'scale') {
+                    if ($value === '' && FieldType::of($block) === FieldType::Scale) {
                         $item['scale'] = self::scalePoints($block);
                     }
                     // The files of a field «Adjuntos», each with its number of annex in the document.
-                    if (($block['fieldType'] ?? '') === 'attachment') {
+                    if (FieldType::of($block) === FieldType::Attachment) {
                         $item['attachments'] = [];
                         foreach (FormDefinition::listOf($fields[$key] ?? []) as $file) {
                             $mime                  = FormDefinition::str($file['mime'] ?? '');
@@ -265,7 +265,7 @@ final class FormResolver
                     continue;
                 }
                 $value = ($raw[$r] ?? [])[FormDefinition::str($column['key'] ?? '')] ?? null;
-                if (($column['fieldType'] ?? '') === 'long' && is_string($value)) {
+                if (FieldType::of($column) === FieldType::Long && is_string($value)) {
                     $html[$i + ($status ? 1 : 0)] = FormRichText::html($value);
                 }
             }
@@ -365,7 +365,7 @@ final class FormResolver
         $fixed ??= is_int($column['displayDecimals'] ?? null) ? min(6, max(0, $column['displayDecimals'])) : null;
         $text    = $fixed !== null
             ? number_format(round($value, $fixed), $fixed, ',', '')
-            : (($column['fieldType'] ?? '') === 'calculated'
+            : (FieldType::of($column) === FieldType::Calculated
                 ? number_format($value, min(6, max(0, FormDefinition::int($column['decimals'] ?? 2))), ',', '')
                 : str_replace('.', ',', (string) round($value, 6)));
         $unit = FormDefinition::str($column['unit'] ?? '');
@@ -517,8 +517,9 @@ final class FormResolver
             return '';
         }
 
-        switch (FormDefinition::str($spec['fieldType'] ?? 'short')) {
-            case 'number':
+        // No type is a short text; one this version does not know shows as it comes.
+        switch (isset($spec['fieldType']) ? FieldType::of($spec) : FieldType::Short) {
+            case FieldType::Number:
                 $text = !is_numeric($value) ? '' : (is_int($spec['displayDecimals'] ?? null)
                     ? number_format(round((float) $value, min(6, max(0, $spec['displayDecimals']))), min(6, max(0, $spec['displayDecimals'])), ',', '')
                     : str_replace('.', ',', (string) (is_float($value) ? round($value, 6) : $value)));
@@ -526,7 +527,7 @@ final class FormResolver
 
                 return $unit === '' ? $text : $text . ' ' . $unit;
 
-            case 'calculated':
+            case FieldType::Calculated:
                 if (is_bool($value)) {
                     return $this->translator->trans($value ? 'view.yes' : 'view.no', [], 'forms');
                 }
@@ -538,7 +539,7 @@ final class FormResolver
 
                 return $unit === '' ? $text : $text . ' ' . $unit;
 
-            case 'relation':
+            case FieldType::Relation:
                 $table  = FormDefinition::str($spec['relTable'] ?? '');
                 $label  = FormDefinition::str($spec['relLabel'] ?? '');
                 $column = $index->column($table, $label) ?? [];
@@ -552,23 +553,23 @@ final class FormResolver
 
                 return implode(', ', array_filter($texts, static fn (string $t): bool => $t !== ''));
 
-            case 'long':
+            case FieldType::Long:
                 // Rich text reads as plain text here (a comparison, a Word file, a reference in a title); the document shows the HTML.
                 return is_string($value) ? FormRichText::plain($value) : '';
 
-            case 'date':
+            case FieldType::Date:
                 $date = is_string($value) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $value) : false;
 
                 return $date === false ? '' : $date->format('d/m/Y');
 
-            case 'bool':
+            case FieldType::Bool:
                 return $this->translator->trans($value === true ? 'view.yes' : 'view.no', [], 'forms');
 
-            case 'attachment':
+            case FieldType::Attachment:
                 // The names of the files (a comparison, the explorer, a reference); the document lists them as annexes.
                 return implode(', ', array_filter(array_map(static fn (array $f): string => FormDefinition::str($f['name'] ?? ''), FormDefinition::listOf($value))));
 
-            case 'scale':
+            case FieldType::Scale:
                 if (!is_int($value)) {
                     return is_scalar($value) ? (string) $value : '';
                 }
@@ -582,8 +583,8 @@ final class FormResolver
 
                 return $value . ' / ' . $points . ($end !== '' ? ' (' . $end . ')' : '');
 
-            case 'choice':
-            case 'multichoice':
+            case FieldType::Choice:
+            case FieldType::MultiChoice:
                 $keys   = is_array($value) ? $value : [$value];
                 $labels = [];
                 foreach (FormDefinition::listOf($spec['options'] ?? []) as $option) {

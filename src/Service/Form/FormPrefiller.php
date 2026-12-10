@@ -153,15 +153,15 @@ final class FormPrefiller
         $byName = [];
         foreach (FormIndex::of($sourceDef)->fields as $key => $block) {
             $name = FormDefinition::str($block['name'] ?? '');
-            if ($name !== '' && ($block['fieldType'] ?? '') !== 'calculated' && array_key_exists($key, $values)) {
-                $byName[$name] = ['type' => $block['fieldType'] ?? '', 'value' => $values[$key]];
+            if ($name !== '' && FieldType::of($block) !== FieldType::Calculated && array_key_exists($key, $values)) {
+                $byName[$name] = ['type' => FieldType::of($block), 'value' => $values[$key]];
             }
         }
 
         $out = [];
         foreach (FormIndex::of($targetDef)->fields as $key => $block) {
             $name = FormDefinition::str($block['name'] ?? '');
-            if ($name !== '' && isset($byName[$name]) && $byName[$name]['type'] === ($block['fieldType'] ?? null)) {
+            if ($name !== '' && isset($byName[$name]) && $byName[$name]['type'] === FieldType::of($block)) {
                 $out[$key] = $byName[$name]['value'];
             }
         }

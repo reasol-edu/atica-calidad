@@ -106,7 +106,7 @@ final class FormDefinitionNormalizer
         foreach (FormDefinition::blocks($definition) as $entry) {
             $key = FormDefinition::str($entry['block']['key'] ?? '');
             if (($entry['block']['type'] ?? '') === 'field') {
-                $fieldTypes[$key] = FormDefinition::str($entry['block']['fieldType'] ?? '');
+                $fieldTypes[$key] = FieldType::of($entry['block']);
             } elseif (($entry['block']['type'] ?? '') === 'table') {
                 $tableKeys[$key] = true;
             }
@@ -201,8 +201,8 @@ final class FormDefinitionNormalizer
         };
 
         foreach ($index->fields as $key => $field) {
-            if (($field['fieldType'] ?? '') === 'calculated') {
-                $labels[$key] = FormDefinition::str($field['label'] ?? '');
+            if (FieldType::of($field) === FieldType::Calculated) {
+                $labels[$key] =FormDefinition::str($field['label'] ?? '');
                 $graph[$key]  = [];
                 $checkFormula(FormDefinition::str($field['formula'] ?? ''), $labels[$key], $key, null);
             }
@@ -211,12 +211,12 @@ final class FormDefinitionNormalizer
             foreach (FormDefinition::listOf($table['columns'] ?? []) as $column) {
                 $columnKey = FormDefinition::str($column['key'] ?? '');
                 $label     = FormDefinition::str($table['label'] ?? '') . ' · ' . FormDefinition::str($column['label'] ?? '');
-                if (($column['fieldType'] ?? '') === 'calculated') {
+                if (FieldType::of($column) === FieldType::Calculated) {
                     $labels[$tableKey . '.' . $columnKey] = $label;
                     $graph[$tableKey . '.' . $columnKey]  = [];
                     $checkFormula(FormDefinition::str($column['formula'] ?? ''), $label, $tableKey . '.' . $columnKey, $tableKey);
                 }
-                if (($column['fieldType'] ?? '') === 'relation') {
+                if (FieldType::of($column) === FieldType::Relation) {
                     $source = $index->tables[FormDefinition::str($column['relTable'] ?? '')] ?? null;
                     if ($source === null || ($source['mode'] ?? '') === 'matrix' || $index->column(FormDefinition::str($column['relTable'] ?? ''), FormDefinition::str($column['relLabel'] ?? '')) === null) {
                         $problems[] = ['code' => 'relation_invalid', 'params' => ['%label%' => $label]];
@@ -324,7 +324,7 @@ final class FormDefinitionNormalizer
 
     /**
      * @param array<string, mixed>     $section
-     * @param array<string, string>    $fieldTypes field key → type
+     * @param array<string, ?FieldType> $fieldTypes field key → type
      * @param array<string, true>      $tableKeys
      * @param list<array{code: string, params: array<string, string>}> $problems
      */
@@ -336,7 +336,7 @@ final class FormDefinitionNormalizer
         }
         $mode = FormDefinition::str($repeat['mode'] ?? '');
         $ref  = $mode === 'field' ? FormDefinition::str($repeat['field'] ?? '') : ($mode === 'table' ? FormDefinition::str($repeat['table'] ?? '') : '');
-        if ($mode === 'field' && ($fieldTypes[$ref] ?? null) !== 'number') {
+        if ($mode === 'field' && ($fieldTypes[$ref] ?? null) !== FieldType::Number) {
             $problems[] = ['code' => 'repeat_field_invalid', 'params' => ['%section%' => $title]];
         }
         if ($mode === 'table' && !isset($tableKeys[$ref])) {
@@ -357,12 +357,12 @@ final class FormDefinitionNormalizer
     }
 
     /**
-     * @param array<string, string> $fieldTypes
+     * @param array<string, ?FieldType> $fieldTypes
      * @param list<array{code: string, params: array<string, string>}> $problems
      */
     private function checkCondition(mixed $condition, string $where, array $fieldTypes, array &$problems): void
     {
-        if (is_array($condition) && !isset($fieldTypes[FormDefinition::str($condition['field'] ?? '')])) {
+        if (is_array($condition) && !array_key_exists(FormDefinition::str($condition['field'] ?? ''), $fieldTypes)) {
             $problems[] = ['code' => 'condition_field_missing', 'params' => ['%where%' => $where]];
         }
     }
@@ -385,15 +385,14 @@ final class FormDefinitionNormalizer
      */
     private function checkOptions(array $block, string $label, array &$problems): void
     {
-        $type = FormDefinition::str($block['fieldType'] ?? '');
-        if (in_array($type, ['choice', 'multichoice'], true) && FormDefinition::listOf($block['options'] ?? []) === [] && FormDefinition::str($block['list'] ?? '') === '') {
+        if (in_array(FieldType::of($block), [FieldType::Choice, FieldType::MultiChoice], true) &&FormDefinition::listOf($block['options'] ?? []) === [] && FormDefinition::str($block['list'] ?? '') === '') {
             $problems[] = ['code' => 'choice_without_options', 'params' => ['%label%' => $label]];
         }
     }
 
     /**
      * @param array<string, mixed> $block
-     * @param array<string, string> $fieldTypes field key → type
+     * @param array<string, ?FieldType> $fieldTypes field key → type
      * @param list<array{code: string, params: array<string, string>}> $problems
      */
     private function checkTable(array $block, string $label, array $fieldTypes, array &$problems): void
@@ -415,7 +414,7 @@ final class FormDefinitionNormalizer
         }
         // The number that says how many rows a counted table has: a number field the person types (a calculated one is worked out
         // only once the rows are there).
-        if (($block['mode'] ?? '') === 'counted' && ($fieldTypes[FormDefinition::str($block['rowsField'] ?? '')] ?? null) !== 'number') {
+        if (($block['mode'] ?? '') === 'counted' && ($fieldTypes[FormDefinition::str($block['rowsField'] ?? '')] ?? null) !== FieldType::Number) {
             $problems[] = ['code' => 'counted_table_invalid', 'params' => ['%label%' => $label]];
         }
     }
@@ -615,11 +614,11 @@ final class FormDefinitionNormalizer
             if ($fn === '' || $formula === '' || ($name === '' && !$custom)) {
                 continue;
             }
-            $calculated = ($column['fieldType'] ?? '') === 'calculated';
+            $calculated = FieldType::of($column) === FieldType::Calculated;
             $fields[]   = ['key' => FormDefinition::str($column['totalKey'] ?? ''), 'type' => 'field', 'name' => '']
                 + $this->fieldProperties([
                     'label'     => $name !== '' ? $name : FormDefinition::str($column['label'] ?? ''),
-                    'fieldType' => 'calculated',
+                    'fieldType' => FieldType::Calculated->value,
                     'formula'   => $formula,
                     'decimals'  => $fn === 'count' ? 0 : ($fn === 'avg' ? FormDefinition::int($column['totalDecimals'] ?? 2) : ($calculated ? FormDefinition::int($column['decimals'] ?? 2) : 2)),
                     'unit'      => $fn === 'count' ? '' : FormDefinition::str($column['unit'] ?? ''),
@@ -648,8 +647,8 @@ final class FormDefinitionNormalizer
             $sourceField = $delivered ? $this->name($column['sourceField'] ?? '') : '';
             // Rows of a table of the source (phase 4, piece 3): each column reads a column of that table, never «the delivery of a value».
             $ofTable     = $delivered && $this->name($raw['sourceTable'] ?? '') !== '';
-            if ($sourceField !== '' && !in_array($column['fieldType'] ?? '', FormDefinition::DELIVERED_TYPES, true)) {
-                $column['fieldType'] = 'short';
+            if ($sourceField !== '' && !(FieldType::of($column)?->isDelivered() ?? false)) {
+                $column['fieldType'] = FieldType::Short->value;
             }
             $props = $this->fieldProperties($column, column: true);
             if ($sourceField !== '') {
@@ -670,7 +669,7 @@ final class FormDefinitionNormalizer
                     'sourceValue'     => !$ofTable && $sourceField !== '' && is_string($column['sourceValue'] ?? null) && FormListOptions::isItemId(strtolower(trim($column['sourceValue'])))
                         ? strtolower(trim($column['sourceValue'])) : '',
                     // How a number read from a delivery shows: null, as it comes (up to six decimals); 0–6, always that many.
-                    'displayDecimals' => $sourceField !== '' && $props['fieldType'] === 'number' && is_numeric($column['displayDecimals'] ?? null)
+                    'displayDecimals' => $sourceField !== '' && $props['fieldType'] === FieldType::Number->value &&is_numeric($column['displayDecimals'] ?? null)
                         ? min(6, max(0, (int) $column['displayDecimals'])) : null,
                 ] : []);
         }
@@ -758,22 +757,21 @@ final class FormDefinitionNormalizer
      */
     private function fieldProperties(array $raw, bool $cell = false, bool $column = false): array
     {
-        $type = FormDefinition::str($raw['fieldType'] ?? '');
-        $type = in_array($type, FormDefinition::FIELD_TYPES, true) ? $type : 'short';
+        $type = FieldType::of($raw) ?? FieldType::Short;
         // Files are attached to a field of their own, never to a cell of a table.
-        if (($cell || $column) && $type === 'attachment') {
-            $type = 'short';
+        if (($cell || $column) && $type === FieldType::Attachment) {
+            $type = FieldType::Short;
         }
         // The cells of a double-entry table are typed in: no formulas or relations there (nor ratings: a grid of numbers).
-        if ($cell && in_array($type, ['calculated', 'relation', 'choice', 'multichoice', 'scale'], true)) {
-            $type = 'number';
+        if ($cell && in_array($type, [FieldType::Calculated, FieldType::Relation, FieldType::Choice, FieldType::MultiChoice, FieldType::Scale], true)) {
+            $type = FieldType::Number;
         }
 
         // The options are the ones typed in, or the leaves of an item of the centre's lists (then they are not stored: they are read
         // from the list every time, see FormListOptions).
         $options = [];
         $list    = '';
-        if (in_array($type, ['choice', 'multichoice'], true)) {
+        if (in_array($type, [FieldType::Choice, FieldType::MultiChoice], true)) {
             $item = is_string($raw['list'] ?? null) ? strtolower(trim($raw['list'])) : '';
             $list = FormListOptions::isItemId($item) ? $item : '';
             if ($list === '') {
@@ -783,35 +781,37 @@ final class FormDefinitionNormalizer
             }
         }
 
-        $calculated = $type === 'calculated';
-        $scale      = $type === 'scale';
+        $calculated = $type === FieldType::Calculated;
+        $scale      = $type === FieldType::Scale;
+        $number     = $type === FieldType::Number;
+        $relation   = $type === FieldType::Relation;
         $total      = FormDefinition::str($raw['total'] ?? '');
         $points     = FormDefinition::int($raw['points'] ?? FormDefinition::SCALE_DEFAULT_POINTS) ?: FormDefinition::SCALE_DEFAULT_POINTS;
 
         return [
             'label'     => $this->text($raw['label'] ?? '', 255),
-            'fieldType' => $type,
+            'fieldType' => $type->value,
             'required'  => !$calculated && ($raw['required'] ?? false) === true,
             'options'   => $options,
             'list'      => $list,
-            'min'       => $type === 'number' ? $this->number($raw['min'] ?? null) : null,
-            'max'       => $type === 'number' ? $this->number($raw['max'] ?? null) : null,
+            'min'       => $number ? $this->number($raw['min'] ?? null) : null,
+            'max'       => $number ? $this->number($raw['max'] ?? null) : null,
             // How many decimals a number takes: null, any (what it always took); 0, a whole number; up to 6.
-            'maxDecimals' => $type === 'number' && is_numeric($raw['maxDecimals'] ?? null) ? min(6, max(0, (int) $raw['maxDecimals'])) : null,
-            'unit'      => in_array($type, ['number', 'calculated'], true) ? $this->text($raw['unit'] ?? '', 20) : '',
+            'maxDecimals' => $number && is_numeric($raw['maxDecimals'] ?? null) ? min(6, max(0, (int) $raw['maxDecimals'])) : null,
+            'unit'      => $number || $calculated ? $this->text($raw['unit'] ?? '', 20) : '',
             'formula'   => $calculated ? mb_substr(trim(FormDefinition::str($raw['formula'] ?? '')), 0, 1000) : '',
             'decimals'  => $calculated ? min(6, max(0, FormDefinition::int($raw['decimals'] ?? 2))) : 0,
-            'relTable'  => $type === 'relation' ? ($this->reference($raw['relTable'] ?? null) ?? '') : '',
-            'relLabel'  => $type === 'relation' ? ($this->reference($raw['relLabel'] ?? null) ?? '') : '',
-            'multiple'  => $type === 'relation' && ($raw['multiple'] ?? false) === true,
-            'total'     => in_array($total, FormDefinition::TOTALS, true) && in_array($type, FormDefinition::NUMERIC_TYPES, true) ? $total : '',
+            'relTable'  => $relation ? ($this->reference($raw['relTable'] ?? null) ?? '') : '',
+            'relLabel'  => $relation ? ($this->reference($raw['relLabel'] ?? null) ?? '') : '',
+            'multiple'  => $relation && ($raw['multiple'] ?? false) === true,
+            'total'     => in_array($total, FormDefinition::TOTALS, true) && $type->isNumeric() ? $total : '',
             // The decimals of an average at the foot of the column (0–6): two, or, in a calculated column, the ones of the column itself.
             'totalDecimals' => min(6, max(0, FormDefinition::int($raw['totalDecimals'] ?? ($calculated ? ($raw['decimals'] ?? 2) : 2)))),
             'points'    => $scale ? min(FormDefinition::SCALE_MAX_POINTS, max(FormDefinition::SCALE_MIN_POINTS, $points)) : 0,
             'lowLabel'  => $scale ? $this->text($raw['lowLabel'] ?? '', 60) : '',
             'highLabel' => $scale ? $this->text($raw['highLabel'] ?? '', 60) : '',
-            'maxFiles'  => $type === 'attachment' ? min(FormDefinition::ATTACHMENT_MAX_FILES, max(1, FormDefinition::int($raw['maxFiles'] ?? FormDefinition::ATTACHMENT_DEFAULT_FILES) ?: FormDefinition::ATTACHMENT_DEFAULT_FILES)) : 0,
-            'printPages' => $type === 'attachment' && ($raw['printPages'] ?? false) === true,
+            'maxFiles'  => $type === FieldType::Attachment ?min(FormDefinition::ATTACHMENT_MAX_FILES, max(1, FormDefinition::int($raw['maxFiles'] ?? FormDefinition::ATTACHMENT_DEFAULT_FILES) ?: FormDefinition::ATTACHMENT_DEFAULT_FILES)) : 0,
+            'printPages' => $type === FieldType::Attachment &&($raw['printPages'] ?? false) === true,
         ];
     }
 
