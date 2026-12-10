@@ -7,6 +7,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.19.3] - 2026-12-10
+
+Una migración: los plazos de actividad guardados con un día que su mes no tiene pasan al último día real de ese mes. Se aplica
+sola al arrancar (en Plesk, con `doctrine:migrations:migrate`).
+
 ### Fixed
 
 - Actividades: el plazo admitía un día que su mes no tiene (el 31 de abril, el 30 de febrero), y la fecha se desplazaba sin avisar
