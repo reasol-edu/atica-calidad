@@ -66,15 +66,21 @@ final class DocumentCreationServiceTest extends RepositoryTestCase
 
     public function testStoreFileDeduplicatesByContentHash(): void
     {
+        // Before any flush (storeFile() never flushes): the second finds the first in the unit of work, not in the database.
         $first  = $this->service->storeFile('mismo contenido', 'text/plain', 'a.txt');
         $second = $this->service->storeFile('mismo contenido', 'text/plain', 'b.txt');
-
-        self::assertSame($first->getId()->toRfc4122(), $second->getId()->toRfc4122());
+        self::assertSame($first, $second);
 
         /** @var DocumentFileRepository $files */
         $files = self::getContainer()->get(DocumentFileRepository::class);
+        self::assertNull($files->findByHash(hash('sha256', 'mismo contenido')), 'nothing is saved until the caller flushes');
+        $this->em->flush();
         $this->em->clear();
-        self::assertNotNull($files->findByHash(hash('sha256', 'mismo contenido')));
+        $stored = $files->findByHash(hash('sha256', 'mismo contenido'));
+        self::assertNotNull($stored);
+
+        // Once stored, it is found in the database.
+        self::assertSame($stored->getId()->toRfc4122(), $this->service->storeFile('mismo contenido', 'text/plain', 'c.txt')->getId()->toRfc4122());
     }
 
     public function testCreateWithFirstRevisionActivatesImmediatelyWhenFolderDoesNotRequireReview(): void

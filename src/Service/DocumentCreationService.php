@@ -12,13 +12,11 @@ use App\Entity\Folder;
 use App\Entity\ListItem;
 use App\Entity\SpecificProfile;
 use App\Entity\Teacher;
+use App\EventListener\DocumentFileIndexingListener;
 use App\Repository\DocumentFileRepository;
-use App\Message\IndexDocumentFileMessage;
 use App\Repository\DocumentRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Shared "store a file, create a Document with its first revision" logic, extracted from
@@ -33,39 +31,51 @@ final class DocumentCreationService
         private readonly EntityManagerInterface $em,
         private readonly DocumentFileRepository $documentFiles,
         private readonly DocumentRepository $documents,
-        private readonly MessageBusInterface $bus,
-        private readonly LoggerInterface $logger,
         private readonly DocumentVersioning $versioning,
+        private readonly DocumentFileIndexingListener $indexing,
     ) {}
 
     /**
-     * Deduplicates by SHA-256 content hash: reuses an existing DocumentFile if one already matches. A file that is new is also
-     * handed to the worker to read its text for the search (a reused one already was).
+     * Deduplicates by SHA-256 content hash: reuses an existing DocumentFile if one already matches, stored or only persisted
+     * earlier in this same unit of work (two equal files in one upload are one file). Persists but never flushes: the caller's
+     * flush saves the file together with whatever uses it, and DocumentFileIndexingListener then hands a new one to the worker.
      */
     public function storeFile(string $content, string $mimeType, string $originalFilename): DocumentFile
     {
         $hash         = hash('sha256', $content);
-        $documentFile = $this->documentFiles->findByHash($hash);
+        $documentFile = $this->pendingFile($hash) ?? $this->documentFiles->findByHash($hash);
         if ($documentFile === null) {
             $documentFile = new DocumentFile($hash, $content, $mimeType, $originalFilename, strlen($content));
             $this->em->persist($documentFile);
-            $this->em->flush();
-            $this->scheduleIndexing($documentFile);
+            $this->indexing->queue($documentFile);
         }
 
         return $documentFile;
     }
 
-    /**
-     * Never allowed to fail an upload: if the message cannot be queued, the sweep in Schedule reads the file a few minutes later anyway.
-     */
-    private function scheduleIndexing(DocumentFile $file): void
+    /** A file with $hash persisted but not flushed yet: findByHash() only sees the database. */
+    private function pendingFile(string $hash): ?DocumentFile
     {
-        try {
-            $this->bus->dispatch(new IndexDocumentFileMessage($file->getId()->toRfc4122()));
-        } catch (\Throwable $e) {
-            $this->logger->warning('Could not queue the text indexing of a new file: {reason}', ['reason' => $e->getMessage()]);
+        foreach ($this->em->getUnitOfWork()->getScheduledEntityInsertions() as $entity) {
+            if ($entity instanceof DocumentFile && $entity->getHash() === $hash) {
+                return $entity;
+            }
         }
+
+        return null;
+    }
+
+    /** The documents of $folder persisted but not flushed yet: nextPositionInFolder() only counts the stored ones. */
+    private function pendingDocumentsIn(Folder $folder): int
+    {
+        $count = 0;
+        foreach ($this->em->getUnitOfWork()->getScheduledEntityInsertions() as $entity) {
+            if ($entity instanceof Document && $entity->getFolder() === $folder) {
+                ++$count;
+            }
+        }
+
+        return $count;
     }
 
     /**
@@ -113,7 +123,8 @@ final class DocumentCreationService
         $document = new Document($folder, $name);
         $document->setUploadProfile($profile, $listItem);
         $document->setActivitySlot($slot);
-        $document->setPosition($this->documents->nextPositionInFolder($folder));
+        // Counted before persisting it: the earlier documents of the same batch, not flushed yet, take the positions before.
+        $document->setPosition($this->documents->nextPositionInFolder($folder) + $this->pendingDocumentsIn($folder));
         $this->em->persist($document);
 
         // $forceReview: a document with an approval chain of its own is pending whatever the folder asks.

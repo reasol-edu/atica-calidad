@@ -436,11 +436,15 @@ final class DocumentTextIndexerTest extends RepositoryTestCase
         $creation = self::getContainer()->get(DocumentCreationService::class);
 
         $file = $creation->storeFile('Contenido nuevo para el índice', 'text/plain', 'nuevo.txt');
+        // Queued once the caller's flush has saved it (storeFile() never flushes); a flush that fails saves nothing to read.
+        self::assertNull($this->row($file));
+        $this->em->flush();
         // In the test environment the message runs inline, so the row is already there.
         self::assertSame('indexed', $this->row($file)['status'] ?? null);
 
         $this->em->getConnection()->executeStatement('DELETE FROM document_file_text');
         $again = $creation->storeFile('Contenido nuevo para el índice', 'text/plain', 'nuevo.txt');
+        $this->em->flush();
         self::assertSame($file->getId()->toRfc4122(), $again->getId()->toRfc4122());
         self::assertNull($this->row($again), 'a file that was already stored is not queued again; the sweep takes care of it');
     }

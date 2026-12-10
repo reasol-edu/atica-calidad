@@ -9,6 +9,10 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Fixed
 
+- Subidas de varios ficheros (a una carpeta o como entregas de una actividad): si uno de ellos no tenía un formato admitido, la
+  pantalla avisaba del error pero los anteriores podían quedarse guardados a medias, sin registro de actividad ni aviso a quien
+  revisa. Ahora se comprueban todos antes de guardar nada: o se suben todos, o ninguno. Además, dos ficheros iguales en la misma
+  subida ya no dan error, y los documentos de una misma subida quedan bien ordenados.
 - Docentes: al dar de alta o editar una cuenta desde la administración, o al registrar a alguien en un centro, ya no se admite un
   correo que use otra cuenta (como ya ocurría al editar el propio perfil o al importar). Dos cuentas que ya compartían correo se
   pueden seguir editando mientras no se cambie.
