@@ -207,7 +207,7 @@ final class FormModelService
                     continue;
                 }
                 $field = $fields[$name] ?? null;
-                if ($field === null || FormDeliveredRows::columnTypeFor(FormDefinition::str($field['fieldType'] ?? '')) !== ($column['fieldType'] ?? null)) {
+                if ($field === null || FormDeliveredRows::columnTypeFor(FieldType::of($field)) !== FieldType::of($column)) {
                     $problems[] = ['code' => 'delivered_field_gone', 'params' => ['%column%' => FormDefinition::str($column['label'] ?? ''), '%field%' => $name, '%model%' => $source->getDocument()->getName()]];
                 }
             }

@@ -16,6 +16,7 @@ use App\Repository\SpecificProfileRepository;
 use App\Security\Voter\FolderVoter;
 use App\Security\Voter\QualityVoter;
 use App\Service\DocumentRevisionReviewer;
+use App\Service\Form\FieldType;
 use App\Service\Form\FormDataNormalizer;
 use App\Service\Form\FormDefinition;
 use App\Service\Form\FormDefinitionNormalizer;
@@ -352,9 +353,9 @@ class FormModelController extends AbstractController
                 'label'      => FormDefinition::str($field['label'] ?? ''),
                 'section'    => $sectionOf[FormDefinition::str($field['key'] ?? '')] ?? '',
                 'fieldType'  => FormDefinition::str($field['fieldType'] ?? ''),
-                'columnType' => FormDeliveredRows::columnTypeFor(FormDefinition::str($field['fieldType'] ?? '')),
+                'columnType' => FormDeliveredRows::columnTypeFor(FieldType::of($field))?->value,
                 'unit'       => FormDefinition::str($field['unit'] ?? ''),
-                'decimals'   => ($field['fieldType'] ?? '') === 'calculated' ? FormDefinition::int($field['decimals'] ?? 2) : null,
+                'decimals'   => FieldType::of($field) === FieldType::Calculated ?FormDefinition::int($field['decimals'] ?? 2) : null,
                 'foot'       => ($field['foot'] ?? false) === true,
             ];
         }
@@ -370,9 +371,9 @@ class FormModelController extends AbstractController
                     'name'       => $columnName,
                     'label'      => FormDefinition::str($column['label'] ?? ''),
                     'fieldType'  => FormDefinition::str($column['fieldType'] ?? ''),
-                    'columnType' => FormDeliveredRows::columnTypeFor(FormDefinition::str($column['fieldType'] ?? '')),
+                    'columnType' => FormDeliveredRows::columnTypeFor(FieldType::of($column))?->value,
                     'unit'       => FormDefinition::str($column['unit'] ?? ''),
-                    'decimals'   => ($column['fieldType'] ?? '') === 'calculated' ? FormDefinition::int($column['decimals'] ?? 2) : null,
+                    'decimals'   => FieldType::of($column) === FieldType::Calculated ?FormDefinition::int($column['decimals'] ?? 2) : null,
                 ], array_keys($columns), array_values($columns)),
             ];
         }

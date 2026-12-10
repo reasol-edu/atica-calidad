@@ -15,7 +15,8 @@ use App\Repository\FormModelRevisionRepository;
  */
 final class FormSourceChoices
 {
-    private const array TYPES = ['number', 'bool', 'choice', 'calculated', 'scale'];
+    /** The types a condition can test. */
+    private const array TYPES = [FieldType::Number, FieldType::Bool, FieldType::Choice, FieldType::Calculated, FieldType::Scale];
 
     public function __construct(
         private readonly ActivityRepository $activities,
@@ -41,16 +42,16 @@ final class FormSourceChoices
             // With the options of the lists as they are now: a condition on a choice is picked among them.
             $index = FormIndex::of($this->lists->expand($force->getDefinition(), $centre));
             foreach ($index->fields as $key => $block) {
-                $type = FormDefinition::str($block['fieldType']);
+                $type = FieldType::of($block);
                 if (in_array($type, self::TYPES, true)) {
-                    $fields[] = ['key' => $key, 'label' => FormDefinition::str($block['label'] ?? '') ?: $key, 'type' => $type, 'options' => self::optionsOf($block)];
+                    $fields[] = ['key' => $key, 'label' => FormDefinition::str($block['label'] ?? '') ?: $key, 'type' => $type->value,'options' => self::optionsOf($block)];
                 }
             }
             foreach ($index->tables as $table) {
                 foreach (FormDefinition::listOf($table['columns'] ?? []) as $column) {
-                    $type = FormDefinition::str($column['fieldType']);
+                    $type = FieldType::of($column);
                     if (in_array($type, self::TYPES, true)) {
-                        $fields[] = ['key' => FormDefinition::str($column['key'] ?? ''), 'label' => FormDefinition::str($table['label'] ?? '') . ' › ' . FormDefinition::str($column['label'] ?? ''), 'type' => $type, 'options' => self::optionsOf($column)];
+                        $fields[] = ['key' => FormDefinition::str($column['key'] ?? ''), 'label' => FormDefinition::str($table['label'] ?? '') . ' › ' . FormDefinition::str($column['label'] ?? ''), 'type' => $type->value,'options' => self::optionsOf($column)];
                     }
                 }
             }
@@ -67,7 +68,7 @@ final class FormSourceChoices
      */
     private static function optionsOf(array $spec): array
     {
-        if (FormDefinition::str($spec['fieldType'] ?? '') !== 'choice') {
+        if (FieldType::of($spec) !== FieldType::Choice) {
             return [];
         }
         $options = [];

@@ -198,7 +198,7 @@ final class FormOfficeReader
 
         return [
             'key' => FormDefinition::newKey(), 'type' => 'table', 'name' => '', 'label' => '', 'mode' => 'free', 'rowHeader' => '', 'rows' => [], 'minRows' => 0, 'maxRows' => 20, 'help' => '',
-            'columns' => array_map(static fn (string $c): array => ['key' => FormDefinition::newKey(), 'name' => '', 'label' => $c, 'fieldType' => 'short', 'required' => false], $names),
+            'columns' => array_map(static fn (string $c): array => ['key' => FormDefinition::newKey(), 'name' => '', 'label' => $c, 'fieldType' => FieldType::Short->value, 'required' => false], $names),
         ];
     }
 }

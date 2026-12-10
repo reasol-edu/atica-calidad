@@ -289,7 +289,7 @@ final class FormDeliveredRows
                     $columns = [];
                     foreach (FormDefinition::listOf($block['columns'] ?? []) as $column) {
                         $columnName = FormDefinition::str($column['name'] ?? '');
-                        if ($columnName !== '' && self::columnTypeFor(FormDefinition::str($column['fieldType'] ?? '')) !== null) {
+                        if ($columnName !== '' && self::columnTypeFor(FieldType::of($column)) !== null) {
                             $columns[$columnName] ??= $column;
                         }
                     }
@@ -709,7 +709,7 @@ final class FormDeliveredRows
                 }
                 foreach (FormDefinition::listOf($section['blocks'] ?? []) as $block) {
                     $name = FormDefinition::str($block['name'] ?? '');
-                    if (($block['type'] ?? '') === 'field' && $name !== '' && self::columnTypeFor(FormDefinition::str($block['fieldType'] ?? '')) !== null) {
+                    if (($block['type'] ?? '') === 'field' && $name !== '' && self::columnTypeFor(FieldType::of($block)) !== null) {
                         $out[$name] ??= $block;
                     }
                 }
@@ -725,13 +725,13 @@ final class FormDeliveredRows
      * The type of the column that shows a field of this type, or null when it cannot be shown: numbers (typed, calculated or a rating)
      * as numbers, choices as the text of what was chosen, and texts, dates, times and yes/no as they are.
      */
-    public static function columnTypeFor(string $fieldType): ?string
+    public static function columnTypeFor(?FieldType $type): ?FieldType
     {
-        return match ($fieldType) {
-            'number', 'calculated', 'scale' => 'number',
-            'choice', 'multichoice'         => 'short',
-            'short', 'long', 'date', 'time', 'bool' => $fieldType,
-            default                         => null,
+        return match ($type) {
+            FieldType::Number, FieldType::Calculated, FieldType::Scale                       => FieldType::Number,
+            FieldType::Choice, FieldType::MultiChoice                                        => FieldType::Short,
+            FieldType::Short, FieldType::Long, FieldType::Date, FieldType::Time, FieldType::Bool => $type,
+            default                                                                          => null,
         };
     }
 
@@ -746,32 +746,30 @@ final class FormDeliveredRows
         if ($value === null || $value === '' || $value === []) {
             return null;
         }
-        $type = FormDefinition::str($field['fieldType'] ?? '');
-
-        switch ($type) {
-            case 'number':
-            case 'calculated':
-            case 'scale':
+        switch (FieldType::of($field)) {
+            case FieldType::Number:
+            case FieldType::Calculated:
+            case FieldType::Scale:
                 return is_int($value) || is_float($value) ? $value : (is_string($value) && is_numeric($value) ? $value + 0 : null);
 
-            case 'short':
+            case FieldType::Short:
                 $text = is_string($value) ? trim($value) : '';
 
                 return $text === '' ? null : $text;
 
-            case 'long':
+            case FieldType::Long:
                 // Rich text keeps its formatting (bold, lists…): the column shows it as it was written. The normalizer sanitizes it.
                 return is_string($value) && trim(FormRichText::plain($value)) !== '' ? FormRichText::html($value) : null;
 
-            case 'date':
-            case 'time':
+            case FieldType::Date:
+            case FieldType::Time:
                 return is_string($value) ? $value : null;
 
-            case 'bool':
+            case FieldType::Bool:
                 return is_bool($value) ? $value : null;
 
-            case 'choice':
-            case 'multichoice':
+            case FieldType::Choice:
+            case FieldType::MultiChoice:
                 $labels = [];
                 foreach ([...FormDefinition::listOf($field['options'] ?? []), ...($snapshot[FormDefinition::str($field['key'] ?? '')] ?? [])] as $option) {
                     $labels[FormDefinition::str($option['key'] ?? '')] = FormDefinition::str($option['label'] ?? '');

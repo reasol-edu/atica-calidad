@@ -195,7 +195,7 @@ final class FormDataValidator
             return;
         }
         // An item of a list that is not offered any more (deactivated, deleted): a draft keeps it, a delivery does not.
-        if (in_array($spec['fieldType'] ?? '', ['choice', 'multichoice'], true)) {
+        if (in_array(FieldType::of($spec), [FieldType::Choice, FieldType::MultiChoice], true)) {
             $chosen = is_array($value) ? $value : [$value];
             foreach (FormDefinition::listOf($spec['options'] ?? []) as $option) {
                 if (($option['gone'] ?? false) === true && in_array($option['key'] ?? null, $chosen, true)) {
@@ -205,7 +205,7 @@ final class FormDataValidator
 
             return;
         }
-        if (($spec['fieldType'] ?? '') !== 'number' || !is_numeric($value)) {
+        if (FieldType::of($spec) !== FieldType::Number || !is_numeric($value)) {
             return;
         }
         $min = $spec['min'] ?? null;

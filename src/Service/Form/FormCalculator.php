@@ -48,13 +48,13 @@ final class FormCalculator
     private function hasFormulas(FormIndex $index): bool
     {
         foreach ($index->fields as $field) {
-            if (($field['fieldType'] ?? '') === 'calculated') {
+            if (FieldType::of($field) === FieldType::Calculated) {
                 return true;
             }
         }
         foreach ($index->tables as $table) {
             foreach (FormDefinition::listOf($table['columns'] ?? []) as $column) {
-                if (($column['fieldType'] ?? '') === 'calculated') {
+                if (FieldType::of($column) === FieldType::Calculated) {
                     return true;
                 }
             }
@@ -107,7 +107,7 @@ final class FormCalculator
         foreach ($blocks as $block) {
             $key = FormDefinition::str($block['key'] ?? '');
 
-            if (($block['type'] ?? '') === 'field' && ($block['fieldType'] ?? '') === 'calculated') {
+            if (($block['type'] ?? '') === 'field' && FieldType::of($block) === FieldType::Calculated) {
                 $value = $this->value(FormDefinition::str($block['formula'] ?? ''), $block, $index, $chain, null, $origin);
                 if ($value === null) {
                     unset($fields[$key]);
@@ -119,7 +119,7 @@ final class FormCalculator
             if (($block['type'] ?? '') === 'table') {
                 $rows = FormDefinition::listOf($tables[$key] ?? []);
                 foreach (FormDefinition::listOf($block['columns'] ?? []) as $column) {
-                    if (($column['fieldType'] ?? '') !== 'calculated') {
+                    if (FieldType::of($column) !== FieldType::Calculated) {
                         continue;
                     }
                     $columnKey = FormDefinition::str($column['key'] ?? '');
