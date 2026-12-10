@@ -109,6 +109,72 @@ final class TeacherControllerTest extends ControllerTestCase
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
     }
 
+    /** The same rule as the profile editor and the CSV import: an e-mail another account uses (whatever the case) is refused. */
+    public function testNewRejectsAnEmailAnotherAccountUses(): void
+    {
+        $existing = $this->teacher('ya_existe')->setEmail('compartido@example.org');
+        $admin    = $this->admin();
+        $this->persist($existing, $admin);
+
+        $this->loginAs($admin);
+        $this->client->request('GET', '/admin/docentes/nuevo');
+        $this->client->request('POST', '/admin/docentes/nuevo', [
+            '_token'      => $this->csrfToken('new_teacher'),
+            'first_name'  => 'Nombre',
+            'last_name'   => 'Apellido',
+            'username'    => 'nuevo',
+            'email'       => 'Compartido@Example.org',
+            'password'    => 'contraseña-larga-123',
+            'active'      => 'yes',
+            'auth_method' => 'local',
+        ]);
+
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertStringContainsString('Ese correo ya lo usa otra cuenta', (string) $this->client->getResponse()->getContent());
+        $this->em->clear();
+        /** @var TeacherRepository $teachers */
+        $teachers = self::getContainer()->get(TeacherRepository::class);
+        self::assertNull($teachers->findByUsername('nuevo'));
+    }
+
+    /** Two accounts that already share an e-mail (from before the check) can still be edited without changing it. */
+    public function testEditKeepsAnUnchangedEmailEvenIfAnotherAccountSharesIt(): void
+    {
+        $other   = $this->teacher('otro')->setEmail('compartido@example.org');
+        $teacher = $this->teacher('docente')->setEmail('compartido@example.org');
+        $admin   = $this->admin()->setEmail('admin@example.org');
+        $this->persist($other, $teacher, $admin);
+        $teacherId = $teacher->getId()->toRfc4122();
+
+        $this->loginAs($admin);
+        $this->client->request('GET', "/admin/docentes/{$teacherId}");
+        $this->client->request('POST', "/admin/docentes/{$teacherId}", [
+            '_token'      => $this->csrfToken('edit_teacher_' . $teacherId),
+            'first_name'  => 'Actualizado',
+            'last_name'   => 'Docente',
+            'username'    => 'docente',
+            'email'       => 'compartido@example.org',
+            'password'    => '',
+            'active'      => 'yes',
+            'auth_method' => 'local',
+        ]);
+        self::assertTrue($this->client->getResponse()->isRedirect("/admin/docentes/{$teacherId}"));
+
+        // Changing it to the address of another account is refused.
+        $this->client->request('GET', "/admin/docentes/{$teacherId}");
+        $this->client->request('POST', "/admin/docentes/{$teacherId}", [
+            '_token'      => $this->csrfToken('edit_teacher_' . $teacherId),
+            'first_name'  => 'Actualizado',
+            'last_name'   => 'Docente',
+            'username'    => 'docente',
+            'email'       => 'admin@example.org',
+            'password'    => '',
+            'active'      => 'yes',
+            'auth_method' => 'local',
+        ]);
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+    }
+
     public function testNewRejectsAMissingPasswordForALocalAccount(): void
     {
         $admin = $this->admin();

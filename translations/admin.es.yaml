@@ -77,6 +77,7 @@ teacher.error.last_name_required: 'Los apellidos son obligatorios.'
 teacher.error.username_required: 'El nombre de usuario es obligatorio.'
 teacher.error.username_duplicate: 'Ya existe un docente con este nombre de usuario.'
 teacher.error.email_invalid: 'El correo electrónico no tiene un formato válido.'
+teacher.error.email_taken: 'Ese correo ya lo usa otra cuenta. Indica una dirección distinta.'
 teacher.error.password_required: 'La contraseña es obligatoria.'
 
 # Flash de docente
