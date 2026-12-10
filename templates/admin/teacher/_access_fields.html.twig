@@ -1,0 +1,78 @@
+{#
+ # The rest of a platform teacher account (new/edit): password and whether it must be changed, administrator role and account
+ # status. locked: the account is the current user's own — the role and status can't be changed (no removing one's own access).
+ #}
+            {# Password #}
+            <div data-external-auth-target="passwordBlock"
+                 class="space-y-5 {{ flags.external ? 'hidden' : '' }}">
+                <div>
+                    {% include 'admin/teacher/_password_input.html.twig' with {placeholder: password_placeholder|default('')} %}
+                </div>
+
+                {# Force password change #}
+                <div>
+                    <span class="block text-sm font-medium text-gray-700 mb-2">{{ 'teacher.field.force_password_change'|trans({}, 'admin') }}</span>
+                    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <twig:Form:RadioCard
+                            name="force_password_change"
+                            value="no"
+                            label="{{ 'teacher.field.force_password_change_no'|trans({}, 'admin') }}"
+                            help="{{ 'teacher.field.force_password_change_no_help'|trans({}, 'admin') }}"
+                            :checked="not flags.force_password_change"
+                        />
+                        <twig:Form:RadioCard
+                            name="force_password_change"
+                            value="yes"
+                            label="{{ 'teacher.field.force_password_change_yes'|trans({}, 'admin') }}"
+                            help="{{ 'teacher.field.force_password_change_yes_help'|trans({}, 'admin') }}"
+                            :checked="flags.force_password_change"
+                        />
+                    </div>
+                </div>
+            </div>
+
+            {# Role #}
+            <div>
+                <span class="block text-sm font-medium text-gray-700 mb-2">{{ 'teacher.field.admin'|trans({}, 'admin') }}</span>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <twig:Form:RadioCard
+                        name="admin"
+                        value="no"
+                        label="{{ 'teacher.field.admin_no'|trans({}, 'admin') }}"
+                        help="{{ 'teacher.field.admin_no_help'|trans({}, 'admin') }}"
+                        :checked="not flags.admin"
+                        :disabled="locked|default(false)"
+                    />
+                    <twig:Form:RadioCard
+                        name="admin"
+                        value="yes"
+                        label="{{ 'teacher.field.admin_yes'|trans({}, 'admin') }}"
+                        help="{{ 'teacher.field.admin_yes_help'|trans({}, 'admin') }}"
+                        :checked="flags.admin"
+                        :disabled="locked|default(false)"
+                    />
+                </div>
+            </div>
+
+            {# Account status #}
+            <div>
+                <span class="block text-sm font-medium text-gray-700 mb-2">{{ 'teacher.field.active'|trans({}, 'admin') }}</span>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <twig:Form:RadioCard
+                        name="active"
+                        value="yes"
+                        label="{{ 'teacher.field.active_yes'|trans({}, 'admin') }}"
+                        help="{{ 'teacher.field.active_yes_help'|trans({}, 'admin') }}"
+                        :checked="flags.active"
+                        :disabled="locked|default(false)"
+                    />
+                    <twig:Form:RadioCard
+                        name="active"
+                        value="no"
+                        label="{{ 'teacher.field.active_no'|trans({}, 'admin') }}"
+                        help="{{ 'teacher.field.active_no_help'|trans({}, 'admin') }}"
+                        :checked="not flags.active"
+                        :disabled="locked|default(false)"
+                    />
+                </div>
+            </div>
