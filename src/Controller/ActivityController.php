@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Attribute\CurrentCentre;
 use App\Entity\Activity;
+use App\Entity\DocumentRevision;
 use App\Entity\EducationalCentre;
 use App\Entity\Teacher;
 use App\Model\ActivityWindowBlock;
@@ -67,6 +68,7 @@ class ActivityController extends AbstractController
         private readonly SlotResponsibility $responsibility,
         private readonly \App\Service\ActivityReminderSender $reminderSender,
         private readonly \App\Service\ActivitySlots $activitySlots,
+        private readonly \App\Service\DocumentReviewNotifier $reviewNotifier,
     ) {}
 
     /**
@@ -267,6 +269,8 @@ class ActivityController extends AbstractController
         $anyLate        = false;
         /** @var array<string, true> $filledNow */
         $filledNow      = [];
+        /** @var list<DocumentRevision> $pendingReview the deliveries that wait for a review, to tell whoever reviews them */
+        $pendingReview  = [];
         foreach ($uploadedFiles as $i => $file) {
             if (!$file instanceof UploadedFile || !$file->isValid()) {
                 continue;
@@ -308,7 +312,11 @@ class ActivityController extends AbstractController
             // permanently look unsubmitted here while sitting, orphaned, in the folder). For
             // ByProfile-scope slots $slot->teacher is always null, so this is just $teacher.
             $identity = $this->activitySlots->findOrCreate($activity, $slot, $this->slotBuilder->cycleKeyFor($activity, $slot));
-            $this->documentCreation->createWithFirstRevision($folder, $slot->displayName, $slot->profile, $slot->listItem, $file, $slot->teacher ?? $teacher, null, $identity);
+            $document = $this->documentCreation->createWithFirstRevision($folder, $slot->displayName, $slot->profile, $slot->listItem, $file, $slot->teacher ?? $teacher, null, $identity);
+            $pending  = $document->getPendingRevision();
+            if ($pending !== null) {
+                $pendingReview[] = $pending;
+            }
             ++$created;
             $anyLate = $anyLate || $window->late;
         }
@@ -326,6 +334,11 @@ class ActivityController extends AbstractController
         }
         $this->activityLogger->record('activity.submission_upload', $logData, $centre);
         $this->addFlash('success', $this->translator->trans('submission.flash.uploaded', ['%count%' => $created], 'activity_content'));
+
+        // The same notice as an upload in the tree (FolderController::upload()): whoever reviews the folder hears of each delivery.
+        foreach ($pendingReview as $revision) {
+            $this->reviewNotifier->notifyReviewers($revision);
+        }
 
         return $this->backAfterUpload($request, $activity);
     }

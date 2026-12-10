@@ -12,10 +12,13 @@ use App\Entity\DocumentSection;
 use App\Entity\EducationalCentre;
 use App\Entity\Folder;
 use App\Entity\PersonName;
+use App\Entity\SettingDefinition;
+use App\Entity\SettingType;
 use App\Entity\SpecificProfile;
 use App\Entity\SpecificProfileAssignment;
 use App\Entity\Teacher;
 use App\Repository\DocumentRepository;
+use App\Repository\EmailNotificationLogRepository;
 use App\Tests\Integration\ControllerTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -210,6 +213,46 @@ final class ActivityControllerTest extends ControllerTestCase
         $activeRevision = $docs[0]->getActiveRevision();
         self::assertNotNull($activeRevision);
         self::assertSame('secretario', $activeRevision->getUploadedBy()->getUsername());
+    }
+
+    /** The same notice as an upload in the tree: a delivery to a folder that requires review reaches whoever reviews it. */
+    public function testUploadSubmissionsNotifiesTheReviewersWhenTheFolderRequiresReview(): void
+    {
+        $centre   = $this->centre();
+        $category = $this->category($centre);
+        $folder   = $this->folder($centre);
+        $profile  = (new SpecificProfile())->setEducationalCentre($centre)->setName('Secretario/a');
+        $folder->addUploadProfile($profile);
+        $reviewProfile = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
+        $folder->addReviewProfile($reviewProfile);
+        $activity   = $this->activity($category)->setFolder($folder);
+        $teacher    = $this->teacher('secretario');
+        $assignment = new SpecificProfileAssignment($profile, null, $teacher);
+        $reviewer   = $this->teacher('revisor')->setEmail('revisor@example.com');
+        $reviewing  = new SpecificProfileAssignment($reviewProfile, null, $reviewer);
+
+        $this->persist(
+            $centre, $category, $folder->getDocumentSection(), $folder, $profile, $reviewProfile, $activity, $teacher, $assignment, $reviewer, $reviewing,
+            (new SettingDefinition())->setKey('notifications.pending_review_notification_mode')->setType(SettingType::Choice)->setDefaultValue('individual')->setChoices('disabled,individual,daily_digest')->setTeacherScope(true),
+            (new SettingDefinition())->setKey('notifications.email_notifications_enabled')->setType(SettingType::Boolean)->setDefaultValue('true')->setTeacherScope(true),
+            (new SettingDefinition())->setKey('notifications.email_log_enabled')->setType(SettingType::Boolean)->setDefaultValue('true')->setCentreScope(true),
+        );
+        $activityId = $activity->getId()->toRfc4122();
+
+        $this->loginAs($teacher, $centre);
+        $this->client->request('POST', "/actividades/{$activityId}/entregas/subir", [
+            '_token' => $this->csrfToken('activity_submission_upload_' . $activityId),
+            'items'  => [0 => ['slotKey' => $profile->getId()->toRfc4122() . ':::']],
+        ], [
+            'files' => [0 => $this->uploadedFile('contenido')],
+        ]);
+
+        self::assertTrue($this->client->getResponse()->isRedirect());
+        /** @var EmailNotificationLogRepository $logs */
+        $logs    = self::getContainer()->get(EmailNotificationLogRepository::class);
+        $entries = $logs->findAll();
+        self::assertCount(1, $entries);
+        self::assertSame('pending_review_reminder', $entries[0]->getEventKey());
     }
 
     public function testUploadSubmissionsReturnsToTheDashboardWhenAskedTo(): void
