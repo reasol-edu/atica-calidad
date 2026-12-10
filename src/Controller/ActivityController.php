@@ -252,19 +252,24 @@ class ActivityController extends AbstractController
         /** @var array<int, array{slotKey?: string}> $items */
         $items = $request->request->all('items');
 
+        // Every file is checked before any is created: one the folder refuses turns the whole upload down, never half of it.
+        $refused = $this->uploadLimits->firstRefusedByFolder($folder, $uploadedFiles);
+        if ($refused !== null) {
+            $this->addFlash('error', $this->translator->trans('upload.error.file_format_not_allowed', [
+                '%filename%' => $refused,
+            ], 'activity_content'));
+
+            return $this->backAfterUpload($request, $activity);
+        }
+
         $created        = 0;
         $blockedMessage = null;
         $anyLate        = false;
+        /** @var array<string, true> $filledNow */
+        $filledNow      = [];
         foreach ($uploadedFiles as $i => $file) {
             if (!$file instanceof UploadedFile || !$file->isValid()) {
                 continue;
-            }
-            if (!$folder->acceptsFile($file->getClientOriginalName(), $file->getMimeType() ?? '')) {
-                $this->addFlash('error', $this->translator->trans('upload.error.file_format_not_allowed', [
-                    '%filename%' => $file->getClientOriginalName(),
-                ], 'activity_content'));
-
-                return $this->backAfterUpload($request, $activity);
             }
 
             $slotKey = (string) ($items[$i]['slotKey'] ?? '');
@@ -289,11 +294,12 @@ class ActivityController extends AbstractController
                 continue;
             }
 
-            if ($this->slotBuilder->resolveSlot($activity, $slot) !== null) {
-                // Already covered — the UI shouldn't offer a dropzone for a filled slot, but
-                // revalidate defensively instead of creating a duplicate.
+            // Already covered — the UI shouldn't offer a dropzone for a filled slot, but revalidate defensively instead of creating a
+            // duplicate. Nothing is flushed until the end, so a slot filled earlier in this same upload only shows in $filledNow.
+            if (isset($filledNow[$slotKey]) || $this->slotBuilder->resolveSlot($activity, $slot) !== null) {
                 continue;
             }
+            $filledNow[$slotKey] = true;
 
             // resolveSlot() looks up an Individual-scope slot's document by its assigned
             // teacher ($slot->teacher), not by whoever is actually submitting — so a manager

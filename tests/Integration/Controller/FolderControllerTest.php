@@ -184,6 +184,72 @@ final class FolderControllerTest extends ControllerTestCase
         self::assertCount(0, $documents->findByFolder($folder));
     }
 
+    /**
+     * Each new file used to be flushed as it was stored, saving the documents before it with it: a refused file further down the
+     * list said «not allowed» while the first ones stayed in the folder, with no log and no notification. Now nothing is created.
+     */
+    public function testAnUploadWithOneRefusedFileCreatesNothing(): void
+    {
+        $centre = $this->centre();
+        $folder = $this->folder($centre);
+        $folder->setAllowedFormats([AllowedFileFormat::NonEditableDocument]);
+        $admin = $this->admin();
+        $this->persist($centre, $folder->getDocumentSection(), $folder, $admin);
+        $folderId = $folder->getId()->toRfc4122();
+
+        $this->loginAs($admin, $centre);
+        $this->client->request('POST', "/arbol-documental/carpetas/{$folderId}/subir", [
+            '_token' => $this->csrfToken('folder_upload_' . $folderId),
+            'items'  => [0 => ['version' => '1'], 1 => ['version' => '1'], 2 => ['version' => '1']],
+        ], [
+            'files' => [
+                0 => $this->uploadedFile('primero', 'primero.pdf'),
+                1 => $this->uploadedFile('segundo', 'segundo.pdf'),
+                2 => $this->uploadedFile('tercero', 'tercero.exe'),
+            ],
+        ]);
+
+        self::assertTrue($this->client->getResponse()->isRedirect());
+
+        $this->em->clear();
+        /** @var DocumentRepository $documents */
+        $documents = self::getContainer()->get(DocumentRepository::class);
+        self::assertCount(0, $documents->findByFolder($folder));
+        self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM document_file'));
+    }
+
+    /** Two equal files in one upload are one stored file (its hash is unique), and every document takes its own position. */
+    public function testAnUploadOfSeveralFilesStoresEqualContentOnceAndNumbersThePositions(): void
+    {
+        $centre = $this->centre();
+        $folder = $this->folder($centre);
+        $admin  = $this->admin();
+        $this->persist($centre, $folder->getDocumentSection(), $folder, $admin);
+        $folderId = $folder->getId()->toRfc4122();
+
+        $this->loginAs($admin, $centre);
+        $this->client->request('POST', "/arbol-documental/carpetas/{$folderId}/subir", [
+            '_token' => $this->csrfToken('folder_upload_' . $folderId),
+            'items'  => [0 => ['version' => '1'], 1 => ['version' => '1'], 2 => ['version' => '1']],
+        ], [
+            'files' => [
+                0 => $this->uploadedFile('igual', 'uno.pdf'),
+                1 => $this->uploadedFile('igual', 'dos.pdf'),
+                2 => $this->uploadedFile('distinto', 'tres.pdf'),
+            ],
+        ]);
+
+        self::assertTrue($this->client->getResponse()->isRedirect());
+
+        $this->em->clear();
+        /** @var DocumentRepository $documents */
+        $documents = self::getContainer()->get(DocumentRepository::class);
+        $positions = array_map(static fn (Document $d): int => $d->getPosition(), $documents->findByFolder($folder));
+        sort($positions);
+        self::assertSame([0, 1, 2], $positions);
+        self::assertSame(2, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM document_file'));
+    }
+
     public function testUploadAcceptedWhenTheFormatIsAllowed(): void
     {
         $centre = $this->centre();

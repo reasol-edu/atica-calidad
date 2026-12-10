@@ -158,9 +158,9 @@ class LoadDemoDataCommand extends Command
         }
 
         // Teacher::username is unique across the whole app, not just this centre — checked
-        // upfront so a collision fails cleanly here instead of surfacing mid-flush (both
-        // CentreProvisioner::provision() and DocumentCreationService::storeFile() flush
-        // internally, so a late failure would otherwise leave a half-built centre behind).
+        // upfront so a collision fails cleanly here instead of surfacing mid-flush (the command
+        // flushes as it goes, starting with CentreProvisioner::provision(), so a late failure
+        // would otherwise leave a half-built centre behind).
         $taken = array_filter(
             $this->plannedUsernames(),
             fn (string $username): bool => $this->teacherRepository->findByUsername($username) !== null,

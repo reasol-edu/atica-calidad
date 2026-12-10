@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\Folder;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -133,6 +134,25 @@ class UploadLimits
         }
 
         return $errors;
+    }
+
+    /**
+     * The name of the first file $folder does not accept (its allowed formats), null when it takes them all. Asked before creating
+     * anything, so an upload of several files is turned down whole instead of half saved.
+     *
+     * @param iterable<mixed> $files
+     */
+    public function firstRefusedByFolder(Folder $folder, iterable $files): ?string
+    {
+        foreach ($files as $file) {
+            if ($file instanceof UploadedFile && $file->isValid()
+                && !$folder->acceptsFile($file->getClientOriginalName(), $file->getMimeType() ?? '')
+            ) {
+                return $file->getClientOriginalName();
+            }
+        }
+
+        return null;
     }
 
     /**

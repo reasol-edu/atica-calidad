@@ -101,6 +101,16 @@ class FolderController extends AbstractController
             return $this->redirectToFolder($folder, $request);
         }
 
+        // Every file is checked before any is created: one the folder refuses turns the whole upload down, never half of it.
+        $refused = $this->uploadLimits->firstRefusedByFolder($folder, $uploadedFiles);
+        if ($refused !== null) {
+            $this->addFlash('error', $this->translator->trans('upload.error.file_format_not_allowed', [
+                '%filename%' => $refused,
+            ], 'document_content'));
+
+            return $this->redirectToFolder($folder, $request);
+        }
+
         $allowedProfileRows = $this->access->allowedUploadProfileRows($teacher, $folder);
         $requiresProfile    = $folder->isGroupByProfile();
         /** @var array<int, array{version?: string, profileKey?: string}> $items */
@@ -111,13 +121,6 @@ class FolderController extends AbstractController
         foreach ($uploadedFiles as $i => $file) {
             if (!$file instanceof UploadedFile || !$file->isValid()) {
                 continue;
-            }
-            if (!$folder->acceptsFile($file->getClientOriginalName(), $file->getMimeType() ?? '')) {
-                $this->addFlash('error', $this->translator->trans('upload.error.file_format_not_allowed', [
-                    '%filename%' => $file->getClientOriginalName(),
-                ], 'document_content'));
-
-                return $this->redirectToFolder($folder, $request);
             }
 
             $item   = $items[$i] ?? [];
