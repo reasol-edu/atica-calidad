@@ -228,7 +228,7 @@ because a script cannot read them: add a new icon in both places; the Spanish la
   draw the PNG/JPEG pictures under their field as `Layout\Figure` blocks (≤ 9 × 7 cm, never enlarged; ODT `Pictures/anexo-N.*` +
   manifest, DOCX `word/media/anexo-N.*` + a `rIdFigN` relationship of document.xml.rels). GIF/WebP and the rest stay references. The fill form uploads one file per request and then saves the field like any other value.
 - **Rating scale** (`fieldType: scale`, `points` 3–10 default 5, `lowLabel`/`highLabel` ≤ 60 chars): the value is an int 1..points
-  (`FormDataNormalizer::coerce` drops 0, beyond the top, 3.5, texts); a number everywhere a number is (`FormDefinition::NUMERIC_TYPES`:
+  (`FormDataNormalizer::coerce` drops 0, beyond the top, 3.5, texts); a number everywhere a number is (`FieldType::isNumeric()`:
   totals at the foot, the row summary, `[f:]`/`[r:]`/`[t:]` refs, indicators — the editor's indicator link proposes `avg` —,
   `FormValueIndexer` stores it in `num`). Fields and free/fixed table columns only; a matrix cell is coerced to number. Reads «4 / 5»
   (+ the end's word on 1 and N) in `FormResolver::format()` and its twin `format()` in `form_scopes.js`. Unanswered, the resolver item
