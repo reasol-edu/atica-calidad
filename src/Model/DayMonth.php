@@ -24,11 +24,23 @@ final readonly class DayMonth
             return null;
         }
 
-        $month = (int) $m[1];
-        $day   = (int) $m[2];
+        return self::tryFrom((int) $m[2], (int) $m[1]);
+    }
 
+    /**
+     * A day and a month typed in (an activity's deadline, recurring every year); null if that date does not exist every year:
+     * 31 April, 30 February, or 29 February, which a non-leap year would otherwise move to 1 March.
+     */
+    public static function tryFrom(int $day, int $month): ?self
+    {
         // 2001 is a non-leap year: checkdate() there accepts exactly the dates every year has.
         return checkdate($month, $day, 2001) ? new self($month, $day) : null;
+    }
+
+    /** Whether both ends of a day/month range are dates every year has (see tryFrom()). */
+    public static function isValidRange(int $startDay, int $startMonth, int $endDay, int $endMonth): bool
+    {
+        return self::tryFrom($startDay, $startMonth) !== null && self::tryFrom($endDay, $endMonth) !== null;
     }
 
     public function toString(): string

@@ -1451,7 +1451,7 @@ activity.field.folder_responsible_help: 'Quién gestiona la carpeta y ve las est
 activity.field.folder_review_help: 'Quién revisa y aprueba lo que se sube.'
 activity.field.folder_visibility_help: 'Quién puede ver la carpeta. Sin ningún perfil, la ve todo el profesorado.'
 activity.error.name_required: 'El título es obligatorio.'
-activity.error.invalid_date: 'Indica un día y un mes válidos.'
+activity.error.invalid_date: 'Indica un día y un mes válidos: una fecha que exista todos los años (no el 31 de abril ni el 29 de febrero).'
 activity.error.auto_complete_requires_folder: 'Una actividad sin carpeta asociada no puede ser automática.'
 activity.error.profiles_required: 'Elige al menos un perfil o subperfil.'
 activity.error.dates_required_unless_all_elements: 'Indica el plazo general, o un plazo propio para todos los elementos de la lista.'

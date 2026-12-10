@@ -412,6 +412,40 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
         self::assertCount(0, $activities->findByCategory($reloadedCategory));
     }
 
+    /**
+     * 31 April passed the old 1–31 check and the deadline then fell on 1 May; 29 February would move every non-leap year. The same
+     * rule for the dates of each element of the list.
+     */
+    public function testSaveActivityRejectsADayThatDoesNotExistInItsMonth(): void
+    {
+        $centre   = $this->centre();
+        $category = $this->category($centre);
+        $admin    = $this->admin();
+        $this->persist($centre, $category, $admin);
+
+        $this->loginAs($admin, $centre);
+        $component = $this->createLiveComponent('ActivityBrowserComponent', [
+            'centre'            => $centre,
+            'initialCategoryId' => $category->getId()->toRfc4122(),
+        ], $this->client);
+
+        foreach ([['1', '9', '31', '4'], ['29', '2', '30', '6']] as [$startDay, $startMonth, $endDay, $endMonth]) {
+            $component
+                ->set('formTitle', 'Actividad')
+                ->set('formStartDay', $startDay)->set('formStartMonth', $startMonth)
+                ->set('formEndDay', $endDay)->set('formEndMonth', $endMonth)
+                ->call('saveActivity');
+            self::assertStringContainsString('una fecha que exista todos los años', $component->component()->errors['dates'] ?? '');
+        }
+
+        $this->em->clear();
+        /** @var \App\Repository\ActivityRepository $activities */
+        $activities = self::getContainer()->get(\App\Repository\ActivityRepository::class);
+        $reloadedCategory = self::getContainer()->get(\App\Repository\ActivityCategoryRepository::class)->findByIdAndCentre($category->getId()->toRfc4122(), $centre);
+        self::assertNotNull($reloadedCategory);
+        self::assertCount(0, $activities->findByCategory($reloadedCategory));
+    }
+
     /** Entity-level guard (Activity::setAutoComplete) surfaces as a form validation error, not a 500. */
     public function testSaveActivityRejectsAutoCompleteWithoutAFolder(): void
     {

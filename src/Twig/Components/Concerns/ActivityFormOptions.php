@@ -12,6 +12,7 @@ use App\Entity\DocumentSection;
 use App\Entity\Folder;
 use App\Entity\ListItem;
 use App\Model\ActivityDeadlineSummary;
+use App\Model\DayMonth;
 use App\Model\ActivitySubmissionSlot;
 use App\Model\ProfileAssignmentRow;
 use App\Service\ActivitySubmissionFilenameBuilder;
@@ -602,9 +603,7 @@ trait ActivityFormOptions
         // A throwaway Activity (never persisted) just to ask which academic year "now" falls in.
         $startDay = (int) $this->formStartDay;
         $endDay   = (int) $this->formEndDay;
-        $valid    = $startDay >= 1 && $startDay <= 31 && $endDay >= 1 && $endDay <= 31
-            && (int) $this->formStartMonth >= 1 && (int) $this->formStartMonth <= 12
-            && (int) $this->formEndMonth >= 1 && (int) $this->formEndMonth <= 12;
+        $valid    = DayMonth::isValidRange($startDay, (int) $this->formStartMonth, $endDay, (int) $this->formEndMonth);
         $example = (new Activity())->setCategory($category)->setStart($valid ? $startDay : 1, $valid ? (int) $this->formStartMonth : 9)
             ->setEnd($valid ? $endDay : 30, $valid ? (int) $this->formEndMonth : 6);
 
