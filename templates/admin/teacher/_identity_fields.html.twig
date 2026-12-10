@@ -1,0 +1,97 @@
+{#
+ # Name, username, e-mail and access mode of a teacher account: the platform's new/edit forms and a centre's registration
+ # (admin/centre_teacher/register.html.twig). Needs values, errors and flags; autofocus puts the cursor on the first name.
+ #}
+            {# Full name #}
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div>
+                    <label for="first_name" class="block text-sm font-medium text-gray-700 mb-1.5">
+                        {{ 'teacher.field.first_name'|trans({}, 'admin') }}
+                    </label>
+                    <input id="first_name" type="text" name="first_name"
+                           value="{{ values.first_name }}"
+                           {% if autofocus|default(false) %}autofocus{% endif %}
+                           class="block w-full rounded-xl border py-2.5 px-3.5 text-sm text-gray-900
+                                  transition-colors focus:outline-none focus:ring-3
+                                  {{ errors.first_name is defined
+                                      ? 'border-red-300 bg-red-50 focus:border-red-400 focus:ring-red-400/20'
+                                      : 'border-gray-200 bg-gray-50 focus:border-forest-500 focus:bg-white focus:ring-forest-500/20' }}">
+                    {% if errors.first_name is defined %}
+                        <p class="mt-1.5 text-xs text-red-600">{{ errors.first_name }}</p>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <label for="last_name" class="block text-sm font-medium text-gray-700 mb-1.5">
+                        {{ 'teacher.field.last_name'|trans({}, 'admin') }}
+                    </label>
+                    <input id="last_name" type="text" name="last_name"
+                           value="{{ values.last_name }}"
+                           class="block w-full rounded-xl border py-2.5 px-3.5 text-sm text-gray-900
+                                  transition-colors focus:outline-none focus:ring-3
+                                  {{ errors.last_name is defined
+                                      ? 'border-red-300 bg-red-50 focus:border-red-400 focus:ring-red-400/20'
+                                      : 'border-gray-200 bg-gray-50 focus:border-forest-500 focus:bg-white focus:ring-forest-500/20' }}">
+                    {% if errors.last_name is defined %}
+                        <p class="mt-1.5 text-xs text-red-600">{{ errors.last_name }}</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            {# Username #}
+            <div>
+                <label for="username" class="block text-sm font-medium text-gray-700 mb-1.5">
+                    {{ 'teacher.field.username'|trans({}, 'admin') }}
+                </label>
+                <input id="username" type="text" name="username"
+                       value="{{ values.username }}"
+                       autocomplete="username"
+                       class="block w-full rounded-xl border py-2.5 px-3.5 text-sm font-mono text-gray-900
+                              transition-colors focus:outline-none focus:ring-3
+                              {{ errors.username is defined
+                                  ? 'border-red-300 bg-red-50 focus:border-red-400 focus:ring-red-400/20'
+                                  : 'border-gray-200 bg-gray-50 focus:border-forest-500 focus:bg-white focus:ring-forest-500/20' }}">
+                {% if errors.username is defined %}
+                    <p class="mt-1.5 text-xs text-red-600">{{ errors.username }}</p>
+                {% endif %}
+            </div>
+
+            {# Email #}
+            <div>
+                <label for="email" class="block text-sm font-medium text-gray-700 mb-1.5">
+                    {{ 'teacher.field.email'|trans({}, 'admin') }}
+                </label>
+                <input id="email" type="email" name="email"
+                       value="{{ values.email }}"
+                       class="block w-full rounded-xl border py-2.5 px-3.5 text-sm text-gray-900
+                              transition-colors focus:outline-none focus:ring-3
+                              {{ errors.email is defined
+                                  ? 'border-red-300 bg-red-50 focus:border-red-400 focus:ring-red-400/20'
+                                  : 'border-gray-200 bg-gray-50 focus:border-forest-500 focus:bg-white focus:ring-forest-500/20' }}">
+                {% if errors.email is defined %}
+                    <p class="mt-1.5 text-xs text-red-600">{{ errors.email }}</p>
+                {% endif %}
+            </div>
+
+            {# Access mode #}
+            <div>
+                <span class="block text-sm font-medium text-gray-700 mb-2">{{ 'teacher.field.auth_method'|trans({}, 'admin') }}</span>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <twig:Form:RadioCard
+                        name="auth_method"
+                        value="password"
+                        label="{{ 'teacher.field.auth_password'|trans({}, 'admin') }}"
+                        :checked="not flags.external"
+                        data-external-auth-target="radio"
+                        data-action="change->external-auth#toggle"
+                    />
+                    <twig:Form:RadioCard
+                        name="auth_method"
+                        value="external"
+                        label="{{ 'teacher.field.auth_external'|trans({}, 'admin') }}"
+                        :checked="flags.external"
+                        data-external-auth-target="radio"
+                        data-action="change->external-auth#toggle"
+                    />
+                </div>
+            </div>
