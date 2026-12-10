@@ -25,7 +25,7 @@ use Symfony\Component\Uid\Uuid;
  * from its content — see FolderVoter vs EducationalCentreVoter::RESPONSIBILITIES.
  */
 #[ORM\Entity(repositoryClass: FolderRepository::class)]
-class Folder
+class Folder implements Positioned
 {
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]

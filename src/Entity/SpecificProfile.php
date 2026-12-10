@@ -19,7 +19,7 @@ use Symfony\Component\Uid\Uuid;
  * storage mechanism.
  */
 #[ORM\Entity(repositoryClass: SpecificProfileRepository::class)]
-class SpecificProfile
+class SpecificProfile implements Positioned
 {
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]

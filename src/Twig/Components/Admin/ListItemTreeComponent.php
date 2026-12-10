@@ -8,6 +8,7 @@ use App\Entity\EducationalCentre;
 use App\Entity\ListItem;
 use App\Entity\Teacher;
 use App\Model\ListItemAssociation;
+use App\Model\SiblingOrder;
 use App\Repository\ListItemRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use App\Service\LeafTeachers;
@@ -23,6 +24,7 @@ use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveListener;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
+use App\Twig\Components\Concerns\FlashesInPlace;
 use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
@@ -41,6 +43,7 @@ class ListItemTreeComponent extends AbstractController
     use AuthorizedOnEveryRequest;
     use DefaultActionTrait;
     use ComponentToolsTrait;
+    use FlashesInPlace;
 
     /**
      * Marks the desktop tree's root "add" box as open in $addingParentId — distinct from '' (no
@@ -642,23 +645,9 @@ class ListItemTreeComponent extends AbstractController
             ? $this->items->findRootsByCentre($this->centre)
             : $this->items->findChildrenByParent($parent));
 
-        $index = null;
-        foreach ($siblings as $i => $sibling) {
-            if ($sibling === $target) {
-                $index = $i;
-
-                break;
-            }
-        }
-
-        $swapWith = $index === null ? null : ($siblings[$index + $direction] ?? null);
-        if ($swapWith === null) {
+        if (!SiblingOrder::move($siblings, $target, $direction)) {
             return;
         }
-
-        $targetPosition = $target->getPosition();
-        $target->setPosition($swapWith->getPosition());
-        $swapWith->setPosition($targetPosition);
 
         $this->save();
     }
@@ -1189,16 +1178,5 @@ class ListItemTreeComponent extends AbstractController
     private function t(string $key): string
     {
         return $this->translator->trans($key, [], 'admin');
-    }
-
-    /**
-     * LiveAction responses only re-render this component's fragment, not the
-     * layout, so a plain addFlash() never reaches the page until the next
-     * full navigation. Dispatch a browser event instead so the layout's JS
-     * can render the flash immediately.
-     */
-    private function flashSuccess(string $message): void
-    {
-        $this->dispatchBrowserEvent('flash:show', ['type' => 'success', 'message' => $message]);
     }
 }

@@ -8,6 +8,7 @@ use App\Entity\Document;
 use App\Entity\DocumentRevision;
 use App\Entity\Folder;
 use App\Model\ProfileAssignmentRow;
+use App\Model\SiblingOrder;
 use App\Security\Voter\FolderVoter;
 use App\Service\ActivityFolderCycleFilter;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
@@ -318,23 +319,8 @@ trait SectionDocuments
             return;
         }
 
-        // Normalise to a clean 0..n sequence in the current display order first: documents
-        // uploaded before positions were assigned all share position 0, so a raw position swap
-        // between two of them would be a silent no-op.
-        foreach ($siblings as $i => $sibling) {
-            $sibling->setPosition($i);
-        }
-
-        $index    = (int) array_search($document, $siblings, true);
-        $swapWith = $siblings[$index + $direction] ?? null;
-        if ($swapWith === null) {
-            $this->em->flush();
-
-            return;
-        }
-
-        $document->setPosition($swapWith->getPosition());
-        $swapWith->setPosition($index);
+        // Numbered 0..n first, even at either end: documents uploaded before positions were assigned all share position 0.
+        SiblingOrder::move($siblings, $document, $direction);
         $this->em->flush();
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Twig\Components\Concerns;
 
 use App\Entity\AllowedFileFormat;
+use App\Model\SiblingOrder;
 use App\Entity\Folder;
 use App\Security\Voter\EducationalCentreVoter;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
@@ -252,25 +253,9 @@ trait SectionFolders
     {
         $this->denyAccessUnlessGranted(EducationalCentreVoter::RESPONSIBILITIES, $this->centre);
         $target = $this->requireFolder($id);
-        $siblings = $this->folders->findBySection($target->getDocumentSection());
-
-        $index = null;
-        foreach ($siblings as $i => $sibling) {
-            if ($sibling === $target) {
-                $index = $i;
-
-                break;
-            }
-        }
-
-        $swapWith = $index === null ? null : ($siblings[$index + $direction] ?? null);
-        if ($swapWith === null) {
+        if (!SiblingOrder::move($this->folders->findBySection($target->getDocumentSection()), $target, $direction)) {
             return;
         }
-
-        $targetPosition = $target->getPosition();
-        $target->setPosition($swapWith->getPosition());
-        $swapWith->setPosition($targetPosition);
         $this->em->flush();
     }
 

@@ -20,6 +20,7 @@ use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
+use App\Twig\Components\Concerns\FlashesInPlace;
 use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
@@ -36,6 +37,7 @@ class SpecificProfileAssignmentsComponent extends AbstractController
     use AuthorizedOnEveryRequest;
     use DefaultActionTrait;
     use ComponentToolsTrait;
+    use FlashesInPlace;
 
     private const int FALLBACK_PAGE_SIZE = 20;
 
@@ -626,15 +628,5 @@ class SpecificProfileAssignmentsComponent extends AbstractController
     private function t(string $key): string
     {
         return $this->translator->trans($key, [], 'admin');
-    }
-
-    /**
-     * LiveAction responses only re-render this component's fragment, not the layout, so a plain
-     * addFlash() never reaches the page until the next full navigation. Dispatch a browser event
-     * instead so the layout's JS can render the flash immediately.
-     */
-    private function flashSuccess(string $message): void
-    {
-        $this->dispatchBrowserEvent('flash:show', ['type' => 'success', 'message' => $message]);
     }
 }

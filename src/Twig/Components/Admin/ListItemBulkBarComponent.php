@@ -19,6 +19,7 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
+use App\Twig\Components\Concerns\FlashesInPlace;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
@@ -34,6 +35,7 @@ class ListItemBulkBarComponent extends AbstractController
     use AuthorizedOnEveryRequest;
     use DefaultActionTrait;
     use ComponentToolsTrait;
+    use FlashesInPlace;
 
     public const string EVENT_SELECT = 'listItemBulk:select';
     public const string EVENT_DONE   = 'listItemBulk:done';
@@ -676,11 +678,4 @@ class ListItemBulkBarComponent extends AbstractController
     private function t(string $key): string
     {
         return $this->translator->trans($key, [], 'admin');
-    }
-
-    /** Live responses re-render only this fragment, not the layout: a browser event shows the flash (see the layout's JS). */
-    private function flashSuccess(string $message): void
-    {
-        $this->dispatchBrowserEvent('flash:show', ['type' => 'success', 'message' => $message]);
-    }
-}
+    }}

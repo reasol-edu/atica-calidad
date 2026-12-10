@@ -20,7 +20,7 @@ use function Symfony\Component\Clock\now;
  * as EducationalCentre::$activeAcademicYear.
  */
 #[ORM\Entity(repositoryClass: DocumentRepository::class)]
-class Document implements Trashable
+class Document implements Trashable, Positioned
 {
     use TrashableTrait;
 
