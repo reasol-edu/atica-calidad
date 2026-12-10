@@ -7,6 +7,12 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Perfiles del centro: como responsable de calidad o auditor interno solo se puede nombrar a profesorado del centro (o a quien ya
+  tenía ese papel). Hasta ahora una petición manipulada podía añadir a alguien de otro centro, y un identificador mal formado daba
+  un error en lugar de ignorarse.
+
 ## [2.19.2] - 2026-12-07
 
 ### Changed
