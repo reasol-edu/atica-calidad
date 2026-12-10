@@ -9,6 +9,9 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Fixed
 
+- Actividades: una entrega subida a una carpeta con revisión obligatoria avisa por correo a quien la revisa, igual que un documento
+  subido en el árbol documental (según los avisos que tenga activados cada persona). Hasta ahora solo llegaba en el recordatorio
+  semanal.
 - Subidas de varios ficheros (a una carpeta o como entregas de una actividad): si uno de ellos no tenía un formato admitido, la
   pantalla avisaba del error pero los anteriores podían quedarse guardados a medias, sin registro de actividad ni aviso a quien
   revisa. Ahora se comprueban todos antes de guardar nada: o se suben todos, o ninguno. Además, dos ficheros iguales en la misma
