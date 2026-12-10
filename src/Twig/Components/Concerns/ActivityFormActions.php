@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Twig\Components\Concerns;
 
 use App\Entity\Activity;
+use App\Entity\ActivityDimension;
 use App\Entity\ActivityProfile;
 use App\Entity\ActivityResponsibleProfile;
 use App\Entity\ActivitySubmissionScope;
 use App\Entity\Document;
 use App\Entity\Folder;
+use App\Entity\FormModel;
 use App\Entity\ListItem;
+use App\Model\ActivityFormInput;
 use App\Model\DayMonth;
 use App\Model\ProfileAssignmentRow;
 use App\Security\Voter\EducationalCentreVoter;
@@ -304,145 +307,12 @@ trait ActivityFormActions
         }
         ++$this->saveAttempt;
 
-        $title = trim($this->formTitle);
-        if ($title === '') {
-            $this->errors = ['title' => $this->t('activity.error.name_required')];
-
+        $input = $this->readActivityForm();
+        if ($input === null) {
             return;
         }
 
-        $listItem = $this->formListItemId === '' ? null : $this->listItems->findByIdAndCentre($this->formListItemId, $this->centre);
-        // The rows with their own dates: the elements', or — with a list that marks the dates — its values'.
-        $leaves   = $this->getFormListItemLeaves();
-        $overridesByLeafId = $this->readDeadlineOverrides($leaves);
-        if ($overridesByLeafId === false) {
-            $this->errors = ['dates' => $this->t('activity.error.invalid_date')];
-
-            return;
-        }
-
-        $startDay   = (int) $this->formStartDay;
-        $startMonth = (int) $this->formStartMonth;
-        $endDay     = (int) $this->formEndDay;
-        $endMonth   = (int) $this->formEndMonth;
-        $generalBlank = $this->formStartDay === '' && $this->formStartMonth === '' && $this->formEndDay === '' && $this->formEndMonth === '';
-        if ($generalBlank) {
-            // No general deadline is needed when every element of the list has its own: the
-            // activity's own dates then just span theirs (they're what calendars etc. fall back on).
-            if ($leaves === [] || count($overridesByLeafId) !== count($leaves)) {
-                $this->errors = ['dates' => $this->t('activity.error.dates_required_unless_all_elements')];
-
-                return;
-            }
-            $envelope = $this->deadline->envelopeOf($this->centre, array_values($overridesByLeafId));
-            ['startDay' => $startDay, 'startMonth' => $startMonth, 'endDay' => $endDay, 'endMonth' => $endMonth] = $envelope;
-        } elseif (!DayMonth::isValidRange($startDay, $startMonth, $endDay, $endMonth)) {
-            $this->errors = ['dates' => $this->t('activity.error.invalid_date')];
-
-            return;
-        }
-
-        $folder = $this->formFolderId === '' ? null : $this->resolveAvailableFolder($this->formFolderId);
-        if ($this->formWithSubmissions && $folder === null) {
-            $this->errors = ['folder' => $this->t('activity.error.folder_required')];
-
-            return;
-        }
-        if ($this->formAutoComplete && $folder === null) {
-            $this->errors = ['autoComplete' => $this->t('activity.error.auto_complete_requires_folder')];
-
-            return;
-        }
-        // Naming the submissions after the leaf alone: two leaves with the same name would be the same submission.
-        if ($listItem !== null && $folder !== null && !$this->formNameFullPath) {
-            $duplicates = $this->submissionSlots->duplicateLeafNames($listItem);
-            if ($duplicates !== []) {
-                $this->errors = ['nameFullPath' => str_replace('%names%', implode('», «', array_slice($duplicates, 0, 5)), $this->t('activity.error.name_leaf_duplicated'))];
-
-                return;
-            }
-        }
-
-        // Restriction only applies to manual activities — a folder-backed one's ownership already
-        // comes from the folder's own upload profiles, so $folder !== null always means general.
-        $restricted = $folder === null && !$this->formGeneral;
-        if ($restricted && $this->formProfileKeys === []) {
-            $this->errors = ['profiles' => $this->t('activity.error.profiles_required')];
-
-            return;
-        }
-
-        // «Datos de otras entregas»: each table of deliveries of the model reads an activity of the centre filled with the model it asks
-        // for (an id from elsewhere never matches), and never one that, directly or through others, reads this one.
-        $formModel       = $folder !== null && $this->formModelId !== '' ? $this->formModels->findByIdAndCentre($this->formModelId, $this->centre) : null;
-        $deliverySources = [];
-        foreach ($this->deliverySources->tablesOf($formModel) as $table) {
-            $chosenId = $this->formDeliverySources[$table['key']] ?? '';
-            $chosen   = null;
-            foreach ($this->deliverySources->choicesFor($this->centre, $table['sourceModel'], $this->formActivityId) as $candidate) {
-                $chosen = $candidate->getId()->toRfc4122() === $chosenId ? $candidate : $chosen;
-            }
-            if ($chosen === null) {
-                $this->errors = ['delivery_' . $table['key'] => str_replace('%label%', $table['label'], $this->t('activity.error.delivery_source_required'))];
-
-                return;
-            }
-            if ($this->formActivityId !== '' && $this->deliverySources->readsFrom($chosen, $this->formActivityId)) {
-                $this->errors = ['delivery_' . $table['key'] => str_replace('%title%', $chosen->getTitle(), $this->t('activity.error.delivery_source_cycle'))];
-
-                return;
-            }
-            $deliverySources[$table['key']] = $chosen;
-        }
-
-        $scope = ActivitySubmissionScope::from($this->formScope === 'individual' ? 'individual' : 'by_profile');
-
-        $activity = null;
-        if ($this->formActivityId !== '') {
-            // $formActivityId is client-writable: an id from another centre must never be
-            // edited (nor silently turned into a brand new activity here instead).
-            $activity = $this->findActivity($this->formActivityId) ?? throw $this->createNotFoundException();
-        }
-
-        // «Una entrega por»: only with submissions; at most ActivityDimension::MAX lists, none the activity's own list (nor above or
-        // under it); and, once something is delivered or drafted this year, how the submissions are split can no longer change.
-        $dimensions = $folder === null ? [] : $this->getFormDimensionLists();
-        $splitBy    = $listItem === null || $this->formSplitByElement;
-        if (\count($dimensions) > \App\Entity\ActivityDimension::MAX) {
-            $this->errors = ['dimensions' => $this->t('activity.error.dimensions_too_many')];
-
-            return;
-        }
-        foreach ($dimensions as $dimension) {
-            if ($listItem !== null && ($dimension->isUnder($listItem) || $listItem->isUnder($dimension))) {
-                $this->errors = ['dimensions' => str_replace('%list%', $this->getListItemLabel($dimension), $this->t('activity.error.dimension_is_the_list'))];
-
-                return;
-            }
-        }
-        $dated      = $this->getFormDatedDimension();
-        $datedIndex = null;
-        foreach ($dimensions as $index => $dimension) {
-            $datedIndex = $dated !== null && $dimension === $dated ? $index : $datedIndex;
-        }
-        if ($activity !== null) {
-            $was     = array_map(static fn (\App\Entity\ActivityDimension $d): string => $d->getList()->getId()->toRfc4122(), $activity->getDimensions());
-            $now     = array_map(static fn (ListItem $l): string => $l->getId()->toRfc4122(), $dimensions);
-            // Only with dimensions before or after: without them nothing changes from what there always was.
-            $changes = $was !== $now || $activity->isSplitByElement() !== $splitBy || $activity->getListItem() !== $listItem;
-            if ($changes && ($was !== [] || $now !== [] || !$splitBy) && $this->isFormSplitLocked()) {
-                $this->errors = ['dimensions' => $this->t('activity.error.dimensions_locked')];
-
-                return;
-            }
-            // Who each submission is owed by (a profile, or each teacher) is part of what identifies it (ActivitySlot): switching the
-            // scope would leave everything already delivered or drafted this year unfound.
-            if ($activity->getSubmissionScope() !== $scope && $this->isFormSplitLocked()) {
-                $this->errors = ['scope' => $this->t('activity.error.scope_locked')];
-
-                return;
-            }
-        }
+        $activity = $input->activity;
         // Taken before anything is touched: the history records what this save changes.
         $before = $activity === null ? null : $this->changeRecorder->snapshot($activity);
         // What the delivered documents are named after, to rename them if only the naming changes (not the element).
@@ -455,25 +325,248 @@ trait ActivityFormActions
             $this->em->persist($activity);
         }
 
-        $activity->setTitle($title);
+        $this->applyActivityForm($activity, $input);
+        // Same element, other naming: what is already delivered takes the new names, so its rows keep finding it.
+        if ($wasListItemId !== null && $wasListItemId === $input->listItem?->getId()->toRfc4122()) {
+            $this->submissionSlots->renameDocumentsForNameMode($activity, $wasFullPath);
+        }
+        $this->applyActivityProfiles($activity, $input);
+        $this->applyRelatedDocuments($activity);
+
+        if ($before === null) {
+            $this->changeRecorder->recordCreated($activity, $this->teacher());
+        } else {
+            $this->changeRecorder->recordUpdated($activity, $before, $this->teacher());
+        }
+        $this->em->flush();
+
+        // Documents already sitting in a newly linked folder become this occurrence's
+        // submissions (the ones uploaded through the activity get stamped as they're created).
+        if ($input->folder !== null) {
+            $this->documents->assignActivityCycleYearWhereMissing($input->folder, $this->deadline->currentCycleKey($activity));
+        }
+
+        $this->activityFormOpen = false;
+        $this->errors           = [];
+        $this->flashSuccess($this->t('activity.flash.saved'));
+    }
+
+    /** Checks the form and finds what it names within the centre; at the first problem, shows it and returns null. */
+    private function readActivityForm(): ?ActivityFormInput
+    {
+        $title = trim($this->formTitle);
+        if ($title === '') {
+            return $this->formError('title', $this->t('activity.error.name_required'));
+        }
+
+        $listItem = $this->formListItemId === '' ? null : $this->listItems->findByIdAndCentre($this->formListItemId, $this->centre);
+        $dates    = $this->readActivityDates();
+        if ($dates === null) {
+            return null;
+        }
+
+        $folder = $this->formFolderId === '' ? null : $this->resolveAvailableFolder($this->formFolderId);
+        if ($this->formWithSubmissions && $folder === null) {
+            return $this->formError('folder', $this->t('activity.error.folder_required'));
+        }
+        if ($this->formAutoComplete && $folder === null) {
+            return $this->formError('autoComplete', $this->t('activity.error.auto_complete_requires_folder'));
+        }
+        // Naming the submissions after the leaf alone: two leaves with the same name would be the same submission.
+        if ($listItem !== null && $folder !== null && !$this->formNameFullPath) {
+            $duplicates = $this->submissionSlots->duplicateLeafNames($listItem);
+            if ($duplicates !== []) {
+                return $this->formError('nameFullPath', str_replace('%names%', implode('», «', array_slice($duplicates, 0, 5)), $this->t('activity.error.name_leaf_duplicated')));
+            }
+        }
+
+        // Restriction only applies to manual activities — a folder-backed one's ownership already
+        // comes from the folder's own upload profiles, so $folder !== null always means general.
+        $restricted = $folder === null && !$this->formGeneral;
+        if ($restricted && $this->formProfileKeys === []) {
+            return $this->formError('profiles', $this->t('activity.error.profiles_required'));
+        }
+
+        // A model only makes sense where there is a folder to keep what is delivered; an id from another centre never matches.
+        $formModel       = $folder !== null && $this->formModelId !== '' ? $this->formModels->findByIdAndCentre($this->formModelId, $this->centre) : null;
+        $deliverySources = $this->readDeliverySources($formModel);
+        if ($deliverySources === null) {
+            return null;
+        }
+
+        $scope = ActivitySubmissionScope::from($this->formScope === 'individual' ? 'individual' : 'by_profile');
+
+        $activity = null;
+        if ($this->formActivityId !== '') {
+            // $formActivityId is client-writable: an id from another centre must never be
+            // edited (nor silently turned into a brand new activity here instead).
+            $activity = $this->findActivity($this->formActivityId) ?? throw $this->createNotFoundException();
+        }
+
+        $dimensions = $folder === null ? [] : $this->getFormDimensionLists();
+        $splitBy    = $listItem === null || $this->formSplitByElement;
+        $splitError = $this->submissionSplitError($activity, $listItem, $dimensions, $splitBy, $scope);
+        if ($splitError !== null) {
+            return $this->formError(...$splitError);
+        }
+        $dated      = $this->getFormDatedDimension();
+        $datedIndex = $dated === null ? false : array_search($dated, $dimensions, true);
+
+        return new ActivityFormInput(
+            activity: $activity,
+            title: $title,
+            listItem: $listItem,
+            startDay: $dates['startDay'],
+            startMonth: $dates['startMonth'],
+            endDay: $dates['endDay'],
+            endMonth: $dates['endMonth'],
+            deadlineOverrides: $dates['overrides'],
+            folder: $folder,
+            restricted: $restricted,
+            formModel: $formModel,
+            deliverySources: $deliverySources,
+            scope: $scope,
+            dimensions: $dimensions,
+            datedIndex: $datedIndex === false ? null : $datedIndex,
+            splitByElement: $splitBy,
+        );
+    }
+
+    /** Shows $message by $field; returns null so a check can stop readActivityForm() in one statement. */
+    private function formError(string $field, string $message): null
+    {
+        $this->errors = [$field => $message];
+
+        return null;
+    }
+
+    /**
+     * The activity's own dates, and those of the rows with their own: the elements', or — with a list that marks the dates — its
+     * values'. With no general dates every row must have its own, and the activity's then span theirs (what calendars fall back on).
+     *
+     * @return array{startDay: int, startMonth: int, endDay: int, endMonth: int, overrides: array<string, array{leaf: ListItem, startDay: int, startMonth: int, endDay: int, endMonth: int}>}|null
+     */
+    private function readActivityDates(): ?array
+    {
+        $leaves    = $this->getFormListItemLeaves();
+        $overrides = $this->readDeadlineOverrides($leaves);
+        if ($overrides === false) {
+            return $this->formError('dates', $this->t('activity.error.invalid_date'));
+        }
+
+        if ($this->formStartDay === '' && $this->formStartMonth === '' && $this->formEndDay === '' && $this->formEndMonth === '') {
+            if ($leaves === [] || count($overrides) !== count($leaves)) {
+                return $this->formError('dates', $this->t('activity.error.dates_required_unless_all_elements'));
+            }
+            $ranges = array_map(
+                static fn (array $o): array => ['startDay' => $o['startDay'], 'startMonth' => $o['startMonth'], 'endDay' => $o['endDay'], 'endMonth' => $o['endMonth']],
+                array_values($overrides),
+            );
+
+            return $this->deadline->envelopeOf($this->centre, $ranges) + ['overrides' => $overrides];
+        }
+
+        $startDay   = (int) $this->formStartDay;
+        $startMonth = (int) $this->formStartMonth;
+        $endDay     = (int) $this->formEndDay;
+        $endMonth   = (int) $this->formEndMonth;
+        if (!DayMonth::isValidRange($startDay, $startMonth, $endDay, $endMonth)) {
+            return $this->formError('dates', $this->t('activity.error.invalid_date'));
+        }
+
+        return ['startDay' => $startDay, 'startMonth' => $startMonth, 'endDay' => $endDay, 'endMonth' => $endMonth, 'overrides' => $overrides];
+    }
+
+    /**
+     * «Datos de otras entregas»: each table of deliveries of the model reads an activity of the centre filled with the model it asks
+     * for (an id from elsewhere never matches), and never one that, directly or through others, reads this one.
+     *
+     * @return array<string, Activity>|null by table key
+     */
+    private function readDeliverySources(?FormModel $formModel): ?array
+    {
+        $sources = [];
+        foreach ($this->deliverySources->tablesOf($formModel) as $table) {
+            $chosenId = $this->formDeliverySources[$table['key']] ?? '';
+            $chosen   = null;
+            foreach ($this->deliverySources->choicesFor($this->centre, $table['sourceModel'], $this->formActivityId) as $candidate) {
+                if ($candidate->getId()->toRfc4122() === $chosenId) {
+                    $chosen = $candidate;
+
+                    break;
+                }
+            }
+            if ($chosen === null) {
+                return $this->formError('delivery_' . $table['key'], str_replace('%label%', $table['label'], $this->t('activity.error.delivery_source_required')));
+            }
+            if ($this->formActivityId !== '' && $this->deliverySources->readsFrom($chosen, $this->formActivityId)) {
+                return $this->formError('delivery_' . $table['key'], str_replace('%title%', $chosen->getTitle(), $this->t('activity.error.delivery_source_cycle')));
+            }
+            $sources[$table['key']] = $chosen;
+        }
+
+        return $sources;
+    }
+
+    /**
+     * «Una entrega por»: at most ActivityDimension::MAX lists, none the activity's own list (nor above or under it); and, once
+     * something is delivered or drafted this year, how the submissions are split — and who owes each — can no longer change.
+     *
+     * @param list<ListItem> $dimensions
+     *
+     * @return array{0: string, 1: string}|null the field and message of what is wrong, if anything
+     */
+    private function submissionSplitError(?Activity $activity, ?ListItem $listItem, array $dimensions, bool $splitBy, ActivitySubmissionScope $scope): ?array
+    {
+        if (\count($dimensions) > ActivityDimension::MAX) {
+            return ['dimensions', $this->t('activity.error.dimensions_too_many')];
+        }
+        foreach ($dimensions as $dimension) {
+            if ($listItem !== null && ($dimension->isUnder($listItem) || $listItem->isUnder($dimension))) {
+                return ['dimensions', str_replace('%list%', $this->getListItemLabel($dimension), $this->t('activity.error.dimension_is_the_list'))];
+            }
+        }
+        if ($activity === null) {
+            return null;
+        }
+
+        $was    = array_map(static fn (ActivityDimension $d): string => $d->getList()->getId()->toRfc4122(), $activity->getDimensions());
+        $now     = array_map(static fn (ListItem $l): string => $l->getId()->toRfc4122(), $dimensions);
+        // Only with dimensions before or after: without them nothing changes from what there always was.
+        $changes = $was !== $now || $activity->isSplitByElement() !== $splitBy || $activity->getListItem() !== $listItem;
+        if ($changes && ($was !== [] || $now !== [] || !$splitBy) && $this->isFormSplitLocked()) {
+            return ['dimensions', $this->t('activity.error.dimensions_locked')];
+        }
+        // Who each submission is owed by (a profile, or each teacher) is part of what identifies it (ActivitySlot): switching the
+        // scope would leave everything already delivered or drafted this year unfound.
+        if ($activity->getSubmissionScope() !== $scope && $this->isFormSplitLocked()) {
+            return ['scope', $this->t('activity.error.scope_locked')];
+        }
+
+        return null;
+    }
+
+    /** Writes the checked form on $activity: everything but its profiles and related documents. */
+    private function applyActivityForm(Activity $activity, ActivityFormInput $input): void
+    {
+        $listItem = $input->listItem;
+        $folder   = $input->folder;
+        $activity->setTitle($input->title);
         $activity->setDescription($this->formDescription !== '' ? $this->formDescription : null);
         $submissionPrefix = trim($this->formSubmissionPrefix);
         $activity->setSubmissionPrefix($submissionPrefix !== '' ? $submissionPrefix : null);
-        $activity->setStart($startDay, $startMonth);
-        $activity->setEnd($endDay, $endMonth);
+        $activity->setStart($input->startDay, $input->startMonth);
+        $activity->setEnd($input->endDay, $input->endMonth);
         $activity->setListItem($listItem);
-        $activity->setDimensions($dimensions, $datedIndex);
-        $activity->setSplitByElement($splitBy);
+        $activity->setDimensions($input->dimensions, $input->datedIndex);
+        $activity->setSplitByElement($input->splitByElement);
         $activity->setFormPrefillPrevious($this->formPrefillPrevious);
         $activity->clearListItemDeadlines();
-        foreach ($overridesByLeafId as $leafId => $range) {
-            $leaf = $this->listItems->findByIdAndCentre($leafId, $this->centre);
-            if ($leaf !== null) {
-                $activity->setDeadlineOverride($leaf, $range['startDay'], $range['startMonth'], $range['endDay'], $range['endMonth']);
-            }
+        foreach ($input->deadlineOverrides as $range) {
+            $activity->setDeadlineOverride($range['leaf'], $range['startDay'], $range['startMonth'], $range['endDay'], $range['endMonth']);
         }
         $activity->setRequired($this->formRequired);
-        $activity->setSubmissionScope($scope);
+        $activity->setSubmissionScope($input->scope);
         $activity->setHidden($this->formHidden);
         $activity->setStartDateEnforced($this->formStartDateEnforced);
         $activity->setEndDateEnforced($this->formEndDateEnforced);
@@ -483,35 +576,34 @@ trait ActivityFormActions
         $activity->setSubmissionNameFullPath($listItem === null || $this->formNameFullPath);
         // The teachers of the elements only make sense for an activity of a catalogue element. Shared deliveries: the element's teachers also fill in its one document. Individual: each of them delivers their own.
         $activity->setTeachersDeliver($listItem !== null && $folder !== null && $this->formTeachersDeliver);
-        // Same element, other naming: what is already delivered takes the new names, so its rows keep finding it.
-        if ($wasListItemId !== null && $wasListItemId === $listItem?->getId()->toRfc4122()) {
-            $this->submissionSlots->renameDocumentsForNameMode($activity, $wasFullPath);
-        }
-        // A model only makes sense where there is a folder to keep what is delivered; an id from another centre never matches.
-        $activity->setFormModel($folder !== null && $this->formModelId !== '' ? $this->formModels->findByIdAndCentre($this->formModelId, $this->centre) : null);
+        $activity->setFormModel($input->formModel);
         $activity->setFormDraftsForAll($activity->isForm() && $this->formDraftsForAll);
         $activity->setFormPrefillSource($activity->isForm() ? $this->activities->findByIdAndCentre($this->formPrefillSourceId, $this->centre) : null);
         // The tables the model has now, with what was chosen; the choices of tables it no longer has go.
         foreach (array_keys($activity->getDeliverySources()) as $blockKey) {
-            if (!isset($deliverySources[$blockKey])) {
+            if (!isset($input->deliverySources[$blockKey])) {
                 $activity->setDeliverySource($blockKey, null);
             }
         }
-        foreach ($deliverySources as $blockKey => $deliveries) {
+        foreach ($input->deliverySources as $blockKey => $deliveries) {
             $activity->setDeliverySource($blockKey, $deliveries);
         }
-        // Safe unconditionally: the guard above already ensures $folder isn't null whenever
+        // Safe unconditionally: readActivityForm() already ensures there is a folder whenever
         // $this->formAutoComplete is true, and setAutoComplete(false) never throws either way.
         $activity->setAutoComplete($this->formAutoComplete);
+    }
 
+    /** Who the activity is for and who manages it — or, with a folder, the folder's own profile lists, as edited in the form. */
+    private function applyActivityProfiles(Activity $activity, ActivityFormInput $input): void
+    {
         $rowsByKey = [];
         foreach ($this->getAvailableProfileRows() as $row) {
             $rowsByKey[$row->key()] = $row;
         }
 
-        $activity->setGeneral(!$restricted);
+        $activity->setGeneral(!$input->restricted);
         $activity->clearProfileRestrictions();
-        if ($restricted) {
+        if ($input->restricted) {
             foreach ($this->formProfileKeys as $key) {
                 $row = $rowsByKey[$key] ?? null;
                 if ($row !== null) {
@@ -523,15 +615,30 @@ trait ActivityFormActions
         // Responsible profiles are meaningful only for a manual activity — a folder-backed one's
         // management already comes from the folder's own FolderResponsibleProfile rows.
         $activity->clearResponsibleProfiles();
-        if ($folder === null) {
+        if ($input->folder === null) {
             foreach ($this->formResponsibleProfileKeys as $key) {
                 $row = $rowsByKey[$key] ?? null;
                 if ($row !== null) {
                     $activity->addResponsibleProfile($row->profile, $row->listItem);
                 }
             }
+
+            return;
         }
 
+        // Rows not on offer are ignored.
+        $this->folderProfiles->syncAll(
+            $input->folder,
+            $this->formFolderResponsibleKeys,
+            $this->formFolderUploadKeys,
+            $this->formFolderVisibilityKeys,
+            $this->formFolderReviewKeys,
+            $rowsByKey,
+        );
+    }
+
+    private function applyRelatedDocuments(Activity $activity): void
+    {
         foreach (iterator_to_array($activity->getRelatedDocuments()) as $document) {
             if (!in_array($document->getId()->toRfc4122(), $this->formRelatedDocumentIds, true)) {
                 $activity->removeRelatedDocument($document);
@@ -543,46 +650,17 @@ trait ActivityFormActions
                 $activity->addRelatedDocument($document);
             }
         }
-
-        // The folder's own profile lists, as edited in the form (rows not on offer are ignored).
-        if ($folder !== null) {
-            $this->folderProfiles->syncAll(
-                $folder,
-                $this->formFolderResponsibleKeys,
-                $this->formFolderUploadKeys,
-                $this->formFolderVisibilityKeys,
-                $this->formFolderReviewKeys,
-                $rowsByKey,
-            );
-        }
-
-        if ($before === null) {
-            $this->changeRecorder->recordCreated($activity, $this->teacher());
-        } else {
-            $this->changeRecorder->recordUpdated($activity, $before, $this->teacher());
-        }
-        $this->em->flush();
-
-        // Documents already sitting in a newly linked folder become this occurrence's
-        // submissions (the ones uploaded through the activity get stamped as they're created).
-        if ($folder !== null) {
-            $this->documents->assignActivityCycleYearWhereMissing($folder, $this->deadline->currentCycleKey($activity));
-        }
-
-        $this->activityFormOpen = false;
-        $this->errors           = [];
-        $this->flashSuccess($this->t('activity.flash.saved'));
     }
 
     /**
      * Reads the formOverrideStartDay/StartMonth/EndDay/EndMonth props for $leaves into one
-     * validated {leafId: {startDay, startMonth, endDay, endMonth}} map — a leaf with all 4 fields blank is
+     * validated {leafId: {leaf, startDay, startMonth, endDay, endMonth}} map — a leaf with all 4 fields blank is
      * simply left out (meaning "use the activity's own dates"); one with any field filled must have
      * all 4 valid, or the whole form is rejected (returns false) exactly like the activity's own
      * date fields.
      *
      * @param  ListItem[] $leaves
-     * @return array<string, array{startDay: int, startMonth: int, endDay: int, endMonth: int}>|false
+     * @return array<string, array{leaf: ListItem, startDay: int, startMonth: int, endDay: int, endMonth: int}>|false
      */
     private function readDeadlineOverrides(array $leaves): array|false
     {
@@ -607,7 +685,7 @@ trait ActivityFormActions
                 return false;
             }
 
-            $overrides[$leafId] = ['startDay' => $startDay, 'startMonth' => $startMonth, 'endDay' => $endDay, 'endMonth' => $endMonth];
+            $overrides[$leafId] = ['leaf' => $leaf, 'startDay' => $startDay, 'startMonth' => $startMonth, 'endDay' => $endDay, 'endMonth' => $endMonth];
         }
 
         return $overrides;
