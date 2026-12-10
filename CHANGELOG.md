@@ -7,6 +7,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.19.4] - 2026-12-10
+
 ### Security
 
 - Se actualizan tres dependencias de PHP con vulnerabilidades publicadas: `smalot/pdfparser` 2.15.0 (un PDF manipulado podía
