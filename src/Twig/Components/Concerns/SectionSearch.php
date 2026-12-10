@@ -160,10 +160,7 @@ trait SectionSearch
     public function openSearchResult(#[LiveArg] string $documentId): void
     {
         $teacher  = $this->teacher();
-        $document = $this->documents->findById($documentId);
-        if ($document === null || $document->getFolder()->getEducationalCentre() !== $this->centre) {
-            throw $this->createNotFoundException();
-        }
+        $document = $this->documents->findByIdAndCentre($documentId, $this->centre) ?? throw $this->createNotFoundException();
         if (!$this->access->canViewDocument($teacher, $document)) {
             throw $this->createAccessDeniedException();
         }
@@ -225,10 +222,7 @@ trait SectionSearch
     public function openFolderSearchResult(#[LiveArg] string $folderId): void
     {
         $teacher = $this->teacher();
-        $folder  = $this->folders->findById($folderId);
-        if ($folder === null || $folder->getEducationalCentre() !== $this->centre) {
-            throw $this->createNotFoundException();
-        }
+        $folder  = $this->folders->findByIdAndCentre($folderId, $this->centre) ?? throw $this->createNotFoundException();
         if (!$this->access->canViewFolder($teacher, $folder)) {
             throw $this->createAccessDeniedException();
         }

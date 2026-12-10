@@ -175,6 +175,26 @@ class DocumentRepository extends ServiceEntityRepository
         return $result instanceof Document ? $result : null;
     }
 
+    /** The document of $centre with $id, null for one of another centre or an id that is not a UUID (ids come from the browser). */
+    public function findByIdAndCentre(string $id, EducationalCentre $centre): ?Document
+    {
+        if (!Uuid::isValid($id)) {
+            return null;
+        }
+
+        $result = $this->createQueryBuilder('d')
+            ->join('d.folder', 'f')
+            ->join('f.documentSection', 's')
+            ->where('d.id = :id')
+            ->andWhere('s.educationalCentre = :centre')
+            ->setParameter('id', $id, 'uuid')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $result instanceof Document ? $result : null;
+    }
+
     /** Looked up by bare id; callers must verify ownership. */
     public function findById(string $id): ?Document
     {

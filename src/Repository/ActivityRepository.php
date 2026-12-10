@@ -216,6 +216,28 @@ class ActivityRepository extends ServiceEntityRepository
         return $result instanceof Activity ? $result : null;
     }
 
+    /**
+     * The activity of $centre with $id, null for one of another centre or an id that is not a UUID (ids come from the browser).
+     * Hidden ones included: whether a hidden activity exists for the person asking is the caller's to decide.
+     */
+    public function findByIdAndCentre(string $id, EducationalCentre $centre): ?Activity
+    {
+        if (!Uuid::isValid($id)) {
+            return null;
+        }
+
+        $result = $this->createQueryBuilder('a')
+            ->join('a.category', 'c')
+            ->where('a.id = :id')
+            ->andWhere('c.educationalCentre = :centre')
+            ->setParameter('id', $id, 'uuid')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $result instanceof Activity ? $result : null;
+    }
+
     public function findByIdAndCategory(string $id, ActivityCategory $category): ?Activity
     {
         $result = $this->createQueryBuilder('a')

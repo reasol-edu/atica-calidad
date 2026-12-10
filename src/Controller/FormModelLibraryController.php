@@ -99,8 +99,8 @@ class FormModelLibraryController extends AbstractController
         $model    = $this->models->findByIdAndCentre($id, $centre) ?? throw $this->createNotFoundException();
         $document = $model->getDocument();
         $from     = $document->getFolder();
-        $to       = $this->folders->findById($request->request->getString('folder'));
-        if ($to === null || $to->getEducationalCentre()->getId()->toRfc4122() !== $centre->getId()->toRfc4122()) {
+        $to       = $this->folders->findByIdAndCentre($request->request->getString('folder'), $centre);
+        if ($to === null) {
             $this->addFlash('error', $this->translator->trans('models.error.move', [], 'forms'));
 
             return $this->redirectToRoute('app_form_models');
@@ -133,9 +133,9 @@ class FormModelLibraryController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $folder = $this->folders->findById($request->request->getString('folder'));
+        $folder = $this->folders->findByIdAndCentre($request->request->getString('folder'), $centre);
         $file   = $request->files->get('file');
-        if ($folder === null || $folder->getEducationalCentre()->getId()->toRfc4122() !== $centre->getId()->toRfc4122() || !$file instanceof UploadedFile || $file->getSize() > self::MAX_UPLOAD) {
+        if ($folder === null || !$file instanceof UploadedFile || $file->getSize() > self::MAX_UPLOAD) {
             return $this->fail();
         }
 

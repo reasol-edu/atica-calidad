@@ -355,10 +355,7 @@ class ActivityController extends AbstractController
 
     private function requireActivity(string $activityId, EducationalCentre $centre): Activity
     {
-        $activity = $this->activities->findById($activityId);
-        if ($activity === null || $activity->getCategory()->getEducationalCentre()->getId()->toRfc4122() !== $centre->getId()->toRfc4122()) {
-            throw $this->createNotFoundException();
-        }
+        $activity = $this->activities->findByIdAndCentre($activityId, $centre) ?? throw $this->createNotFoundException();
         // A hidden activity doesn't exist for anyone but whoever can edit activities.
         if ($activity->isHidden() && !$this->isGranted(EducationalCentreVoter::RESPONSIBILITIES, $centre)) {
             throw $this->createNotFoundException();

@@ -65,7 +65,7 @@ final class FormAttachmentController extends AbstractController
             throw $this->createNotFoundException();
         }
         $document = $filled->getRevision()->getDocument();
-        if ($document->getFolder()->getEducationalCentre()->getId()->toRfc4122() !== $centre->getId()->toRfc4122()) {
+        if (!$document->getFolder()->getEducationalCentre()->isSameAs($centre)) {
             throw $this->createNotFoundException();
         }
         $this->denyAccessUnlessGranted(DocumentVoter::VIEW, $document);
@@ -112,7 +112,7 @@ final class FormAttachmentController extends AbstractController
     {
         $submission = $attachment->getSubmission();
         $activity   = $submission->getActivity();
-        if ($activity->getCategory()->getEducationalCentre()->getId()->toRfc4122() !== $centre->getId()->toRfc4122()) {
+        if (!$activity->getCategory()->getEducationalCentre()->isSameAs($centre)) {
             return false;
         }
         $teacher = $this->getUser();

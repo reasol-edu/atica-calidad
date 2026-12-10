@@ -9,6 +9,7 @@ use App\Entity\EducationalCentre;
 use App\Entity\Folder;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<Folder>
@@ -112,6 +113,25 @@ class FolderRepository extends ServiceEntityRepository
         $result = $this->createQueryBuilder('f')
             ->where('f.id = :id')
             ->setParameter('id', $id, 'uuid')
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $result instanceof Folder ? $result : null;
+    }
+
+    /** The folder of $centre with $id, null for one of another centre or an id that is not a UUID (ids come from the browser). */
+    public function findByIdAndCentre(string $id, EducationalCentre $centre): ?Folder
+    {
+        if (!Uuid::isValid($id)) {
+            return null;
+        }
+
+        $result = $this->createQueryBuilder('f')
+            ->join('f.documentSection', 's')
+            ->where('f.id = :id')
+            ->andWhere('s.educationalCentre = :centre')
+            ->setParameter('id', $id, 'uuid')
+            ->setParameter('centre', $centre->getId(), 'uuid')
             ->getQuery()
             ->getOneOrNullResult();
 

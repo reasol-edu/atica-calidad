@@ -155,14 +155,14 @@ class QualityController extends AbstractController
             throw $this->createNotFoundException();
         }
         if ($finding !== null) {
-            if ($finding->getEducationalCentre() !== $centre) {
+            if (!$finding->getEducationalCentre()->isSameAs($centre)) {
                 throw $this->createNotFoundException();
             }
             $this->denyAccessUnlessGranted(QualityVoter::FINDING_VIEW, $finding);
-        } elseif ($action !== null && $action->getEducationalCentre() === $centre) {
+        } elseif ($action !== null && $action->getEducationalCentre()->isSameAs($centre)) {
             // A plan action's evidence.
             $this->denyAccessUnlessGranted(QualityVoter::ACTION_VIEW, $action);
-        } elseif ($attachment->getAuditItem()?->getAudit()->getEducationalCentre() === $centre) {
+        } elseif ($attachment->getAuditItem()?->getAudit()->getEducationalCentre()->isSameAs($centre) === true) {
             // What was seen in an internal audit.
             $this->denyAccessUnlessGranted(QualityVoter::AUDIT_VIEW, $attachment->getAuditItem()->getAudit());
         } else {
