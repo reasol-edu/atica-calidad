@@ -15,6 +15,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/centro/{centreId}/perfiles')]
@@ -44,27 +45,21 @@ class CentreProfileController extends AbstractController
                 throw $this->createAccessDeniedException();
             }
 
-            $submittedQualityManagerIds = $this->submittedIds($request, 'quality_managers');
-            $submittedInternalAuditorIds = $this->submittedIds($request, 'internal_auditors');
+            $qualityManagers  = $this->eligibleTeachers($centre, $this->submittedIds($request, 'quality_managers'), $selectedQualityManagers);
+            $internalAuditors = $this->eligibleTeachers($centre, $this->submittedIds($request, 'internal_auditors'), $selectedInternalAuditors);
 
             foreach ($centre->getQualityManagers()->toArray() as $teacher) {
                 $centre->removeQualityManager($teacher);
             }
-            foreach ($submittedQualityManagerIds as $teacherId) {
-                $teacher = $this->teachers->findById($teacherId);
-                if ($teacher !== null) {
-                    $centre->addQualityManager($teacher);
-                }
+            foreach ($qualityManagers as $teacher) {
+                $centre->addQualityManager($teacher);
             }
 
             foreach ($centre->getInternalAuditors()->toArray() as $teacher) {
                 $centre->removeInternalAuditor($teacher);
             }
-            foreach ($submittedInternalAuditorIds as $teacherId) {
-                $teacher = $this->teachers->findById($teacherId);
-                if ($teacher !== null) {
-                    $centre->addInternalAuditor($teacher);
-                }
+            foreach ($internalAuditors as $teacher) {
+                $centre->addInternalAuditor($teacher);
             }
 
             $this->em->flush();
@@ -79,6 +74,30 @@ class CentreProfileController extends AbstractController
             'selectedQualityManagers'  => $selectedQualityManagers,
             'selectedInternalAuditors' => $selectedInternalAuditors,
         ]);
+    }
+
+    /**
+     * The teachers of $ids who may hold a role in $centre: those who belong to it (the same rule as entering it,
+     * EducationalCentreRepository::isAccessibleByTeacher()), or who already held the role. The picker only offers the centre's
+     * teachers, but the ids come from the browser: one from another centre is ignored.
+     *
+     * @param list<string> $ids
+     * @param Teacher[]    $current
+     *
+     * @return list<Teacher>
+     */
+    private function eligibleTeachers(EducationalCentre $centre, array $ids, array $current): array
+    {
+        $currentIds = array_map(static fn (Teacher $t): string => $t->getId()->toRfc4122(), $current);
+        $eligible   = [];
+        foreach ($ids as $id) {
+            $teacher = Uuid::isValid($id) ? $this->teachers->findById($id) : null;
+            if ($teacher !== null && (in_array($id, $currentIds, true) || $this->centres->isAccessibleByTeacher($centre, $teacher))) {
+                $eligible[] = $teacher;
+            }
+        }
+
+        return $eligible;
     }
 
     /**

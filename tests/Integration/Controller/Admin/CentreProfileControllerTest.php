@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Controller\Admin;
 
+use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
 use App\Entity\PersonName;
 use App\Entity\Teacher;
@@ -58,7 +59,9 @@ final class CentreProfileControllerTest extends ControllerTestCase
         $centre->getAdmins()->add($admin);
         $qmCandidate  = $this->teacher('futuro_calidad');
         $auditorCandidate = $this->teacher('futuro_auditor');
-        $this->persist($centre, $admin, $qmCandidate, $auditorCandidate);
+        $year = (new AcademicYear())->setName('2026-2027')->setEducationalCentre($centre);
+        $year->addTeacher($qmCandidate)->addTeacher($auditorCandidate);
+        $this->persist($centre, $admin, $qmCandidate, $auditorCandidate, $year);
         $centreId = $centre->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
@@ -78,6 +81,41 @@ final class CentreProfileControllerTest extends ControllerTestCase
         self::assertNotNull($reloaded);
         self::assertCount(1, $reloaded->getQualityManagers());
         self::assertCount(1, $reloaded->getInternalAuditors());
+    }
+
+    /** The picker only offers the centre's teachers, but the ids come from the browser: one of another centre is ignored. */
+    public function testTeacherOfAnotherCentreIsIgnored(): void
+    {
+        $centre = $this->centre();
+        $admin  = $this->teacher('director');
+        $centre->getAdmins()->add($admin);
+        $other     = $this->centre()->setCode('87654321');
+        $otherYear = (new AcademicYear())->setName('2026-2027')->setEducationalCentre($other);
+        $outsider  = $this->teacher('de_otro_centro');
+        $otherYear->addTeacher($outsider);
+        // Someone who already held the role keeps it, even if they no longer appear in any year of the centre.
+        $formerQm = $this->teacher('ya_calidad');
+        $centre->getQualityManagers()->add($formerQm);
+        $this->persist($centre, $admin, $other, $otherYear, $outsider, $formerQm);
+        $centreId = $centre->getId()->toRfc4122();
+
+        $this->loginAs($admin, $centre);
+        $this->client->request('GET', "/centro/{$centreId}/perfiles");
+        $this->client->request('POST', "/centro/{$centreId}/perfiles", [
+            '_token'            => $this->csrfToken('edit_centre_profiles_' . $centreId),
+            'quality_managers'  => [$outsider->getId()->toRfc4122(), $formerQm->getId()->toRfc4122(), 'no-es-un-uuid'],
+            'internal_auditors' => [$outsider->getId()->toRfc4122()],
+        ]);
+
+        self::assertTrue($this->client->getResponse()->isRedirect("/centro/{$centreId}/perfiles"));
+
+        $this->em->clear();
+        /** @var EducationalCentreRepository $centres */
+        $centres  = self::getContainer()->get(EducationalCentreRepository::class);
+        $reloaded = $centres->findById($centreId);
+        self::assertNotNull($reloaded);
+        self::assertSame(['ya_calidad'], array_map(static fn (Teacher $t): string => $t->getUsername(), $reloaded->getQualityManagers()->toArray()));
+        self::assertCount(0, $reloaded->getInternalAuditors());
     }
 
     public function testSavingWithNoSelectionsClearsBothLists(): void
