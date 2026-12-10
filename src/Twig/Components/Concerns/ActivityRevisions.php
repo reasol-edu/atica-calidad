@@ -9,23 +9,18 @@ use App\Entity\Document;
 use App\Entity\DocumentRevision;
 use App\Entity\Folder;
 use App\Entity\Teacher;
-use App\Security\Voter\FolderVoter;
 use App\Service\DocumentTreeAccessChecker;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 
 /**
- * Revision panel of a submission's document (mirrors SectionRevisions, scoped to an activity's own folder).
+ * Revision panel of a submission's document: the document is found within the centre (findDocument()), then RevisionEditing does
+ * the rest — the same as in the document tree. Also withdrawing a submission.
  */
 trait ActivityRevisions
 {
-    // ── Revision panel (mirrors SectionBrowserComponent's document-revision LiveProps) ──
-    #[LiveProp(writable: true)]
-    public string $revisionPanelDocumentId = '';
-
-    #[LiveProp(writable: true)]
-    public string $highlightedDocumentId = '';
+    use RevisionEditing;
 
     /**
      * The submission row a link (dashboard, bell, "Mis actividades") asked to land on: a slot key,
@@ -36,24 +31,6 @@ trait ActivityRevisions
 
     #[LiveProp(writable: true)]
     public string $confirmingDeleteDocumentId = '';
-
-    #[LiveProp(writable: true)]
-    public string $editingRevisionId = '';
-
-    #[LiveProp(writable: true)]
-    public string $editVersionValue = '';
-
-    #[LiveProp(writable: true)]
-    public string $editUploadedById = '';
-
-    #[LiveProp(writable: true)]
-    public string $editRevisedAtValue = '';
-
-    #[LiveProp(writable: true)]
-    public string $confirmingDeleteRevisionId = '';
-
-
-    // ── Revision panel (mirrors SectionBrowserComponent's equivalents, scoped to an activity's own folder) ──
 
     public function canManageFolder(Folder $folder): bool
     {
@@ -160,154 +137,31 @@ trait ActivityRevisions
     #[LiveAction]
     public function setActiveRevision(#[LiveArg] string $id, #[LiveArg] string $revisionId = ''): void
     {
-        $document = $this->requireDocument($id);
-        $this->denyAccessUnlessGranted(FolderVoter::MANAGE, $document->getFolder());
-
-        if ($revisionId === '') {
-            $document->setActiveRevision(null);
-            $this->em->flush();
-
-            return;
-        }
-
-        $revision = $this->revisions->findByIdAndDocument($revisionId, $document);
-        if ($revision === null || !$revision->isApproved()) {
-            $this->errors = ['activeRevision' => $this->t('document.error.revision_not_approved')];
-
-            return;
-        }
-
-        $document->setActiveRevision($revision);
-        $this->em->flush();
-        $this->errors = [];
+        $this->applyActiveRevision($this->requireDocument($id), $revisionId);
     }
 
     #[LiveAction]
     public function startEditRevision(#[LiveArg] string $id, #[LiveArg] string $revisionId): void
     {
-        $document = $this->requireDocument($id);
-        $this->denyAccessUnlessGranted(FolderVoter::MANAGE, $document->getFolder());
-
-        $revision = $this->revisions->findByIdAndDocument($revisionId, $document);
-        if ($revision === null) {
-            throw $this->createNotFoundException();
-        }
-
-        $this->editingRevisionId = $revisionId;
-        $this->editVersionValue  = (string) $revision->getVersion();
-        if ($this->canEditRevisionMetadata()) {
-            $this->editUploadedById   = $revision->getUploadedBy()->getId()->toRfc4122();
-            $this->editRevisedAtValue = $revision->getRevisedAt()->format('Y-m-d\TH:i');
-        }
-    }
-
-    #[LiveAction]
-    public function cancelEditRevision(): void
-    {
-        $this->editingRevisionId = '';
-        $this->errors            = [];
+        $this->beginEditRevision($this->requireDocument($id), $revisionId);
     }
 
     #[LiveAction]
     public function saveEditRevision(#[LiveArg] string $id): void
     {
-        $document = $this->requireDocument($id);
-        $this->denyAccessUnlessGranted(FolderVoter::MANAGE, $document->getFolder());
-
-        $revision = $this->revisions->findByIdAndDocument($this->editingRevisionId, $document);
-        if ($revision === null) {
-            throw $this->createNotFoundException();
-        }
-
-        $typed      = trim($this->editVersionValue);
-        $newVersion = (int) $typed;
-        // The floor only applies to a number being changed: a revision that already is "v0" stays editable if the centre later raises its minimum to 1.
-        if ($typed === '' || !is_numeric($typed) || ($newVersion !== $revision->getVersion() && $newVersion < $this->getMinRevision())) {
-            $this->errors = ['editRevision' => $this->translator->trans('document.error.invalid_version', ['%min%' => $this->getMinRevision()], 'admin')];
-
-            return;
-        }
-        if ($newVersion !== $revision->getVersion() && $document->hasVersion($newVersion)) {
-            $this->errors = ['editRevision' => $this->t('document.error.version_in_use')];
-
-            return;
-        }
-
-        if ($this->canEditRevisionMetadata()) {
-            $year    = $this->centre->getActiveAcademicYear();
-            $teacher = $year === null ? null : $this->teachers->findByAcademicYearAndId($year, $this->editUploadedById);
-            if ($teacher === null) {
-                $this->errors = ['editRevision' => $this->t('document.error.uploaded_by_invalid')];
-
-                return;
-            }
-
-            $revisedAt = \DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $this->editRevisedAtValue);
-            if ($revisedAt === false) {
-                $this->errors = ['editRevision' => $this->t('document.error.invalid_revised_at')];
-
-                return;
-            }
-
-            $revision->setUploadedBy($teacher);
-            $revision->setRevisedAt($revisedAt);
-        }
-
-        $revision->setVersion($newVersion);
-        $this->em->flush();
-
-        $this->editingRevisionId = '';
-        $this->errors            = [];
+        $this->storeEditedRevision($this->requireDocument($id));
     }
 
     #[LiveAction]
     public function askDeleteRevision(#[LiveArg] string $id, #[LiveArg] string $revisionId): void
     {
-        $document = $this->requireDocument($id);
-        if (!$this->canEditRevisionMetadata()) {
-            throw $this->createAccessDeniedException();
-        }
-        if ($this->revisions->findByIdAndDocument($revisionId, $document) === null) {
-            throw $this->createNotFoundException();
-        }
-
-        $this->confirmingDeleteRevisionId = $revisionId;
+        $this->beginDeleteRevision($this->requireDocument($id), $revisionId);
     }
 
-    #[LiveAction]
-    public function cancelDeleteRevision(): void
-    {
-        $this->confirmingDeleteRevisionId = '';
-    }
-
-    /** Only an admin/responsable de calidad may delete a revision outright — see canEditRevisionMetadata(). */
     #[LiveAction]
     public function deleteRevision(#[LiveArg] string $id): void
     {
-        $document = $this->requireDocument($id);
-        if (!$this->canEditRevisionMetadata()) {
-            throw $this->createAccessDeniedException();
-        }
-
-        $revision = $this->revisions->findByIdAndDocument($this->confirmingDeleteRevisionId, $document);
-        if ($revision === null) {
-            throw $this->createNotFoundException();
-        }
-
-        $this->confirmingDeleteRevisionId = '';
-
-        if ($document->getActiveRevision() === $revision) {
-            $document->setActiveRevision(null);
-        }
-
-        $file = $revision->getFile();
-        $document->getRevisions()->removeElement($revision);
-        $this->em->remove($revision);
-        $this->em->flush();
-
-        $this->garbageCollector->deleteIfOrphaned($file);
-
-        $this->flashSuccess($this->t('document.flash.revision_deleted'));
+        $this->removeConfirmedRevision($this->requireDocument($id));
     }
 
     private function requireDocument(string $id): Document
