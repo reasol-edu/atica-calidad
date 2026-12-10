@@ -114,6 +114,13 @@ final class ActivityBulkEditControllerTest extends ControllerTestCase
         $this->em->clear();
         self::assertSame(9, $this->em->find(Activity::class, $a->getId())?->getStartMonth(), 'an invalid month changes nothing');
 
+        // A day its month does not have (31 April would fall on 1 May) changes nothing either.
+        $this->client->request('POST', '/actividades/edicion-en-bloque/aplicar', [
+            '_token' => $this->csrfToken('activity_bulk_edit'), 'action' => 'deadline', 'startDay' => '1', 'startMonth' => '9', 'endDay' => '31', 'endMonth' => '4', 'ids' => [$a->getId()->toRfc4122()],
+        ]);
+        $this->em->clear();
+        self::assertNotSame(4, $this->em->find(Activity::class, $a->getId())?->getEndMonth(), '31 April changes nothing');
+
         $this->client->request('POST', '/actividades/edicion-en-bloque/aplicar', [
             '_token' => $this->csrfToken('activity_bulk_edit'), 'action' => 'visibility', 'visibility' => 'hidden', 'ids' => [$a->getId()->toRfc4122()],
         ]);

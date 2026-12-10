@@ -10,6 +10,7 @@ use App\Entity\EducationalCentre;
 use App\Entity\Teacher;
 use App\Model\ActivityBulkEditPlan;
 use App\Model\ActivityBulkEditRow;
+use App\Model\DayMonth;
 use App\Repository\ActivityCategoryRepository;
 use App\Repository\ActivityRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -172,6 +173,10 @@ final class ActivityBulkEditor
                         return 'bulk.error.deadline';
                     }
                     $numbers[$field] = (string) (int) $raw;
+                }
+                // Each end a date every year has: 31 April or 29 February would move to the next month.
+                if (!DayMonth::isValidRange((int) $numbers['startDay'], (int) $numbers['startMonth'], (int) $numbers['endDay'], (int) $numbers['endMonth'])) {
+                    return 'bulk.error.deadline';
                 }
 
                 return $numbers;

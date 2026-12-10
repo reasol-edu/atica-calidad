@@ -11,6 +11,7 @@ use App\Entity\ActivitySubmissionScope;
 use App\Entity\Document;
 use App\Entity\Folder;
 use App\Entity\ListItem;
+use App\Model\DayMonth;
 use App\Model\ProfileAssignmentRow;
 use App\Security\Voter\EducationalCentreVoter;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
@@ -335,7 +336,7 @@ trait ActivityFormActions
             }
             $envelope = $this->deadline->envelopeOf($this->centre, array_values($overridesByLeafId));
             ['startDay' => $startDay, 'startMonth' => $startMonth, 'endDay' => $endDay, 'endMonth' => $endMonth] = $envelope;
-        } elseif ($startDay < 1 || $startDay > 31 || $startMonth < 1 || $startMonth > 12 || $endDay < 1 || $endDay > 31 || $endMonth < 1 || $endMonth > 12) {
+        } elseif (!DayMonth::isValidRange($startDay, $startMonth, $endDay, $endMonth)) {
             $this->errors = ['dates' => $this->t('activity.error.invalid_date')];
 
             return;
@@ -603,7 +604,7 @@ trait ActivityFormActions
             }
 
             [$startDay, $startMonth, $endDay, $endMonth] = array_map(static fn (string $v): int => (int) $v, $raw);
-            if ($startDay < 1 || $startDay > 31 || $startMonth < 1 || $startMonth > 12 || $endDay < 1 || $endDay > 31 || $endMonth < 1 || $endMonth > 12) {
+            if (!DayMonth::isValidRange($startDay, $startMonth, $endDay, $endMonth)) {
                 return false;
             }
 

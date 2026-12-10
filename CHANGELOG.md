@@ -9,6 +9,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Fixed
 
+- Actividades: el plazo admitía un día que su mes no tiene (el 31 de abril, el 30 de febrero), y la fecha se desplazaba sin avisar
+  al mes siguiente: un plazo hasta el 31 de abril acababa el 1 de mayo. Ahora el formulario, los plazos de cada elemento y la
+  edición en bloque solo aceptan fechas que existen todos los años (tampoco el 29 de febrero, que en los años no bisiestos pasaba
+  al 1 de marzo). Una migración lleva los plazos ya guardados con un día imposible al último día real de su mes (31/04 → 30/04,
+  30/02 → 28/02); no hace falta ningún paso manual.
 - Actividades: una entrega subida a una carpeta con revisión obligatoria avisa por correo a quien la revisa, igual que un documento
   subido en el árbol documental (según los avisos que tenga activados cada persona). Hasta ahora solo llegaba en el recordatorio
   semanal.
