@@ -7,6 +7,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.19.5] - 2026-12-11
+
 ### Fixed
 
 - Botones de eliminar (y «Rechazar seleccionadas» en la revisión en bloque): pulsados mientras la página terminaba de cargar, en
