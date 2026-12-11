@@ -12,6 +12,10 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 - Botones de eliminar (y «Rechazar seleccionadas» en la revisión en bloque): pulsados mientras la página terminaba de cargar, en
   el primer instante, enviaban el formulario sin preguntar, porque el diálogo de confirmación aún no estaba listo. Ahora ese clic
   queda retenido y abre el diálogo en cuanto está disponible; nada se elimina sin confirmarlo.
+- Móvil: en el editor de modelos, «Mover a otra sección…» de un bloque ya no se sale de la pantalla en los teléfonos más
+  estrechos (la fila de controles pasa debajo del tipo de bloque), y los botones pequeños que quedaban por debajo del tamaño
+  táctil (los títulos «T1» y «T2» del texto con formato, «Insertar referencia» y las cabeceras de grupo de la lista de modelos)
+  responden en toda su altura al dedo.
 
 ## [2.19.4] - 2026-12-10
 

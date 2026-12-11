@@ -944,13 +944,15 @@ input[type="search"]::-ms-clear { display: none; }
     :is(button, a):is(.p-0\.5, .p-1, .p-1\.5, .p-2, .sm\:p-1\.5, .py-0\.5, .h-6, .h-7, .h-8, .h-9):not(nav *):not(.absolute, .fixed, .sticky, .relative),
     main th > button:not(.absolute, .fixed, .sticky, .relative),
     main button:has(> svg:only-child):not(.absolute, .fixed, .sticky, .relative),
-    main a.rounded-md:not([class*="p-"], [class*="px-"], [class*="py-"]):not(.absolute, .fixed, .sticky, .relative) {
+    main a.rounded-md:not([class*="p-"], [class*="px-"], [class*="py-"]):not(.absolute, .fixed, .sticky, .relative),
+    button.fx-tool, button.rich-btn {
         position: relative;
     }
     :is(button, a):is(.p-0\.5, .p-1, .p-1\.5, .p-2, .sm\:p-1\.5, .py-0\.5, .h-6, .h-7, .h-8, .h-9):not(nav *)::after,
     main th > button::after,
     main button:has(> svg:only-child)::after,
-    main a.rounded-md:not([class*="p-"], [class*="px-"], [class*="py-"])::after {
+    main a.rounded-md:not([class*="p-"], [class*="px-"], [class*="py-"])::after,
+    button.fx-tool::after, button.rich-btn::after {
         content: '';
         position: absolute;
         inset: -0.625rem 0;
