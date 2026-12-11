@@ -243,10 +243,11 @@ export default class extends Controller {
 
     header(group, collapsed) {
         const li = document.createElement('li');
-        li.className = 'js-group bg-gray-50/70 px-4 py-2 sm:px-5';
+        li.className = 'js-group bg-gray-50/70';
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'flex w-full items-center gap-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 hover:text-gray-700';
+        // The padding is the button's, not the row's: the whole row answers to the finger (40 px on touch screens, app.css).
+        button.className = 'flex w-full items-center gap-2 px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 hover:text-gray-700 sm:px-5';
         button.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
         const chevron = document.createElement('span');
         chevron.setAttribute('aria-hidden', 'true');

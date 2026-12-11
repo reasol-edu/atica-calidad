@@ -623,10 +623,10 @@ export default class extends Controller {
     blockEl(section, block, index) {
         const kinds = { text: this.l.add_text, field: this.l.add_field, table: this.l.add_table };
         const others = this.sectionChoices(section.key);
-        const moveTo = others.length === 0 ? null : h('div', { class: 'w-56' }, [
+        const moveTo = others.length === 0 ? null : h('div', { class: 'w-56 max-w-full' }, [
             this.select('', [['', this.l.move_to], ...others], (v) => { if (v) { this.moveBlockTo(section, block, v); } }, this.l.move_to),
         ]);
-        const controls = h('div', { class: 'flex flex-wrap items-center justify-end gap-1', role: 'group', 'aria-label': this.l.block_actions }, [
+        const controls = h('div', { class: 'flex min-w-0 flex-wrap items-center justify-end gap-1', role: 'group', 'aria-label': this.l.block_actions }, [
             moveTo,
             h('button', { type: 'button', class: BTN, title: this.l.up, 'aria-label': this.l.up, text: '↑', disabled: index === 0, onclick: () => this.moveIn(section.blocks, index, -1) }),
             h('button', { type: 'button', class: BTN, title: this.l.down, 'aria-label': this.l.down, text: '↓', disabled: index === section.blocks.length - 1, onclick: () => this.moveIn(section.blocks, index, 1) }),
@@ -635,7 +635,8 @@ export default class extends Controller {
         const body = block.type === 'text' ? this.textBody(block, section) : block.type === 'field' ? this.fieldBody(block) : this.tableBody(block);
 
         return h('div', { id: 'blk-' + block.key, class: 'scroll-mt-20 rounded-xl border border-gray-200 bg-white p-3' }, [
-            h('div', { class: 'mb-2 flex items-center justify-between gap-2' }, [
+            // Wraps on a phone: the type pill above, the controls (the 14 rem «Mover a otra sección…» included) below.
+            h('div', { class: 'mb-2 flex flex-wrap items-center justify-between gap-2' }, [
                 h('span', { class: 'rounded-full bg-forest-50 px-2.5 py-0.5 text-xs font-medium text-forest-700', text: kinds[block.type] }),
                 controls,
             ]),
