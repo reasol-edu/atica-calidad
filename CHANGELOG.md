@@ -7,6 +7,12 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Botones de eliminar (y «Rechazar seleccionadas» en la revisión en bloque): pulsados mientras la página terminaba de cargar, en
+  el primer instante, enviaban el formulario sin preguntar, porque el diálogo de confirmación aún no estaba listo. Ahora ese clic
+  queda retenido y abre el diálogo en cuanto está disponible; nada se elimina sin confirmarlo.
+
 ## [2.19.4] - 2026-12-10
 
 ### Security
