@@ -12,6 +12,26 @@
     </a>
 {% endmacro %}
 
+{#
+ # Until the `confirm` controller has connected, a click on a delete button (.js-confirm-trigger in a .js-confirm-form) would
+ # submit its form without asking: the guard holds that click back, in the capture phase and before any module has loaded, and
+ # the controller opens the dialog for it on connect (window.__pendingConfirmTrigger, document.documentElement.dataset.confirmReady).
+ #}
+{% block javascripts %}
+<script nonce="{{ csp_nonce() }}">
+document.addEventListener('click', function (event) {
+    if (document.documentElement.dataset.confirmReady) return;
+    var trigger = event.target.closest && event.target.closest('.js-confirm-trigger');
+    var form = trigger && trigger.closest('.js-confirm-form');
+    if (!form || form.dataset.liveAction) return;
+    event.preventDefault();
+    event.stopPropagation();
+    window.__pendingConfirmTrigger = trigger;
+}, true);
+</script>
+{{ parent() }}
+{% endblock %}
+
 {% block body %}
 {% set current_route = app.request.attributes.get('_route') %}
 {% set active_centre = active_centre() %}

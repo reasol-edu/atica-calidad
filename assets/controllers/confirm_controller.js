@@ -5,8 +5,10 @@ import { confirmDialog } from '../utils/confirm_dialog.js';
  * Asks before submitting a destructive form (delete): listens via delegation for clicks on ".js-confirm-trigger" inside a
  * ".js-confirm-form" with "data-confirm", and submits the form only if the person accepts the dialog (utils/confirm_dialog.js,
  * which reads its button texts from this controller's values in the layout).
+ *
+ * Loaded eagerly, and the layout's guard (layouts/app.html.twig) holds back any such click made before it connects: connect()
+ * lifts the guard and asks about that click, so a delete button pressed while the page loads never submits unasked.
  */
-/* stimulusFetch: 'lazy' */
 export default class extends Controller {
     static values = {
         cancel: String,
@@ -17,10 +19,19 @@ export default class extends Controller {
     connect() {
         this.onTriggerClick = (event) => this.handleTrigger(event);
         this.element.addEventListener('click', this.onTriggerClick);
+        document.documentElement.dataset.confirmReady = '1';
+
+        const pending = window.__pendingConfirmTrigger;
+        window.__pendingConfirmTrigger = null;
+        const form = pending?.isConnected && this.element.contains(pending) ? pending.closest('.js-confirm-form') : null;
+        if (form) {
+            this.open(form, pending);
+        }
     }
 
     disconnect() {
         this.element.removeEventListener('click', this.onTriggerClick);
+        delete document.documentElement.dataset.confirmReady;
     }
 
     handleTrigger(event) {
