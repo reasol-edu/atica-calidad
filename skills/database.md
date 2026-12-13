@@ -134,6 +134,10 @@ In practice:
   tenant filtering — centralized and reviewable in one place.
 - Repositories extend `ServiceEntityRepository` with the standard constructor
   (`parent::__construct($registry, Entity::class)`).
+- **A date typed by a person in a filter** (it travels in the URL) is read with `App\Service\DateInput`, never with
+  `new \DateTimeImmutable($text)`, which accepts «tomorrow» or «+1 week». `DateInput::parse()` gives the start of what was
+  written; for an «until» use `DateInput::exclusiveEnd()` and compare with `<` (so «until 10:30» takes in 10:30:40 and «until the
+  10th» the whole day). An invalid text gives null: ignore the filter.
 
 ## Academic year isolation
 
