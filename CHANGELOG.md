@@ -17,6 +17,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
   `2026-12-10T10:30`) y las demás se ignoran. Además, «hasta las 10:30» dejaba fuera lo ocurrido a las 10:30:40, y «hasta el día
   10», lo del propio día 10 a partir de las 00:00:01: ahora el «hasta» incluye todo lo escrito, el minuto o el día completo. La
   exportación del registro de actividad ya no lista como aplicado un filtro de fecha que se ha ignorado.
+- Importación de docentes: si se sube el listado y se abandona la vista previa sin confirmar, el fichero (con nombres y correos)
+  se quedaba en el servidor indefinidamente. Ahora caduca a la hora y el worker borra los caducados cada cuarto de hora, aunque
+  nadie vuelva a importar. El fichero se guarda en `var/tmp/imports` (antes, en la carpeta temporal del sistema, que en Docker no
+  comparte el worker), con la carpeta y el fichero legibles solo por el usuario del servidor, y la confirmación solo vale desde
+  la sesión que lo subió. Los ficheros que dejaron versiones anteriores se limpian también. No hace falta ningún paso manual.
 
 ## [2.19.5] - 2026-12-11
 

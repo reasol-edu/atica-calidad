@@ -12,11 +12,11 @@ use App\Entity\Teacher;
 use App\Repository\EducationalCentreRepository;
 use App\Repository\TeacherRepository;
 use App\Service\CentreTeacherImporter;
+use App\Service\PendingImportStore;
 use App\Service\TeacherAccountValidator;
 use App\Service\TeacherImportRow;
 use App\Service\TenantContext;
 use App\Service\UploadLimits;
-use Symfony\Component\Uid\Uuid;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,6 +33,9 @@ class CentreTeacherController extends AbstractController
     use PastYearGuardTrait;
     use TranslatorTrait;
 
+    /** The kind of import under which its file waits, between the preview and the confirmation, in PendingImportStore. */
+    private const string IMPORT_KIND = 'teachers';
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly EducationalCentreRepository $centres,
@@ -43,6 +46,7 @@ class CentreTeacherController extends AbstractController
         private readonly CentreTeacherImporter $importer,
         private readonly UploadLimits $uploadLimits,
         private readonly TeacherAccountValidator $validator,
+        private readonly PendingImportStore $pendingImports,
     ) {}
 
     #[Route('', name: 'app_centre_teachers_index')]
@@ -105,17 +109,13 @@ class CentreTeacherController extends AbstractController
                 throw $this->createAccessDeniedException();
             }
 
-            $importId = $request->request->getString('import_id');
-            $path     = $this->getTempImportPath($importId);
-            if ($importId === '' || $importId !== $request->getSession()->get('teacher_import_id') || !is_file($path)) {
+            // Taken (read and deleted) whatever follows: a confirmation cannot be repeated. Null if it is not this session's, or it expired.
+            $content = $this->pendingImports->take($request->getSession(), self::IMPORT_KIND, $request->request->getString('import_id'));
+            if ($content === null) {
                 $this->addFlash('error', $this->t('centre_teachers.import.error.expired'));
 
                 return $this->redirectToRoute('app_centre_teachers_import', ['centreId' => $centre->getId()]);
             }
-
-            $content = (string) file_get_contents($path);
-            @unlink($path);
-            $request->getSession()->remove('teacher_import_id');
 
             try {
                 $parsed = $this->importer->parse($content);
@@ -176,13 +176,7 @@ class CentreTeacherController extends AbstractController
 
         // El fichero se guarda tal cual y se vuelve a leer al confirmar: lo que se aplica nunca depende
         // de datos reenviados por el formulario, solo de qué filas se marcan.
-        $importId = Uuid::v4()->toRfc4122();
-        $path     = $this->getTempImportPath($importId);
-        if (!is_dir(dirname($path))) {
-            mkdir(dirname($path), 0700, true);
-        }
-        file_put_contents($path, $content);
-        $request->getSession()->set('teacher_import_id', $importId);
+        $importId = $this->pendingImports->save($request->getSession(), self::IMPORT_KIND, $content);
 
         return $this->render('admin/centre_teacher/import_preview.html.twig', [
             'centre'     => $centre,
@@ -201,14 +195,6 @@ class CentreTeacherController extends AbstractController
             static fn (mixed $value): string => is_scalar($value) ? (string) $value : '',
             $request->request->all($key),
         ));
-    }
-
-    private function getTempImportPath(string $importId): string
-    {
-        // El id viene del formulario: solo se admite un UUID para impedir rutas arbitrarias.
-        $safe = Uuid::isValid($importId) ? $importId : '00000000-0000-0000-0000-000000000000';
-
-        return sys_get_temp_dir() . '/atica-teacher-imports/' . $safe . '.csv';
     }
 
     #[Route('/registrar', name: 'app_centre_teachers_register')]

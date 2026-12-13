@@ -9,6 +9,7 @@ use App\Message\HeartbeatMessage;
 use App\Message\IndexPendingDocumentFilesMessage;
 use App\Message\PurgeActivityLogMessage;
 use App\Message\PurgeEmailNotificationLogMessage;
+use App\Message\PurgePendingImportsMessage;
 use App\Message\PurgeTrashMessage;
 use App\Message\ReadScannedDocumentFilesMessage;
 use App\Message\SendDocumentNextReviewReminderMessage;
@@ -45,6 +46,11 @@ class Schedule implements ScheduleProviderInterface
                 // One minute of OCR on scanned documents, then back to the queue: a long scan is read over several turns so it never
                 // holds the worker (e-mails, backups, heartbeat). Does nothing unless the administrator turned OCR on and installed it.
                 RecurringMessage::every('2 minutes', new ReadScannedDocumentFilesMessage()),
+            )
+            ->add(
+                // An import file that was not confirmed (personal data: the teachers' list) expires after an hour: it is deleted
+                // without waiting for another import. Costs one directory read when there is nothing to delete.
+                RecurringMessage::every('15 minutes', new PurgePendingImportsMessage()),
             )
             ->add(
                 // The optional integrity chain: seals what is in force without a seal and, if configured, has it timestamped. Before

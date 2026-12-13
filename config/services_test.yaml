@@ -25,3 +25,11 @@ when@test:
             public: true
             arguments:
                 $client: '@App\Tests\Support\ReleaseHttpClient'
+        # The files of the imports with a preview go in the test cache folder and not in the project's var/tmp, where they would
+        # stay (with test data) next to those of the development installation.
+        App\Service\PendingImportStore:
+            autowire: true
+            public: true
+            arguments:
+                $tmpDir: '%kernel.cache_dir%/tmp'
+                $legacyDir: '%kernel.cache_dir%/legacy-imports'
