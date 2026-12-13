@@ -18,6 +18,7 @@ use App\Entity\PersonName;
 use App\Entity\SpecificProfile;
 use App\Entity\SpecificProfileAssignment;
 use App\Entity\Teacher;
+use App\Service\PendingImportStore;
 use App\Tests\Integration\ControllerTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -34,6 +35,16 @@ final class CentreTeacherImportTest extends ControllerTestCase
     private Teacher $admin;
     private EducationalCentre $centre;
     private AcademicYear $year;
+
+    protected function tearDown(): void
+    {
+        // The files of the previews that no test confirmed (the test cache folder, not the project's var/tmp).
+        foreach (glob(self::getContainer()->get(PendingImportStore::class)->directory() . '/teachers-*') ?: [] as $file) {
+            @unlink($file);
+        }
+
+        parent::tearDown();
+    }
 
     protected function setUp(): void
     {
@@ -370,6 +381,25 @@ final class CentreTeacherImportTest extends ControllerTestCase
 
         self::assertResponseRedirects();
         self::assertStringContainsString('/importar', (string) $this->client->getResponse()->headers->get('Location'));
+    }
+
+    /** A preview that nobody confirmed within the hour is gone: confirming it later applies nothing. */
+    public function testAnExpiredPreviewCannotBeConfirmed(): void
+    {
+        $crawler = $this->upload(self::HEADER . "\"Garcia, Juan\",\"juan.garcia\",\"\"\n");
+
+        $store = self::getContainer()->get(PendingImportStore::class);
+        $file  = $store->directory() . '/teachers-' . $crawler->filter(self::FORM . ' input[name="import_id"]')->attr('value');
+        self::assertFileExists($file, 'The preview keeps its file in the private folder.');
+        self::assertSame('0600', substr(\sprintf('%o', fileperms($file)), -4));
+        touch($file, time() - PendingImportStore::TTL_SECONDS - 60);
+
+        $this->confirm($crawler, ['usernames' => ['juan.garcia']]);
+
+        self::assertResponseRedirects();
+        self::assertStringContainsString('/importar', (string) $this->client->getResponse()->headers->get('Location'));
+        $this->em->clear();
+        self::assertNull($this->findTeacher('juan.garcia'));
     }
 
     public function testConfirmWithInvalidCsrfIsDenied(): void
