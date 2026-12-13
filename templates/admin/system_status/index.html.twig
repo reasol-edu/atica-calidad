@@ -48,11 +48,11 @@
                             </div>
                             <form method="post" class="flex flex-wrap gap-2">
                                 <input type="hidden" name="_token" value="{{ csrf_token('system_failed_' ~ item.id) }}">
-                                <button type="submit" formaction="{{ path('app_admin_system_failed_retry', {id: item.id}) }}"
+                                <button type="submit" formaction="{{ path('app_admin_system_failed_retry', {messageNumber: item.id}) }}"
                                         class="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors">
                                     {{ 'system.failed.retry'|trans({}, 'admin') }}
                                 </button>
-                                <button type="submit" formaction="{{ path('app_admin_system_failed_discard', {id: item.id}) }}"
+                                <button type="submit" formaction="{{ path('app_admin_system_failed_discard', {messageNumber: item.id}) }}"
                                         class="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50 transition-colors">
                                     {{ 'system.failed.discard'|trans({}, 'admin') }}
                                 </button>

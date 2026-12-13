@@ -7,6 +7,12 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Una dirección con un identificador mal escrito (por ejemplo `/centro/abc/cursos` o `/eventos/abc/editar`) daba un error del
+  servidor (500) en medio centenar de pantallas: ahora da «página no encontrada», como cualquier otra dirección que no existe.
+  Quien no ha iniciado sesión sigue yendo primero al acceso.
+
 ## [2.19.5] - 2026-12-11
 
 ### Fixed

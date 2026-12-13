@@ -70,12 +70,12 @@ class SystemStatusController extends AbstractController
         ]);
     }
 
-    #[Route('/fallidos/{id}/reintentar', name: 'app_admin_system_failed_retry', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function retry(string $id, Request $request): Response
+    #[Route('/fallidos/{messageNumber}/reintentar', name: 'app_admin_system_failed_retry', methods: ['POST'], requirements: ['messageNumber' => '\d+'])]
+    public function retry(string $messageNumber, Request $request): Response
     {
-        $this->requireCsrf('system_failed_' . $id, $request);
+        $this->requireCsrf('system_failed_' . $messageNumber, $request);
 
-        $class = $this->failed->retry($id);
+        $class = $this->failed->retry($messageNumber);
         if ($class === null) {
             $this->addFlash('error', $this->translator->trans('system.failed.gone', [], 'admin'));
         } else {
@@ -86,12 +86,12 @@ class SystemStatusController extends AbstractController
         return $this->redirectToRoute('app_admin_system_status');
     }
 
-    #[Route('/fallidos/{id}/descartar', name: 'app_admin_system_failed_discard', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function discard(string $id, Request $request): Response
+    #[Route('/fallidos/{messageNumber}/descartar', name: 'app_admin_system_failed_discard', methods: ['POST'], requirements: ['messageNumber' => '\d+'])]
+    public function discard(string $messageNumber, Request $request): Response
     {
-        $this->requireCsrf('system_failed_' . $id, $request);
+        $this->requireCsrf('system_failed_' . $messageNumber, $request);
 
-        $class = $this->failed->discard($id);
+        $class = $this->failed->discard($messageNumber);
         if ($class === null) {
             $this->addFlash('error', $this->translator->trans('system.failed.gone', [], 'admin'));
         } else {
