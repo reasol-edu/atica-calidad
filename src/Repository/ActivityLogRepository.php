@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\ActivityLog;
+use App\Service\DateInput;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
@@ -41,22 +42,16 @@ class ActivityLogRepository extends ServiceEntityRepository
             ->leftJoin('l.educationalCentre', 'c')
             ->leftJoin('l.academicYear', 'y');
 
-        // The date is parsed before the condition is added: an invalid one (the filters travel in the URL) is ignored, instead of
-        // leaving a condition without its parameter behind.
-        if (!empty($filters['dateFrom'])) {
-            try {
-                $from = new \DateTimeImmutable($filters['dateFrom']);
-                $qb->andWhere('l.createdAt >= :dateFrom')->setParameter('dateFrom', $from);
-            } catch (\Exception) {
-            }
+        // The dates travel in the URL: only the browser's formats count (DateInput), anything else is ignored, and the «until»
+        // takes in everything written (the whole day, or the whole minute), hence the `<` against its exclusive end.
+        $from = DateInput::parse($filters['dateFrom'] ?? null);
+        if ($from !== null) {
+            $qb->andWhere('l.createdAt >= :dateFrom')->setParameter('dateFrom', $from);
         }
 
-        if (!empty($filters['dateTo'])) {
-            try {
-                $to = new \DateTimeImmutable($filters['dateTo']);
-                $qb->andWhere('l.createdAt <= :dateTo')->setParameter('dateTo', $to);
-            } catch (\Exception) {
-            }
+        $to = DateInput::exclusiveEnd($filters['dateTo'] ?? null);
+        if ($to !== null) {
+            $qb->andWhere('l.createdAt < :dateTo')->setParameter('dateTo', $to);
         }
 
         $userQuery = trim($filters['userQuery'] ?? '');

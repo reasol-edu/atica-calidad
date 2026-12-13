@@ -12,6 +12,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 - Una dirección con un identificador mal escrito (por ejemplo `/centro/abc/cursos` o `/eventos/abc/editar`) daba un error del
   servidor (500) en medio centenar de pantallas: ahora da «página no encontrada», como cualquier otra dirección que no existe.
   Quien no ha iniciado sesión sigue yendo primero al acceso.
+- Registro de actividad y registro de avisos por correo: las fechas «desde» y «hasta» del filtro aceptaban cualquier texto
+  («tomorrow», «+1 week»…) y lo interpretaban. Ahora solo valen las fechas que escribe el navegador (`2026-12-10`,
+  `2026-12-10T10:30`) y las demás se ignoran. Además, «hasta las 10:30» dejaba fuera lo ocurrido a las 10:30:40, y «hasta el día
+  10», lo del propio día 10 a partir de las 00:00:01: ahora el «hasta» incluye todo lo escrito, el minuto o el día completo. La
+  exportación del registro de actividad ya no lista como aplicado un filtro de fecha que se ha ignorado.
 
 ## [2.19.5] - 2026-12-11
 

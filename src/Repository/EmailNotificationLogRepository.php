@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\EducationalCentre;
 use App\Entity\EmailNotificationLog;
+use App\Service\DateInput;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
@@ -62,20 +63,15 @@ class EmailNotificationLogRepository extends ServiceEntityRepository
             $qb->andWhere('l.success = false');
         }
 
-        if (!empty($filters['dateFrom'])) {
-            try {
-                $from = new \DateTimeImmutable($filters['dateFrom']);
-                $qb->andWhere('l.sentAt >= :dateFrom')->setParameter('dateFrom', $from);
-            } catch (\Exception) {
-            }
+        // Only the browser's date formats count (DateInput); the «until» takes in everything written, hence `<` its exclusive end.
+        $from = DateInput::parse($filters['dateFrom'] ?? null);
+        if ($from !== null) {
+            $qb->andWhere('l.sentAt >= :dateFrom')->setParameter('dateFrom', $from);
         }
 
-        if (!empty($filters['dateTo'])) {
-            try {
-                $to = new \DateTimeImmutable($filters['dateTo']);
-                $qb->andWhere('l.sentAt <= :dateTo')->setParameter('dateTo', $to);
-            } catch (\Exception) {
-            }
+        $to = DateInput::exclusiveEnd($filters['dateTo'] ?? null);
+        if ($to !== null) {
+            $qb->andWhere('l.sentAt < :dateTo')->setParameter('dateTo', $to);
         }
 
         return $qb->getQuery();

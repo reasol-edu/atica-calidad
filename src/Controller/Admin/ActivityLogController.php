@@ -7,6 +7,7 @@ namespace App\Controller\Admin;
 use App\Entity\ActivityLog;
 use App\Repository\ActivityLogRepository;
 use App\Repository\EducationalCentreRepository;
+use App\Service\DateInput;
 use App\Service\PdfHeader;
 use App\Service\PdfRenderer;
 use App\Service\ProxyConfigurationChecker;
@@ -183,10 +184,19 @@ class ActivityLogController extends AbstractController
     {
         $lines = [];
         foreach (['dateFrom' => 'date_from', 'dateTo' => 'date_to', 'userQuery' => 'user_label'] as $key => $label) {
-            if ($filters[$key] !== '') {
-                $value   = \in_array($key, ['dateFrom', 'dateTo'], true) ? $this->formatDate($filters[$key]) : $filters[$key];
-                $lines[] = $this->t('activity_log.list.' . $label) . ': ' . $value;
+            if ($filters[$key] === '') {
+                continue;
             }
+            $value = $filters[$key];
+            if (\in_array($key, ['dateFrom', 'dateTo'], true)) {
+                // A date that is not in the browser's format is ignored by the filter (DateInput): it is not listed as applied either.
+                $date = DateInput::parse($value);
+                if ($date === null) {
+                    continue;
+                }
+                $value = $date->format('d/m/Y H:i');
+            }
+            $lines[] = $this->t('activity_log.list.' . $label) . ': ' . $value;
         }
         if ($filters['centreId'] !== '') {
             $lines[] = $this->t('activity_log.list.col.centre') . ': ' . ($this->centres->findById($filters['centreId'])?->getName() ?? $filters['centreId']);
@@ -196,15 +206,6 @@ class ActivityLogController extends AbstractController
         }
 
         return $lines;
-    }
-
-    private function formatDate(string $value): string
-    {
-        try {
-            return new \DateTimeImmutable($value)->format('d/m/Y H:i');
-        } catch (\Exception) {
-            return $value;
-        }
     }
 
     /** @param array<string, string> $params */
