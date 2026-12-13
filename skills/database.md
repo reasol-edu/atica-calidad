@@ -146,6 +146,9 @@ Don't add the filter unconditionally to a method that's meant to support both.
 ## Entities
 
 - Primary key: `Uuid` (v7) via `symfony/uid`, not integers.
+- **A route placeholder called `{id}` or ending in `Id` is a UUID**, and `InvalidRouteIdSubscriber` answers 404 to one that
+  is not (otherwise Doctrine fails to convert it: a 500). A route that carries something else (a queue message's number) must
+  call it differently (`{messageNumber}`); `InvalidRouteIdTest` checks that no restriction on such a name rejects a UUID.
 - For file-typed values attached to a setting, use the generic, hash-deduplicated
   storage (`SettingFile` + FK from the value row, keyed by SHA-256 hash) instead
   of creating a table specific to a single use case.
