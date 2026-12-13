@@ -1,7 +1,7 @@
 {% extends 'layouts/standalone.html.twig' %}
 
 {% block lang %}{{ app.request ? app.request.locale : 'es' }}{% endblock %}
-{% block title %}{{ 'error.403.title'|trans({}, 'messages') }} · ÁTICA Calidad{% endblock %}
+{% block title %}{{ 'error.403.title'|trans({}, 'messages') }} · {{ app_name }}{% endblock %}
 
 {% block style %}
         /* ── Content ──────────────────────────────────────────────────────── */
