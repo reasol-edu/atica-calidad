@@ -353,8 +353,8 @@ document.addEventListener('click', function (event) {
                 {% if active_centre %}
                     <button type="button"
                             data-action="command-palette#open"
-                            class="hidden sm:flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-gray-500 hover:border-forest-300 hover:text-forest-700 transition-colors"
-                            aria-label="{{ 'open'|trans({}, 'search') }}">
+                            class="hidden sm:flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-xs text-gray-500 hover:border-forest-300 hover:text-forest-700 transition-colors">
+                        {# Its name is its visible text («Buscar… ⌘K»): an aria-label that does not contain it breaks «label in name» (WCAG 2.5.3). #}
                         {{ ux_icon('heroicons:magnifying-glass', {class: 'h-3.5 w-3.5'}) }}
                         <span>{{ 'placeholder'|trans({}, 'search') }}</span>
                         <kbd class="ml-1 rounded border border-gray-200 px-1 py-0.5 text-[10px]">⌘K</kbd>

@@ -25,7 +25,7 @@
                 aria-pressed="{{ statusFilter == 'waiting' ? 'true' : 'false' }}"
                 class="{{ tile_class }} border-sky-100 bg-sky-50 hover:border-sky-300 {{ statusFilter == 'waiting' ? 'ring-2 ring-sky-400' : '' }}">
             <span class="block text-2xl font-bold text-sky-700">{{ this.countInGroup('waiting') }}</span>
-            <span class="block text-xs font-medium text-sky-600">{{ 'mine.stat.in_review'|trans({}, 'activity_content') }}</span>
+            <span class="block text-xs font-medium text-sky-700">{{ 'mine.stat.in_review'|trans({}, 'activity_content') }}</span>
         </button>
         <button type="button" data-action="live#action" data-live-action-param="filterByGroup" data-live-group-param="done"
                 aria-pressed="{{ statusFilter == 'done' ? 'true' : 'false' }}"

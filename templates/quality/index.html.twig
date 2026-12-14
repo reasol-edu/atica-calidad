@@ -32,8 +32,8 @@
             {# Literal classes, one set per status: Tailwind only generates what it finds written out. #}
             {% for status, tone in {
                 reported:     ['border-amber-100 bg-amber-50 hover:border-amber-200', 'text-amber-700', 'text-amber-600'],
-                analysis:     ['border-rose-100 bg-rose-50 hover:border-rose-200', 'text-rose-700', 'text-rose-600'],
-                execution:    ['border-sky-100 bg-sky-50 hover:border-sky-200', 'text-sky-700', 'text-sky-600'],
+                analysis:     ['border-rose-100 bg-rose-50 hover:border-rose-200', 'text-rose-700', 'text-rose-700'],
+                execution:    ['border-sky-100 bg-sky-50 hover:border-sky-200', 'text-sky-700', 'text-sky-700'],
                 verification: ['border-violet-100 bg-violet-50 hover:border-violet-200', 'text-violet-700', 'text-violet-600'],
             } %}
                 <a href="{{ path('app_quality_findings', {status: status}) }}" class="rounded-xl border px-4 py-3 transition-colors {{ tone[0] }}">

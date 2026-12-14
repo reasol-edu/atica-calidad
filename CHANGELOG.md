@@ -12,6 +12,20 @@ Una migración: la categoría «Mantenimiento» de los ajustes pasa a tener su p
 
 ### Fixed
 
+- **Accesibilidad (WCAG 2.1 AA).** Auditoría de unas 200 pantallas con `axe-core` y con una medición propia del contraste:
+  - Marcadores de posición de los campos (el «Buscar…» y los de los formularios): 4,0:1 sobre blanco y 3,1:1 sobre el crema de
+    los campos grises; ahora llegan a 5,3:1. El gris de texto atenuado (`gray-400`) sube de 4,45:1 a 4,65:1 sobre el fondo crema, y
+    el marcador del editor de texto con formato pasa de 2,6:1 a 5,3:1.
+  - Texto con opacidad rebajada: las actividades completadas de «Mis actividades» y los elementos hechos del calendario se
+    atenuaban con `opacity`, lo que dejaba su texto por debajo de 4,5:1. Ahora se distinguen sin opacidad (los del calendario, tachados,
+    como ya estaban), y «En revisión», «En ejecución», «Análisis de causas» y el contador de docentes activos usan un tono un paso más
+    oscuro.
+  - Las pantallas de acceso, recuperación y cambio de contraseña, doble verificación y selección de centro y de curso no tenían
+    zona principal (`<main>`) para los lectores de pantalla.
+  - Los selectores con buscador (perfiles de calidad y auditores, campos de lista de los formularios) se anunciaban como campos sin
+    nombre; las tablas anchas que se desplazan no se podían recorrer con el teclado; el botón «Buscar…» y los de título «T1»/«T2» del
+    texto con formato tenían un nombre que no contenía su texto visible; y el «logo no encontrado» de la vista previa del encabezado
+    de los documentos tenía 3,7:1 de contraste.
 - Ajustes globales: la categoría «Mantenimiento» salía **dos veces** (con «Visualización» en medio) porque ambas compartían el mismo
   orden. Ahora tiene el suyo, antes de «Visualización». La migración lo aplica a las instalaciones existentes.
 - Una dirección con un identificador mal escrito (por ejemplo `/centro/abc/cursos` o `/eventos/abc/editar`) daba un error del
