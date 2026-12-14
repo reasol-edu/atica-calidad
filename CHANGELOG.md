@@ -7,6 +7,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.20.0] - 2026-12-14
+
 Dos migraciones: el ajuste «Tema de la aplicación» y el orden propio de la categoría «Mantenimiento» de los ajustes. Se aplican solas
 al arrancar (en Plesk, con `doctrine:migrations:migrate`).
 
