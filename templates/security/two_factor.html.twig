@@ -5,7 +5,7 @@
 {% block title %}{{ 'two_factor.title'|trans({}, 'security') }} · {{ app_name }}{% endblock %}
 
 {% block body %}
-<div class="min-h-screen flex items-center justify-center bg-gray-50 px-4 py-10">
+<main class="min-h-screen flex items-center justify-center bg-gray-50 px-4 py-10">
     <div class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
         <div class="flex items-center gap-3">
             <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-forest-100 text-forest-700">
@@ -42,5 +42,5 @@
             <a href="{{ logoutPath }}" class="text-sm text-forest-700 underline decoration-forest-300 hover:text-forest-900">{{ 'two_factor.cancel'|trans({}, 'security') }}</a>
         </p>
     </div>
-</div>
+</main>
 {% endblock %}

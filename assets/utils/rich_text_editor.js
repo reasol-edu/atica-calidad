@@ -143,7 +143,9 @@ export function mountRichText(el, { html = '', placeholder = '', labels = {}, on
         b.className = 'rich-btn';
         b.innerHTML = text;
         b.title = title;
-        b.setAttribute('aria-label', title);
+        // A button with visible text («T1», «T2») names itself with that text first: the name must contain it (WCAG 2.5.3, «label in name»).
+        const visible = (b.textContent ?? '').trim();
+        b.setAttribute('aria-label', visible !== '' ? visible + ' – ' + title : title);
         b.addEventListener('mousedown', (e) => e.preventDefault());
         b.addEventListener('click', run);
         toolbar.append(b);

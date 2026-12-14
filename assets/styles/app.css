@@ -27,6 +27,16 @@
 
 @source inline("bg-green-500 bg-green-700 bg-blue-700 bg-gray-600");
 
+/* The placeholder of a field with no `placeholder-*` class of its own: Tailwind's base makes it the text colour at 50 %, which is 4.0:1 on
+   white and 3.1:1 on the cream of a gray-50 field (WCAG AA asks 4.5:1). The base layer, so a `placeholder-gray-400` still wins. */
+@layer base {
+    input::placeholder,
+    textarea::placeholder {
+        color: var(--color-gray-500);
+        opacity: 1;
+    }
+}
+
 /* Every native drop-down draws its own chevron, set in from the edge: the browser's one sits against the border and cannot be moved.
    Unlayered on purpose, so it wins over the padding utilities of each select (a `px-3` would otherwise put the text under the arrow). */
 select:not([multiple]):not([size]) {
@@ -200,9 +210,9 @@ summary:focus-visible {
     --color-gray-200: #e3d8c1;
     --color-gray-300: #cdbc9e;
     /* gray-400/500/600 are used as TEXT colour all over the app (help texts, dates, chips). Contrast (WCAG AA = 4.5:1):
-       gray-400 → 4.8 on white, 4.5 on cream (gray-50), 4.0 on gray-100 chips (below AA there: use gray-500);
+       gray-400 → 5.0 on white, 4.65 on cream (gray-50), 4.1 on gray-100 chips (below AA there: use gray-500);
        gray-500 → 5.7 / 5.3 / 4.7;  gray-600 → 6.7 / 6.2 / 5.5. Use gray-300 only for decorative icons and borders. */
-    --color-gray-400: #82705a;
+    --color-gray-400: #7f6d57;
     --color-gray-500: #766450;
     --color-gray-600: #695a49;
     --color-gray-700: #5e5044;
@@ -721,7 +731,7 @@ input[type="search"]::-ms-clear { display: none; }
     float: left;
     height: 0;
     pointer-events: none;
-    color: var(--color-forest-400);
+    color: var(--color-gray-500); /* a placeholder is text: forest-400 was 2.6:1 on white (WCAG AA asks 4.5:1) */
 }
 
 /* ── The formula and reference editor of the models (assets/utils/formula_editor.js) ────────────────────────────────────────────
@@ -995,5 +1005,5 @@ input[type="search"]::-ms-clear { display: none; }
 .doc-layout-prose .selectedCell::after { content: ''; position: absolute; inset: 0; background: rgba(70, 96, 61, 0.18); pointer-events: none; }
 .doc-layout-prose .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: #46603d; pointer-events: none; }
 .doc-layout-prose .tableWrapper { overflow-x: auto; }
-.doc-logo-missing { display: inline-flex; align-items: center; justify-content: center; height: 1.6cm; min-width: 2.4cm; border: 1px dashed #b9ad98; color: #93826a; font-size: 0.7rem; padding: 0 0.4rem; vertical-align: middle; }
+.doc-logo-missing { display: inline-flex; align-items: center; justify-content: center; height: 1.6cm; min-width: 2.4cm; border: 1px dashed #b9ad98; color: #7f6d57; font-size: 0.7rem; padding: 0 0.4rem; vertical-align: middle; }
 .doc-layout-prose .doc-token { background: #eef2ea; color: #2f4a2a; border-radius: 4px; padding: 0 3px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; }

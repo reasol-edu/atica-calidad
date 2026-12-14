@@ -55,14 +55,14 @@
                         </a>
                         <ul class="space-y-1.5">
                             {% for segment in entry_day.entries %}
-                                <li class="flex items-start gap-2 rounded-md border border-l-[3px] px-2.5 py-1.5 text-xs leading-snug {{ segment.color.bg }} {{ segment.color.text }} {{ segment.color.border }} {{ segment.color.accent ?? '' }} {{ segment.muted ? 'opacity-60' : '' }}">
+                                <li class="flex items-start gap-2 rounded-md border border-l-[3px] px-2.5 py-1.5 text-xs leading-snug {{ segment.color.bg }} {{ segment.color.text }} {{ segment.color.border }} {{ segment.color.accent ?? '' }}">{# A done entry is struck through, not dimmed with `opacity`: that would take its text under 4.5:1 (WCAG AA). #}
                                     {% if segment.icon is not empty %}
                                         {{ ux_icon(segment.icon, {class: 'mt-0.5 h-3.5 w-3.5 shrink-0'}) }}
                                     {% endif %}
                                     <span class="min-w-0">
                                         <span class="font-semibold {{ segment.muted ? 'line-through' : '' }}">{{ segment.long ? 'activity_due'|trans({'%title%': segment.label}, 'calendar') : segment.label }}</span>
                                         {% if segment.details is not empty %}
-                                            <span class="opacity-80">{{ segment.details }}</span>
+                                            <span>{{ segment.details }}</span>
                                         {% endif %}
                                     </span>
                                 </li>
@@ -134,7 +134,7 @@
                                      style="grid-column: {{ segment.startCol + 1 }} / span {{ segment.span }}; grid-row: {{ segment.lane + 1 }};"
                                      title="{{ segment.label }}"></div>
                             {% else %}
-                            <div class="pointer-events-auto flex items-center gap-1 truncate rounded-md border border-l-[3px] px-1.5 py-0.5 text-[11px] leading-tight {{ segment.color.bg }} {{ segment.color.text }} {{ segment.color.border }} {{ segment.color.accent ?? '' }} {{ segment.muted ? 'opacity-60' : '' }}"
+                            <div class="pointer-events-auto flex items-center gap-1 truncate rounded-md border border-l-[3px] px-1.5 py-0.5 text-[11px] leading-tight {{ segment.color.bg }} {{ segment.color.text }} {{ segment.color.border }} {{ segment.color.accent ?? '' }}"
                                  style="grid-column: {{ segment.startCol + 1 }} / span {{ segment.span }}; grid-row: {{ segment.lane + 1 }};"
                                  title="{{ segment.details is not empty ? segment.label ~ ' — ' ~ segment.details : segment.label }}">
                                 {% if segment.icon is not empty %}
@@ -143,7 +143,7 @@
                                 <span class="truncate">
                                     <span class="font-semibold {{ segment.muted ? 'line-through' : '' }}">{{ segment.long ? 'activity_due'|trans({'%title%': segment.label}, 'calendar') : segment.label }}</span>
                                     {% if segment.details is not empty %}
-                                        <span class="opacity-80">{{ segment.details }}</span>
+                                        <span>{{ segment.details }}</span>
                                     {% endif %}
                                 </span>
                             </div>

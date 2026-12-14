@@ -36,10 +36,30 @@ function fixTables(root) {
     });
 }
 
+// Tom Select hides the original <select> (class ts-hidden-accessible, tabindex -1) and the label goes to its own search field: the
+// original is marked aria-hidden so it does not count as a field with no name.
+function fixTomSelect(root) {
+    root.querySelectorAll('select.ts-hidden-accessible, select.tomselected').forEach((select) => {
+        if (select.getAttribute('aria-hidden') !== 'true') { select.setAttribute('aria-hidden', 'true'); }
+    });
+}
+
+// A region that scrolls (a wide table in `overflow-x-auto`) must be reachable with the keyboard, or whoever does not use a mouse cannot
+// scroll it: it gets tabindex="0" unless it already has something focusable inside (a link, a button, a field).
+function fixScrollRegions(root) {
+    root.querySelectorAll('.overflow-x-auto, .overflow-y-auto, .overflow-auto').forEach((el) => {
+        if (el.hasAttribute('tabindex') || (el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)) { return; }
+        if (el.querySelector('a[href], button:not([disabled]), input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])') !== null) { return; }
+        el.setAttribute('tabindex', '0');
+    });
+}
+
 function run(root) {
     fixIconButtons(root);
     fixFields(root);
     fixTables(root);
+    fixTomSelect(root);
+    fixScrollRegions(root);
 }
 
 export function initA11y() {
