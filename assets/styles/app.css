@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Dark theme (switched on by data-theme-applied="dark" on <html>; see that file). */
+@import "./dark.css";
 @plugin "@tailwindcss/typography";
 
 /* Inter font served locally (without relying on Google Fonts): avoids an
@@ -21,9 +23,10 @@
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-/* Class-based `dark:` variant (not prefers-color-scheme), so light/dark can be
-   forced in tablet-board mode independently of the system setting. */
-@custom-variant dark (&:where(.dark, .dark *));
+/* The `dark:` variant follows the application's theme (data-theme-applied, written by public/static/theme.js from the person's setting),
+   not prefers-color-scheme: a person who chose «Light» keeps it on a dark device. Nothing uses it yet: assets/styles/dark.css restyles
+   the classes the templates already have. */
+@custom-variant dark (&:where([data-theme-applied="dark"], [data-theme-applied="dark"] *));
 
 @source inline("bg-green-500 bg-green-700 bg-blue-700 bg-gray-600");
 
@@ -46,9 +49,6 @@ select:not([multiple]):not([size]) {
     background-position: right 0.75rem center;
     background-size: 1.1rem;
     padding-right: 2.5rem;
-}
-.dark select:not([multiple]):not([size]) {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%239ca3af' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
 }
 
 @media (prefers-reduced-motion: reduce) {

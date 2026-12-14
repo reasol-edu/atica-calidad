@@ -70,6 +70,12 @@ settings.category.backup.label: 'Copias de seguridad'
 settings.key.page_size.label: 'Resultados por página'
 settings.key.page_size.description: 'Número de elementos que se muestran en los listados.'
 
+settings.key.display_theme.label: 'Tema de la aplicación'
+settings.key.display_theme.description: 'Combinación de colores de la aplicación: clara, oscura, o según la preferencia del dispositivo (la que tengas en el sistema operativo o el navegador). Cada persona elige la suya; el valor de la plataforma es el que ve quien no ha elegido y las pantallas de acceso.'
+settings.key.display_theme.choice.system: 'Según el dispositivo'
+settings.key.display_theme.choice.light: 'Claro'
+settings.key.display_theme.choice.dark: 'Oscuro'
+
 settings.key.notifications_email_log_enabled.label: 'Registrar los avisos por correo'
 settings.key.notifications_email_log_enabled.description: 'Guarda un registro de cada aviso por correo enviado (destinatario, tipo de evento, asunto y resultado), visible en el hub de centro educativo.'
 
