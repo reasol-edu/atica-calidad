@@ -172,6 +172,32 @@ grouped by class signature (needs the disposable demo database of `skills/screen
 0 overflows and no signatures at 320, 360, 390 and 768 px. It also counts the sidebar's entries and the text links that stand
 alone; run it with `MIN_HEIGHT=44` to check those (the buttons' own minimum stays 40).
 
+## Dark theme and contrast
+
+`assets/styles/dark.css` (imported from `app.css`) implements the dark theme **without touching the templates**: it inverts the warm
+`gray` scale through variables and overrides, class by class, what cannot be inverted (`bg-white`, the light tints `bg-red-50` /
+`border-amber-200`…, the dark text on them, and their `hover:` / `focus:` / `has-[:checked]:` variants). It is keyed on
+`data-theme-applied="dark"` on `<html>`, which `public/static/theme.js` writes from the `data-theme` (`system|light|dark`) that
+`ThemeExtension::ui_theme()` renders from the setting `display.theme` (teacher's own, else the platform's; a locked platform value wins).
+Rules to follow:
+
+- **Write templates with the usual Tailwind classes** (`bg-white`, `text-gray-900`, `bg-red-50 text-red-700`…): the dark theme already
+  covers them. A **new light-tint class or state variant** (say `hover:bg-sky-50`) needs its dark counterpart in `dark.css`; an element
+  with a colour fixed by hand (an inline `style`, an SVG attribute, a `<style>` block, a hex in `app.css`) needs its own override there.
+  The sidebar and the standalone pages (login panel, error and maintenance pages) are dark in both themes and are not touched.
+- **Specificity:** the overrides live in `@layer utilities` with `:where(...)`, so variants like `hover:bg-gray-50` still beat `bg-white`.
+  Tom Select's rules in `app.css` use plain `.ts-…` selectors (and some pages add `!important` in a `<style>`): beat those with
+  `html:root[...]` (repeating `:root` does not work: the minifier deduplicates it).
+- **The `dark:` variant** (`@custom-variant dark` in `app.css`) follows `data-theme-applied`, not `prefers-color-scheme`: a person who
+  chose «Claro» keeps it on a dark device. Prefer the generic classes above; use `dark:` only for something that has no light-theme class.
+- **The script is in the head, as a file of its own and with the request's nonce** (`base.html.twig`): the CSP uses `'strict-dynamic'`, which
+  ignores `'self'`, so a `<script src>` without a nonce would be reported. It runs before the first paint, so there is no flash of the light theme.
+- **Contrast (WCAG 2.1 AA: 4.5:1 for text, 3:1 for large text and for the border of a field).** The palette variables of `app.css`
+  (`gray-400…600`, `forest-600`) and the `--dk-*` ones of `dark.css` are chosen to pass; do not lighten the former or darken the latter.
+  **Verify with the audit, not by eye:** `THEME=light|dark node scripts/audit-accessibility.mjs` (same setup as the touch audit: a
+  disposable demo database, a server at `SHOTS_BASE_URL`, Playwright outside the repo) computes the contrast of every text from the styles
+  the browser really applies, and checks accessible names and the structure of each screen. It must report nothing in **both** themes.
+
 ## Accessible names: write them in the template
 
 Every control needs a name a screen reader announces. `assets/utils/a11y.js` patches missing ones at run time (a `title` or

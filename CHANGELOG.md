@@ -7,8 +7,20 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
-Una migración: la categoría «Mantenimiento» de los ajustes pasa a tener su propio orden. Se aplica sola al arrancar (en Plesk, con
-`doctrine:migrations:migrate`).
+Dos migraciones: el ajuste «Tema de la aplicación» y el orden propio de la categoría «Mantenimiento» de los ajustes. Se aplican solas
+al arrancar (en Plesk, con `doctrine:migrations:migrate`).
+
+### Added
+
+- **Tema oscuro.** Nuevo ajuste **Tema de la aplicación** (categoría Visualización): *Según el dispositivo* (por defecto),
+  *Claro* u *Oscuro*. Cada docente elige el suyo en **Mi perfil → Ajustes**; el valor de la plataforma (**Administración → Ajustes**)
+  es el que ven quienes no han elegido y las pantallas de acceso, y si se bloquea se aplica a todo el mundo. Con «Según el
+  dispositivo» la aplicación sigue la preferencia clara u oscura del sistema o del navegador y cambia sola si esta cambia. Es solo
+  de colores: el PDF, los correos y las páginas de error y de mantenimiento no cambian. Los colores de ambos temas cumplen el nivel
+  AA de WCAG 2.1 (4,5:1 para el texto, 3:1 para el texto grande y el borde de los campos): sin fallos de contraste ni de estructura
+  en 208 pantallas, medidas con `axe-core` y con una medición propia.
+- `scripts/audit-accessibility.mjs`: auditoría de accesibilidad (WCAG 2.1 AA) de las pantallas en el tema claro o en el oscuro, con el
+  contraste de cada texto calculado sobre los estilos reales y, si se le da `axe-core`, sus reglas A y AA (ver `skills/frontend.md`).
 
 ### Fixed
 

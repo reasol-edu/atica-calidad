@@ -1,0 +1,392 @@
+/* ── Dark theme ─────────────────────────────────────────────────────────────────────────────────────────────────────
+   Switched on by data-theme-applied="dark" on <html> (written by public/static/theme.js from the person's «display.theme» setting; with
+   «system» it follows the device). The templates do not change: they are written with Tailwind's gray scale, which here is the warm
+   «Sand» one, so it is enough to invert it (--color-gray-50 becomes the darkest background and --color-gray-900 the lightest text).
+   What cannot be inverted by variable, because the same colour is a background with white text on it (bg-forest-600 text-white) or text
+   on a light background, is adjusted class by class further down:
+     · the white of the cards (`bg-white`), which is not touched in `text-white` nor in the translucent layers of the sidebar;
+     · the light backgrounds and borders of notices (bg-red-50, border-amber-200…) become a translucent tint of the same colour;
+     · the text of those same colours (text-red-700, text-forest-600…) becomes a light variant that reads on a dark background.
+   The rules live in the utilities layer, after the generated ones, with :where() so as not to win over the variants in specificity
+   (`hover:bg-gray-50` must still be able to beat `bg-white`). See skills/frontend.md («Dark theme and contrast»). */
+
+:root[data-theme-applied="dark"] {
+    color-scheme: dark;
+
+    --color-gray-50:  #15120e;
+    --color-gray-100: #262017;
+    --color-gray-200: #352e23;
+    --color-gray-300: #74684f;   /* border of the fields: 3.2:1 on the card (WCAG 1.4.11) */
+    --color-gray-400: #a39580;   /* placeholders and muted text: 5.4:1 on the card, 4.6:1 on gray-200 */
+    --color-gray-500: #b0a28d;
+    --color-gray-600: #bfb39f;
+    --color-gray-700: #cdc3b1;
+    --color-gray-800: #dfd7c7;
+    --color-gray-900: #f1ebde;
+    --color-gray-950: #faf6ee;
+
+    /* The «white» of cards, listings and forms. */
+    --dk-surface: #1c1813;
+
+    /* Tint, stronger tint, line, text and highlighted text of each notice colour. The «ink» and «strong» tones are chosen to reach 4.5:1
+       (WCAG AA) even with a tint over another one (a label on a highlighted row). */
+    --dk-forest-soft:   rgb(143 171 116 / 0.12);
+    --dk-forest-soft2:  rgb(143 171 116 / 0.2);
+    --dk-forest-line:   rgb(143 171 116 / 0.4);
+    --dk-forest-ink:    #b7cca0;
+    --dk-forest-strong: #d0e0bf;
+
+    --dk-red-soft:   rgb(192 129 145 / 0.12);
+    --dk-red-soft2:  rgb(192 129 145 / 0.2);
+    --dk-red-line:   rgb(192 129 145 / 0.4);
+    --dk-red-ink:    #e5a9b8;
+    --dk-red-strong: #f1ccd6;
+
+    --dk-amber-soft:   rgb(214 155 59 / 0.12);
+    --dk-amber-soft2:  rgb(214 155 59 / 0.2);
+    --dk-amber-line:   rgb(214 155 59 / 0.4);
+    --dk-amber-ink:    #e8bb68;
+    --dk-amber-strong: #f2d79d;
+
+    --dk-green-soft:   rgb(74 222 128 / 0.12);
+    --dk-green-soft2:  rgb(74 222 128 / 0.2);
+    --dk-green-line:   rgb(74 222 128 / 0.35);
+    --dk-green-ink:    #86efac;
+    --dk-green-strong: #bbf7d0;
+
+    --dk-blue-soft:   rgb(96 165 250 / 0.12);
+    --dk-blue-soft2:  rgb(96 165 250 / 0.2);
+    --dk-blue-line:   rgb(96 165 250 / 0.35);
+    --dk-blue-ink:    #93c5fd;
+    --dk-blue-strong: #bfdbfe;
+
+    --dk-sky-soft:   rgb(56 189 248 / 0.12);
+    --dk-sky-soft2:  rgb(56 189 248 / 0.2);
+    --dk-sky-line:   rgb(56 189 248 / 0.35);
+    --dk-sky-ink:    #7dd3fc;
+    --dk-sky-strong: #bae6fd;
+
+    --dk-violet-soft:   rgb(167 139 250 / 0.12);
+    --dk-violet-soft2:  rgb(167 139 250 / 0.2);
+    --dk-violet-line:   rgb(167 139 250 / 0.35);
+    --dk-violet-ink:    #c4b5fd;
+    --dk-violet-strong: #ddd6fe;
+
+    --dk-orange-soft:   rgb(251 146 60 / 0.12);
+    --dk-orange-soft2:  rgb(251 146 60 / 0.2);
+    --dk-orange-line:   rgb(251 146 60 / 0.35);
+    --dk-orange-ink:    #fdba74;
+    --dk-orange-strong: #fed7aa;
+
+    --dk-emerald-soft:   rgb(52 211 153 / 0.12);
+    --dk-emerald-soft2:  rgb(52 211 153 / 0.2);
+    --dk-emerald-line:   rgb(52 211 153 / 0.35);
+    --dk-emerald-ink:    #6ee7b7;
+    --dk-emerald-strong: #a7f3d0;
+
+    --dk-rose-soft:   rgb(251 113 133 / 0.12);
+    --dk-rose-soft2:  rgb(251 113 133 / 0.2);
+    --dk-rose-line:   rgb(251 113 133 / 0.35);
+    --dk-rose-ink:    #fda4af;
+    --dk-rose-strong: #fecdd3;
+}
+
+/* The header and footer of the documents (the editor and its preview) imitate a sheet: they stay white, with their dark text, in the dark
+   theme too. Their content carries light backgrounds of its own (a table cell with `background: #eef2ea`), which light text would not read on. */
+html:root[data-theme-applied="dark"] [data-doc-layout-editor-target="preview"],
+html:root[data-theme-applied="dark"] .doc-layout-prose,
+html:root[data-theme-applied="dark"] .doc-layout-editing {
+    background-color: #fff;
+    color: #111827;
+}
+
+/* An explicit page background: without it the canvas colour of the browser would show (almost black) and the contrast tools do not
+   know what is behind the text. */
+html:root[data-theme-applied="dark"] body {
+    background-color: var(--color-gray-50);
+}
+
+@layer utilities {
+    /* Surfaces: cards, forms, fixed bars. The translucent layers of the sidebar (bg-white/5…) are not touched. */
+    :where(:root[data-theme-applied="dark"]) .bg-white { background-color: var(--dk-surface); }
+    :where(:root[data-theme-applied="dark"]) .bg-white\/70 { background-color: color-mix(in oklab, var(--dk-surface) 70%, transparent); }
+    :where(:root[data-theme-applied="dark"]) .bg-white\/80 { background-color: color-mix(in oklab, var(--dk-surface) 80%, transparent); }
+    :where(:root[data-theme-applied="dark"]) .bg-white\/90 { background-color: color-mix(in oklab, var(--dk-surface) 90%, transparent); }
+    :where(:root[data-theme-applied="dark"]) .bg-white\/95 { background-color: color-mix(in oklab, var(--dk-surface) 95%, transparent); }
+
+    /* The dark greys used as a background with white text on it keep their light-theme value (inverting them would give white on light). */
+    :where(:root[data-theme-applied="dark"]) .bg-gray-500 { background-color: #766450; }
+    :where(:root[data-theme-applied="dark"]) .bg-gray-600 { background-color: #695a49; }
+    :where(:root[data-theme-applied="dark"]) .bg-gray-700 { background-color: #5e5044; }
+    :where(:root[data-theme-applied="dark"]) .border-gray-500 { border-color: #766450; }
+
+    /* Brand green: tints and text. */
+    :where(:root[data-theme-applied="dark"]) :is(.bg-forest-50, .bg-forest-50\/30, .bg-forest-50\/40, .bg-forest-50\/50, .bg-forest-50\/60) { background-color: var(--dk-forest-soft); }
+    :where(:root[data-theme-applied="dark"]) :is(.bg-forest-100, .bg-forest-200) { background-color: var(--dk-forest-soft2); }
+    :where(:root[data-theme-applied="dark"]) :is(.border-forest-100, .border-forest-200, .border-forest-300, .ring-forest-100, .ring-forest-200, .divide-forest-100) { border-color: var(--dk-forest-line); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-forest-500, .text-forest-600, .text-forest-700) { color: var(--dk-forest-ink); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-forest-800, .text-forest-900, .text-forest-950) { color: var(--dk-forest-strong); }
+
+    /* Notices of colour. */
+    :where(:root[data-theme-applied="dark"]) :is(.bg-red-50, .bg-red-50\/40, .bg-red-50\/60) { background-color: var(--dk-red-soft); }
+    :where(:root[data-theme-applied="dark"]) :is(.bg-red-100, .bg-red-200) { background-color: var(--dk-red-soft2); }
+    :where(:root[data-theme-applied="dark"]) :is(.border-red-100, .border-red-200, .border-red-300) { border-color: var(--dk-red-line); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-red-500, .text-red-600, .text-red-700) { color: var(--dk-red-ink); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-red-800, .text-red-900, .text-red-950) { color: var(--dk-red-strong); }
+
+    :where(:root[data-theme-applied="dark"]) :is(.bg-amber-50, .bg-amber-50\/40, .bg-amber-50\/50, .bg-amber-50\/60) { background-color: var(--dk-amber-soft); }
+    :where(:root[data-theme-applied="dark"]) :is(.bg-amber-100, .bg-amber-200) { background-color: var(--dk-amber-soft2); }
+    :where(:root[data-theme-applied="dark"]) :is(.border-amber-100, .border-amber-200, .border-amber-300, .divide-amber-100) { border-color: var(--dk-amber-line); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-amber-500, .text-amber-600, .text-amber-700) { color: var(--dk-amber-ink); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-amber-800, .text-amber-900) { color: var(--dk-amber-strong); }
+
+    :where(:root[data-theme-applied="dark"]) :is(.bg-green-50) { background-color: var(--dk-green-soft); }
+    :where(:root[data-theme-applied="dark"]) :is(.bg-green-100, .bg-green-200) { background-color: var(--dk-green-soft2); }
+    :where(:root[data-theme-applied="dark"]) :is(.border-green-200, .border-green-300) { border-color: var(--dk-green-line); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-green-600, .text-green-700) { color: var(--dk-green-ink); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-green-800, .text-green-900) { color: var(--dk-green-strong); }
+
+    :where(:root[data-theme-applied="dark"]) :is(.bg-blue-50) { background-color: var(--dk-blue-soft); }
+    :where(:root[data-theme-applied="dark"]) :is(.border-blue-200) { border-color: var(--dk-blue-line); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-blue-500, .text-blue-600, .text-blue-700) { color: var(--dk-blue-ink); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-blue-800) { color: var(--dk-blue-strong); }
+
+    :where(:root[data-theme-applied="dark"]) :is(.bg-sky-50, .bg-sky-50\/60) { background-color: var(--dk-sky-soft); }
+    :where(:root[data-theme-applied="dark"]) :is(.bg-sky-100) { background-color: var(--dk-sky-soft2); }
+    :where(:root[data-theme-applied="dark"]) :is(.border-sky-100, .border-sky-200) { border-color: var(--dk-sky-line); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-sky-600, .text-sky-700) { color: var(--dk-sky-ink); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-sky-800, .text-sky-900) { color: var(--dk-sky-strong); }
+
+    :where(:root[data-theme-applied="dark"]) :is(.bg-violet-50, .bg-violet-50\/50, .bg-violet-50\/60, .bg-indigo-50, .bg-purple-50) { background-color: var(--dk-violet-soft); }
+    :where(:root[data-theme-applied="dark"]) :is(.bg-violet-100, .bg-purple-100) { background-color: var(--dk-violet-soft2); }
+    :where(:root[data-theme-applied="dark"]) :is(.border-violet-100, .border-violet-200, .border-violet-300, .border-indigo-200, .border-indigo-300, .border-purple-200) { border-color: var(--dk-violet-line); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-violet-600, .text-violet-700, .text-indigo-600) { color: var(--dk-violet-ink); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-violet-800, .text-violet-900, .text-purple-800, .text-indigo-800) { color: var(--dk-violet-strong); }
+
+    :where(:root[data-theme-applied="dark"]) :is(.bg-orange-50, .bg-orange-50\/60) { background-color: var(--dk-orange-soft); }
+    :where(:root[data-theme-applied="dark"]) :is(.bg-orange-100, .bg-orange-200) { background-color: var(--dk-orange-soft2); }
+    :where(:root[data-theme-applied="dark"]) :is(.border-orange-200) { border-color: var(--dk-orange-line); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-orange-500, .text-orange-700) { color: var(--dk-orange-ink); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-orange-800, .text-orange-900) { color: var(--dk-orange-strong); }
+
+    :where(:root[data-theme-applied="dark"]) :is(.bg-emerald-50) { background-color: var(--dk-emerald-soft); }
+    :where(:root[data-theme-applied="dark"]) :is(.border-emerald-200) { border-color: var(--dk-emerald-line); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-emerald-500, .text-emerald-600) { color: var(--dk-emerald-ink); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-emerald-800) { color: var(--dk-emerald-strong); }
+
+    :where(:root[data-theme-applied="dark"]) :is(.bg-rose-50, .bg-rose-50\/60) { background-color: var(--dk-rose-soft); }
+    :where(:root[data-theme-applied="dark"]) :is(.bg-rose-100) { background-color: var(--dk-rose-soft2); }
+    :where(:root[data-theme-applied="dark"]) :is(.border-rose-100, .border-rose-200) { border-color: var(--dk-rose-line); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-rose-500, .text-rose-600, .text-rose-700) { color: var(--dk-rose-ink); }
+    :where(:root[data-theme-applied="dark"]) :is(.text-rose-800, .text-rose-900) { color: var(--dk-rose-strong); }
+}
+
+/* State variants (hover, focus, checked, active): the same as above for the light colours that change when the pointer goes over them or
+   a field is focused (`focus:bg-white` on the inputs, `hover:bg-red-50` on the delete buttons…). With `(hover: hover)` like the generated
+   ones, so that on a touch screen the «hovered» background does not stay after a tap. */
+@layer utilities {
+    :where(:root[data-theme-applied="dark"]) :is(.focus\:bg-white:focus, .checked\:bg-white:checked) { background-color: var(--dk-surface); }
+    :where(:root[data-theme-applied="dark"]) :is(.has-\[\:checked\]\:bg-forest-50:has(:checked), .has-checked\:bg-forest-50:has(:checked)) { background-color: var(--dk-forest-soft); }
+    :where(:root[data-theme-applied="dark"]) :is(.has-\[\:checked\]\:bg-red-50:has(:checked)) { background-color: var(--dk-red-soft); }
+    :where(:root[data-theme-applied="dark"]) :is(.has-checked\:text-forest-800:has(:checked)) { color: var(--dk-forest-strong); }
+
+    @media (hover: hover) {
+        :where(:root[data-theme-applied="dark"]) .hover\:bg-white:hover { background-color: var(--dk-surface); }
+        :where(:root[data-theme-applied="dark"]) :is(.hover\:bg-forest-50:hover, .hover\:bg-forest-50\/30:hover, .hover\:bg-forest-50\/40:hover, .hover\:bg-forest-50\/50:hover) { background-color: var(--dk-forest-soft); }
+        :where(:root[data-theme-applied="dark"]) .hover\:bg-forest-100:hover { background-color: var(--dk-forest-soft2); }
+        :where(:root[data-theme-applied="dark"]) :is(.hover\:border-forest-200:hover, .hover\:border-forest-300:hover) { border-color: var(--dk-forest-line); }
+        :where(:root[data-theme-applied="dark"]) :where(.group):hover :is(.group-hover\:border-forest-300) { border-color: var(--dk-forest-line); }
+        :where(:root[data-theme-applied="dark"]) :is(.hover\:text-forest-500:hover, .hover\:text-forest-600:hover, .hover\:text-forest-700:hover, .hover\:text-forest-800:hover, .hover\:text-forest-900:hover, .hover\:text-forest-950:hover) { color: var(--dk-forest-strong); }
+        :where(:root[data-theme-applied="dark"]) :where(.group):hover :is(.group-hover\:text-forest-500, .group-hover\:text-forest-700, .group-hover\:text-forest-800) { color: var(--dk-forest-strong); }
+
+        :where(:root[data-theme-applied="dark"]) :is(.hover\:bg-red-50:hover) { background-color: var(--dk-red-soft); }
+        :where(:root[data-theme-applied="dark"]) :is(.hover\:bg-red-100:hover) { background-color: var(--dk-red-soft2); }
+        :where(:root[data-theme-applied="dark"]) :is(.hover\:border-red-200:hover, .hover\:border-red-300:hover) { border-color: var(--dk-red-line); }
+        :where(:root[data-theme-applied="dark"]) :is(.hover\:text-red-500:hover, .hover\:text-red-600:hover, .hover\:text-red-700:hover, .hover\:text-red-800:hover) { color: var(--dk-red-strong); }
+
+        :where(:root[data-theme-applied="dark"]) .hover\:bg-amber-50:hover { background-color: var(--dk-amber-soft); }
+        :where(:root[data-theme-applied="dark"]) :is(.hover\:bg-amber-100:hover, .hover\:bg-amber-200:hover) { background-color: var(--dk-amber-soft2); }
+        :where(:root[data-theme-applied="dark"]) :is(.hover\:border-amber-200:hover, .hover\:border-amber-300:hover) { border-color: var(--dk-amber-line); }
+        :where(:root[data-theme-applied="dark"]) :is(.hover\:text-amber-600:hover, .hover\:text-amber-700:hover) { color: var(--dk-amber-strong); }
+        :where(:root[data-theme-applied="dark"]) .hover\:bg-green-50:hover { background-color: var(--dk-green-soft); }
+        :where(:root[data-theme-applied="dark"]) .hover\:bg-green-100:hover { background-color: var(--dk-green-soft2); }
+        :where(:root[data-theme-applied="dark"]) .hover\:border-green-300:hover { border-color: var(--dk-green-line); }
+        :where(:root[data-theme-applied="dark"]) .hover\:bg-sky-50:hover { background-color: var(--dk-sky-soft); }
+        :where(:root[data-theme-applied="dark"]) :is(.hover\:border-sky-200:hover, .hover\:border-sky-300:hover) { border-color: var(--dk-sky-line); }
+        :where(:root[data-theme-applied="dark"]) .hover\:bg-violet-50:hover { background-color: var(--dk-violet-soft); }
+        :where(:root[data-theme-applied="dark"]) .hover\:bg-violet-100:hover { background-color: var(--dk-violet-soft2); }
+        :where(:root[data-theme-applied="dark"]) :is(.hover\:border-violet-200:hover) { border-color: var(--dk-violet-line); }
+        :where(:root[data-theme-applied="dark"]) .hover\:text-violet-500:hover { color: var(--dk-violet-strong); }
+        :where(:root[data-theme-applied="dark"]) .hover\:bg-indigo-50:hover { background-color: var(--dk-violet-soft); }
+        :where(:root[data-theme-applied="dark"]) .hover\:border-indigo-300:hover { border-color: var(--dk-violet-line); }
+        :where(:root[data-theme-applied="dark"]) .hover\:bg-orange-100:hover { background-color: var(--dk-orange-soft2); }
+        :where(:root[data-theme-applied="dark"]) .hover\:bg-rose-100:hover { background-color: var(--dk-rose-soft2); }
+        :where(:root[data-theme-applied="dark"]) :is(.hover\:border-rose-200:hover) { border-color: var(--dk-rose-line); }
+    }
+}
+
+/* Native drop-downs: the chevron drawn by app.css (a data: URL, so it has to be repeated with the light colour). */
+:root[data-theme-applied="dark"] select:not([multiple]):not([size]) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23a39580' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+}
+
+/* Drop-downs with a search box (Tom Select). Its style sheet (app.css) fixes the colours with plain selectors that come after this file;
+   they are beaten by going up one step in specificity with the tag name (`html:root`; repeating `:root` does not work: the minifier
+   deduplicates it). */
+html:root[data-theme-applied="dark"] .ts-control {
+    background-color: var(--color-gray-50) !important;
+    border-color: var(--color-gray-300) !important;
+    color: var(--color-gray-800);
+}
+html:root[data-theme-applied="dark"] .ts-control:focus-within {
+    background-color: var(--dk-surface) !important;
+    border-color: var(--color-forest-500) !important;
+}
+html:root[data-theme-applied="dark"] .ts-dropdown {
+    border-color: var(--color-gray-300) !important;
+}
+html:root[data-theme-applied="dark"] .ts-wrapper .ts-control {
+    background: var(--color-gray-50);
+    background-image: none;
+    border-color: var(--color-gray-300);
+    color: var(--color-gray-800);
+    box-shadow: none;
+}
+html:root[data-theme-applied="dark"] .ts-wrapper.focus .ts-control,
+html:root[data-theme-applied="dark"] .ts-wrapper.dropdown-active .ts-control,
+html:root[data-theme-applied="dark"] .ts-wrapper.single.input-active .ts-control {
+    background: var(--dk-surface);
+    border-color: var(--color-forest-500);
+}
+html:root[data-theme-applied="dark"] .ts-wrapper.has-error .ts-control {
+    background: var(--dk-red-soft);
+    border-color: var(--dk-red-line);
+}
+html:root[data-theme-applied="dark"] .ts-control input,
+html:root[data-theme-applied="dark"] .ts-wrapper .ts-control > input {
+    color: var(--color-gray-900);
+}
+html:root[data-theme-applied="dark"] .ts-wrapper .ts-control > input::placeholder {
+    color: var(--color-gray-400);
+}
+html:root[data-theme-applied="dark"] .ts-wrapper.single .ts-control::after {
+    border-color: var(--color-gray-500) transparent transparent transparent;
+}
+html:root[data-theme-applied="dark"] .ts-wrapper.single.dropdown-active .ts-control::after {
+    border-color: transparent transparent var(--color-gray-500) transparent;
+}
+html:root[data-theme-applied="dark"] .ts-wrapper.multi .ts-control > .item,
+html:root[data-theme-applied="dark"] .ts-wrapper.multi .ts-control > div {
+    background: var(--dk-forest-soft2);
+    background-image: none;
+    border-color: var(--dk-forest-line);
+    color: var(--dk-forest-strong);
+    box-shadow: none;
+    text-shadow: none;
+}
+html:root[data-theme-applied="dark"] .ts-wrapper.multi .ts-control > .item.active,
+html:root[data-theme-applied="dark"] .ts-wrapper.multi .ts-control > div.active {
+    background: var(--dk-forest-line);
+    border-color: var(--color-forest-400);
+    color: var(--color-gray-900);
+}
+html:root[data-theme-applied="dark"] .ts-wrapper.multi .ts-control > .item .remove {
+    background: var(--dk-forest-soft2);
+    color: var(--dk-forest-ink);
+    border-color: var(--dk-forest-line);
+}
+html:root[data-theme-applied="dark"] .ts-wrapper.multi .ts-control > .item .remove:hover {
+    background: var(--dk-forest-line);
+}
+html:root[data-theme-applied="dark"] .ts-dropdown {
+    background: var(--dk-surface);
+    border-color: var(--color-gray-300);
+    color: var(--color-gray-800);
+    box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.6);
+}
+html:root[data-theme-applied="dark"] .ts-dropdown .option,
+html:root[data-theme-applied="dark"] .ts-dropdown .optgroup-header,
+html:root[data-theme-applied="dark"] .ts-dropdown .no-results,
+html:root[data-theme-applied="dark"] .ts-dropdown .create {
+    color: var(--color-gray-800);
+}
+html:root[data-theme-applied="dark"] .ts-dropdown .optgroup-header {
+    background: var(--color-gray-100);
+    color: var(--color-gray-600);
+}
+html:root[data-theme-applied="dark"] .ts-dropdown .optgroup {
+    border-top-color: var(--color-gray-200);
+}
+html:root[data-theme-applied="dark"] .ts-dropdown .active,
+html:root[data-theme-applied="dark"] .ts-dropdown [data-selectable].option:hover {
+    background: var(--color-gray-100);
+    color: var(--color-gray-900);
+}
+html:root[data-theme-applied="dark"] .ts-dropdown [data-selectable] .highlight {
+    background: var(--dk-forest-line);
+    color: inherit;
+}
+html:root[data-theme-applied="dark"] .ts-dropdown .create {
+    color: var(--color-gray-500);
+}
+/* The «programme › level › group» options of the group pickers (app.css, .ts-group-*). */
+html:root[data-theme-applied="dark"] .ts-group-option .ts-group-programme { color: var(--color-gray-900); }
+html:root[data-theme-applied="dark"] .ts-group-option .ts-group-level { color: var(--color-gray-500); }
+html:root[data-theme-applied="dark"] .ts-group-option .ts-group-name { color: var(--color-gray-500); }
+html:root[data-theme-applied="dark"] .ts-group-item .ts-sep { color: var(--color-gray-400); }
+
+/* Charts drawn on the server as SVG with colours fixed in attributes (the indicators' lines): a light neutral line that would vanish
+   on the dark card, and the dark green of the series that would not be seen on it. */
+:root[data-theme-applied="dark"] svg [stroke="#c9bfae"] { stroke: var(--color-gray-300); }
+:root[data-theme-applied="dark"] svg [stroke="#3f5a33"] { stroke: var(--dk-forest-ink); }
+:root[data-theme-applied="dark"] svg [fill="#3f5a33"] { fill: var(--dk-forest-ink); }
+:root[data-theme-applied="dark"] svg [stroke="#5d7a4e"] { stroke: var(--color-forest-400); }
+
+/* The rich-text editor (Tiptap, assets/utils/rich_text_editor.js; app.css `.rich-*`): its box, toolbar and buttons use the light forest
+   variables and a plain white. */
+html:root[data-theme-applied="dark"] .rich-box { background: var(--dk-surface); border-color: var(--dk-forest-line); }
+html:root[data-theme-applied="dark"] .rich-box:focus-within { border-color: var(--color-forest-500); }
+html:root[data-theme-applied="dark"] .rich-toolbar { background: var(--dk-forest-soft); border-bottom-color: var(--dk-forest-line); }
+html:root[data-theme-applied="dark"] .rich-btn { color: var(--dk-forest-ink); }
+html:root[data-theme-applied="dark"] .rich-btn:hover { background: var(--dk-surface); border-color: var(--dk-forest-line); color: var(--dk-forest-strong); }
+html:root[data-theme-applied="dark"] .rich-btn.is-active { background: var(--dk-forest-soft2); border-color: var(--dk-forest-line); color: var(--dk-forest-strong); }
+html:root[data-theme-applied="dark"] .rich-btn-text { background: var(--dk-surface); border-color: var(--dk-forest-line); }
+html:root[data-theme-applied="dark"] .rich-sep { background: var(--dk-forest-line); }
+html:root[data-theme-applied="dark"] .rich-linkbar { background: var(--dk-surface); border-bottom-color: var(--dk-forest-line); }
+html:root[data-theme-applied="dark"] .rich-url { border-color: var(--dk-forest-line); background: var(--color-gray-50); color: var(--color-gray-900); }
+html:root[data-theme-applied="dark"] .rich-content a { color: var(--dk-forest-ink); }
+
+/* The formula and reference editor of the models (assets/utils/formula_editor.js; app.css `.fx-*`): white box and buttons, and the
+   syntax colours of a light background (dark violet, blue, brown…), which here become their light counterparts. The pills carry a
+   pastel background of their own with dark text, so they read as they are. */
+html:root[data-theme-applied="dark"] .fx-editor { background: var(--color-gray-50); }
+html:root[data-theme-applied="dark"] .fx-formula.is-invalid .fx-editor { border-color: var(--dk-red-line); }
+html:root[data-theme-applied="dark"] .fx-tool { background: var(--dk-surface); color: var(--color-gray-700); }
+html:root[data-theme-applied="dark"] .fx-tool:hover { background: var(--color-gray-100); }
+html:root[data-theme-applied="dark"] .fx-tool-ghost { background: transparent; color: var(--dk-forest-ink); }
+html:root[data-theme-applied="dark"] .fx-fn { color: var(--dk-violet-ink); }
+html:root[data-theme-applied="dark"] .fx-fn:hover { background: var(--dk-violet-soft2); }
+html:root[data-theme-applied="dark"] .fx-num { color: var(--dk-sky-ink); }
+html:root[data-theme-applied="dark"] .fx-str { color: var(--dk-amber-ink); }
+html:root[data-theme-applied="dark"] .fx-bool { color: #5eead4; }
+html:root[data-theme-applied="dark"] .fx-op,
+html:root[data-theme-applied="dark"] .fx-sep { color: var(--color-gray-500); }
+html:root[data-theme-applied="dark"] .fx-name,
+html:root[data-theme-applied="dark"] .fx-bad { color: var(--dk-red-ink); }
+html:root[data-theme-applied="dark"] .fx-paren-0 { color: var(--dk-forest-ink); }
+html:root[data-theme-applied="dark"] .fx-paren-1 { color: var(--dk-sky-ink); }
+html:root[data-theme-applied="dark"] .fx-paren-2 { color: #f0abfc; }
+html:root[data-theme-applied="dark"] .fx-paren-3 { color: var(--dk-amber-ink); }
+html:root[data-theme-applied="dark"] .fx-paren-bad { color: var(--dk-red-ink); background: var(--dk-red-soft2); }
+html:root[data-theme-applied="dark"] .fx-paren-match { background: rgb(250 204 21 / 0.25); box-shadow: 0 0 0 1px rgb(250 204 21 / 0.6); }
+html:root[data-theme-applied="dark"] .fx-signature { color: var(--color-gray-700); }
+html:root[data-theme-applied="dark"] .fx-signature code { color: var(--dk-violet-ink); }
+html:root[data-theme-applied="dark"] .fx-signature strong { background: var(--dk-violet-soft2); }
+html:root[data-theme-applied="dark"] .fx-msg-error { color: var(--dk-red-ink); }
+html:root[data-theme-applied="dark"] .fx-msg-warn { color: var(--dk-amber-ink); }
+html:root[data-theme-applied="dark"] .fx-fix { border-color: var(--dk-red-line); color: var(--dk-red-strong); }
+html:root[data-theme-applied="dark"] .fx-menu { background: var(--dk-surface); box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.6), 0 4px 6px -4px rgb(0 0 0 / 0.5); }
+html:root[data-theme-applied="dark"] .fx-menu-label { color: var(--color-gray-800); }
+html:root[data-theme-applied="dark"] .fx-menu-label.fx-mono { color: var(--dk-violet-ink); }
+html:root[data-theme-applied="dark"] .fx-menu-item.is-active { background: var(--dk-forest-soft); }
+html:root[data-theme-applied="dark"] .fx-menu-search { background: var(--color-gray-50); color: var(--color-gray-900); }

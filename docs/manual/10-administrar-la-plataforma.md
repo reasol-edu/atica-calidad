@@ -307,6 +307,20 @@ seguidos.
 - **Resultados por página** — número de elementos que se muestran en los listados paginados de la
   aplicación (entre 5 y 100; 20 por defecto). Ajustable solo a nivel personal, desde
   **Mi perfil → Ajustes**.
+- **Tema de la aplicación** — la combinación de colores de la aplicación:
+  **Según el dispositivo** (por defecto: usa la preferencia clara u oscura que tengas en el sistema
+  operativo o el navegador y la sigue si la cambias), **Claro** u **Oscuro**. Cada docente elige el suyo
+  en **Mi perfil → Ajustes → Visualización**. El valor **global** (en **Administración → Ajustes**) es el
+  que ven quienes no han elegido uno y las pantallas de acceso, que se muestran antes de saber quién
+  eres; si se **bloquea**, se aplica a todo el mundo. El tema solo cambia los colores: las capturas del
+  manual están en el claro, y los PDF, los correos y las pantallas de error y mantenimiento (que ya
+  son oscuras) no cambian.
+
+  ![El dashboard de una docente en el tema oscuro: la barra lateral verde, las tarjetas sobre un fondo marrón casi negro y los avisos con tintes translúcidos](img/tema-oscuro.png)
+
+  Los colores de ambos temas cumplen el nivel **AA** de las pautas de accesibilidad (WCAG 2.1): el
+  texto llega a una relación de contraste de 4,5:1 sobre su fondo (3:1 el texto grande y el borde de
+  los campos), también el atenuado de las ayudas y los marcadores de posición.
 
 ### Plantillas de informes
 

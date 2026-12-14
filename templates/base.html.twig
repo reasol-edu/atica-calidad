@@ -1,8 +1,11 @@
 <!DOCTYPE html>
-<html lang="es" class="h-full">
+<html lang="es" class="h-full" data-theme="{% block theme %}{{ ui_theme() }}{% endblock %}">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        {# With the «system» theme it resolves light or dark from the device before painting (no flash); a file of its own, not an inline
+           script, and with the request's nonce because the CSP's 'strict-dynamic' ignores 'self'. #}
+        <script nonce="{{ csp_nonce() }}" src="{{ asset('static/theme.js') }}"></script>
         <title>{% block title %}{{ 'app.welcome'|trans }} · {{ app_name }}{% endblock %}</title>
         <link rel="icon" type="image/png" href="{{ asset('static/favicon-96x96.png') }}" sizes="96x96" />
         <link rel="icon" type="image/svg+xml" href="{{ asset('static/favicon.svg') }}" />
