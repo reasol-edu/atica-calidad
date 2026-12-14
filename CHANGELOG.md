@@ -7,8 +7,13 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+Una migración: la categoría «Mantenimiento» de los ajustes pasa a tener su propio orden. Se aplica sola al arrancar (en Plesk, con
+`doctrine:migrations:migrate`).
+
 ### Fixed
 
+- Ajustes globales: la categoría «Mantenimiento» salía **dos veces** (con «Visualización» en medio) porque ambas compartían el mismo
+  orden. Ahora tiene el suyo, antes de «Visualización». La migración lo aplica a las instalaciones existentes.
 - Una dirección con un identificador mal escrito (por ejemplo `/centro/abc/cursos` o `/eventos/abc/editar`) daba un error del
   servidor (500) en medio centenar de pantallas: ahora da «página no encontrada», como cualquier otra dirección que no existe.
   Quien no ha iniciado sesión sigue yendo primero al acceso.
