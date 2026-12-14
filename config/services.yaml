@@ -9,8 +9,8 @@
 parameters:
     # Application version
     app.name:                   "ÁTICA Calidad"
-    app.version:                "2.19.5"
-    app.pub_date:               "2026-12-11"
+    app.version:                "2.20.0"
+    app.pub_date:               "2026-12-14"
     # The project's repository: footer links and the check for the latest published version (GitHub releases).
     app.repository:             "https://github.com/reasol-edu/atica-calidad"
     # Zona horaria de la aplicación (la que ven las personas y la de «hoy», los plazos y los avisos). Las fechas con hora
