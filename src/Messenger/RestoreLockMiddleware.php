@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Messenger;
 
 use App\Service\Backup\RestoreState;
+use Symfony\Component\Messenger\Attribute\AsMessageMiddleware;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
 use Symfony\Component\Messenger\Middleware\MiddlewareInterface;
@@ -21,6 +22,7 @@ use Symfony\Component\Messenger\Stamp\ReceivedStamp;
  * skipped (the same task comes round again, so nothing is lost); any other message is put back to try again later, without
  * using up its retries.
  */
+#[AsMessageMiddleware('messenger.bus.default')]
 final class RestoreLockMiddleware implements MiddlewareInterface
 {
     /** Milliseconds before a held-back message is tried again. */
