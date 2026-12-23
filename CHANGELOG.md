@@ -7,6 +7,10 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.21.1] - 2026-12-23
+
+Sin migraciones ni cambios de configuración: no hay nada que hacer al actualizar.
+
 ### Fixed
 
 - **Las pantallas que recorren todas las actividades del centro (el seguimiento de actividades, y en menor medida el panel y el calendario)
