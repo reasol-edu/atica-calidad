@@ -9,7 +9,6 @@ use App\MessageHandler\PurgePendingImportsHandler;
 use App\Schedule;
 use App\Service\PendingImportStore;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\Scheduler\Generator\MessageContext;
@@ -41,7 +40,7 @@ final class PurgePendingImportsHandlerTest extends KernelTestCase
     public function testTheScheduleSendsItEveryQuarterOfAnHour(): void
     {
         $triggers = [];
-        foreach ((new Schedule(new ArrayAdapter()))->getSchedule()->getRecurringMessages() as $recurring) {
+        foreach ((new Schedule())->getSchedule()->getRecurringMessages() as $recurring) {
             $now = new \DateTimeImmutable();
             foreach ($recurring->getMessages(new MessageContext('default', $recurring->getId(), $recurring->getTrigger(), $now)) as $message) {
                 if ($message instanceof PurgePendingImportsMessage) {

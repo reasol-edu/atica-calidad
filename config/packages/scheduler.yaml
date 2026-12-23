@@ -1,0 +1,12 @@
+scheduler:
+    # The scheduled messages follow `messenger.routing` like any other message (it will be the default in Symfony 9). None of them is
+    # routed (only e-mails and the indexing of a file are), so the worker that consumes `scheduler_default` runs them itself.
+    use_messenger_routing: true
+
+    schedules:
+        # src/Schedule.php. Stateful, in the application cache as before: a restarted worker carries on where the previous one stopped, and
+        # a job missed while it was down (a deploy, a restore) runs once and not once per missed run.
+        default:
+            stateful: true
+            cache_pool: cache.app
+            process_only_last_missed_run: true

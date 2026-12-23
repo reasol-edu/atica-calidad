@@ -321,7 +321,7 @@ final class ActivitySlotBackfill
             return null;
         }
 
-        return array_values(array_map('strtolower', $parts + [4 => '']));
+        return array_map('strtolower', $parts + [4 => '']);
     }
 
     /**

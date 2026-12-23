@@ -847,7 +847,7 @@ class LoadDemoDataCommand extends Command
 
         return [
             'programaciones' => $programaciones ?? throw new \LogicException('Programaciones didácticas folder was not created.'),
-            'pat' => $pat ?? throw new \LogicException('Planes de Acción Tutorial folder was not created.'),
+            'pat' => $pat,
             'etcp' => $etcp ?? throw new \LogicException('Actas del ETCP folder was not created.'),
             'politica' => $politica ?? throw new \LogicException('Política de Calidad folder was not created.'),
         ];

@@ -7,6 +7,14 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+
+- Actualizado a **Symfony 8.2** (la 8.1 deja de recibir correcciones a finales de enero de 2027) y puestas al día el resto de
+  dependencias: Doctrine ORM 3.8, Symfony UX 3.9, scheb/2fa 8.11, Twig 3.32, OpenSpout 5.16, mPDF 8.3.2, PHPUnit 13.5 y PHPStan 2.4.
+  `composer audit` sigue sin avisos. No cambia nada de lo que ve el profesorado; el cambio es de mantenimiento. En la configuración
+  se quita lo que la 8.2 ya trae por defecto y se atienden sus obsolescencias (rutas de seguridad, planificador, CSRF); el estado del
+  planificador y «solo la última ejecución perdida» pasan de `src/Schedule.php` a `config/packages/scheduler.yaml`.
+
 ## [2.20.0] - 2026-12-14
 
 Dos migraciones: el ajuste «Tema de la aplicación» y el orden propio de la categoría «Mantenimiento» de los ajustes. Se aplican solas

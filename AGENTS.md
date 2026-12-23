@@ -1,7 +1,7 @@
 # Instructions for code agents
 
 This file orients any code agent (Claude Code, Codex, Cursor, Copilot, or other)
-working on **ÁTICA Calidad**, a multi-tenant Symfony 8.1 / PHP 8.4+ web
+working on **ÁTICA Calidad**, a multi-tenant Symfony 8.2 / PHP 8.4+ web
 application for document management supporting a school's quality management
 system (QMS), across educational centres.
 
@@ -13,7 +13,7 @@ repeating them costs real time.
 
 Quick summary (full detail in `skills/overview.md`):
 
-- Backend: Symfony 8.1, Doctrine ORM (PostgreSQL/MySQL/SQLite), PHPStan level `max`.
+- Backend: Symfony 8.2, Doctrine ORM (PostgreSQL/MySQL/SQLite), PHPStan level `max`.
 - Frontend: Symfony UX (Live Components, Stimulus), Tailwind, Asset Mapper — no external bundler.
 - Verification before considering a task done:
   ```bash
