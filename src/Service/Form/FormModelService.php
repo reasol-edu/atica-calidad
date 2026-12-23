@@ -145,7 +145,7 @@ final class FormModelService
     private function deliveredProblems(array $definition, EducationalCentre $centre, ?FormModel $model): array
     {
         $problems = [];
-        $inside   = array_map(static fn (array $b): string => FormDefinition::str($b['key'] ?? ''), FormDeliveredRows::tables($definition));
+        $inside   = array_map(static fn (array $b): string => FormDefinition::str($b['key'] ?? ''), FormDeliveredData::tables($definition));
         foreach (FormDefinition::blocks($definition) as ['block' => $block]) {
             if (($block['type'] ?? '') !== 'table' || ($block['mode'] ?? '') !== 'delivered') {
                 continue;
@@ -166,7 +166,7 @@ final class FormModelService
                 $problems[] = ['code' => 'delivered_model_gone', 'params' => ['%label%' => $label]];
                 continue;
             }
-            $columns = FormDeliveredRows::sourceColumns($block);
+            $columns = FormDeliveredData::sourceColumns($block);
             if ($columns === []) {
                 $problems[] = ['code' => 'delivered_without_columns', 'params' => ['%label%' => $label]];
             }
@@ -199,7 +199,7 @@ final class FormModelService
                     $problems[] = ['code' => 'delivered_table_gone', 'params' => ['%label%' => $label, '%table%' => $tableName, '%model%' => $source->getDocument()->getName()]];
                 }
             } else {
-                $fields = FormDeliveredRows::namedFields($force->getDefinition());
+                $fields = FormDeliveredData::namedFields($force->getDefinition());
             }
             foreach (FormDefinition::listOf($block['columns'] ?? []) as $column) {
                 $name = FormDefinition::str($column['sourceField'] ?? '');
@@ -207,7 +207,7 @@ final class FormModelService
                     continue;
                 }
                 $field = $fields[$name] ?? null;
-                if ($field === null || FormDeliveredRows::columnTypeFor(FieldType::of($field)) !== FieldType::of($column)) {
+                if ($field === null || FormDeliveredData::columnTypeFor(FieldType::of($field)) !== FieldType::of($column)) {
                     $problems[] = ['code' => 'delivered_field_gone', 'params' => ['%column%' => FormDefinition::str($column['label'] ?? ''), '%field%' => $name, '%model%' => $source->getDocument()->getName()]];
                 }
             }
@@ -216,7 +216,7 @@ final class FormModelService
             }
         }
         // A section repeated by a table of deliveries inside another repeating section: one set of copies per outer copy, not supported.
-        foreach (FormDeliveredRows::repeatedSections($definition) as ['section' => $section, 'nested' => $nested]) {
+        foreach (FormDeliveredData::repeatedSections($definition) as ['section' => $section, 'nested' => $nested]) {
             if ($nested) {
                 $problems[] = ['code' => 'repeat_delivered_nested', 'params' => ['%section%' => FormDefinition::str($section['title'] ?? '')]];
             }
@@ -237,7 +237,7 @@ final class FormModelService
             return false;
         }
         $seen[$id] = true;
-        foreach (FormDeliveredRows::tables($this->modelRevisions->findInForce($model)?->getDefinition() ?? []) as $block) {
+        foreach (FormDeliveredData::tables($this->modelRevisions->findInForce($model)?->getDefinition() ?? []) as $block) {
             $next = FormDefinition::str($block['sourceModel'] ?? '');
             if ($next === $target->getId()->toRfc4122()) {
                 return true;

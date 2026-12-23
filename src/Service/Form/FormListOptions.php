@@ -130,7 +130,7 @@ final class FormListOptions
     {
         // The rows of the tables of deliveries are in the data too (what was read last): every path that expands a draft's definition
         // passes here, so none of them normalizes a draft against a table with no rows (which would drop them, and what was typed).
-        $definition = FormDeliveredRows::rowsFromData($definition, $data);
+        $definition = FormDeliveredData::rowsFromData($definition, $data);
         if (!self::usesLists($definition)) {
             return $definition;
         }
@@ -428,7 +428,7 @@ final class FormListOptions
     public function delivered(FormSubmissionRevision $filled): array
     {
         // The rows of its tables of deliveries: the ones read when it was delivered (they travel with the data).
-        $definition = FormDeliveredRows::rowsFromData($filled->getModelRevision()->getDefinition(), $filled->getData());
+        $definition = FormDeliveredData::rowsFromData($filled->getModelRevision()->getDefinition(), $filled->getData());
         $snapshot   = $filled->getOptionsSnapshot() ?? [];
         if (!self::usesLists($definition)) {
             return $definition;

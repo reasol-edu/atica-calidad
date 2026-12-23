@@ -191,7 +191,7 @@ final class FormModelPorter
         }
         $definition = $this->sourceModels($definition, static fn (string $title): string => $ids[mb_strtolower(trim($title))] ?? '');
         $unsourced  = [];
-        foreach (FormDeliveredRows::tables($definition) as $block) {
+        foreach (FormDeliveredData::tables($definition) as $block) {
             if (FormDefinition::str($block['sourceModel'] ?? '') === '') {
                 $unsourced[] = FormDefinition::str($block['label'] ?? '');
             }

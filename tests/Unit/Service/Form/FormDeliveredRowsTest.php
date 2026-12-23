@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Service\Form;
 
 use App\Service\Form\FormDefinitionNormalizer;
+use App\Service\Form\FormDeliveredData;
 use App\Service\Form\FormDeliveredRows;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
@@ -72,26 +73,26 @@ final class FormDeliveredRowsTest extends TestCase
 
     public function testTheValueOfEachTypeOfField(): void
     {
-        self::assertSame(12.5, FormDeliveredRows::value(['fieldType' => 'number'], 12.5));
-        self::assertSame(80, FormDeliveredRows::value(['fieldType' => 'calculated'], 80));
-        self::assertNull(FormDeliveredRows::value(['fieldType' => 'calculated'], true), 'a calculated yes/no is not a number');
-        self::assertSame(4, FormDeliveredRows::value(['fieldType' => 'scale'], 4));
-        self::assertSame('Bien', FormDeliveredRows::value(['fieldType' => 'short'], 'Bien'));
-        self::assertSame('<p>Uno <strong>y</strong></p><ul><li>Dos</li></ul>', FormDeliveredRows::value(['fieldType' => 'long'], '<p>Uno <strong>y</strong></p><ul><li>Dos</li></ul>'), 'a rich text keeps its formatting');
-        self::assertSame('<p>Uno</p><p>Dos</p>', FormDeliveredRows::value(['fieldType' => 'long'], "Uno\n\nDos"), 'a plain one becomes its paragraphs');
-        self::assertNull(FormDeliveredRows::value(['fieldType' => 'long'], '<p> </p>'), 'an empty one is nothing');
-        self::assertSame('2026-12-03', FormDeliveredRows::value(['fieldType' => 'date'], '2026-12-03'));
-        self::assertFalse(FormDeliveredRows::value(['fieldType' => 'bool'], false));
+        self::assertSame(12.5, FormDeliveredData::value(['fieldType' => 'number'], 12.5));
+        self::assertSame(80, FormDeliveredData::value(['fieldType' => 'calculated'], 80));
+        self::assertNull(FormDeliveredData::value(['fieldType' => 'calculated'], true), 'a calculated yes/no is not a number');
+        self::assertSame(4, FormDeliveredData::value(['fieldType' => 'scale'], 4));
+        self::assertSame('Bien', FormDeliveredData::value(['fieldType' => 'short'], 'Bien'));
+        self::assertSame('<p>Uno <strong>y</strong></p><ul><li>Dos</li></ul>', FormDeliveredData::value(['fieldType' => 'long'], '<p>Uno <strong>y</strong></p><ul><li>Dos</li></ul>'), 'a rich text keeps its formatting');
+        self::assertSame('<p>Uno</p><p>Dos</p>', FormDeliveredData::value(['fieldType' => 'long'], "Uno\n\nDos"), 'a plain one becomes its paragraphs');
+        self::assertNull(FormDeliveredData::value(['fieldType' => 'long'], '<p> </p>'), 'an empty one is nothing');
+        self::assertSame('2026-12-03', FormDeliveredData::value(['fieldType' => 'date'], '2026-12-03'));
+        self::assertFalse(FormDeliveredData::value(['fieldType' => 'bool'], false));
         $choice = ['key' => 'c', 'fieldType' => 'multichoice', 'options' => [['key' => 'a', 'label' => 'Uno'], ['key' => 'b', 'label' => 'Dos']]];
-        self::assertSame('Uno, Dos', FormDeliveredRows::value($choice, ['a', 'b']));
-        self::assertSame('De la lista', FormDeliveredRows::value(['key' => 'c', 'fieldType' => 'choice', 'options' => []], 'x', ['c' => [['key' => 'x', 'label' => 'De la lista']]]), 'a list option from the snapshot');
-        self::assertNull(FormDeliveredRows::value(['fieldType' => 'attachment'], [['id' => 'x']]));
-        self::assertNull(FormDeliveredRows::value(['fieldType' => 'number'], null));
+        self::assertSame('Uno, Dos', FormDeliveredData::value($choice, ['a', 'b']));
+        self::assertSame('De la lista', FormDeliveredData::value(['key' => 'c', 'fieldType' => 'choice', 'options' => []], 'x', ['c' => [['key' => 'x', 'label' => 'De la lista']]]), 'a list option from the snapshot');
+        self::assertNull(FormDeliveredData::value(['fieldType' => 'attachment'], [['id' => 'x']]));
+        self::assertNull(FormDeliveredData::value(['fieldType' => 'number'], null));
     }
 
     public function testOnlyTheNamedFieldsOfTheDocumentItselfCanBeRead(): void
     {
-        $fields = FormDeliveredRows::namedFields(['sections' => [
+        $fields = FormDeliveredData::namedFields(['sections' => [
             ['blocks' => [
                 ['type' => 'field', 'key' => 'h', 'name' => 'horas', 'fieldType' => 'number'],
                 ['type' => 'field', 'key' => 'n', 'name' => '', 'fieldType' => 'number'],
@@ -119,7 +120,7 @@ final class FormDeliveredRowsTest extends TestCase
         ]]];
         $rows = [['key' => 'r3', 'status' => 'none'], ['key' => 'r2', 'status' => 'delivered'], ['key' => 'r1', 'status' => 'delivered']];
 
-        $after = FormDeliveredRows::inject($data, $this->reading($rows, ['r2' => [self::HOURS => 25]]));
+        $after = FormDeliveredData::inject($data, $this->reading($rows, ['r2' => [self::HOURS => 25]]));
 
         self::assertSame([
             ['_key' => 'r3'],
@@ -128,7 +129,7 @@ final class FormDeliveredRowsTest extends TestCase
         ], $after['tables'][self::TABLE], 'r1 lost its value (none read now), r2 got the new one, both kept their own text');
         self::assertSame('Revisión', $after['sources'][self::TABLE]['title']);
 
-        $changes = FormDeliveredRows::changes($data, $after, $this->reading($rows, []));
+        $changes = FormDeliveredData::changes($data, $after, $this->reading($rows, []));
         self::assertSame(4, $changes['count'], 'r3 came, «gone» left, r1 and r2 changed');
         self::assertSame([['table' => self::TABLE, 'row' => 'r2', 'column' => self::HOURS], ['table' => self::TABLE, 'row' => 'r1', 'column' => self::HOURS]], $changes['cells']);
     }
@@ -136,29 +137,29 @@ final class FormDeliveredRowsTest extends TestCase
     public function testAChangeOfStateOrApprovalIsAChangeAndOneOfTeachersIsNot(): void
     {
         $rows   = static fn (string $status, ?string $approval, array $teachers): array => [['key' => 'r1', 'status' => $status, 'approval' => $approval, 'teachers' => $teachers]];
-        $before = FormDeliveredRows::inject([], $this->reading($rows('delivered', 'pending', ['Ana']), ['r1' => [self::HOURS => 1]]));
+        $before = FormDeliveredData::inject([], $this->reading($rows('delivered', 'pending', ['Ana']), ['r1' => [self::HOURS => 1]]));
 
-        $same = FormDeliveredRows::inject($before, $this->reading($rows('delivered', 'pending', ['Luis']), ['r1' => [self::HOURS => 1]]));
-        self::assertSame(0, FormDeliveredRows::changes($before, $same, $this->reading([], []))['count']);
+        $same = FormDeliveredData::inject($before, $this->reading($rows('delivered', 'pending', ['Luis']), ['r1' => [self::HOURS => 1]]));
+        self::assertSame(0, FormDeliveredData::changes($before, $same, $this->reading([], []))['count']);
 
-        $approved = FormDeliveredRows::inject($before, $this->reading($rows('delivered', 'approved', ['Ana']), ['r1' => [self::HOURS => 1]]));
-        self::assertSame(['count' => 1, 'cells' => []], FormDeliveredRows::changes($before, $approved, $this->reading([], [])));
+        $approved = FormDeliveredData::inject($before, $this->reading($rows('delivered', 'approved', ['Ana']), ['r1' => [self::HOURS => 1]]));
+        self::assertSame(['count' => 1, 'cells' => []], FormDeliveredData::changes($before, $approved, $this->reading([], [])));
     }
 
     public function testTheRowsOfTheDefinitionComeFromTheData(): void
     {
         $definition = ['sections' => [['blocks' => [['type' => 'table', 'key' => self::TABLE, 'mode' => 'delivered', 'rows' => []]], 'children' => []]]];
-        $data       = FormDeliveredRows::inject([], $this->reading([['key' => 'r1', 'label' => 'Programación', 'status' => 'delivered', 'approval' => 'approved', 'teachers' => ['Noelia']]], []));
+        $data       = FormDeliveredData::inject([], $this->reading([['key' => 'r1', 'label' => 'Programación', 'status' => 'delivered', 'approval' => 'approved', 'teachers' => ['Noelia']]], []));
 
-        $rows = FormDeliveredRows::rowsFromData($definition, $data)['sections'][0]['blocks'][0]['rows'];
+        $rows = FormDeliveredData::rowsFromData($definition, $data)['sections'][0]['blocks'][0]['rows'];
 
         self::assertSame([['key' => 'r1', 'slot' => '', 'label' => 'Programación', 'status' => 'delivered', 'approval' => 'approved', 'revision' => null, 'document' => null, 'teachers' => ['Noelia']]], $rows);
-        self::assertSame([], FormDeliveredRows::rowsFromData($definition, [])['sections'][0]['blocks'][0]['rows'], 'nothing read, no rows');
+        self::assertSame([], FormDeliveredData::rowsFromData($definition, [])['sections'][0]['blocks'][0]['rows'], 'nothing read, no rows');
     }
 
     public function testTheSourcesKeepOnlyTheirShape(): void
     {
-        $clean = FormDeliveredRows::clean([
+        $clean = FormDeliveredData::clean([
             self::TABLE => ['activity' => 'no', 'title' => 'T', 'at' => 'x', 'assumedAll' => 'yes', 'evil' => 1, 'rows' => [
                 ['key' => self::OWN, 'status' => 'hacked', 'approval' => 'approved', 'version' => '2', 'teachers' => ['Ana', 3]],
                 ['key' => 'not-a-uuid'],
@@ -183,7 +184,7 @@ final class FormDeliveredRowsTest extends TestCase
         $saved      = ['tables' => [self::TABLE => [['_key' => 'r1', self::HOURS => 10], ['_key' => 'r2']]], 'sources' => ['s' => 1]];
         $raw        = ['tables' => [self::TABLE => [['_key' => 'r1', self::HOURS => 999, self::OWN => 'Mío'], ['_key' => 'r2', self::HOURS => 5]]], 'sources' => ['forged' => 1]];
 
-        $kept = FormDeliveredRows::keepSaved($definition, $raw, $saved);
+        $kept = FormDeliveredData::keepSaved($definition, $raw, $saved);
 
         self::assertSame([['_key' => 'r1', self::OWN => 'Mío', self::HOURS => 10], ['_key' => 'r2']], $kept['tables'][self::TABLE]);
         self::assertSame(['s' => 1], $kept['sources']);

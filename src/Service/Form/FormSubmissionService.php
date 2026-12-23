@@ -279,7 +279,7 @@ final class FormSubmissionService
         $saved      = $submission->getDraftData() ?? [];
         $raw        = ['sources' => $saved['sources'] ?? []] + $raw;
         $definition = $this->definitionOf($submission, $raw);
-        $raw        = FormDeliveredRows::keepSaved($definition, $raw, $saved);
+        $raw        = FormDeliveredData::keepSaved($definition, $raw, $saved);
         $data       = $this->attachments->restrict($submission, $definition, $this->normalizer->normalize($definition, $raw));
         $this->recordChanges($submission, $definition, $submission->getDraftData() ?? [], $data, $by);
         $submission->saveDraft($data, $by);
@@ -305,15 +305,15 @@ final class FormSubmissionService
     {
         $data       = $submission->getDraftData() ?? [];
         $definition = $this->definitionOf($submission, $data);
-        if (!$submission->hasDraft() || FormDeliveredRows::tables($definition) === []) {
+        if (!$submission->hasDraft() || FormDeliveredData::tables($definition) === []) {
             return ['data' => $data, 'changed' => ['count' => 0, 'cells' => []], 'lost' => []];
         }
 
         $readings   = $this->deliveredRows->read($definition, $submission->getActivity(), $submission->getCycleYear(), $submission->getSlotKey());
-        $injected   = FormDeliveredRows::inject($data, $readings);
+        $injected   = FormDeliveredData::inject($data, $readings);
         $definition = $this->definitionOf($submission, $injected);
         $fresh      = $this->normalizer->normalize($definition, $injected);
-        $changed    = FormDeliveredRows::changes($data, $fresh, $readings);
+        $changed    = FormDeliveredData::changes($data, $fresh, $readings);
 
         // The moment of the reading is part of what was read only when something else changed (rows, or which activity a table reads,
         // the first time too): otherwise every opening would be a save.
@@ -321,7 +321,7 @@ final class FormSubmissionService
         if ($changed['count'] === 0 && $activities($data) == $activities($fresh)) {
             return ['data' => $data, 'changed' => $changed, 'lost' => []];
         }
-        $lost = FormDeliveredRows::lostSections($definition, $data, $fresh);
+        $lost = FormDeliveredData::lostSections($definition, $data, $fresh);
         if ($lost !== [] && !$allowLoss) {
             return ['data' => $data, 'changed' => $changed, 'lost' => $lost];
         }

@@ -73,7 +73,7 @@ final class LoadDemoEvaluationsCommandTest extends RepositoryTestCase
         }
         self::assertNotNull($slot);
         $definition = self::getContainer()->get(\App\Repository\FormModelRevisionRepository::class)->findInForce($final->getFormModel())->getDefinition();
-        $table      = \App\Service\Form\FormDeliveredRows::tables($definition)[0];
+        $table      = \App\Service\Form\FormDeliveredData::tables($definition)[0];
         $read       = self::getContainer()->get(\App\Service\Form\FormDeliveredRows::class)->read($definition, $final, self::getContainer()->get(\App\Service\ActivityDeadlineChecker::class)->currentCycleKey($final), $slot->key())[$table['key']];
         $rows       = array_column($read['sources']['rows'], null, 'label');
         self::assertSame('partial', $rows['Programación']['status'] ?? null, 'the 1ª delivered, the 2ª not yet');
