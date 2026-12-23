@@ -7,6 +7,7 @@ namespace App\EventSubscriber;
 use App\Entity\Teacher;
 use App\Security\TwoFactor\TwoFactorPolicy;
 use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
+use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorExpirationListener;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -19,7 +20,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * taken to set it up — every page leads there until it is on — instead of being locked out: they logged in with their password,
  * and the setup itself asks for nothing else. Not while acting as someone else (the impersonator already went through it).
  */
-#[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', priority: 0)]
+#[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', after: TwoFactorExpirationListener::class)]
 final class RequireTwoFactorEnrolmentSubscriber
 {
     private const array ALLOWED_ROUTES = [

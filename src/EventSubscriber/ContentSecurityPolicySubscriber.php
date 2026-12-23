@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\EventSubscriber;
 
 use App\Security\ContentSecurityPolicy;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
@@ -14,17 +14,15 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * observed, not enforced. Not on a response that already brings its own policy (the settings images send a strict one), nor on what
  * is not a page (files, JSON, the Live Components' partial renders are HTML fragments that do not load scripts of their own).
  */
-final class ContentSecurityPolicySubscriber implements EventSubscriberInterface
+// A numeric priority, because what it must keep clear of is a group of framework listeners: it runs before ErrorListener::removeCspHeader
+// (-128, which takes the header off the error pages) and before the web profiler's listeners (-1023 and -2048), which read it to add
+// their nonces. See `php bin/console debug:event-dispatcher kernel.response`.
+#[AsEventListener(event: KernelEvents::RESPONSE, method: 'onKernelResponse', priority: -100)]
+final class ContentSecurityPolicySubscriber
 {
     public function __construct(
         private readonly ContentSecurityPolicy $policy,
     ) {}
-
-    public static function getSubscribedEvents(): array
-    {
-        // After the web profiler's own listener (-128) would be too late for it to see the header and add its nonces: run before it.
-        return [KernelEvents::RESPONSE => ['onKernelResponse', -100]];
-    }
 
     public function onKernelResponse(ResponseEvent $event): void
     {

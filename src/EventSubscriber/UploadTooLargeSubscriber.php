@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\EventSubscriber;
 
 use App\Service\UploadLimits;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
@@ -19,18 +19,14 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * Content-Length, before it reaches any controller, for every upload (documents, submissions,
  * PDF templates, imports…), and sends the user back to the previous page with a message.
  *
- * It runs after the firewall (priority 8): only identified users get here.
+ * It runs after the firewall, and after the maintenance mode: only identified users get here, and not while the application is closed.
  */
-final class UploadTooLargeSubscriber implements EventSubscriberInterface
+#[AsEventListener(event: KernelEvents::REQUEST, method: 'onRequest', after: MaintenanceModeSubscriber::class)]
+final class UploadTooLargeSubscriber
 {
     public function __construct(
         private readonly UploadLimits $limits,
     ) {}
-
-    public static function getSubscribedEvents(): array
-    {
-        return [KernelEvents::REQUEST => ['onRequest', 7]];
-    }
 
     public function onRequest(RequestEvent $event): void
     {

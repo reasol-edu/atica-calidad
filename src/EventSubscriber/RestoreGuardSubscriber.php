@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\EventSubscriber;
 
 use App\Service\Backup\RestoreState;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener as IdleConnectionListener;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,7 +25,7 @@ use Twig\Environment;
  *    same (or have other permissions). A session's creation time is renewed on login, so whoever signs
  *    in after the restore is not affected.
  */
-final class RestoreGuardSubscriber implements EventSubscriberInterface
+final class RestoreGuardSubscriber
 {
     /** Static files: the 503 page is standalone, but a browser may ask for the icon or CSS it already knows. */
     private const OPEN_PREFIXES = ['/assets/', '/static/', '/_wdt', '/_profiler'];
@@ -34,15 +35,8 @@ final class RestoreGuardSubscriber implements EventSubscriberInterface
         private readonly Environment $twig,
     ) {}
 
-    public static function getSubscribedEvents(): array
-    {
-        // The security firewall is at 8; the session listener, at 128.
-        return [KernelEvents::REQUEST => [
-            ['blockWhileRestoring', 256],
-            ['closeStaleSessions', 9],
-        ]];
-    }
-
+    // Before what touches the database connection and the session: during a restore all it looks at is a file.
+    #[AsEventListener(event: KernelEvents::REQUEST, before: [IdleConnectionListener::class, 'session_listener'])]
     public function blockWhileRestoring(RequestEvent $event): void
     {
         $request = $event->getRequest();
@@ -57,6 +51,8 @@ final class RestoreGuardSubscriber implements EventSubscriberInterface
         ));
     }
 
+    // Right before the firewall reloads the user from a session that may be older than the restore.
+    #[AsEventListener(event: KernelEvents::REQUEST, before: 'security.firewall')]
     public function closeStaleSessions(RequestEvent $event): void
     {
         $request = $event->getRequest();

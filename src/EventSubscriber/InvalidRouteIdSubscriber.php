@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\EventSubscriber;
 
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -16,16 +16,12 @@ use Symfony\Component\Uid\Uuid;
  * here, for every route at once, instead of repeating `Requirement::UUID` in each one (the routes that already carry it are
  * never reached: the router does not match them).
  *
- * It runs after the firewall (priority 8), so whoever has not signed in goes to the login as on any other URL, and before the
- * listeners that already look up the centre in the URL (TenantContextSubscriber, priority 4).
+ * It runs after the firewall, so whoever has not signed in goes to the login as on any other URL, and before the listeners that
+ * already look up the centre in the URL (TenantContextSubscriber): it is the first of the application's own after the firewall.
  */
-final class InvalidRouteIdSubscriber implements EventSubscriberInterface
+#[AsEventListener(event: KernelEvents::REQUEST, method: 'onRequest', after: 'security.firewall')]
+final class InvalidRouteIdSubscriber
 {
-    public static function getSubscribedEvents(): array
-    {
-        return [KernelEvents::REQUEST => ['onRequest', 7]];
-    }
-
     public function onRequest(RequestEvent $event): void
     {
         $params = $event->getRequest()->attributes->get('_route_params');
