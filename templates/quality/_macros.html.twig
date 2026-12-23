@@ -56,7 +56,7 @@
 {%- endmacro %}
 
 {# One task (QualityTask) as a list row, with the urgency colours of the activities. compact: the dashboard's tighter padding. #}
-{% macro task_row(task, compact) -%}
+{% macro task_row(task, compact = false) -%}
     {%- set bg = {'overdue': 'bg-red-50 hover:bg-red-100', 'soon': 'bg-amber-50 hover:bg-amber-100'}[task.urgency] ?? 'hover:bg-gray-50' -%}
     {% import _self as q %}
     <li>
@@ -103,7 +103,7 @@
 {%- endmacro %}
 
 {# Where a task (QualityTask) is done: its finding's page (at the action, if any), the plan action's own page, or the indicator's (at the period). absolute: for emails. #}
-{% macro task_url(task, absolute) -%}
+{% macro task_url(task, absolute = false) -%}
     {%- if task.type == 'approve' -%}
         {{ absolute ? url('app_quality_audits') : path('app_quality_audits') }}
     {%- elseif task.audit -%}

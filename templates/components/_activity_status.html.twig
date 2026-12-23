@@ -30,7 +30,7 @@
 {%- endmacro %}
 
 {# Leading icon for a row. #}
-{% macro icon(status, size) -%}
+{% macro icon(status, size = null) -%}
     {%- set icons = {
         'open':      ['heroicons:clock', 'text-amber-500'],
         'rejected':  ['heroicons:arrow-path', 'text-rose-500'],
