@@ -11,7 +11,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 - **Las pantallas que recorren todas las actividades del centro (el seguimiento de actividades, y en menor medida el panel y el calendario)
   hacían una consulta a la base de datos por cada actividad.** Con unas 300 actividades, el seguimiento pasaba de unas 100 a más de
-  400 consultas; ahora son unas 90 y no crecen con el número de actividades.
+  400 consultas; ahora son unas 90 y no crecen con el número de actividades. Lo mismo se ha hecho con el progreso de entregas de cada
+  actividad (informe de estado, seguimiento y tarjetas del navegador de actividades) y con el informe de cumplimiento, que consultaba
+  documentos solo para contar cuántos huecos tiene cada actividad.
+- **«Descartar» un mensaje fallido (Administración → Estado del sistema) ahora pide confirmación**, porque el mensaje no se puede
+  recuperar y su tarea no se vuelve a intentar. «Reintentar» sigue sin preguntar.
 - **Registro de actividad: al empezar a suplantar a un docente («Acceder como»), la entrada se guardaba a nombre del administrador y sin
   «usuario real».** Ahora, igual que la de volver al usuario original, aparece como acción del docente suplantado hecha por el
   administrador. Las entradas ya registradas no se corrigen.
