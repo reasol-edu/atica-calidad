@@ -8,7 +8,7 @@ use App\Entity\DocumentSection;
 use App\Entity\EducationalCentre;
 use App\Entity\Folder;
 use App\Service\Form\FormDefinition;
-use App\Service\Form\FormDeliveredRows;
+use App\Service\Form\FormDeliveredData;
 use App\Service\Form\FormLayout;
 use App\Service\Form\FormModelPorter;
 use App\Service\Form\FormModelService;
@@ -83,7 +83,7 @@ final class ModelJsonSpecExamplesTest extends RepositoryTestCase
         // Without a model of that title in the centre: imported, not linked, reported.
         $alone = $this->porter->import($delivered, $this->folder, null, null);
         self::assertSame([$label], $alone['unsourced']);
-        $table = FormDeliveredRows::tables($alone['model']->getDraftDefinition())[0];
+        $table = FormDeliveredData::tables($alone['model']->getDraftDefinition())[0];
         self::assertSame('', $table['sourceModel']);
         self::assertSame('temporalizacion', $table['sourceTable']);
         self::assertSame('same', $table['sourceScope']);
@@ -92,7 +92,7 @@ final class ModelJsonSpecExamplesTest extends RepositoryTestCase
         $source = $this->porter->import(self::examples()[1]['json'], $this->folder, null, null)['model'];
         $linked = $this->porter->import($delivered, $this->folder, 'Revisión 2', null);
         self::assertSame([], $linked['unsourced']);
-        self::assertSame($source->getId()->toRfc4122(), FormDeliveredRows::tables($linked['model']->getDraftDefinition())[0]['sourceModel']);
+        self::assertSame($source->getId()->toRfc4122(), FormDeliveredData::tables($linked['model']->getDraftDefinition())[0]['sourceModel']);
         $codes = array_column($this->models->problems($linked['model']->getDraftDefinition(), $this->centre, $linked['model']), 'code');
         self::assertContains('delivered_model_gone', $codes);
     }

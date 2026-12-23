@@ -46,7 +46,7 @@ enum FieldType: string
         return in_array($this, [self::Number, self::Calculated, self::Scale], true);
     }
 
-    /** Whether a column that reads a delivery can show it as such (any other type arrives as text, see FormDeliveredRows::value()). */
+    /** Whether a column that reads a delivery can show it as such (any other type arrives as text, see FormDeliveredData::value()). */
     public function isDelivered(): bool
     {
         return in_array($this, [self::Number, self::Short, self::Long, self::Date, self::Time, self::Bool], true);

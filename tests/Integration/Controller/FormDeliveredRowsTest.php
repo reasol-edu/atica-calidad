@@ -18,6 +18,7 @@ use App\Entity\Teacher;
 use App\Repository\FormSubmissionRepository;
 use App\Service\ActivityDeadlineChecker;
 use App\Service\Form\FormDefinition;
+use App\Service\Form\FormDeliveredData;
 use App\Service\Form\FormDeliveredRows;
 use App\Service\Form\FormModelService;
 use App\Service\Form\FormSubmissionService;
@@ -255,7 +256,7 @@ final class FormDeliveredRowsTest extends ControllerTestCase
         $none = $read($this->matematicas, $values['Final 1']);
         self::assertSame([], $none['sources']['rows'], 'no subject of Matemáticas in Final 1: nothing, not every delivery');
         self::assertFalse($none['sources']['assumedAll']);
-        $kept = FormDeliveredRows::clean([$this->keys['table'] => $first['sources']]);
+        $kept = FormDeliveredData::clean([$this->keys['table'] => $first['sources']]);
         self::assertSame(['1ª'], $kept[$this->keys['table']]['within'] ?? null, 'saving keeps what the header says');
     }
 
@@ -359,20 +360,20 @@ final class FormDeliveredRowsTest extends ControllerTestCase
         self::assertSame([$this->keys['rowUnit'] => 'Unidad 1', $this->keys['rowHours'] => 12], $reading['values'][$rows[0]['key']]);
         self::assertSame([$this->keys['rowUnit'] => 'Unidad 2', $this->keys['rowHours'] => 8], $reading['values'][$rows[1]['key']]);
         self::assertArrayNotHasKey($rows[2]['key'], $reading['values']);
-        self::assertSame(FormDeliveredRows::rowKey($this->slotKey($this->informatica, $this->programacion) . '|' . $this->rowKeys[0]), $rows[0]['key']);
+        self::assertSame(FormDeliveredData::rowKey($this->slotKey($this->informatica, $this->programacion) . '|' . $this->rowKeys[0]), $rows[0]['key']);
 
         // What the head typed in their own column stays with its row when it is read again; the cells read come back from the origin.
-        $data = FormDeliveredRows::inject([], $readings);
+        $data = FormDeliveredData::inject([], $readings);
         $data['tables'][$this->keys['rows']][1][$this->keys['rowOwn']] = 'Más tiempo';
-        $again = FormDeliveredRows::inject($data, $rowsService->read($definition, $report, $cycle, $this->slotKey($this->informatica)));
+        $again = FormDeliveredData::inject($data, $rowsService->read($definition, $report, $cycle, $this->slotKey($this->informatica)));
         self::assertSame('Más tiempo', $again['tables'][$this->keys['rows']][1][$this->keys['rowOwn']]);
-        self::assertSame(0, FormDeliveredRows::changes($data, $again, $readings)['count']);
+        self::assertSame(0, FormDeliveredData::changes($data, $again, $readings)['count']);
 
         // A row more in the origin is one change; the delivery counts once for «hay datos más recientes».
         $this->reviewWithTiming($this->informatica, $this->programacion, [['Unidad 1', 12], ['Unidad 2', 8], ['Unidad 3', 6]]);
         $report  = $this->fresh($this->report);
         $newer   = $rowsService->read($this->timingDefinition(), $report, $cycle, $this->slotKey($this->informatica));
-        self::assertSame(1, FormDeliveredRows::changes($again, FormDeliveredRows::inject($again, $newer), $newer)['count']);
+        self::assertSame(1, FormDeliveredData::changes($again, FormDeliveredData::inject($again, $newer), $newer)['count']);
     }
 
     public function testTheModelSaysWhenTheTableOfTheSourceOrItsColumnsAreGone(): void
@@ -410,7 +411,7 @@ final class FormDeliveredRowsTest extends ControllerTestCase
         self::assertSame(['Programación', 'Bases de datos'], array_column($rows, 'label'), 'not Álgebra: another department');
         self::assertSame(['delivered', 'draft'], array_column($rows, 'status'));
         self::assertSame(['approved', null], array_column($rows, 'approval'));
-        self::assertSame(FormDeliveredRows::rowKey($this->slotKey($this->informatica, $this->programacion)), $rows[0]['key']);
+        self::assertSame(FormDeliveredData::rowKey($this->slotKey($this->informatica, $this->programacion)), $rows[0]['key']);
         self::assertSame([$rows[0]['key'] => [$this->keys['colHours'] => 30, $this->keys['colDone'] => 28]], $reading['values'], 'only what was delivered');
     }
 
@@ -517,7 +518,7 @@ final class FormDeliveredRowsTest extends ControllerTestCase
         self::assertSame(23, $prog[$this->keys['colDone']], 'hours taught in the 2ª');
         self::assertSame([$this->keys['colHours'] => 20], $read['values'][$rows['Bases de datos']['key']], 'Bases de datos has no 2ª yet');
 
-        $kept = FormDeliveredRows::clean([$this->keys['table'] => $read['sources']]);
+        $kept = FormDeliveredData::clean([$this->keys['table'] => $read['sources']]);
         self::assertSame($rows['Programación']['revisions'], $kept[$this->keys['table']]['rows'][0]['revisions'] ?? null, 'saving keeps what each value read');
 
         // A report split by «Evaluación» too: the pinned list is spread across the columns, so its own evaluation narrows nothing.
@@ -559,15 +560,15 @@ final class FormDeliveredRowsTest extends ControllerTestCase
         $service->saveDraft($model, $draft, $model->getDraftVersion(), $this->em->getRepository(Teacher::class)->find($this->admin->getId()));
 
         $payload = json_decode(json_encode($porter->export($model), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame('Evaluación › 2ª', FormDeliveredRows::tables($payload['definition'])[0]['columns'][0]['sourceValue']);
+        self::assertSame('Evaluación › 2ª', FormDeliveredData::tables($payload['definition'])[0]['columns'][0]['sourceValue']);
 
         $imported = $porter->import($payload, $model->getDocument()->getFolder(), 'Copia', null);
-        self::assertSame($values['2ª']->getId()->toRfc4122(), FormDeliveredRows::tables($imported['model']->getDraftDefinition())[0]['columns'][0]['sourceValue']);
+        self::assertSame($values['2ª']->getId()->toRfc4122(), FormDeliveredData::tables($imported['model']->getDraftDefinition())[0]['columns'][0]['sourceValue']);
         self::assertSame([], $imported['unlinked']);
 
         $payload['definition']['sections'][0]['blocks'][0]['columns'][0]['sourceValue'] = 'Trimestre › 1T';
         $elsewhere = $porter->import($payload, $this->em->getRepository(\App\Entity\Folder::class)->find($model->getDocument()->getFolder()->getId()), 'Otra', null);
-        self::assertSame('', FormDeliveredRows::tables($elsewhere['model']->getDraftDefinition())[0]['columns'][0]['sourceValue'], 'not in this centre: «each row»');
+        self::assertSame('', FormDeliveredData::tables($elsewhere['model']->getDraftDefinition())[0]['columns'][0]['sourceValue'], 'not in this centre: «each row»');
         self::assertSame(['Trimestre › 1T'], $elsewhere['unlinked']);
     }
 
@@ -597,7 +598,7 @@ final class FormDeliveredRowsTest extends ControllerTestCase
         self::assertSame([], $none['sources']['rows'], 'a document without an element: none, not every delivery');
 
         $normalizer = self::getContainer()->get(\App\Service\Form\FormDefinitionNormalizer::class);
-        self::assertSame('same', FormDeliveredRows::tables($normalizer->normalize($definition))[0]['sourceScope'], 'the model keeps it');
+        self::assertSame('same', FormDeliveredData::tables($normalizer->normalize($definition))[0]['sourceScope'], 'the model keeps it');
     }
 
     public function testRemindingARowNotDeliveredWritesToWhoeverOwesItOnceAnHour(): void
@@ -612,8 +613,8 @@ final class FormDeliveredRowsTest extends ControllerTestCase
         self::assertStringContainsString('remindUrl', (string) $this->client->getResponse()->getContent());
         $this->clear();
         $token = $this->csrf($this->submission());
-        $prog  = FormDeliveredRows::rowKey($this->slotKey($this->informatica, $this->programacion));
-        $bases = FormDeliveredRows::rowKey($this->slotKey($this->informatica, $this->bases));
+        $prog  = FormDeliveredData::rowKey($this->slotKey($this->informatica, $this->programacion));
+        $bases = FormDeliveredData::rowKey($this->slotKey($this->informatica, $this->bases));
 
         $this->post('/recordar-entrega', ['table' => $this->keys['table'], 'row' => $prog], $token);
         self::assertSame(409, $this->client->getResponse()->getStatusCode(), 'delivered: nothing to remind');
@@ -641,7 +642,7 @@ final class FormDeliveredRowsTest extends ControllerTestCase
         $this->clear();
         $submission = $this->submission();
         $token      = $this->csrf($submission);
-        $prog       = FormDeliveredRows::rowKey($this->slotKey($this->informatica, $this->programacion));
+        $prog       = FormDeliveredData::rowKey($this->slotKey($this->informatica, $this->programacion));
         $this->post('/guardar', ['version' => 2, 'data' => ['tables' => [$this->keys['table'] => [['_key' => $prog, $this->keys['colOwn'] => 'Bien']]]]], $token);
         $this->client->request('POST', $this->url('/entregar'), ['_token' => $this->csrf($submission, 'deliver')]);
         $this->clear();
@@ -687,7 +688,7 @@ final class FormDeliveredRowsTest extends ControllerTestCase
         self::assertNotNull($source);
         self::assertNotNull($target);
         $title  = $source->getDocument()->getName();
-        $tables = static fn (array $definition): array => FormDeliveredRows::tables($definition);
+        $tables = static fn (array $definition): array => FormDeliveredData::tables($definition);
 
         $payload = json_decode(json_encode($porter->export($target), JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame([$title], array_column($tables($payload['definition']), 'sourceModel'), 'it travels as the title');
@@ -809,7 +810,7 @@ final class FormDeliveredRowsTest extends ControllerTestCase
         $this->clear();
         $submission = $this->submission();
         $data       = $submission->getDraftData();
-        $rowKey     = FormDeliveredRows::rowKey($this->slotKey($this->informatica, $this->programacion));
+        $rowKey     = FormDeliveredData::rowKey($this->slotKey($this->informatica, $this->programacion));
         self::assertSame(2, $submission->getDraftVersion(), 'opening stored what it read (the holder of the draft)');
         self::assertNull($submission->getUpdatedBy(), 'nobody\'s edit');
         self::assertSame(30, $data['tables'][$this->keys['table']][0][$this->keys['colHours']]);
@@ -845,7 +846,7 @@ final class FormDeliveredRowsTest extends ControllerTestCase
         $answer = json_decode((string) $this->client->getResponse()->getContent(), true);
         self::assertSame(4, $answer['version']);
         self::assertSame(1, $answer['changed']['count']);
-        self::assertSame([['table' => $this->keys['table'], 'row' => FormDeliveredRows::rowKey($this->slotKey($this->informatica, $this->bases)), 'column' => $this->keys['colHours']], ['table' => $this->keys['table'], 'row' => FormDeliveredRows::rowKey($this->slotKey($this->informatica, $this->bases)), 'column' => $this->keys['colDone']]], $answer['changed']['cells']);
+        self::assertSame([['table' => $this->keys['table'], 'row' => FormDeliveredData::rowKey($this->slotKey($this->informatica, $this->bases)), 'column' => $this->keys['colHours']], ['table' => $this->keys['table'], 'row' => FormDeliveredData::rowKey($this->slotKey($this->informatica, $this->bases)), 'column' => $this->keys['colDone']]], $answer['changed']['cells']);
         self::assertSame('Buen trimestre', $answer['tables'][$this->keys['table']][0][$this->keys['colOwn']]);
         self::assertSame(['delivered', 'delivered'], array_column($answer['rows'][$this->keys['table']], 'status'));
         // The own column is required only of the delivered rows: both are now, and only Bases de datos lacks it.
@@ -860,8 +861,8 @@ final class FormDeliveredRowsTest extends ControllerTestCase
         $this->clear();
         $submission = $this->submission();
         $token      = $this->csrf($submission);
-        $prog       = FormDeliveredRows::rowKey($this->slotKey($this->informatica, $this->programacion));
-        $bases      = FormDeliveredRows::rowKey($this->slotKey($this->informatica, $this->bases));
+        $prog       = FormDeliveredData::rowKey($this->slotKey($this->informatica, $this->programacion));
+        $bases      = FormDeliveredData::rowKey($this->slotKey($this->informatica, $this->bases));
         $this->post('/guardar', ['version' => 2, 'data' => ['tables' => [$this->keys['table'] => [['_key' => $prog, $this->keys['colOwn'] => 'Bien'], ['_key' => $bases, $this->keys['colOwn'] => 'Pendiente']]]]], $token);
         self::assertSame(200, $this->client->getResponse()->getStatusCode(), (string) $this->client->getResponse()->getContent());
 
@@ -935,8 +936,8 @@ final class FormDeliveredRowsTest extends ControllerTestCase
         $keys = $this->reportWithSectionPerDelivery();
         $this->review($this->informatica, $this->programacion, 30);
         $this->review($this->informatica, $this->bases, 20);
-        $prog  = FormDeliveredRows::rowKey($this->slotKey($this->informatica, $this->programacion));
-        $bases = FormDeliveredRows::rowKey($this->slotKey($this->informatica, $this->bases));
+        $prog  = FormDeliveredData::rowKey($this->slotKey($this->informatica, $this->programacion));
+        $bases = FormDeliveredData::rowKey($this->slotKey($this->informatica, $this->bases));
 
         $this->loginAs($this->claudia, $this->centre);
         $this->client->request('GET', $this->url());
@@ -1033,7 +1034,7 @@ final class FormDeliveredRowsTest extends ControllerTestCase
         $this->clear();
         self::assertGreaterThan($version, $this->submission()->getDraftVersion(), 'the reading was applied');
         $sources = array_column($this->submission()->getDraftData()['copies'][$keys['section']] ?? [], '_source');
-        self::assertNotContains(FormDeliveredRows::rowKey($this->slotKey($this->informatica, $this->bases)), $sources);
+        self::assertNotContains(FormDeliveredData::rowKey($this->slotKey($this->informatica, $this->bases)), $sources);
     }
 
     public function testASectionRepeatedByATableOfDeliveriesInsideARepeatingSectionIsAModelProblem(): void

@@ -16,6 +16,7 @@ use App\Repository\ActivityRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use App\Service\ActivityWindowChecker;
 use App\Service\Form\FormDefinition;
+use App\Service\Form\FormDeliveredData;
 use App\Service\Form\FormDeliveredRows;
 use App\Service\Form\FormException;
 use App\Service\Form\FormResolver;
@@ -324,7 +325,7 @@ class FormFillController extends AbstractController
         $tables     = [];
         $rows       = [];
         $definition = $this->service->definitionOf($submission, $result['data']);
-        foreach (FormDeliveredRows::tables($definition) as $block) {
+        foreach (FormDeliveredData::tables($definition) as $block) {
             $key          = FormDefinition::str($block['key'] ?? '');
             $tables[$key] = FormDefinition::listOf((FormDefinition::map($result['data']['tables'] ?? null) ?? [])[$key] ?? []);
             $rows[$key]   = FormDefinition::listOf($block['rows'] ?? []);
@@ -351,7 +352,7 @@ class FormFillController extends AbstractController
     private function deliveredLinks(Activity $activity, array $definition, Teacher $teacher): array
     {
         $links = $activities = [];
-        foreach (FormDeliveredRows::tables($definition) as $block) {
+        foreach (FormDeliveredData::tables($definition) as $block) {
             $key    = FormDefinition::str($block['key'] ?? '');
             $source = $activity->getDeliverySource($key);
             $folder = $source?->getFolder();

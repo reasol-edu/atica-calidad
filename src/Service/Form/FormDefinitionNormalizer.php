@@ -713,7 +713,7 @@ final class FormDefinitionNormalizer
         }
 
         // A table of deliveries: which model the deliveries fill, whose they are and whether their state shows. Its rows are never
-        // stored here (they come from each document's data, FormDeliveredRows::rowsFromData()).
+        // stored here (they come from each document's data, FormDeliveredData::rowsFromData()).
         $deliveries = [];
         if ($delivered) {
             $model      = is_string($raw['sourceModel'] ?? null) ? strtolower(trim($raw['sourceModel'])) : '';

@@ -82,10 +82,13 @@ the PDF (`templates/pdf/form_document.html.twig`) draw — keep the two template
 
 A table with `mode: delivered` has **a row per delivery of another activity** (spec «Especificación: datos de otras entregas» in Claude
 Docs). The model says which model those deliveries fill (`sourceModel`), whose (`sourceScope` own|all) and `showStatus`; a column with
-`sourceField` (an internal `name` of the source model, document level only: `FormDeliveredRows::namedFields()`) reads it, typed by
+`sourceField` (an internal `name` of the source model, document level only: `FormDeliveredData::namedFields()`) reads it, typed by
 `columnTypeFor()` and never typed in (normalizer drops required/limits/options; `displayDecimals` null|0–6, twin in `form_scopes.js`). Each
 activity picks the source per table: `ActivityDeliverySource` (activity, blockKey, sourceActivity; a trashed source counts as none — the
 trash filter makes loading it throw, `Activity::getDeliverySources()` catches it).
+- **Two classes**: `FormDeliveredRows` is the part that needs the database (it reads the deliveries); `FormDeliveredData` is everything
+  static that works on the definition and data arrays alone (what can be read, row keys, `inject()`/`changes()`, `rowsFromData()`,
+  `clean()`/`keepSaved()`, `value()`). A new helper that does not query goes in the second.
 - **Server only reads**: `FormDeliveredRows::read()` (source slots + 2 queries, no query per row; scope `own` keeps slots whose element
   `FormListOptions::belongsToSlot()`, except when the source is delivered by the same profile of a list: then the slot's own ROW must be
   who delivers — a subject shared by two departments shows each head their own) → `inject()` (pure: keeps own cells by `_key`, rows in read
@@ -156,7 +159,7 @@ trash filter makes loading it throw, `Activity::getDeliverySources()` catches it
   `FormWalker` and its twin in `form_scopes.js` (labels from `table.rows`); the editor offers it as «Nombre de la entrega»/«Nombre de la
   fila». `onlySections` (delivered only): `FormWalker` makes the table invisible (not printed, not validated, JS `progress()` skips it)
   while the fill page draws only its header line (where from, «Actualizar», notes). **Losing written copies is never silent**:
-  `FormDeliveredRows::lostSections()` (copies whose row left and that have something typed — computed keys and empty rich text don't
+  `FormDeliveredData::lostSections()` (copies whose row left and that have something typed — computed keys and empty rich text don't
   count) makes `refreshDelivered()` hold the reading back unless `$allowLoss` and return `lost`; opening passes it to the page
   (`config.lost`, `lostNotice()` under the table, «Actualizar de todos modos» → POST with `confirmLoss`), deliver() throws with `lost` in
   the details (banner). Model problem `repeat_delivered_nested` (such a section inside another repeating one: copies per outer copy).

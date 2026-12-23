@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Service\Form;
 
 use App\Service\Form\FieldType;
-use App\Service\Form\FormDeliveredRows;
+use App\Service\Form\FormDeliveredData;
 use PHPUnit\Framework\TestCase;
 
 final class FieldTypeTest extends TestCase
@@ -34,10 +34,10 @@ final class FieldTypeTest extends TestCase
 
     public function testTheColumnThatShowsAFieldOfADelivery(): void
     {
-        self::assertSame(FieldType::Number, FormDeliveredRows::columnTypeFor(FieldType::Scale));
-        self::assertSame(FieldType::Short, FormDeliveredRows::columnTypeFor(FieldType::MultiChoice));
-        self::assertSame(FieldType::Date, FormDeliveredRows::columnTypeFor(FieldType::Date));
-        self::assertNull(FormDeliveredRows::columnTypeFor(FieldType::Attachment));
-        self::assertNull(FormDeliveredRows::columnTypeFor(null));
+        self::assertSame(FieldType::Number, FormDeliveredData::columnTypeFor(FieldType::Scale));
+        self::assertSame(FieldType::Short, FormDeliveredData::columnTypeFor(FieldType::MultiChoice));
+        self::assertSame(FieldType::Date, FormDeliveredData::columnTypeFor(FieldType::Date));
+        self::assertNull(FormDeliveredData::columnTypeFor(FieldType::Attachment));
+        self::assertNull(FormDeliveredData::columnTypeFor(null));
     }
 }

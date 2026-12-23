@@ -53,8 +53,8 @@ final class FormDataNormalizer
     {
         $data = $this->scope(FormDefinition::listOf($definition['sections'] ?? []), $raw, []);
         // Where the rows of the tables of deliveries came from, with only its known shape: whoever saves what a browser sent puts the
-        // draft's own back first (FormDeliveredRows::keepSaved()), so here it only has to travel with the data.
-        $sources = FormDeliveredRows::clean($raw['sources'] ?? null);
+        // draft's own back first (FormDeliveredData::keepSaved()), so here it only has to travel with the data.
+        $sources = FormDeliveredData::clean($raw['sources'] ?? null);
         if ($sources !== []) {
             $data['sources'] = $sources;
         }

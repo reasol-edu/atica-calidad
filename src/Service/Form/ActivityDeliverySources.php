@@ -38,7 +38,7 @@ final class ActivityDeliverySources
             'label'       => FormDefinition::str($block['label'] ?? ''),
             'section'     => $sectionOf[FormDefinition::str($block['key'] ?? '')] ?? '',
             'sourceModel' => FormDefinition::str($block['sourceModel'] ?? ''),
-        ], FormDeliveredRows::tables($definition));
+        ], FormDeliveredData::tables($definition));
     }
 
     /**

@@ -20,6 +20,7 @@ use App\Service\Form\FieldType;
 use App\Service\Form\FormDataNormalizer;
 use App\Service\Form\FormDefinition;
 use App\Service\Form\FormDefinitionNormalizer;
+use App\Service\Form\FormDeliveredData;
 use App\Service\Form\FormDeliveredRows;
 use App\Service\Form\FormException;
 use App\Service\Form\FormModelService;
@@ -330,7 +331,7 @@ class FormModelController extends AbstractController
 
     /** Whoever edits the model may also approve its revisions: its folder asks for review and they can review it. */
     /**
-     * The fields of a model that a table of deliveries can read (FormDeliveredRows::namedFields()), from its revision in force, in the
+     * The fields of a model that a table of deliveries can read (FormDeliveredData::namedFields()), from its revision in force, in the
      * order of the document: name, label, section, type and the type of the column that shows it.
      */
     #[Route('/{id}/campos-con-nombre', name: 'app_form_model_named_fields', methods: ['GET'])]
@@ -347,13 +348,13 @@ class FormModelController extends AbstractController
             $sectionOf[FormDefinition::str($block['key'] ?? '')] = FormDefinition::str($section['title'] ?? '');
         }
         $fields = [];
-        foreach (FormDeliveredRows::namedFields($force->getDefinition()) as $name => $field) {
+        foreach (FormDeliveredData::namedFields($force->getDefinition()) as $name => $field) {
             $fields[] = [
                 'name'       => $name,
                 'label'      => FormDefinition::str($field['label'] ?? ''),
                 'section'    => $sectionOf[FormDefinition::str($field['key'] ?? '')] ?? '',
                 'fieldType'  => FormDefinition::str($field['fieldType'] ?? ''),
-                'columnType' => FormDeliveredRows::columnTypeFor(FieldType::of($field))?->value,
+                'columnType' => FormDeliveredData::columnTypeFor(FieldType::of($field))?->value,
                 'unit'       => FormDefinition::str($field['unit'] ?? ''),
                 'decimals'   => FieldType::of($field) === FieldType::Calculated ?FormDefinition::int($field['decimals'] ?? 2) : null,
                 'foot'       => ($field['foot'] ?? false) === true,
@@ -371,7 +372,7 @@ class FormModelController extends AbstractController
                     'name'       => $columnName,
                     'label'      => FormDefinition::str($column['label'] ?? ''),
                     'fieldType'  => FormDefinition::str($column['fieldType'] ?? ''),
-                    'columnType' => FormDeliveredRows::columnTypeFor(FieldType::of($column))?->value,
+                    'columnType' => FormDeliveredData::columnTypeFor(FieldType::of($column))?->value,
                     'unit'       => FormDefinition::str($column['unit'] ?? ''),
                     'decimals'   => FieldType::of($column) === FieldType::Calculated ?FormDefinition::int($column['decimals'] ?? 2) : null,
                 ], array_keys($columns), array_values($columns)),
