@@ -700,8 +700,8 @@ php bin/console doctrine:migrations:migrate --no-interaction
     seguridad, se incorpora en una versión nueva de ÁTICA Calidad, y hay que instalarla (en Docker, con
     `docker compose pull`). Un caso reciente es **PHP2Shell** (CVE-2026-109618 y CVE-2026-109619, de
     octubre de 2026), que permite ejecutar código sin autenticarse: cambiar el `php.ini` no lo evita. En
-    Plesk o en cualquier instalación con el PHP del sistema, actualiza PHP a 8.4.27 o posterior
-    (8.5.12 o posterior en 8.5).
+    Plesk o en cualquier instalación con el PHP del sistema, actualiza PHP a 8.4.29 o posterior
+    (8.5.14 o posterior en 8.5), que incluye también los parches de diciembre de 2026.
 
     Si en Linux el servicio se detiene con `status=4/ILL` («instrucción ilegal») en cuanto recibe una petición,
     tienes el binario de la 1.20.1 en una CPU sin las instrucciones SHA-NI (habitual en máquinas virtuales):

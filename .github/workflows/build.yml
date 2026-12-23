@@ -26,8 +26,12 @@ env:
   # sin autenticar en modo worker, y trajo Brotli parcheado (CVE-2026-111497) y Go 1.27.3 en los
   # binarios de Windows y macOS. La 1.13.5 es otra versión de seguridad (17 vulnerabilidades, entre
   # ellas la ejecución como PHP de un fichero subido con doble extensión, una redirección abierta y
-  # Caddy 2.11.9): no bajar de ella.
-  FRANKENPHP_VERSION: "1.13.5"
+  # Caddy 2.11.9). La 1.13.6 lleva el PHP 8.5.13, con los parches de seguridad de PHP del 19 de noviembre de 2026.
+  # La 1.14.2 lleva el PHP 8.6.1, con los parches de PHP del 17 de diciembre de 2026 (15 vulnerabilidades, 5 críticas,
+  # entre ellas inyección de comandos y de SQL con ciertas codificaciones), y corrige otras 16 vulnerabilidades de
+  # FrankenPHP (3 en la 1.14.1 y 13 en la 1.14.2): no bajar de ella. Desde la 1.14 no hay binarios con PHP 8.5:
+  # tests.yml prueba también con PHP 8.6.
+  FRANKENPHP_VERSION: "1.14.2"
   # Solo para compilar la aplicación (composer, assets); el PHP que ejecuta la app es el del binario.
   PHP_VERSION: "8.4"
 

@@ -9,6 +9,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Security
 
+- Los binarios descargables pasan a **FrankenPHP 1.14.2**, que lleva **PHP 8.6.1** (antes, PHP 8.5) y corrige vulnerabilidades del
+  servidor (16 entre la 1.14.1 y la 1.14.2, una de gravedad alta) y de PHP (15, cinco críticas, como la inyección de comandos y de SQL con
+  ciertas codificaciones). La imagen Docker sigue con PHP 8.4 y se reconstruye sobre la última imagen base, que ya lleva los mismos
+  parches. En Plesk o en cualquier instalación con el PHP del sistema, actualiza PHP a la 8.4.29 o posterior (8.5.14 o posterior en
+  8.5). Las pruebas automáticas se ejecutan también con PHP 8.6.
 - **«Cerrar sesión» y «Acceder como» pasan a ser formularios POST con token CSRF.** Hasta ahora el token del enlace de cerrar sesión
   no se comprobaba (cualquier página o imagen externa podía cerrarle la sesión a quien la visitara) y «Acceder como» se activaba con un
   `?_switch_user=` en cualquier dirección. Ahora ambos (y el botón «Volver al usuario original») son botones que envían un formulario;
