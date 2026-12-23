@@ -7,6 +7,12 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+
+- **La imagen Docker pasa a PHP 8.6**, igual que los ejecutables descargables (antes llevaba PHP 8.4). El mínimo que se soporta sigue
+  siendo PHP 8.4, así que una instalación con el PHP del sistema (Plesk) no tiene que cambiar nada. Se comprobó construyendo la imagen:
+  PHP 8.6.1, todas las extensiones, el OCR (Tesseract y poppler) y los recursos compilados.
+
 ## [2.21.1] - 2026-12-23
 
 Sin migraciones ni cambios de configuración: no hay nada que hacer al actualizar.

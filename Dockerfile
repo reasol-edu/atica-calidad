@@ -1,5 +1,5 @@
 # ── Etapa 1: construcción de dependencias y assets ────────────────────────────
-FROM dunglas/frankenphp:php8.4-alpine AS builder
+FROM dunglas/frankenphp:php8.6-alpine AS builder
 
 RUN apk add --no-cache git
 
@@ -42,7 +42,7 @@ RUN php bin/console tailwind:build --minify
 RUN php bin/console asset-map:compile
 
 # ── Etapa 2: imagen de producción ────────────────────────────────────────────
-FROM dunglas/frankenphp:php8.4-alpine AS production
+FROM dunglas/frankenphp:php8.6-alpine AS production
 
 RUN install-php-extensions \
     gd \
