@@ -13,6 +13,5 @@ framework:
 
 when@test:
     framework:
+        # With `test: true` Symfony 8.2 also uses the mock file session storage, so it no longer needs to be set here.
         test: true
-        session:
-            storage_factory_id: session.storage.factory.mock_file

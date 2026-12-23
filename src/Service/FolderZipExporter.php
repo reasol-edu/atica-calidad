@@ -70,8 +70,8 @@ final class FolderZipExporter
 
         $entries = [];
         foreach ($published as [$document, $file]) {
-            $prefix = $byAcademicYear && $currentCycle !== null
-                ? $this->sanitizeSegment(ActivityDeadlineChecker::academicYearLabel($document->getActivityCycleYear() ?? $currentCycle)) . '/'
+            $prefix = $byAcademicYear
+                ?$this->sanitizeSegment(ActivityDeadlineChecker::academicYearLabel($document->getActivityCycleYear() ?? $currentCycle)) . '/'
                 : '';
             if ($groupByProfile) {
                 $prefix .= $this->profileDirectory($document);

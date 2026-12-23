@@ -20,16 +20,11 @@ use Symfony\Component\Scheduler\Attribute\AsSchedule;
 use Symfony\Component\Scheduler\RecurringMessage;
 use Symfony\Component\Scheduler\Schedule as SymfonySchedule;
 use Symfony\Component\Scheduler\ScheduleProviderInterface;
-use Symfony\Contracts\Cache\CacheInterface;
 
+/** The worker's recurring jobs. That the schedule is stateful and runs a missed job only once is in config/packages/scheduler.yaml. */
 #[AsSchedule]
 class Schedule implements ScheduleProviderInterface
 {
-    public function __construct(
-        private CacheInterface $cache,
-    ) {
-    }
-
     public function getSchedule(): SymfonySchedule
     {
         return (new SymfonySchedule())
@@ -86,8 +81,6 @@ class Schedule implements ScheduleProviderInterface
                 // week: a weekly digest of documents whose next review is overdue or coming up.
                 RecurringMessage::cron('30 7 * * *', new SendDocumentNextReviewReminderMessage()),
             )
-            ->stateful($this->cache)
-            ->processOnlyLastMissedRun(true)
         ;
     }
 }

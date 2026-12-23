@@ -4,7 +4,7 @@
 to understand where the change fits and which other `skills/` file to consult
 depending on the kind of task.*
 
-Web application (Symfony 8.1 / PHP 8.4+) for document management supporting a
+Web application (Symfony 8.2 / PHP 8.4+) for document management supporting a
 school's **quality management system (QMS)**: documentation, deadlines and
 responsible roles, at secondary school, high school, and vocational training
 centres. It is **multi-tenant**: a single server hosts several centres with
@@ -27,7 +27,7 @@ Depending on the area you're touching, also consult:
 
 ## Stack
 
-- **Backend**: Symfony 8.1, PHP 8.4+, Doctrine ORM (PostgreSQL / MySQL·MariaDB / SQLite),
+- **Backend**: Symfony 8.2, PHP 8.4+, Doctrine ORM (PostgreSQL / MySQL·MariaDB / SQLite),
   Symfony Messenger (async queues), Symfony Clock, Symfony Security (voters).
 - **Frontend**: Symfony UX (Live Components, Autocomplete, Icons) + Stimulus, Tailwind CSS
   via `symfonycasts/tailwind-bundle`, native Asset Mapper (no external bundler).

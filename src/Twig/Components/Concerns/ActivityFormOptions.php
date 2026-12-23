@@ -482,8 +482,11 @@ trait ActivityFormOptions
     {
         $ids   = $this->formDimensionIds;
         $index = array_search($id, $ids, true);
-        $to    = $index === false ? null : $index + ($direction < 0 ? -1 : 1);
-        if ($index === false || $to === null || !isset($ids[$to])) {
+        if ($index === false) {
+            return;
+        }
+        $to = $index + ($direction < 0 ? -1 : 1);
+        if (!isset($ids[$to])) {
             return;
         }
         [$ids[$index], $ids[$to]] = [$ids[$to], $ids[$index]];

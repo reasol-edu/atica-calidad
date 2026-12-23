@@ -105,6 +105,10 @@ not come back:
   Messenger dispatches email asynchronously; tests that capture mailer events may
   see the event both in "queued" and "sent" state for the same send. If your
   assertion counts events, account for both, don't assume just one.
+- **E-mails accumulate across the requests of a test**: since Symfony 8.2,
+  `getMailerMessages()` and `assertEmailCount()` see the e-mails of every request
+  the client has made so far, not only of the last one. Don't add them up request
+  by request, and count the earlier e-mails when you assert that a request sent none.
 - **Unit tests that instantiate services with `new`**: if you add a new parameter
   to a service's constructor (e.g. `ClockInterface $clock`), grep for every
   `new ServiceName(` under `tests/Unit/` — there's no DI to catch the mismatch for

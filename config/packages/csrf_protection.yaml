@@ -1,7 +1,8 @@
-# Enable stateless CSRF protection for logins/logouts
+# yaml-language-server: $schema=../schema.json
+# Enable stateless CSRF protection
 framework:
     csrf_protection:
         stateless_token_ids:
-            - submit
             - authenticate
             - logout
+            - switch_user
