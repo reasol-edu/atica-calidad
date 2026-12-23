@@ -134,9 +134,26 @@ final class ActivityLogSubscriberTest extends ControllerTestCase
         $this->persist($teacher);
 
         $this->loginAs($teacher);
-        $this->client->request('GET', '/logout');
+        $this->postToFirewall('/logout', 'logout');
 
         self::assertContains('session.logout', $this->actionTypes($this->logs()));
+    }
+
+    public function testRecordsStartingAndStoppingAnImpersonation(): void
+    {
+        $centre = $this->centre();
+        $admin  = $this->admin();
+        $this->persist($centre, $admin, $this->teacher('docente'));
+
+        $this->loginAs($admin, $centre);
+        $this->postToFirewall('/acceder-como', 'switch_user', ['_switch_user' => 'docente']);
+        $this->postToFirewall('/acceder-como', 'switch_user', ['_switch_user' => '_exit']);
+
+        $logs = array_values(array_filter($this->logs(), static fn (ActivityLog $l): bool => str_starts_with($l->getActionType(), 'session.impersonate')));
+
+        self::assertSame(['session.impersonate_start', 'session.impersonate_stop'], $this->actionTypes($logs));
+        self::assertSame(['target' => 'docente'], $logs[0]->getData());
+        self::assertSame(['target' => 'root'], $logs[1]->getData(), 'on the way back the target is the administrator again');
     }
 
     public function testDoesNotRecordAPlainAuthenticatedPageView(): void

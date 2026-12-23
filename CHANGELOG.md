@@ -7,6 +7,13 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Security
+
+- **«Cerrar sesión» y «Acceder como» pasan a ser formularios POST con token CSRF.** Hasta ahora el token del enlace de cerrar sesión
+  no se comprobaba (cualquier página o imagen externa podía cerrarle la sesión a quien la visitara) y «Acceder como» se activaba con un
+  `?_switch_user=` en cualquier dirección. Ahora ambos (y el botón «Volver al usuario original») son botones que envían un formulario;
+  se ven igual. Los enlaces antiguos dejan de funcionar: `GET /logout` y `?_switch_user=` ya no hacen nada.
+
 ### Changed
 
 - Actualizado a **Symfony 8.2** (la 8.1 deja de recibir correcciones a finales de enero de 2027) y puestas al día el resto de

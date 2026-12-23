@@ -222,7 +222,7 @@ final class ActivityLogSubscriber
     public function onSwitchUser(SwitchUserEvent $event): void
     {
         $request = $event->getRequest();
-        $exiting = $request->query->getString('_switch_user') === SwitchUserListener::EXIT_VALUE;
+        $exiting = $request->request->getString('_switch_user') === SwitchUserListener::EXIT_VALUE;
 
         // On start, storage already holds the new SwitchUserToken; on stop, it still holds the
         // impersonated user's SwitchUserToken. resolveUsers() derives active vs real from either.

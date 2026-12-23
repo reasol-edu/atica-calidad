@@ -1,4 +1,5 @@
 {% extends 'base.html.twig' %}
+{% import 'security/_post_form.html.twig' as post_form %}
 
 {# One entry of the sidebar navigation: highlighted when the current route starts with `prefix`. #}
 {% macro nav_item(label, route, icon, current_route, prefix) %}
@@ -298,11 +299,15 @@ document.addEventListener('click', function (event) {
                             {{ 'impersonating'|trans({'%username%': app.user.username}, 'navigation') }}
                         </p>
                     </div>
-                    <a href="{{ path('app_dashboard') }}?_switch_user=_exit"
-                       class="inline-flex items-center gap-1.5 rounded-md bg-amber-400/20 px-2.5 py-1 text-xs font-medium text-amber-200 hover:bg-amber-400/30 hover:text-white transition-colors">
-                        {{ ux_icon('heroicons:arrow-uturn-left', {class: 'h-3.5 w-3.5'}) }}
-                        {{ 'switch_back'|trans({}, 'navigation') }}
-                    </a>
+                    {% set exit = impersonation_exit_form(path('app_dashboard')) %}
+                    <form method="post" action="{{ exit.action }}">
+                        {{ post_form.fields(exit) }}
+                        <button type="submit"
+                                class="inline-flex items-center gap-1.5 rounded-md bg-amber-400/20 px-2.5 py-1 text-xs font-medium text-amber-200 hover:bg-amber-400/30 hover:text-white transition-colors">
+                            {{ ux_icon('heroicons:arrow-uturn-left', {class: 'h-3.5 w-3.5'}) }}
+                            {{ 'switch_back'|trans({}, 'navigation') }}
+                        </button>
+                    </form>
                 </div>
             {% endif %}
 
@@ -325,12 +330,16 @@ document.addEventListener('click', function (event) {
                     {{ ux_icon('heroicons:user', {class: 'h-4 w-4 shrink-0'}) }}
                     {{ 'profile'|trans({}, 'navigation') }}
                 </a>
-                <a href="{{ path('app_logout', {'_csrf_token': csrf_token('logout')}) }}"
-                   class="group flex items-center gap-2.5 rounded-md px-2 py-2.5 text-xs font-medium lg:py-1.5
-                          text-forest-100 hover:bg-red-500/15 hover:text-red-300 transition-colors">
-                    {{ ux_icon('heroicons:arrow-right-on-rectangle', {class: 'h-4 w-4 shrink-0'}) }}
-                    {{ 'logout'|trans({}, 'navigation') }}
-                </a>
+                {% set logout = logout_form() %}
+                <form method="post" action="{{ logout.action }}">
+                    {{ post_form.fields(logout) }}
+                    <button type="submit"
+                            class="group flex w-full items-center gap-2.5 rounded-md px-2 py-2.5 text-xs font-medium lg:py-1.5
+                                   text-forest-100 hover:bg-red-500/15 hover:text-red-300 transition-colors">
+                        {{ ux_icon('heroicons:arrow-right-on-rectangle', {class: 'h-4 w-4 shrink-0'}) }}
+                        {{ 'logout'|trans({}, 'navigation') }}
+                    </button>
+                </form>
             </div>
 
         </div>
