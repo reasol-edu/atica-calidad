@@ -12,11 +12,10 @@ use App\Service\TenantContext;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFunction;
+use Twig\Attribute\AsTwigFunction;
 
 /** The sample data the header and footer editors show their preview with. */
-final class DocLayoutExtension extends AbstractExtension
+final class DocLayoutExtension
 {
     public function __construct(
         private readonly TenantContext $tenant,
@@ -26,15 +25,8 @@ final class DocLayoutExtension extends AbstractExtension
         private readonly TranslatorInterface $translator,
     ) {}
 
-    public function getFunctions(): array
-    {
-        return [
-            new TwigFunction('doc_layout_sample', $this->sample(...)),
-            new TwigFunction('doc_layout_default', $this->builtIn(...)),
-        ];
-    }
-
     /** The built-in header or footer (`header` or `footer`), in the language of the application: what the editors show when nothing is stored. */
+    #[AsTwigFunction('doc_layout_default')]
     public function builtIn(string $part): string
     {
         return $part === 'footer' ? FormLayout::defaultFooter($this->translator) : FormLayout::defaultHeader($this->translator);
@@ -50,6 +42,7 @@ final class DocLayoutExtension extends AbstractExtension
      *
      * @return array<string, string> token => text; `logo` and `logo2` are the addresses of the images (empty when there are none to show)
      */
+    #[AsTwigFunction('doc_layout_sample')]
     public function sample(?string $code = null, ?string $title = null, ?string $scope = null, ?EducationalCentre $centre = null): array
     {
         $centre = match ($scope) {

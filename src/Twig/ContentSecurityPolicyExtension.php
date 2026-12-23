@@ -5,20 +5,18 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use App\Security\ContentSecurityPolicy;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFunction;
+use Twig\Attribute\AsTwigFunction;
 
 /** `csp_nonce()`: the nonce every inline <script> of a page carries (and the importmap: `importmap('app', {nonce: csp_nonce()})`). */
-final class ContentSecurityPolicyExtension extends AbstractExtension
+final class ContentSecurityPolicyExtension
 {
     public function __construct(
         private readonly ContentSecurityPolicy $policy,
     ) {}
 
-    public function getFunctions(): array
+    #[AsTwigFunction('csp_nonce')]
+    public function nonce(): string
     {
-        return [
-            new TwigFunction('csp_nonce', $this->policy->nonce(...)),
-        ];
+        return $this->policy->nonce();
     }
 }

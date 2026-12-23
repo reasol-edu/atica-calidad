@@ -6,20 +6,18 @@ namespace App\Twig;
 
 use App\Entity\Document;
 use App\Service\DocumentReviewSchedule;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFunction;
+use Twig\Attribute\AsTwigFunction;
 
 /** How close a document's next review is, for the badge next to it in the document tree (see DocumentReviewSchedule). */
-final class DocumentReviewExtension extends AbstractExtension
+final class DocumentReviewExtension
 {
     public function __construct(
         private readonly DocumentReviewSchedule $schedule,
     ) {}
 
-    public function getFunctions(): array
+    #[AsTwigFunction('next_review_state')]
+    public function nextReviewState(Document $document): ?string
     {
-        return [
-            new TwigFunction('next_review_state', fn (Document $document): ?string => $this->schedule->stateOf($document->getNextReviewAt())),
-        ];
+        return $this->schedule->stateOf($document->getNextReviewAt());
     }
 }

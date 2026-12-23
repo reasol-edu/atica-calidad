@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Twig;
 
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFilter;
+use Twig\Attribute\AsTwigFilter;
 
 /**
  * Wraps every case-insensitive occurrence of $query inside $text with <mark>, to highlight which
@@ -13,15 +12,9 @@ use Twig\TwigFilter;
  * Escapes $text itself, so callers pass the raw value directly — no separate |escape needed, and
  * the filter is declared html-safe so no |raw is needed either.
  */
-final class HighlightExtension extends AbstractExtension
+final class HighlightExtension
 {
-    public function getFilters(): array
-    {
-        return [
-            new TwigFilter('highlight', $this->highlight(...), ['is_safe' => ['html']]),
-        ];
-    }
-
+    #[AsTwigFilter('highlight', isSafe: ['html'])]
     public function highlight(?string $text, string $query): string
     {
         $text = (string) $text;
