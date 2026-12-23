@@ -7,6 +7,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.22.0] - 2026-12-23
+
+Sin migraciones: no hay nada que hacer al actualizar. Quien despliega con Docker recibe PHP 8.6 al descargar la imagen nueva
+(`docker compose pull`).
+
 ### Changed
 
 - **La imagen Docker pasa a PHP 8.6**, igual que los ejecutables descargables (antes llevaba PHP 8.4). El mínimo que se soporta sigue
