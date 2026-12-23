@@ -46,14 +46,17 @@
                                 {% if item.at %}<p class="text-xs text-gray-500">{{ item.at|date('d/m/Y H:i') }}</p>{% endif %}
                                 {% if item.error %}<p class="mt-1 break-words text-xs text-red-700">{{ item.error }}</p>{% endif %}
                             </div>
-                            <form method="post" class="flex flex-wrap gap-2">
+                            <form method="post" class="js-confirm-form flex flex-wrap gap-2">
                                 <input type="hidden" name="_token" value="{{ csrf_token('system_failed_' ~ item.id) }}">
                                 <button type="submit" formaction="{{ path('app_admin_system_failed_retry', {messageNumber: item.id}) }}"
                                         class="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors">
                                     {{ 'system.failed.retry'|trans({}, 'admin') }}
                                 </button>
+                                {# Discarding is for good: only this button asks first (the retry button is not a js-confirm-trigger). #}
                                 <button type="submit" formaction="{{ path('app_admin_system_failed_discard', {messageNumber: item.id}) }}"
-                                        class="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50 transition-colors">
+                                        data-confirm="{{ 'system.failed.discard_confirm'|trans({'%message%': item.message}, 'admin')|e('html_attr') }}"
+                                        data-confirm-label="{{ 'system.failed.discard'|trans({}, 'admin')|e('html_attr') }}"
+                                        class="js-confirm-trigger rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50 transition-colors">
                                     {{ 'system.failed.discard'|trans({}, 'admin') }}
                                 </button>
                             </form>

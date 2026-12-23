@@ -157,6 +157,20 @@ final class SystemStatusControllerTest extends ControllerTestCase
         self::assertInstanceOf(HeartbeatMessage::class, $queued[0]->getMessage());
     }
 
+    /** Discarding is for good, so only that button asks first; retrying is harmless and does not. */
+    public function testDiscardingAFailedMessageAsksForConfirmationButRetryingDoesNot(): void
+    {
+        $this->admin();
+        $this->aFailedMessage();
+
+        $this->client->request('GET', '/admin/estado');
+
+        self::assertSelectorExists('form.js-confirm-form');
+        self::assertSelectorExists('form.js-confirm-form button.js-confirm-trigger[formaction$="/descartar"][data-confirm*="HeartbeatMessage"]');
+        self::assertSelectorNotExists('form.js-confirm-form button[formaction$="/reintentar"].js-confirm-trigger');
+        self::assertSelectorNotExists('form.js-confirm-form button[formaction$="/reintentar"][data-confirm]');
+    }
+
     public function testAFailedMessageCanBeDiscarded(): void
     {
         $this->admin();
