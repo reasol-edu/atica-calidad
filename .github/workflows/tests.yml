@@ -8,7 +8,8 @@ jobs:
   phpunit:
     runs-on: ubuntu-latest
 
-    # Los binarios descargables llevan PHP 8.6 y la imagen Docker PHP 8.4: se prueba con las dos y con la 8.5, que es intermedia.
+    # Los binarios descargables y la imagen Docker llevan PHP 8.6, y el mínimo que se soporta es el 8.4 (Plesk y PHP del sistema): se prueba
+    # con las dos y con la 8.5, que es intermedia.
     strategy:
       fail-fast: false
       matrix:

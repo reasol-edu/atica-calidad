@@ -1,0 +1,23 @@
+# What is local to a working copy and must not go into the image (the build context):
+# - var/ (caches compiled by another Symfony version, SQLite databases, backups: several GB and, worse, a stale container that breaks
+#   `asset-map:compile`), vendor/ (the image installs its own, without dev packages) and node_modules/;
+# - public/assets, public/bundles (the image compiles them) and the compiled Tailwind output;
+# - secrets and local overrides: .env.local*, config/secrets/*/*.decrypt.private.php;
+# - .git and the tooling folders of editors and agents.
+.git
+.github
+.idea
+.vscode
+.claude
+var
+vendor
+node_modules
+public/assets
+public/bundles
+.env.local
+.env.local.php
+.env.*.local
+config/secrets/*/*.decrypt.private.php
+*.db
+*.db-shm
+*.db-wal
