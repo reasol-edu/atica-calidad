@@ -34,8 +34,8 @@ use Symfony\Component\Uid\Uuid;
  */
 final class FormDeliveredRows
 {
-    /** The namespace of the row keys: Uuid::v5(NAMESPACE, slot key), the same row for the same slot whatever the order. */
-    public const string NAMESPACE = '4b1f6f0e-7a51-4c1e-9d0b-2f6a3c8e5d17';
+    /** The UUID namespace of the row keys: Uuid::v5(ROW_KEY_NAMESPACE, slot key), the same row for the same slot whatever the order. (Not called NAMESPACE: PHP 8.6 deprecates it.) */
+    public const string ROW_KEY_NAMESPACE = '4b1f6f0e-7a51-4c1e-9d0b-2f6a3c8e5d17';
 
     /** `partial`: a row of columns pinned to values (readByValue()) with some of them delivered. */
     public const array STATUSES  = ['delivered', 'partial', 'draft', 'none'];
@@ -963,7 +963,7 @@ final class FormDeliveredRows
 
     public static function rowKey(string $slotKey): string
     {
-        return Uuid::v5(Uuid::fromString(self::NAMESPACE), $slotKey)->toRfc4122();
+        return Uuid::v5(Uuid::fromString(self::ROW_KEY_NAMESPACE), $slotKey)->toRfc4122();
     }
 
     /**
