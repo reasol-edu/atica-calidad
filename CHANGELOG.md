@@ -7,6 +7,12 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Registro de actividad: al empezar a suplantar a un docente («Acceder como»), la entrada se guardaba a nombre del administrador y sin
+  «usuario real».** Ahora, igual que la de volver al usuario original, aparece como acción del docente suplantado hecha por el
+  administrador. Las entradas ya registradas no se corrigen.
+
 ## [2.21.0] - 2026-12-23
 
 Sin migraciones: no hay nada que hacer al actualizar, salvo en una instalación con el PHP del sistema (Plesk), donde hay que subir PHP
