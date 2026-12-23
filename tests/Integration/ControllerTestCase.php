@@ -10,6 +10,7 @@ use App\Entity\Teacher;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\Request;
 
 abstract class ControllerTestCase extends WebTestCase
 {
@@ -75,6 +76,28 @@ abstract class ControllerTestCase extends WebTestCase
     protected function getStreamedContent(): string
     {
         return $this->client->getInternalResponse()->getContent();
+    }
+
+    /**
+     * POSTs to a route the firewall answers (logout, «Acceder como»), the way the browser's form does: with a stateless
+     * CSRF token (security.yaml, csrf_protection.yaml) and the Origin header the token is checked against.
+     *
+     * @param array<string, string> $fields the form fields besides the token
+     */
+    protected function postToFirewall(string $uri, string $tokenId, array $fields = [], bool $withToken = true): void
+    {
+        if ($withToken) {
+            /** @var \Symfony\Component\HttpFoundation\RequestStack $requestStack */
+            $requestStack = self::getContainer()->get('request_stack');
+            $requestStack->push(Request::create($uri));
+            try {
+                $fields['_csrf_token'] = self::getContainer()->get('security.csrf.token_manager')->getToken($tokenId)->getValue();
+            } finally {
+                $requestStack->pop();
+            }
+        }
+
+        $this->client->request('POST', $uri, $fields, [], ['HTTP_ORIGIN' => 'http://localhost']);
     }
 
     /**

@@ -67,10 +67,15 @@ A name mistyped in the attribute is only noticed when a template uses it: **add 
 - Symfony 8.2 already gives, in `framework.test` (the test environment), a mock session, cheap password hashers and no check of leaked
   passwords; and in production `router.strict_requirements: null` and `asset_mapper.missing_import_mode: warn`. **Do not set them again** in
   `when@test`/`when@prod`.
-- Impersonation («Acceder como») still goes through `?_switch_user=` (GET) and logout through a link with a CSRF token. Symfony 8.2 can do
-  both with a POST form protected by a CSRF token (`switch_user.path`/`enable_csrf`, `logout_form()`, `impersonation_form()`); it is a
-  hardening that touches the audit log (`ActivityLogSubscriber` reads `_switch_user`), the tests and the screenshot scripts, so it is a change
-  of its own.
+- **Logout and impersonation («Acceder como», and the way back) are POST forms with a stateless CSRF token**, never links:
+  `logout.enable_csrf` and `switch_user.path: app_switch_user` + `enable_csrf` in `security.yaml`; the route `/acceder-como` is POST-only
+  (`SecurityController`) and the firewall answers it. Templates build the form with `logout_form()`, `impersonation_form(username, target)`
+  and `impersonation_exit_form(target)` and print the hidden fields with the `post_form.fields()` macro (`templates/security/_post_form.html.twig`).
+  Before this, the token of the logout link was never checked (`enable_csrf` was off) and `?_switch_user=` worked on any URL with a GET.
+  - A stateless token is the cookie name; what is verified is the `Origin`/`Referer`/`Sec-Fetch-Site` header, so a test must send one:
+    use `ControllerTestCase::postToFirewall($uri, $tokenId, $fields, withToken: true)`.
+  - `ActivityLogSubscriber::onSwitchUser` reads `_switch_user` from the POST body to tell the exit (`_exit`) from the start.
+  - `scheb/2fa`'s own «cancel» link on the code page keeps its generated `logoutPath` (it carries the token and is checked the same).
 
 ## Looked at and not adopted
 

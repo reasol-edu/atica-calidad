@@ -30,8 +30,11 @@ security:
             logout:
                 path: app_logout
                 target: app_login
+                enable_csrf: true          # stateless id «logout» (csrf_protection.yaml); the templates post it with logout_form()
             switch_user:
                 role: ROLE_ADMIN
+                path: app_switch_user      # POST-only route (SecurityController): the parameter no longer triggers it on every URL
+                enable_csrf: true          # stateless id «switch_user»
 
     access_control:
         - { path: ^/login, roles: PUBLIC_ACCESS }

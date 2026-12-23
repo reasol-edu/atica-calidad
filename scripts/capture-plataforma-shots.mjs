@@ -79,12 +79,13 @@ for (const [heading, name] of [
 
 // ── "Acceder como": the administrator sees the application as another teacher ──
 await open('/admin/docentes');
-await page.locator('tr', { hasText: 'e.cabrera' }).getByRole('link', { name: 'Acceder como' }).click();
+await page.locator('tr', { hasText: 'e.cabrera' }).getByRole('button', { name: 'Acceder como' }).click();
 await page.waitForLoadState('networkidle');
 await page.waitForTimeout(300);
 await hideToolbar();
 await page.screenshot({ path: `${outDir}/plataforma-suplantacion.png` });
-await page.goto(`${baseUrl}/?_switch_user=_exit`);   // leave the impersonation, as the banner's link does
+await page.locator('form[action="/acceder-como"] button').click();   // leave the impersonation, with the banner's button
+await page.waitForLoadState('networkidle');
 
 // ── Maintenance mode: turned on, seen by an administrator, by a teacher and by a visitor, then off ──
 // Runs last because it changes a setting (and puts it back).

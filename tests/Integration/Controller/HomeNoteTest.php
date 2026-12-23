@@ -61,7 +61,7 @@ final class HomeNoteTest extends ControllerTestCase
 
         // Somebody acting as her does not see it: it could be found out that way.
         $this->loginAs($admin, $centre);
-        $this->client->request('GET', '/?_switch_user=ana.ruiz');
+        $this->postToFirewall('/acceder-como', 'switch_user', ['_switch_user' => 'ana.ruiz']);
         $this->client->request('GET', '/');
         self::assertSelectorTextSame('h1', '¡Hola, Ana!');
     }

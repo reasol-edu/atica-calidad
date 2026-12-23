@@ -1,0 +1,10 @@
+{#
+   The hidden fields of the POST forms the security component answers: logout (logout_form()) and «Acceder como»
+   (impersonation_form(), impersonation_exit_form()). Each returns {action, fields, csrf_field}; the CSRF token is among the fields.
+   Usage: <form method="post" action="{{ f.action }}">{{ post_form.fields(f) }}<button>…</button></form>
+#}
+{% macro fields(form) -%}
+    {%- for name, value in form.fields -%}
+        <input type="hidden" name="{{ name }}" value="{{ value }}">
+    {%- endfor -%}
+{%- endmacro %}

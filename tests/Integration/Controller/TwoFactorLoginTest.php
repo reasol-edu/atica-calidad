@@ -119,7 +119,7 @@ final class TwoFactorLoginTest extends ControllerTestCase
         $this->code($code);
         self::assertResponseRedirects('/');
 
-        $this->client->request('GET', '/logout');
+        $this->postToFirewall('/logout', 'logout');
         $this->login('a.ruiz');
         $this->code($code);
         $this->client->followRedirect();
