@@ -181,6 +181,7 @@ class ActivityRepository extends ServiceEntityRepository
         $this->preloadCollection(Activity::class, $activities, 'profileRestrictions', ['specificProfile', 'listItem']);
         $this->preloadCollection(Activity::class, $activities, 'responsibleProfiles', ['specificProfile', 'listItem']);
         $this->preloadCollection(Activity::class, $activities, 'listItemDeadlines', ['listItem']);
+        $this->preloadCollection(Activity::class, $activities, 'dimensions', ['list']);
         foreach (['uploadProfiles', 'responsibleProfiles', 'reviewProfiles', 'visibilityProfiles'] as $field) {
             $this->preloadCollection(Folder::class, $folders, $field, ['specificProfile', 'listItem']);
         }
