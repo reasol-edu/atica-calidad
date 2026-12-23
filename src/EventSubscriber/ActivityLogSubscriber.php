@@ -224,10 +224,12 @@ final class ActivityLogSubscriber
         $request = $event->getRequest();
         $exiting = $request->request->getString('_switch_user') === SwitchUserListener::EXIT_VALUE;
 
-        // On start, storage already holds the new SwitchUserToken; on stop, it still holds the
-        // impersonated user's SwitchUserToken. resolveUsers() derives active vs real from either.
+        // The listener dispatches this event BEFORE it stores the new token. On start the storage still holds the
+        // administrator's plain token, so the event carries the new SwitchUserToken (active user: the target; real user: the
+        // administrator). On stop the event carries the administrator's original token, while the storage still holds the
+        // impersonated user's SwitchUserToken. Both entries must read «active: the impersonated, real: the administrator».
         $this->activityLogger->recordForToken(
-            $this->tokenStorage->getToken(),
+            $exiting ? $this->tokenStorage->getToken() : $event->getToken(),
             $exiting ? 'session.impersonate_stop' : 'session.impersonate_start',
             $request,
             ['target' => $event->getTargetUser()->getUserIdentifier()],

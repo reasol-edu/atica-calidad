@@ -154,6 +154,11 @@ final class ActivityLogSubscriberTest extends ControllerTestCase
         self::assertSame(['session.impersonate_start', 'session.impersonate_stop'], $this->actionTypes($logs));
         self::assertSame(['target' => 'docente'], $logs[0]->getData());
         self::assertSame(['target' => 'root'], $logs[1]->getData(), 'on the way back the target is the administrator again');
+
+        foreach ($logs as $log) {
+            self::assertSame('docente', $log->getActiveUser()?->getUsername(), 'the active user is the impersonated teacher');
+            self::assertSame('root', $log->getRealUser()?->getUsername(), 'the real user is the administrator');
+        }
     }
 
     public function testDoesNotRecordAPlainAuthenticatedPageView(): void
