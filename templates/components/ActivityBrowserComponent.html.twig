@@ -188,6 +188,7 @@
         {# ── Activities in the current category ───────────────────────── #}
         {% if current is not null %}
             {% set visible_activities = this.getVisibleActivities %}
+            {% do this.preloadSubmissionProgress(visible_activities) %}
 
             {% if can_edit %}
                 <div class="flex justify-end">

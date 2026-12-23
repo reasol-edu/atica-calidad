@@ -324,6 +324,21 @@ trait ActivitySubmissions
     }
 
     /**
+     * Reads, in one query, what getSubmissionProgress() will ask for each of these activities (one query apiece otherwise): the
+     * template calls it once with the list it is about to draw. Only the activities whose progress is shown are looked at.
+     *
+     * @param list<Activity> $activities
+     */
+    public function preloadSubmissionProgress(array $activities): void
+    {
+        $this->progress->preload(array_filter($activities, function (Activity $activity): bool {
+            $folder = $activity->getFolder();
+
+            return $folder !== null && ($this->canManageFolder($folder) || $this->canReviewFolder($folder));
+        }));
+    }
+
+    /**
      * The activity's overall submission progress (every slot, this academic year) — only for
      * whoever manages or reviews its folder, who need the whole picture at a glance on the card
      * itself; null for everyone else, and for an activity without a folder.

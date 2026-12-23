@@ -48,9 +48,15 @@ final class ActivityStatusReportBuilder
         }
         $done = $this->completions->countByOccurrences($occurrences);
 
+        // The submissions of every activity's folder in one query, not one per activity.
+        $this->progress->preload($activities);
         $rows = [];
-        foreach ($activities as $activity) {
-            $rows[] = $this->row($activity, $teachers, $done[$keys[$activity->getId()->toRfc4122()]] ?? 0);
+        try {
+            foreach ($activities as $activity) {
+                $rows[] = $this->row($activity, $teachers, $done[$keys[$activity->getId()->toRfc4122()]] ?? 0);
+            }
+        } finally {
+            $this->progress->forget();
         }
 
         usort($rows, static fn (ActivityStatusReportRow $a, ActivityStatusReportRow $b): int => strcmp($a->categoryPath, $b->categoryPath));
