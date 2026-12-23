@@ -3,7 +3,7 @@
 {% block title %}{{ 'reports'|trans({}, 'navigation') }} · {{ centre.name }} · {{ app_name }}{% endblock %}
 
 {# `nothing_to_export`: nothing to export yet, so PDF/Excel are not offered. `screen_icon`: icon of the on-screen link, "eye" by default. #}
-{% macro report_card(icon, key, route, centre, description, summary, summary_class, screen_route, screen_label, nothing_to_export, screen_icon) %}
+{% macro report_card(icon, key, route, centre, description, summary, summary_class = null, screen_route = null, screen_label = null, nothing_to_export = false, screen_icon = null) %}
     <div class="flex flex-col rounded-2xl border border-gray-200 bg-white shadow-xs">
         <div class="flex-1 px-6 py-5 space-y-2">
             <h2 class="flex items-center gap-2 text-base font-semibold text-gray-900">
