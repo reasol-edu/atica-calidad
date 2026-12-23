@@ -2,11 +2,7 @@ framework:
     messenger:
         failure_transport: failed
 
-        buses:
-            messenger.bus.default:
-                middleware:
-                    # While a backup is restored the worker leaves the database alone (see the class).
-                    - App\Messenger\RestoreLockMiddleware
+        # The middleware of the bus is registered by its class, with #[AsMessageMiddleware] (App\Messenger\RestoreLockMiddleware).
 
         transports:
             async:
