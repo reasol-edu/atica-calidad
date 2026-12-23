@@ -6,7 +6,7 @@ application for document management supporting a school's quality management
 system (QMS), across educational centres.
 
 **Before making any change, read [`skills/README.md`](skills/README.md)** and the
-`skills/` file for the area you're about to touch (database, tests, frontend,
+`skills/` file for the area you're about to touch (backend, database, tests, frontend,
 translations, or commits/release). Those files document project conventions and
 several already-debugged gotchas that aren't derivable just by reading the code —
 repeating them costs real time.
