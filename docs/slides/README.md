@@ -21,6 +21,7 @@ Se actualiza cuando cambian las funciones o las pantallas (ver `skills/release.m
   | `informe-departamento.png` | `tutorial-informe-rellenar.png` |
   | `mejora-continua.png` | `mejora-tablero.png` |
   | `plataforma.png` | `plataforma-panel.png` |
+  | `tema-oscuro.png` | `tema-oscuro.png` |
 
 ## Generar el PDF
 

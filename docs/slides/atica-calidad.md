@@ -45,6 +45,7 @@ Una aplicación web para organizar la documentación, los plazos y los responsab
 - **Multi-centro**: un mismo servidor puede alojar varios centros con datos separados.
 - Acceso con usuario y contraseña propios, o mediante autenticación externa (iSéneca), y, si se activa, un segundo paso con un código del móvil.
 - **Instalable como app** en el móvil y con búsqueda desde cualquier pantalla (**⌘K**).
+- **Accesible y a tu gusto**: tema claro, oscuro o el del dispositivo, con colores que cumplen el nivel **AA de WCAG 2.1**.
 
 ---
 
@@ -291,6 +292,7 @@ Diez informes en **PDF** (con la plantilla de membrete del centro) y en **Excel*
 - **Correo** por cola, con tres modos de aviso —**desactivado**, **individual** o **resumen diario**— a nivel global, de centro o personal.
 - **Copias de seguridad** cifradas y **restauración** desde el panel o por comandos.
 - **Actualización** guiada con aviso opcional de versión nueva, **modo mantenimiento**, **estado del sistema** y **registro de actividad**.
+- **Acceder como** otro docente para ver la aplicación tal y como la ve y reproducir lo que cuenta, sin pedirle su contraseña: queda anotado en el registro de actividad y se protege con un formulario con token, no con un enlace.
 
 ---
 
@@ -328,6 +330,16 @@ Los modelos se **exportan e importan como JSON**, y el formato está descrito al
 
 **Adaptar un modelo**
 > Toma este JSON y genera otro igual para grado básico: cambia el título y el código, sustituye «módulo» por «ámbito» y deja el encabezado y el pie por defecto.
+
+---
+
+<!-- _class: captura -->
+
+## Tema claro u oscuro
+
+Cada docente elige su **tema** en **Mi perfil → Ajustes**; la plataforma fija el de quien no ha elegido (y puede bloquearlo). Con «Según el dispositivo» sigue la preferencia del sistema. Solo cambian los colores: el PDF y los correos no.
+
+![h:330](img/tema-oscuro.png)
 
 ---
 
