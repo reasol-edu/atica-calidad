@@ -7,6 +7,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.21.0] - 2026-12-23
+
+Sin migraciones: no hay nada que hacer al actualizar, salvo en una instalación con el PHP del sistema (Plesk), donde hay que subir PHP
+(ver la primera entrada de «Security»).
+
 ### Security
 
 - Los binarios descargables pasan a **FrankenPHP 1.14.2**, que lleva **PHP 8.6.1** (antes, PHP 8.5) y corrige vulnerabilidades del
