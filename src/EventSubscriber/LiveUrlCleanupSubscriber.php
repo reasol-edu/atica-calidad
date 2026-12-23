@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\EventSubscriber;
 
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\UX\LiveComponent\EventListener\LiveUrlSubscriber;
 
 /**
  * The listings' filters travel in the URL (LiveProp `url: true`), but Live Components writes them all, the empty ones too:
@@ -14,15 +15,11 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * empty parameters, which mean «no filter», are removed here: `/admin/registro?userQuery=Gil`. A `0` stays, because a filter may
  * use it as a value. (From GestConv+.)
  */
-final class LiveUrlCleanupSubscriber implements EventSubscriberInterface
+// After Live Components' LiveUrlSubscriber, which is the one that writes the header.
+#[AsEventListener(event: KernelEvents::RESPONSE, method: 'onKernelResponse', after: LiveUrlSubscriber::class)]
+final class LiveUrlCleanupSubscriber
 {
     private const string HEADER = 'X-Live-Url';
-
-    public static function getSubscribedEvents(): array
-    {
-        // After Live Components' LiveUrlSubscriber (priority 0), which is the one that writes the header.
-        return [KernelEvents::RESPONSE => ['onKernelResponse', -16]];
-    }
 
     public function onKernelResponse(ResponseEvent $event): void
     {

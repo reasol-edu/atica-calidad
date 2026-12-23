@@ -8,7 +8,7 @@ use App\Entity\Teacher;
 use App\Service\AppSettingsInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Clock\ClockInterface;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -20,8 +20,12 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * by whoever sits down next. Every request counts as activity, Live Component updates included.
  * The logout goes through Security::logout(), so it's recorded like any other; the login page then
  * explains why ("?sesion=caducada").
+ *
+ * It runs once the request is authenticated and has gone through the checks that can turn it away (invalid ids, maintenance, uploads
+ * too large), and before the application looks up the centre.
  */
-final class IdleSessionSubscriber implements EventSubscriberInterface
+#[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', after: UploadTooLargeSubscriber::class)]
+final class IdleSessionSubscriber
 {
     public const string SETTING = 'security.idle_timeout_minutes';
 
@@ -36,12 +40,6 @@ final class IdleSessionSubscriber implements EventSubscriberInterface
         private readonly ClockInterface $clock,
         private readonly UrlGeneratorInterface $urlGenerator,
     ) {}
-
-    public static function getSubscribedEvents(): array
-    {
-        // After the firewall (priority 8) has authenticated the request.
-        return [KernelEvents::REQUEST => ['onKernelRequest', 6]];
-    }
 
     public function onKernelRequest(RequestEvent $event): void
     {

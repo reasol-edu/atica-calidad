@@ -6,7 +6,7 @@ namespace App\EventSubscriber;
 
 use App\Service\MaintenanceMode;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -24,7 +24,10 @@ use Twig\Environment;
  * administrator, the impersonator is). Anonymous visitors are not handled here: the firewall sends
  * them to the login page first, which explains the situation.
  */
-final class MaintenanceModeSubscriber implements EventSubscriberInterface
+// After the firewall has authenticated the request (and the invalid-id check, which answers a 404 even in maintenance), before the
+// idle-session check.
+#[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', after: InvalidRouteIdSubscriber::class)]
+final class MaintenanceModeSubscriber
 {
     /** Exact paths that stay open: the way in (and out) for administrators. */
     /** The second step of the login (two-step verification) too: an administrator has no role until the code is given. */
@@ -38,12 +41,6 @@ final class MaintenanceModeSubscriber implements EventSubscriberInterface
         private readonly Security $security,
         private readonly Environment $twig,
     ) {}
-
-    public static function getSubscribedEvents(): array
-    {
-        // After the firewall (priority 8) has authenticated the request, before the idle-session check (6).
-        return [KernelEvents::REQUEST => ['onKernelRequest', 7]];
-    }
 
     public function onKernelRequest(RequestEvent $event): void
     {
