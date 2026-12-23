@@ -93,7 +93,7 @@ final class ActivityComplianceReportBuilder
         $rows = [];
         foreach ($this->activities->findAllByCentre($centre) as $activity) {
             $id       = $activity->getId()->toRfc4122();
-            $expected = $this->progress->forActivity($activity)?->total;
+            $expected = $this->progress->expectedSlots($activity);   // only the count: no document is read
             $figures  = fn (int $key): ActivityCycleFigures => $this->figures(
                 $activity,
                 $key,

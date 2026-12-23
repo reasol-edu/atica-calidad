@@ -465,6 +465,44 @@ class DocumentRepository extends ServiceEntityRepository
     }
 
     /**
+     * findSubmissionsWithRevisions() for many folders at once: the submissions of each folder stamped with any of its cycles, in the
+     * same order, so a page of activity cards costs one query (per 300 folders) and not one per activity. The folders' cycles are
+     * crossed (a folder may come with a cycle that was asked for another), so the caller keeps the pairs it needs.
+     *
+     * @param array<string, list<int>> $cyclesByFolder folder id (RFC 4122) => the cycle years wanted
+     *
+     * @return list<Document>
+     */
+    public function findSubmissionsWithRevisionsForFolders(array $cyclesByFolder): array
+    {
+        $documents = [];
+        foreach (array_chunk($cyclesByFolder, 300, true) as $chunk) {
+            $years = array_values(array_unique(array_merge(...array_values($chunk))));
+            $qb = $this->createQueryBuilder('d')
+                ->addSelect('r', 'slot')
+                ->leftJoin('d.revisions', 'r')
+                ->leftJoin('d.activitySlot', 'slot')
+                ->andWhere('d.activityCycleYear IN (:cycleYears)')
+                ->setParameter('cycleYears', $years)
+                ->orderBy('d.position')
+                ->addOrderBy('d.uploadedAt')
+                ->addOrderBy('d.id');
+            // One uuid parameter per folder, as PreloadsCollections does: the same on every database engine.
+            $placeholders = [];
+            foreach (array_keys($chunk) as $i => $folderId) {
+                $placeholders[] = ':folder' . $i;
+                $qb->setParameter('folder' . $i, Uuid::fromString((string) $folderId), 'uuid');
+            }
+            $found = $qb->andWhere('d.folder IN (' . implode(', ', $placeholders) . ')')->getQuery()->getResult();
+            foreach ($found as $document) {
+                $documents[] = $document;
+            }
+        }
+
+        return $documents;
+    }
+
+    /**
      * For every document in $folder with an active revision: that revision's file id and original
      * filename, keyed by document id (RFC 4122). Read as plain columns so no DocumentFile gets
      * hydrated — that would load its whole content too (see DocumentFileRepository::writeContentTo()).
