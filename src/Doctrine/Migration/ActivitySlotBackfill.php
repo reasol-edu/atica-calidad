@@ -63,7 +63,7 @@ final class ActivitySlotBackfill
         if (!$schema->tablesExist(['activity_slot', 'activity_slot_value', 'activity_completion_value', 'form_submission', 'document'])) {
             return false;
         }
-        $columns = array_map(static fn (\Doctrine\DBAL\Schema\Column $c): string => strtolower($c->getName()), $schema->listTableColumns('form_submission'));
+        $columns = array_map(static fn (\Doctrine\DBAL\Schema\Column $c): string => strtolower($c->getObjectName()->toString()), $schema->listTableColumns('form_submission'));
 
         return in_array('slot_key', $columns, true) && in_array('activity_slot_id', $columns, true);
     }
