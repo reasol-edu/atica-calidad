@@ -10,6 +10,7 @@ that matches the kind of change you're making:
 | File | When to consult it |
 |---|---|
 | [`overview.md`](overview.md) | Always, when starting any task: architecture, stack, multi-tenant model, directory map |
+| [`backend.md`](backend.md) | Before adding or moving a request listener (`EventSubscriber/`), a Twig function or filter (`src/Twig/`), a Messenger message, handler or middleware, a scheduled job, or touching the security or framework configuration: the order of the listeners, what the schedule's config sets, what Symfony 8.2 already does by default, and the novelties looked at and not adopted |
 | [`database.md`](database.md) | Before creating a migration (and to verify it on every engine with Docker), a repository, or any new query, or when touching Doctrine entities |
 | [`testing.md`](testing.md) | Before writing or debugging a test, or before considering a task done |
 | [`frontend.md`](frontend.md) | Before touching a Twig template, a Stimulus controller, a Live Component, or adding/editing an icon |

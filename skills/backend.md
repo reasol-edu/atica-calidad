@@ -1,0 +1,83 @@
+# ÁTICA Calidad — backend conventions (Symfony 8.2)
+
+*Read this file before adding or moving a request listener (`src/EventSubscriber/`), a Twig function or filter (`src/Twig/`), a
+Messenger message, handler or middleware, a scheduled job (`src/Schedule.php`), or before touching `config/packages/security.yaml`
+or the framework configuration.*
+
+It records how the application uses what Symfony 8.2 brought, and which of its novelties were looked at and **not** adopted, so
+nobody has to work the reasons out again.
+
+## Order of the `kernel.request` listeners
+
+The application's request listeners form a chain; each one declares its place with
+`#[AsEventListener(before: …, after: …)]` naming its **neighbour**, never with a numeric priority (the container works the numbers out
+and fails to compile if the constraints contradict each other):
+
+```
+RestoreGuard::blockWhileRestoring   (before the DB connection and the session: it only looks at a file)
+RestoreGuard::closeStaleSessions    (before the firewall)
+security.firewall
+InvalidRouteIdSubscriber → MaintenanceModeSubscriber → UploadTooLargeSubscriber → IdleSessionSubscriber
+→ TenantContextSubscriber → ForcePasswordChangeSubscriber → (scheb) TwoFactorExpirationListener → RequireTwoFactorEnrolmentSubscriber
+```
+
+The first listener that sets a response stops the rest, so the order is what a request meets first (a bad id is a 404 even in
+maintenance; the maintenance 503 beats a «file too large» redirect; the forced password change comes after the centre selection).
+
+- **After adding or moving one**, run `php bin/console debug:event-dispatcher kernel.request` and update
+  `tests/Integration/EventSubscriber/ListenerOrderTest.php`, which pins the chain.
+- A numeric priority is kept only where the neighbour is a group of framework listeners and not one: `ContentSecurityPolicySubscriber`
+  (`-100`, before `ErrorListener::removeCspHeader` and the profiler's listeners). Say why next to it.
+- `RequestEvent::setResponse()` stops propagation: do not write comments that say otherwise.
+
+## Twig functions and filters (`src/Twig/`)
+
+They are plain classes with `#[AsTwigFunction('name')]` / `#[AsTwigFilter('name', isSafe: ['html'])]` on a public method (no
+`AbstractExtension`, no `getFunctions()`): Symfony creates the class, and the services it needs, only when a template calls it. A class
+that needs a function of a service wraps it in a typed method (`maintenance_active` → `MaintenanceExtension::isActive()`).
+
+A name mistyped in the attribute is only noticed when a template uses it: **add the new name to the lists of
+`tests/Integration/Twig/AttributeExtensionsTest.php`**.
+
+## Scheduled jobs (`src/Schedule.php`) and the worker
+
+- The jobs are `RecurringMessage`s in `src/Schedule.php`; each message has a handler in `src/MessageHandler/`. `php bin/console debug:scheduler`
+  lists them with their next run.
+- What makes the schedule **stateful** (a restarted worker carries on where the previous one stopped) and **run a missed job only
+  once** is configuration, in `config/packages/scheduler.yaml` (`schedules.default`), not code. `tests/Integration/ScheduleConfigurationTest.php`
+  checks it.
+- `scheduler.use_messenger_routing: true` (the default in Symfony 9): a scheduled message goes through `messenger.routing` like any other.
+  None is routed, so the worker that consumes `scheduler_default` runs them itself. **Do not route a scheduled message** (to `async`, say)
+  without meaning to move it to another worker.
+- In Docker the **worker is another container that shares only `/app/var` with the web one**, not `/tmp`: anything the worker has to read,
+  purge or write for the web belongs under `var/` (see `PendingImportStore`).
+
+## Messenger
+
+- The bus middleware is registered by its class, with `#[AsMessageMiddleware('messenger.bus.default')]` (`RestoreLockMiddleware`), not in
+  `messenger.yaml`. `php bin/console debug:messenger --middleware` shows the stack.
+- The failed messages of the «Estado del sistema» panel are read through `FailedMessageRepository` (`App\Service\FailedMessages`). Retrying puts the
+  message back in `async` for the worker; it is never `redispatch()`ed from the web, because a message with no routing (a scheduled one) would run
+  inside the HTTP request.
+
+## Security configuration
+
+- The security routes are loaded with `security.route_loader` (`config/routes/security.yaml`). `config/packages/csrf_protection.yaml` is the
+  recipe's: the stateless token ids are `authenticate`, `logout` and `switch_user`.
+- Symfony 8.2 already gives, in `framework.test` (the test environment), a mock session, cheap password hashers and no check of leaked
+  passwords; and in production `router.strict_requirements: null` and `asset_mapper.missing_import_mode: warn`. **Do not set them again** in
+  `when@test`/`when@prod`.
+- Impersonation («Acceder como») still goes through `?_switch_user=` (GET) and logout through a link with a CSRF token. Symfony 8.2 can do
+  both with a POST form protected by a CSRF token (`switch_user.path`/`enable_csrf`, `logout_form()`, `impersonation_form()`); it is a
+  hardening that touches the audit log (`ActivityLogSubscriber` reads `_switch_user`), the tests and the screenshot scripts, so it is a change
+  of its own.
+
+## Looked at and not adopted
+
+| Novelty | Why not |
+|---|---|
+| `#[RateLimit]` on controllers | Every limiter here consumes its token **after** the permission and CSRF checks (`$limiter->create($key)->consume()`), with a key that exists only then (the activity, the user, the client IP). The attribute consumes it before the action. |
+| `#[IsCsrfTokenValid]` | Most token ids depend on a route parameter (`'delete_x_' . $id`), which the attribute can only express with an expression or a closure (PHP 8.5; the image runs 8.4). Revisit when the minimum PHP goes up. |
+| `#[AsWorkflow]` / `#[Place]` / `#[Transition]` | The two state machines (`finding`, `audit`) are declarative YAML read together with the enums; the transitions are used by name in some fifteen places and the listeners subscribe by event name. Moving them into classes would rewrite all of it for no clearer result. |
+| `#[AsCronTask]` / `#[AsPeriodicTask]` | They turn the handler into the schedule and remove the message class; the schedule would no longer be readable in one file, and the handlers and their tests are built around the message classes. |
+| `#[MapEntity]` with closures / `EntityExists` | Controllers take ids and look entities up in named repository methods that apply the centre and academic year (see `skills/database.md`). |
