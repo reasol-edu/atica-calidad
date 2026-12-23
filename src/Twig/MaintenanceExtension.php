@@ -5,20 +5,18 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use App\Service\MaintenanceMode;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFunction;
+use Twig\Attribute\AsTwigFunction;
 
 /** `maintenance_active()`: lets the layout and the login page warn that the application is in maintenance mode. */
-final class MaintenanceExtension extends AbstractExtension
+final class MaintenanceExtension
 {
     public function __construct(
         private readonly MaintenanceMode $maintenance,
     ) {}
 
-    public function getFunctions(): array
+    #[AsTwigFunction('maintenance_active')]
+    public function isActive(): bool
     {
-        return [
-            new TwigFunction('maintenance_active', $this->maintenance->isActive(...)),
-        ];
+        return $this->maintenance->isActive();
     }
 }

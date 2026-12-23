@@ -4,18 +4,10 @@ declare(strict_types=1);
 
 namespace App\Twig;
 
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFilter;
+use Twig\Attribute\AsTwigFilter;
 
-final class NationalIdExtension extends AbstractExtension
+final class NationalIdExtension
 {
-    public function getFilters(): array
-    {
-        return [
-            new TwigFilter('mask_national_id', $this->maskNationalId(...)),
-        ];
-    }
-
     /**
      * Masks a Spanish national ID following AEPD guidelines.
      *
@@ -25,6 +17,7 @@ final class NationalIdExtension extends AbstractExtension
      * - Passport (ABC123456, exactly 6 digits) → shows digit positions 3–6 → *****3456
      * - Other (≥7 digits)  → shows digit positions 4–7 → *****4567***
      */
+    #[AsTwigFilter('mask_national_id')]
     public function maskNationalId(string $id): string
     {
         $id         = strtoupper(trim($id));

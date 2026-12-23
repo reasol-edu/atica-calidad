@@ -4,18 +4,11 @@ declare(strict_types=1);
 
 namespace App\Twig;
 
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFilter;
+use Twig\Attribute\AsTwigFilter;
 
-final class FileSizeExtension extends AbstractExtension
+final class FileSizeExtension
 {
-    public function getFilters(): array
-    {
-        return [
-            new TwigFilter('file_size', $this->formatFileSize(...)),
-        ];
-    }
-
+    #[AsTwigFilter('file_size')]
     public function formatFileSize(int $bytes): string
     {
         $units    = ['B', 'KiB', 'MiB', 'GiB'];

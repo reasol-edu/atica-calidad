@@ -8,25 +8,20 @@ use App\Entity\Teacher;
 use App\Service\HomeNotes;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\Authentication\Token\SwitchUserToken;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFunction;
+use Twig\Attribute\AsTwigFunction;
 
 /**
  * `home_note()`: the personal note of whoever is signed in (HomeNotes), with `%name%` as their first name, or null. Never while
  * somebody is impersonating them («Acceder como»): it could be found out that way.
  */
-final class HomeNoteExtension extends AbstractExtension
+final class HomeNoteExtension
 {
     public function __construct(
         private readonly HomeNotes $notes,
         private readonly Security $security,
     ) {}
 
-    public function getFunctions(): array
-    {
-        return [new TwigFunction('home_note', $this->note(...))];
-    }
-
+    #[AsTwigFunction('home_note')]
     public function note(): ?string
     {
         $user = $this->security->getUser();
