@@ -9,6 +9,9 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Fixed
 
+- **Las pantallas que recorren todas las actividades del centro (el seguimiento de actividades, y en menor medida el panel y el calendario)
+  hacían una consulta a la base de datos por cada actividad.** Con unas 300 actividades, el seguimiento pasaba de unas 100 a más de
+  400 consultas; ahora son unas 90 y no crecen con el número de actividades.
 - **Registro de actividad: al empezar a suplantar a un docente («Acceder como»), la entrada se guardaba a nombre del administrador y sin
   «usuario real».** Ahora, igual que la de volver al usuario original, aparece como acción del docente suplantado hecha por el
   administrador. Las entradas ya registradas no se corrigen.
