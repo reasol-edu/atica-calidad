@@ -136,6 +136,8 @@ class CalendarComponent extends AbstractCalendarComponent
             ...$this->getQualityItems($centre),
         ];
 
+        $now = $this->clock->now();   // a task without a due date is drawn on today
+
         return $this->gridBuilder->build(
             $this->year,
             $this->month,
@@ -150,8 +152,8 @@ class CalendarComponent extends AbstractCalendarComponent
                     'id'    => 'quality-' . $item->type . '-' . ($item->period !== null
                         ? ($item->indicator?->getId()->toRfc4122() ?? '') . '-' . $item->period->getId()->toRfc4122()
                         : ($item->audit?->getId()->toRfc4122() ?? $item->action?->getId()->toRfc4122() ?? $item->finding?->getId()->toRfc4122() ?? '')),
-                    'start' => $item->dueDate ?? new \DateTimeImmutable(),
-                    'end'   => $item->dueDate ?? new \DateTimeImmutable(),
+                    'start' => $item->dueDate ?? $now,
+                    'end'   => $item->dueDate ?? $now,
                 ],
                 default => [
                     'id'    => 'event-' . $item->getId()->toRfc4122(),
