@@ -72,7 +72,8 @@ A Tom Select picker sits in a `data-live-ignore` wrapper (the re-render would st
 class, constructor, `mount()`, shared props and permission helpers; the rest lives in traits under
 `src/Twig/Components/Concerns/`, one per responsibility (`Section{Navigation,Folders,
 ReadAcknowledgement,Documents,Revisions,Search}`, `Activity{CategoryNavigation,FormOptions,
-FormActions,Submissions,Completion,Revisions,Search}`). A trait carries its own `#[LiveProp]`s and
+FormActions,Submissions,Completion,Revisions,Search}`, and `ActivityFormDimensions`, which `ActivityFormOptions` uses). `ListItemTreeComponent`
+does the same with `ListItemTree{LinkedLists,Teachers}`. A trait carries its own `#[LiveProp]`s and
 `#[LiveAction]`s (Live reads them by reflection, so the template contract is unchanged) and uses the
 component's private services (`$this->em`, `$this->access`…) directly. Put new code in the trait
 that owns that area, not back in the class; a trait over ~600 lines is a signal to split it.
