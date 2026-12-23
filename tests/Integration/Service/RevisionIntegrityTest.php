@@ -174,6 +174,42 @@ final class RevisionIntegrityTest extends RepositoryTestCase
         self::assertSame([2], $this->integrity()->verify($this->centre, false)->changed);
     }
 
+    private function runTheScheduledJob(): void
+    {
+        /** @var \App\Repository\EducationalCentreRepository $centres */
+        $centres = self::getContainer()->get(\App\Repository\EducationalCentreRepository::class);
+        /** @var \App\Service\Integrity\TrustedTimestamper $timestamper */
+        $timestamper = self::getContainer()->get(\App\Service\Integrity\TrustedTimestamper::class);
+
+        (new \App\MessageHandler\SealIntegrityChainsHandler($centres, $this->integrity(), $timestamper, new \Psr\Log\NullLogger()))(new \App\Message\SealIntegrityChainsMessage());
+    }
+
+    /** The worker's daily job (SealIntegrityChainsHandler) only touches the centres that turned the chain on. */
+    public function testTheScheduledJobLeavesACentreWithTheChainOffAlone(): void
+    {
+        $this->setUpCentre(false);
+        $this->upload($this->open, 'A', 'contenido A');
+
+        $this->runTheScheduledJob();
+
+        self::assertSame([], $this->seals());
+    }
+
+    public function testTheScheduledJobSealsWhatIsMissingWhereTheChainIsOn(): void
+    {
+        $this->setUpCentre(true);
+        $this->upload($this->open, 'A', 'contenido A');
+        self::assertCount(1, $this->seals(), 'sealed when it was put in force');
+        $this->em->getConnection()->executeStatement('DELETE FROM revision_seal');   // as if a seal had been lost: what the catch-up is for
+        $this->em->clear();
+        self::assertSame([], $this->seals());
+
+        $this->runTheScheduledJob();
+
+        self::assertCount(1, $this->seals());
+        self::assertTrue($this->integrity()->verify($this->centre)->isIntact());
+    }
+
     public function testOffNothingIsSealedAndCatchingUpSealsWhatIsInForce(): void
     {
         $this->setUpCentre(false);
