@@ -124,6 +124,36 @@ final class FormIndicatorCalculator
         return [$latest, $slotOf];
     }
 
+    /**
+     * The same as latestApproved() for the approval-date mode: what was approved between the first and the last day of the period.
+     *
+     * @return array{0: array<string, FormSubmissionRevision>, 1: array<string, string>}
+     */
+    private function latestApprovedIn(\App\Entity\Activity $activity, MeasurementPeriod $period): array
+    {
+        [$from, $until] = $this->window($period);
+        $id = $activity->getId()->toRfc4122() . '|' . $from->format('Y-m-d') . '|' . $until->format('Y-m-d');
+        if (isset($this->pass['latest'][$id])) {
+            return $this->pass['latest'][$id];
+        }
+        $latest = $slotOf = [];
+        foreach ($this->revisions->findLatestApprovedBetween($activity, $from, $until) as $best) {
+            $latest[$best->getId()->toRfc4122()] = $best;
+            $slotOf[$best->getId()->toRfc4122()] = $best->getSubmission()->getSlotKey();
+        }
+        if ($this->pass !== null) {
+            $this->pass['latest'][$id] = [$latest, $slotOf];
+        }
+
+        return [$latest, $slotOf];
+    }
+
+    /** @return array{0: \DateTimeImmutable, 1: \DateTimeImmutable} the start of the period's first day and the start of the day after its last */
+    private function window(MeasurementPeriod $period): array
+    {
+        return [$period->getStartDate()->setTime(0, 0), $period->getEndDate()->setTime(0, 0)->modify('+1 day')];
+    }
+
     public function recalculate(IndicatorFormSource $source): int
     {
         $today   = $this->clock->now()->setTime(0, 0);
@@ -197,18 +227,23 @@ final class FormIndicatorCalculator
     public function compute(IndicatorFormSource $source, MeasurementPeriod $period): ?array
     {
         $activity = $source->getActivity();
-        $cycle    = $this->deadlines->cycleKeyNear($activity, $period->getEndDate());
+        $byApproval = $source->getPeriodMode() === IndicatorFormSource::PERIOD_APPROVAL;
+        $cycle      = $byApproval ? 0 : $this->deadlines->cycleKeyNear($activity, $period->getEndDate());
 
         $labels = $this->slotLabels($activity);
-        [$latest, $slotOf] = $this->latestApproved($activity, $cycle);
+        [$latest, $slotOf] = $byApproval ? $this->latestApprovedIn($activity, $period) : $this->latestApproved($activity, $cycle);
         if ($latest === []) {
             return null;
         }
 
         $groupField = str_starts_with($source->getGroupBy(), 'field:') ? substr($source->getGroupBy(), 6) : null;
         $keys       = array_values(array_filter([$source->getFieldKey(), $source->getDenominatorKey(), $groupField]));
+        [$from, $until] = $this->window($period);
+        $found      = $byApproval
+            ? $this->values->findByActivityApprovedBetweenAndFields($activity, $from, $until, $keys)
+            : $this->values->findByActivityCycleAndFields($activity, $cycle, $keys);
         $rows       = array_values(array_filter(
-            $this->values->findByActivityCycleAndFields($activity, $cycle, $keys),
+            $found,
             static fn (\App\Entity\FormValue $v): bool => isset($latest[$v->getSubmissionRevision()->getId()->toRfc4122()]),
         ));
 
@@ -312,7 +347,7 @@ final class FormIndicatorCalculator
     /**
      * Sets (or, with a null activity, removes) the computed source of an indicator and calculates it at once.
      */
-    public function configure(\App\Entity\Indicator $indicator, ?\App\Entity\Activity $activity, string $fieldKey, string $aggregation, ?string $op, ?string $value, ?string $denominatorKey, string $groupBy): void
+    public function configure(\App\Entity\Indicator $indicator, ?\App\Entity\Activity $activity, string $fieldKey, string $aggregation, ?string $op, ?string $value, ?string $denominatorKey, string $groupBy, string $periodMode = IndicatorFormSource::PERIOD_CYCLE): void
     {
         $source = $this->sources->findByIndicator($indicator);
         if ($activity === null || $fieldKey === '') {
@@ -327,7 +362,7 @@ final class FormIndicatorCalculator
             $source = new IndicatorFormSource($indicator, $activity, $fieldKey);
             $this->em->persist($source);
         }
-        $source->configure($activity, $fieldKey, $aggregation, $op, $value, $denominatorKey, $groupBy);
+        $source->configure($activity, $fieldKey, $aggregation, $op, $value, $denominatorKey, $groupBy, $periodMode);
         $this->em->flush();
         $this->recalculate($source);
     }

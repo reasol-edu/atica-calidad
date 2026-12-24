@@ -100,6 +100,41 @@ class FormSubmissionRevisionRepository extends ServiceEntityRepository
     }
 
     /**
+     * The latest approved revision of every slot of an activity among those approved in [$from, $until), whatever their cycle (the day
+     * of approval is the revision's own, or its upload day when nobody reviewed it: DocumentRevision::getApprovedAt()).
+     *
+     * @return list<FormSubmissionRevision>
+     */
+    public function findLatestApprovedBetween(\App\Entity\Activity $activity, \DateTimeImmutable $from, \DateTimeImmutable $until): array
+    {
+        /** @var list<FormSubmissionRevision> $all */
+        $all = $this->createQueryBuilder('s')
+            ->join('s.revision', 'r')->addSelect('r')
+            ->join('s.submission', 'sub')->addSelect('sub')
+            ->leftJoin('sub.activitySlot', 'slot')->addSelect('slot')
+            ->join('s.modelRevision', 'm')->addSelect('m')
+            ->where('sub.activity = :activity')
+            ->andWhere('r.pendingReview = false')
+            ->andWhere('r.rejected = false')
+            ->andWhere('COALESCE(r.approvedAt, r.revisedAt) >= :from')
+            ->andWhere('COALESCE(r.approvedAt, r.revisedAt) < :until')
+            ->setParameter('activity', $activity->getId(), 'uuid')
+            ->setParameter('from', $from)
+            ->setParameter('until', $until)
+            ->orderBy('r.version', SortDirection::Descending)
+            ->getQuery()
+            ->getResult();
+
+        $latest = [];
+        foreach ($all as $filled) {
+            // Newest first: the first one seen of a slot is its latest (two cycles of the same slot approved in one period count once).
+            $latest[$filled->getSubmission()->getSlotKey()] ??= $filled;
+        }
+
+        return array_values($latest);
+    }
+
+    /**
      * The latest delivered revision of every slot of an activity in a cycle, approved or not (what a table of deliveries reads), in
      * ONE query, keyed by the slot key. The DocumentRevision comes with it (its review state); its file is never loaded.
      *

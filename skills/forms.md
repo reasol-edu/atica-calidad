@@ -351,7 +351,13 @@ because a script cannot read them: add a new icon in both places; the Spanish la
   waits for cron / saving the indicator form.
 - "Pass this period to manual": `IndicatorService::makeManual()` behind the button of the measurement screen
   (`app_quality_measurement_make_manual`).
-- Not done: a single activity per indicator (the spec allows several) and the "approval date" period mode.
+- **Period mode** (`IndicatorFormSource::$periodMode`, migration `Version20261224100000` on the three trees, tested on PostgreSQL, MySQL,
+  MariaDB and SQLite): `cycle` (default; the cycle the period ends in, `cycleKeyNear()`) or `approval` — the latest approved revision of each
+  SLOT among those approved in [first day, day after the last) of the period, whatever the cycle (`approvedAt`, or the upload day when nobody
+  reviewed: `COALESCE(r.approvedAt, r.revisedAt)`). `FormIndicatorCalculator::latestApprovedIn()` and
+  `FormValueRepository::findByActivityApprovedBetweenAndFields()` mirror the cycle versions (`FormValue` is read through the revision's
+  window, never by passing revision entities to IN()). A period with nothing approved in it writes no measurement.
+- Not done: a single activity per indicator (the spec allows several).
 
 ## Options fed from the centre's lists (live)
 

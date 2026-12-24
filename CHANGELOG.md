@@ -9,6 +9,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Added
 
+- **Indicadores calculados desde documentos: modo de periodo «fecha de aprobación».** Además de contar las entregas del ciclo de la
+  actividad en que termina el periodo (lo de siempre, que no cambia), un indicador puede contar las **aprobadas durante el periodo**,
+  sea cual sea su ciclo: una entrega de septiembre aprobada en octubre cuenta en octubre. Se elige en el formulario del indicador
+  («Qué entregas cuenta cada periodo»). **Con migración** (una columna nueva, con el valor de siempre para los indicadores existentes).
+
 - **Correo a quienes les toca decidir un paso de la aprobación.** Cuando un documento con cadena de aprobación se entrega, o se aprueba
   un paso y empieza el siguiente, quienes tienen el perfil de ese paso (con el límite del elemento, si lo tiene) reciben un correo con el
   enlace a la entrega. No se avisa a quien solo gestiona la carpeta ni a quien acaba de actuar, y se respeta el ajuste personal

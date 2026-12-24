@@ -127,4 +127,39 @@ class FormValueRepository extends ServiceEntityRepository
 
         return $found;
     }
+
+    /**
+     * The values of some fields in every revision of an activity approved in [$from, $until), whatever its cycle (the caller keeps the
+     * revisions it wants, see FormSubmissionRevisionRepository::findLatestApprovedBetween()).
+     *
+     * @param list<string> $fieldKeys
+     *
+     * @return list<FormValue>
+     */
+    public function findByActivityApprovedBetweenAndFields(Activity $activity, \DateTimeImmutable $from, \DateTimeImmutable $until, array $fieldKeys): array
+    {
+        if ($fieldKeys === []) {
+            return [];
+        }
+
+        /** @var list<FormValue> $found */
+        $found = $this->createQueryBuilder('v')
+            ->join('v.submissionRevision', 'sr')->addSelect('sr')
+            ->join('sr.submission', 's')
+            ->join('sr.revision', 'r')
+            ->where('s.activity = :activity')
+            ->andWhere('r.pendingReview = false')
+            ->andWhere('r.rejected = false')
+            ->andWhere('COALESCE(r.approvedAt, r.revisedAt) >= :from')
+            ->andWhere('COALESCE(r.approvedAt, r.revisedAt) < :until')
+            ->andWhere('v.fieldKey IN (:keys)')
+            ->setParameter('activity', $activity->getId(), 'uuid')
+            ->setParameter('from', $from)
+            ->setParameter('until', $until)
+            ->setParameter('keys', $fieldKeys)
+            ->getQuery()
+            ->getResult();
+
+        return $found;
+    }
 }

@@ -492,7 +492,7 @@ class IndicatorController extends AbstractController
     {
         if ($request->isMethod('POST')) {
             $out = [];
-            foreach (['field', 'agg', 'op', 'value', 'den', 'group'] as $k) {
+            foreach (['field', 'agg', 'op', 'value', 'den', 'group', 'period'] as $k) {
                 $out[$k] = trim($request->request->getString('source_' . $k));
             }
 
@@ -500,10 +500,10 @@ class IndicatorController extends AbstractController
         }
         $source = $indicator === null ? null : $this->formSources->findByIndicator($indicator);
         if ($source !== null) {
-            return ['field' => $source->getActivity()->getId()->toRfc4122() . '|' . $source->getFieldKey(), 'agg' => $source->getAggregation(), 'op' => $source->getConditionOp() ?? 'eq', 'value' => $source->getConditionValue() ?? '', 'den' => $source->getDenominatorKey() === null ? '' : $source->getActivity()->getId()->toRfc4122() . '|' . $source->getDenominatorKey(), 'group' => $source->getGroupBy()];
+            return ['field' => $source->getActivity()->getId()->toRfc4122() . '|' . $source->getFieldKey(), 'agg' => $source->getAggregation(), 'op' => $source->getConditionOp() ?? 'eq', 'value' => $source->getConditionValue() ?? '', 'den' => $source->getDenominatorKey() === null ? '' : $source->getActivity()->getId()->toRfc4122() . '|' . $source->getDenominatorKey(), 'group' => $source->getGroupBy(), 'period' => $source->getPeriodMode()];
         }
 
-        return ['field' => $request->query->getString('fuente'), 'agg' => $request->query->getString('agg', 'sum'), 'op' => 'eq', 'value' => '', 'den' => '', 'group' => ''];
+        return ['field' => $request->query->getString('fuente'), 'agg' => $request->query->getString('agg', 'sum'), 'op' => 'eq', 'value' => '', 'den' => '', 'group' => '', 'period' => 'cycle'];
     }
 
     /** Stores (or removes) the computed source of the indicator from what the form sent, and calculates it. */
@@ -525,7 +525,7 @@ class IndicatorController extends AbstractController
         $den   = array_pad(explode('|', $v['den'], 2), 2, '')[1];
         $den   = in_array($den, $allowed, true) ? $den : '';
         $group = $v['group'] === 'slot' || (str_starts_with($v['group'], 'field:') && in_array(substr($v['group'], 6), $allowed, true)) ? $v['group'] : '';
-        $this->formCalculator->configure($indicator, $activity, $fieldKey, $v['agg'], $v['op'], $v['value'], $den === '' ? null : $den, $group);
+        $this->formCalculator->configure($indicator, $activity, $fieldKey, $v['agg'], $v['op'], $v['value'], $den === '' ? null : $den, $group, $v['period']);
     }
     /**
      * @param array<string, string> $values

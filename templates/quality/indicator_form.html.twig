@@ -166,6 +166,13 @@
                         {% for a in sourceChoices %}{% for f in a.fields %}{% if f.type == 'choice' %}<option value="field:{{ f.key }}" {{ source.group == 'field:' ~ f.key ? 'selected' : '' }}>{{ a.name }} › {{ f.label }}</option>{% endif %}{% endfor %}{% endfor %}
                     </select>
                 </div>
+                <div class="space-y-1.5 sm:col-span-2">
+                    <label for="ind-source-period" class="{{ label }}">{{ 'indicator.source.period'|trans({}, 'quality') }}</label>
+                    <select id="ind-source-period" name="source_period" class="{{ field }} border-gray-200">
+                        {% for m in ['cycle', 'approval'] %}<option value="{{ m }}" {{ source.period == m ? 'selected' : '' }}>{{ ('indicator.source.period_' ~ m)|trans({}, 'quality') }}</option>{% endfor %}
+                    </select>
+                    <p class="text-xs text-gray-500">{{ 'indicator.source.period_help'|trans({}, 'quality') }}</p>
+                </div>
                 <div class="space-y-1.5">
                     <label for="ind-source-op" class="{{ label }}">{{ 'indicator.source.condition'|trans({}, 'quality') }}</label>
                     <div class="flex gap-2">
