@@ -13,7 +13,8 @@ use function Symfony\Component\Clock\now;
 
 /**
  * A comment of a reviewer on one part of a delivered document (a section or a block, by key — and the copy it is in, by path), so
- * a rejection says where the problem is and not only that there is one.
+ * a rejection says where the problem is and not only that there is one. On a table it can be narrowed to a row, or to one cell (a
+ * row and a column), by the keys the resolver gives them (`rowKey`, `columnKey`; both null for a comment on the whole block).
  */
 #[ORM\Entity(repositoryClass: FormCommentRepository::class)]
 #[ORM\Index(name: 'idx_form_comment_revision', columns: ['revision_id'])]
@@ -37,6 +38,14 @@ class FormComment
     #[ORM\Column(length: 255)]
     private string $path;
 
+    /** The key of the row of a table the comment is about (the anchor being the table); null for the whole block. */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $rowKey = null;
+
+    /** The key of the column of a table, with a row: the cell; null for the whole row (or block). */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $columnKey = null;
+
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Teacher $author;
@@ -50,13 +59,16 @@ class FormComment
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $resolvedAt = null;
 
-    public function __construct(FormSubmissionRevision $revision, string $anchorKey, string $path, ?Teacher $author, string $body)
+    public function __construct(FormSubmissionRevision $revision, string $anchorKey, string $path, ?Teacher $author, string $body, ?string $rowKey = null, ?string $columnKey = null)
     {
         $this->revision  = $revision;
         $this->anchorKey = $anchorKey;
         $this->path      = $path;
         $this->author    = $author;
         $this->body      = $body;
+        $this->rowKey    = $rowKey === '' ? null : $rowKey;
+        // A column without a row is no cell: it would point nowhere.
+        $this->columnKey = $this->rowKey === null || $columnKey === '' ? null : $columnKey;
         $this->createdAt = now();
     }
 
@@ -78,6 +90,16 @@ class FormComment
     public function getPath(): string
     {
         return $this->path;
+    }
+
+    public function getRowKey(): ?string
+    {
+        return $this->rowKey;
+    }
+
+    public function getColumnKey(): ?string
+    {
+        return $this->columnKey;
     }
 
     public function getAuthor(): ?Teacher

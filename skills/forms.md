@@ -304,7 +304,12 @@ because a script cannot read them: add a new icon in both places; the Spanish la
   `SendDocumentReviewDigestHandler` lists it under «new» for whoever still holds the current step that day (`holdsCurrentStep()`), and
   lists under «still pending» the steps waiting from earlier days (`FormApprovalChain::pendingFor()` filtered by `holdsStepProfile()`).
   A failure to mail never turns a saved delivery into an error (`notifyStepSafely()`).
-- Not done: anchored comments by cell of a table.
+- **Comments on a row or cell of a table**: `FormComment` has nullable `rowKey`/`columnKey` (migration `Version20261224110000`, tested on
+  PostgreSQL, MySQL, MariaDB, SQLite); anchor = the table's key, row = the resolver's row `key` (`_key`), column = one of the table's
+  `columnKeys`. A column with no row is dropped (it would point nowhere), so it is a comment on the block. `FormReviewController::view()`
+  splits them: `ctx.comments` (whole block, by «path|key») and `ctx.cells` (a row/cell, same key); `_document.html.twig` marks the cells
+  (`data-commented`, amber) and `cellComments` lists them under the table with the form. Rows without a name are «Fila N». The keys are
+  not checked against the document (as the block anchor is not): only people who may comment can send them.
 
 ## Updating, pre-filling and drafts for everybody (phase 5)
 
