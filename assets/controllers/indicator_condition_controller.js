@@ -5,7 +5,7 @@ import TomSelect from 'tom-select';
 // choice, the value is picked from a searchable list of its options (typing the option's internal key would be impossible); for any
 // other field it stays a free text. The options come from the page ("activity-id|field-key" → [{ key, label }]).
 export default class extends Controller {
-    static targets = ['field', 'input'];
+    static targets = ['field', 'input', 'more', 'moreItem'];
     static values = { options: Object, placeholder: String };
 
     connect() {
@@ -14,11 +14,36 @@ export default class extends Controller {
         this.sync();
     }
 
+    // «Also count these activities»: only those that use the same model as the chosen one (the field is that model's), and never the
+    // chosen one itself. What is no longer offered is unticked.
+    syncMore() {
+        if (!this.hasMoreTarget) {
+            return;
+        }
+        const chosen = this.fieldTarget.value.split('|')[0];
+        const own = this.moreItemTargets.find((item) => item.dataset.activity === chosen);
+        let offered = 0;
+        this.moreItemTargets.forEach((item) => {
+            const show = Boolean(own) && item !== own && item.dataset.model === own.dataset.model;
+            item.hidden = !show;
+            const box = item.querySelector('input');
+            if (box) {
+                box.disabled = !show;
+                if (!show) {
+                    box.checked = false;
+                }
+            }
+            offered += show ? 1 : 0;
+        });
+        this.moreTarget.hidden = offered === 0;
+    }
+
     disconnect() {
         this.clear();
     }
 
     sync() {
+        this.syncMore();
         const options = this.optionsValue[this.fieldTarget.value] || [];
         if (options.length === 0) {
             this.clear();

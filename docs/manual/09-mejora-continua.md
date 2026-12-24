@@ -369,6 +369,14 @@ El ajuste **Qué entregas cuenta cada periodo** decide a qué periodo pertenece 
   octubre. Si nadie revisa la carpeta, cuenta el día de la entrega. Un periodo sin nada aprobado en él
   no genera medición.
 
+Cuando varias actividades usan el **mismo modelo** (por ejemplo, la memoria de cada departamento, una
+actividad por departamento), el indicador puede contarlas todas: elige el campo en una de ellas y marca
+las demás en **Contar también las entregas de**. Solo se ofrecen las que usan el mismo modelo que la
+elegida. Sus entregas se suman, promedian o cuentan juntas, cada actividad con su propio ciclo, y el
+«esperado» de la medición suma el de todas. Con el desglose «por perfil, elemento o profesor», cada
+entrega aparece con el nombre de su actividad. Una actividad cuyas entregas aún no están aprobadas no
+impide calcular con las demás.
+
 ## Auditoría interna {#auditoria-interna}
 
 La auditoría interna comprueba, con una lista de puntos, que un proceso funciona como se ha

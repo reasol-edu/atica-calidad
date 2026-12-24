@@ -15,6 +15,12 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 - **Aviso de «el original ha cambiado» en los borradores prerrellenados.** Si lo que se copió se vuelve a entregar después, el borrador
   lo dice y «Volver a copiar» trae la versión más reciente. Vale para cualquier tipo de prerrelleno, también los ya existentes.
 
+- **Un indicador calculado desde documentos puede contar varias actividades del mismo modelo.** Por ejemplo, la memoria de cada
+  departamento cuando hay una actividad por departamento: se elige el campo en una y se marcan las demás en «Contar también las
+  entregas de» (solo se ofrecen las del mismo modelo). Se calcula con todas juntas, cada una con su ciclo, y el desglose por entrega
+  muestra el nombre de la actividad. **Con migración** (una tabla de unión nueva; los indicadores que ya había siguen contando solo su
+  actividad).
+
 - **Comentarios de revisión sobre una fila o una celda de una tabla.** Quien revisa un documento entregado puede comentar una celda (o
   toda una fila) de una tabla, no solo la tabla entera: la celda se marca en la tabla y el comentario dice a cuál se refiere. **Con
   migración** (dos columnas nuevas y nulas: los comentarios que ya había siguen siendo de la tabla entera).
