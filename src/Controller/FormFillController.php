@@ -132,6 +132,17 @@ class FormFillController extends AbstractController
             'lost'      => $this->service->updates()->lostOnUpdate($submission),
         ];
         $view['prefill'] = $submission->hasDraft() ? $submission->getPrefilledFrom() : null;
+        $view['prefillChanged'] = $submission->hasDraft() && $this->service->prefillOriginChanged($submission);
+        $view['prefillChoices'] = [];
+        if ($submission->hasDraft() && !$window->blocked) {
+            foreach ($this->service->prefillCandidates($submission, $teacher) as $filled) {
+                $document = $filled->getRevision()->getDocument();
+                $view['prefillChoices'][] = [
+                    'id'    => $filled->getRevision()->getId()->toRfc4122(),
+                    'label' => $document->getName() . ' · ' . $filled->getSubmission()->getActivity()->getTitle() . ' · ' . $filled->getSubmission()->getCycleYear() . '-' . ($filled->getSubmission()->getCycleYear() + 1),
+                ];
+            }
+        }
 
         if ($submission->hasDraft()) {
             $revision = $submission->getModelRevision();
@@ -510,6 +521,22 @@ class FormFillController extends AbstractController
         $submission = $this->service->open($activity, $slot);
         $this->checkToken($request, $submission->getId()->toRfc4122(), 'prefill');
         $this->service->prefillAgain($submission);
+
+        return $this->redirectToRoute('app_form_fill', ['activityId' => $activityId, 'slotKey' => $slotKey]);
+    }
+
+    /** Replaces the draft with a copy of the delivery its author chose among the ones they may see (same model). */
+    #[Route('/actividades/{activityId}/formulario/{slotKey}/copiar-de', name: 'app_form_prefill_from', methods: ['POST'])]
+    public function prefillFrom(string $activityId, string $slotKey, Request $request, #[CurrentCentre] EducationalCentre $centre): Response
+    {
+        [$activity, $slot, $teacher] = $this->context($activityId, $slotKey, $centre, true);
+        $submission = $this->service->open($activity, $slot);
+        $this->checkToken($request, $submission->getId()->toRfc4122(), 'prefill_from');
+        $chosen = $this->service->findPrefillSource($request->request->getString('source'), $submission, $teacher);
+        if ($chosen === null) {
+            throw $this->createNotFoundException();
+        }
+        $this->service->prefillFrom($submission, $chosen);
 
         return $this->redirectToRoute('app_form_fill', ['activityId' => $activityId, 'slotKey' => $slotKey]);
     }

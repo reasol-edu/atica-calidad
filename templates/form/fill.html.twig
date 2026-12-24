@@ -55,7 +55,10 @@
 
     {% if editor is defined and prefill is defined and prefill is not null and canEdit %}
         <div class="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 shadow-xs" data-testid="prefill-banner">
-            <span class="min-w-0 flex-1">{{ ('fill.prefilled_' ~ prefill.kind)|trans({'%label%': prefill.label}, 'forms') }}</span>
+            <span class="min-w-0 flex-1">
+                {{ ('fill.prefilled_' ~ prefill.kind)|trans({'%label%': prefill.label}, 'forms') }}
+                {% if prefillChanged|default(false) %}<strong class="block font-medium text-amber-800" data-testid="prefill-changed">{{ 'fill.prefill_changed'|trans({}, 'forms') }}</strong>{% endif %}
+            </span>
             <form method="post" action="{{ path('app_form_prefill', {activityId: activity.id.toRfc4122, slotKey: slot.key}) }}" class="js-confirm-form" data-confirm="{{ 'fill.confirm_prefill'|trans({}, 'forms')|e('html_attr') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('form_prefill_' ~ submission.id.toRfc4122) }}">
                 <button type="submit" class="js-confirm-trigger rounded-lg border border-gray-200 px-3 py-1.5 font-medium hover:bg-gray-50">{{ 'fill.prefill_again'|trans({}, 'forms') }}</button>
@@ -64,6 +67,12 @@
                 <input type="hidden" name="_token" value="{{ csrf_token('form_scratch_' ~ submission.id.toRfc4122) }}">
                 <button type="submit" class="js-confirm-trigger rounded-lg border border-gray-200 px-3 py-1.5 font-medium hover:bg-gray-50">{{ 'fill.start_scratch'|trans({}, 'forms') }}</button>
             </form>
+            {{ include('form/_prefill_choose.html.twig') }}
+        </div>
+    {% elseif editor is defined and canEdit and prefillChoices|default([]) is not empty %}
+        {# A draft that starts blank can also be copied from another delivery of the same model. #}
+        <div class="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 shadow-xs" data-testid="prefill-banner">
+            {{ include('form/_prefill_choose.html.twig') }}
         </div>
     {% endif %}
 

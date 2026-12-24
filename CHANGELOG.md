@@ -9,6 +9,12 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Added
 
+- **Copiar un borrador de otro documento, a elección de quien lo rellena.** En un borrador sin entregar, «Copiar de otro documento…» ofrece
+  las entregas del mismo modelo en el centro (de cualquier actividad o curso) que la persona puede ver, y sustituye el borrador por esa
+  copia. «Volver a copiar» vuelve luego a ese documento. Solo se ofrecen documentos del mismo modelo. Sin migración.
+- **Aviso de «el original ha cambiado» en los borradores prerrellenados.** Si lo que se copió se vuelve a entregar después, el borrador
+  lo dice y «Volver a copiar» trae la versión más reciente. Vale para cualquier tipo de prerrelleno, también los ya existentes.
+
 - **Comentarios de revisión sobre una fila o una celda de una tabla.** Quien revisa un documento entregado puede comentar una celda (o
   toda una fila) de una tabla, no solo la tabla entera: la celda se marca en la tabla y el comentario dice a cuál se refiere. **Con
   migración** (dos columnas nuevas y nulas: los comentarios que ya había siguen siendo de la tabla entera).

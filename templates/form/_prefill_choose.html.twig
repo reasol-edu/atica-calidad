@@ -1,0 +1,14 @@
+{# Copy this draft from another delivery of the same model that the person may see: { prefillChoices: [{id, label}], activity, slot, submission }. #}
+{% if prefillChoices|default([]) is not empty %}
+    <details class="w-full" data-testid="prefill-choose">
+        <summary class="cursor-pointer rounded-lg border border-gray-200 px-3 py-1.5 font-medium hover:bg-gray-50 sm:inline-block">{{ 'fill.prefill_choose'|trans({}, 'forms') }}</summary>
+        <form method="post" action="{{ path('app_form_prefill_from', {activityId: activity.id.toRfc4122, slotKey: slot.key}) }}" class="js-confirm-form mt-2 flex flex-wrap items-center gap-2" data-confirm="{{ 'fill.confirm_prefill_from'|trans({}, 'forms')|e('html_attr') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('form_prefill_from_' ~ submission.id.toRfc4122) }}">
+            <label for="prefill-source" class="sr-only">{{ 'fill.prefill_choose'|trans({}, 'forms') }}</label>
+            <select id="prefill-source" name="source" class="min-w-0 flex-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm focus:border-forest-500 focus:ring-forest-500">
+                {% for choice in prefillChoices %}<option value="{{ choice.id }}">{{ choice.label }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="js-confirm-trigger rounded-lg bg-forest-600 px-3 py-1.5 font-semibold text-white hover:bg-forest-700">{{ 'fill.prefill_choose_go'|trans({}, 'forms') }}</button>
+        </form>
+    </details>
+{% endif %}
