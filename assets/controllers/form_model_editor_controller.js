@@ -10,7 +10,7 @@ import { confirmDialog } from '../utils/confirm_dialog.js';
 const FIELD_TYPES = ['short', 'long', 'number', 'scale', 'date', 'time', 'bool', 'choice', 'multichoice', 'attachment', 'calculated', 'relation'];
 // The types whose value is a number: totals at the foot, the summary of a row (the same as FieldType::isNumeric()).
 const NUMERIC_TYPES = ['number', 'calculated', 'scale'];
-const CELL_TYPES = ['number', 'short', 'long', 'date', 'time', 'bool'];
+const CELL_TYPES = ['number', 'short', 'long', 'date', 'time', 'bool', 'choice'];
 const BTN = 'rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-forest-500';
 const INPUT = 'w-full min-w-0 rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm focus:border-forest-500 focus:ring-forest-500';
 

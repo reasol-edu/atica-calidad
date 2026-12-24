@@ -409,6 +409,9 @@ final class FormDefinitionNormalizer
             }
             $this->checkOptions($column, FormDefinition::str($column['label'] ?? ''), $problems);
         }
+        if (($block['mode'] ?? '') === 'matrix') {
+            $this->checkOptions(FormDefinition::map($block['cell'] ?? null) ?? [], $label, $problems);
+        }
         if (($block['mode'] ?? '') === 'fixed' && FormDefinition::listOf($block['rows'] ?? []) === [] && FormDefinition::str($block['rowsList'] ?? '') === '') {
             $problems[] = ['code' => 'fixed_table_without_rows', 'params' => ['%label%' => $label]];
         }
@@ -762,8 +765,9 @@ final class FormDefinitionNormalizer
         if (($cell || $column) && $type === FieldType::Attachment) {
             $type = FieldType::Short;
         }
-        // The cells of a double-entry table are typed in: no formulas or relations there (nor ratings: a grid of numbers).
-        if ($cell && in_array($type, [FieldType::Calculated, FieldType::Relation, FieldType::Choice, FieldType::MultiChoice, FieldType::Scale], true)) {
+        // The cells of a double-entry table are typed in or picked (one option, typed or from a list): no formulas, relations or
+        // multiple choices there (nor ratings: a grid of numbers).
+        if ($cell && in_array($type, [FieldType::Calculated, FieldType::Relation, FieldType::MultiChoice, FieldType::Scale], true)) {
             $type = FieldType::Number;
         }
 

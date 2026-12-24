@@ -447,7 +447,12 @@ trap: a list-fed field normalized against the raw definition has no options, so 
   parte». Snapshot/delivered under the SECTION's key; JSON library `repeat.list` ↔ `repeat.listPath`; `repeat_list_invalid` when no list
   is picked. Gone rows and copies of an item still active read «(ya no corresponde)» (`options.gone_other`), of an inactive one
   «(ya no disponible)».
-- Not done: a list-fed field in a double-entry table's cells.
+- **Matrix cells** (`mode: matrix`) may be a single `choice`, typed options or `list` (multichoice stays excluded: `fieldProperties($raw, cell: true)`).
+  A cell has no key, so `FormListOptions::cellSpec()` gives it the TABLE's key: `specs()` yields it and `mapSections()` runs the expand /
+  delivered / toPaths / fromPaths closures on it (then drops the key again), so the snapshot is `{matrixKey: [{key,label}]}` and `selected()`
+  reads the picked ids from the rows found under the table's key. `FormDataValidator::checkTable()` looks at the cells of a matrix only for
+  `option_gone`; `FormDefinitionNormalizer::checkTable()` runs `checkOptions()` on the cell (`choice_without_options`). The editor lists
+  `choice` in `CELL_TYPES`.
 
 ## Files in and out, and offline (phase 7)
 
