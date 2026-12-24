@@ -7,6 +7,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.23.0] - 2026-12-24
+
+Incluye tres migraciones (periodo por fecha de aprobación, comentarios de fila o celda, varias actividades por indicador): se aplican
+solas al actualizar.
+
 ### Added
 
 - **Copiar un borrador de otro documento, a elección de quien lo rellena.** En un borrador sin entregar, «Copiar de otro documento…» ofrece
