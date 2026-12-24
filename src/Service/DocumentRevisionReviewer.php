@@ -10,6 +10,7 @@ use App\Entity\EducationalCentre;
 use App\Entity\Teacher;
 use App\Service\Form\FormApprovalChain;
 use App\Service\Form\FormModelService;
+use App\Service\Form\FormStepNotifier;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -27,13 +28,15 @@ final class DocumentRevisionReviewer
         private readonly DocumentReviewOutcomeNotifier $outcomeNotifier,
         private readonly FormApprovalChain $chain,
         private readonly FormModelService $models,
+        private readonly FormStepNotifier $stepNotifier,
     ) {}
 
     /**
      * A revision delivered through a model with an approval chain is approved step by step: this decides the current step (for
-     * whoever may) and only the last approval approves the revision.
+     * whoever may) and only the last approval approves the revision. The people of the next step are e-mailed, unless the caller
+     * says it will (FormSubmissionService approves the steps of whoever delivers in a row and tells only the last one's people).
      */
-    public function approve(DocumentRevision $revision, Teacher $reviewer, ?string $result, EducationalCentre $centre): void
+    public function approve(DocumentRevision $revision, Teacher $reviewer, ?string $result, EducationalCentre $centre, bool $notifyNextStep = true): void
     {
         if ($this->chain->hasOpenChain($revision)
             && $this->chain->decide($revision, $reviewer, true, $this->normalise($result)) === FormApprovalChain::NEXT
@@ -43,6 +46,9 @@ final class DocumentRevisionReviewer
                 'document' => $revision->getDocument()->getName(),
                 'version'  => $revision->getVersion(),
             ], $centre);
+            if ($notifyNextStep) {
+                $this->stepNotifier->notifyCurrentStep($revision, $reviewer);
+            }
 
             return;
         }

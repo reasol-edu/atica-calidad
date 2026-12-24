@@ -12,10 +12,14 @@ use App\Entity\EducationalCentre;
 use App\Entity\Folder;
 use App\Entity\FormApprovalStepState;
 use App\Entity\PersonName;
+use App\Entity\SettingDefinition;
+use App\Entity\SettingType;
 use App\Entity\SpecificProfile;
 use App\Entity\SpecificProfileAssignment;
+use App\Entity\TeacherSettingValue;
 use App\Entity\Teacher;
 use App\Repository\DocumentRepository;
+use App\Repository\EmailNotificationLogRepository;
 use App\Repository\FormApprovalStepRepository;
 use App\Repository\FormSubmissionRepository;
 use App\Repository\FormSubmissionRevisionRepository;
@@ -218,6 +222,60 @@ final class FormChainTest extends ControllerTestCase
         $approved = $this->revision($rev);
         self::assertFalse($approved->isPendingReview());
         self::assertSame($rev, $approved->getDocument()->getActiveRevision()?->getId()->toRfc4122(), 'the last approval puts it in force');
+    }
+
+    /** Gives the people of the steps an address and turns the notification settings on, as a centre with e-mail has them. */
+    private function enableStepMails(): SettingDefinition
+    {
+        $mode = (new SettingDefinition())->setKey('notifications.pending_review_notification_mode')->setType(SettingType::Choice)->setDefaultValue('individual')->setChoices('disabled,individual,daily_digest')->setTeacherScope(true);
+        $this->persist(
+            $mode,
+            (new SettingDefinition())->setKey('notifications.email_notifications_enabled')->setType(SettingType::Boolean)->setDefaultValue('true')->setTeacherScope(true),
+            (new SettingDefinition())->setKey('notifications.email_log_enabled')->setType(SettingType::Boolean)->setDefaultValue('true')->setCentreScope(true),
+        );
+        foreach ([$this->author, $this->daceHead, $this->studiesHead, $this->stranger] as $teacher) {
+            $teacher->setEmail($teacher->getUsername() . '@example.com');
+        }
+        $this->flush();
+
+        return $mode;
+    }
+
+    /** @return list<string> who was e-mailed about a step, in order (the log keeps the name of the recipient) */
+    private function stepMailRecipients(): array
+    {
+        $entries = array_filter(
+            self::getContainer()->get(EmailNotificationLogRepository::class)->findAll(),
+            static fn ($entry): bool => $entry->getEventKey() === 'approval_step_pending',
+        );
+
+        return array_values(array_map(static fn ($entry): string => $entry->getRecipientName(), $entries));
+    }
+
+    public function testThePeopleOfEachStepAreEmailedWhenItStartsWaiting(): void
+    {
+        $this->enableStepMails();
+
+        $rev = $this->deliver($this->author, 'Visita al museo');
+        self::assertSame(['Dani Apellido'], $this->stepMailRecipients(), 'only the first step, only whoever holds its profile');
+        self::assertEmailCount(1);
+
+        $this->decide($this->daceHead, $rev, 'approve');
+        self::assertSame(['Dani Apellido', 'Elena Apellido'], $this->stepMailRecipients(), 'approving a step tells the next one');
+
+        $this->decide($this->studiesHead, $rev, 'approve');
+        self::assertCount(2, $this->stepMailRecipients(), 'the last approval has no step left to tell');
+    }
+
+    public function testWhoeverTurnedTheNoticeOffIsNotEmailedAboutTheirStep(): void
+    {
+        $mode = $this->enableStepMails();
+        $this->persist((new TeacherSettingValue())->setDefinition($mode)->setTeacher($this->daceHead)->setValue('disabled'));
+
+        $this->deliver($this->author, 'Visita al museo');
+
+        self::assertSame([], $this->stepMailRecipients());
+        self::assertEmailCount(0);
     }
 
     public function testARejectionNeedsAnExplanationEndsTheChainAndAStartsOverWithTheNextDelivery(): void

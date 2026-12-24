@@ -163,8 +163,8 @@ trash filter makes loading it throw, `Activity::getDeliverySources()` catches it
   count) makes `refreshDelivered()` hold the reading back unless `$allowLoss` and return `lost`; opening passes it to the page
   (`config.lost`, `lostNotice()` under the table, «Actualizar de todos modos» → POST with `confirmLoss`), deliver() throws with `lost` in
   the details (banner). Model problem `repeat_delivered_nested` (such a section inside another repeating one: copies per outer copy).
-- Phase 4: pieces 1–5 done on request (2026-11-27), «No heredar» and repeat by deliveries 2026-12-06; source tables still to do; the
-  multi-activity report closed (option A covers it).
+- Phase 4: all done and tested (audited 2026-12-24): pieces 1–5 on request (2026-11-27), «No heredar», repeat by deliveries and the
+  source table with a provenance column (2026-12-06); the multi-activity report is covered by columns pinned to a list element's value.
 
 ### Rich text: one Tiptap editor everywhere (migrated from Quill, 2026-11-23)
 
@@ -295,7 +295,14 @@ because a script cannot read them: add a new icon in both places; the Spanish la
   values are not anybody's change); the same person changing the same value within two minutes amends the last change, so typing a sentence is
   one entry. Fields and texts show "Historial" with "Restaurar" (it puts the old value back as a normal edit). Ordering uses the UUID v7 id as a
   tie-break: `changedAt` has one-second resolution.
-- Not done: e-mail to the people of the next step (they find the step in their review queue), and anchored comments by cell of a table.
+- **E-mail to the people of a step** (`FormStepNotifier::notifyCurrentStep()`, event key `approval_step_pending`): sent when a step
+  starts waiting — after delivering (whatever step is left once `approveOwnSteps()` has run; it passes `notifyNextStep: false` to
+  `DocumentRevisionReviewer::approve()` so the steps it approves in a row do not each write) and when a step is approved (`NEXT`). Recipients:
+  holders of the step's profile filtered by `FormApprovalChain::holdsStepProfile()` (so the element limit applies), never folder managers,
+  never whoever just acted. It reuses `notifications.pending_review_notification_mode`: «disabled» sends nothing, «individual» and
+  «daily_digest» both send at once (the digest re-resolves reviewers from the folder's profiles and has no step to list). A failure to
+  mail never turns a saved delivery into an error (`notifyStepSafely()`).
+- Not done: anchored comments by cell of a table.
 
 ## Updating, pre-filling and drafts for everybody (phase 5)
 

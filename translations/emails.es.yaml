@@ -41,6 +41,11 @@ emails.pending_review_reminder.heading: 'Tienes un documento pendiente de revisa
 emails.pending_review_reminder.body: 'Se ha subido «%document%» en la carpeta «%folder%» y está pendiente de tu revisión.'
 emails.pending_review_reminder.cta: 'Revisar documento'
 
+emails.approval_step.subject: 'Documento pendiente de tu aprobación'
+emails.approval_step.heading: 'Te toca aprobar: %step%'
+emails.approval_step.body: 'El documento «%document%» de la carpeta «%folder%» espera tu decisión en el paso «%step%» de su aprobación.'
+emails.approval_step.cta: 'Ver y decidir'
+
 emails.document_accepted.subject: 'Documento aceptado'
 emails.document_accepted.heading: 'Se ha aceptado un documento'
 emails.document_accepted.body: 'Se ha aceptado «%document%» en la carpeta «%folder%».'
