@@ -329,8 +329,19 @@ because a script cannot read them: add a new icon in both places; the Spanish la
 - **Pre-filling** (`FormPrefiller`): a new draft starts from `Activity::formPrefillSource` (latest delivered of the SAME slot key there) or,
   failing that, from the same slot's latest earlier cycle. Same model → by key; different models → by the field's internal `name` and the
   same `fieldType` only (a number never goes into a text field). `FormSubmission::prefilledFrom` remembers the origin; the page offers "Volver
-  a copiar" and "Empezar desde cero". Not done: choosing an arbitrary document as source per draft (the source is set on the activity), and the
-  "origin changed" warning for pre-fills.
+  a copiar" and "Empezar desde cero".
+- **Copying from a document chosen per draft** (`FormPrefillSources`, `FormSubmissionService::prefillFrom()`, route `app_form_prefill_from`,
+  `POST …/copiar-de`, token `form_prefill_from_<submission>`): `candidates()` = the latest non-rejected delivery of every OTHER submission of
+  the same FormModel in the centre (`FormSubmissionRevisionRepository::findLatestDeliveredByModel()`, 200 max, newest first) that
+  `DocumentTreeAccessChecker::canViewDocument()` lets the teacher see; `find()` looks the chosen id up among them again (never trusts the
+  browser: unknown or unseen → 404). Same model only, so it copies by identity key; the by-name copy between models stays the activity's
+  `formPrefillSource`. Stored in `prefilledFrom` as `kind: chosen` (label = the document's name, `revisionId`): no schema change.
+  `prefillAgain()` of a `chosen` draft re-copies THAT submission's latest revision, not the activity's origin. Offered by
+  `form/_prefill_choose.html.twig` inside the banner, or alone on a blank draft. Like «Volver a copiar» and «Empezar desde cero», it
+  does not look at the edit lock (the lock is checked on save).
+- **«Origin changed» warning**: `FormPrefillSources::changed()` — the submission the copy came from (`prefilledFrom.revisionId` →
+  FormSubmissionRevision → submission) has a newer delivered revision than the copied one. Works for every `kind`, chosen or not, and
+  for drafts made before this existed (it only needs `revisionId`). The banner shows `data-testid="prefill-changed"`.
 - **Drafts for everybody**: `Activity::formDraftsForAll` + `bin/console app:create-form-drafts` (run daily from cron; idempotent) creates the
   missing draft of every slot once the period has started. Nothing creates them lazily: without the cron they appear when each person opens.
 

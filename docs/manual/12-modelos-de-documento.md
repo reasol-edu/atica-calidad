@@ -447,7 +447,17 @@ cuánto falta para poder entregarlo. Lo que debes saber:
   hasta que acabe (unos minutos sin actividad) o hasta que pulses **Tomar el control**.
 - **Prerrellenado**: el borrador nace con lo entregado el curso anterior (o con lo que indique la
   actividad en *Prerrellenar con lo entregado en*): los campos se copian por su identidad si es el
-  mismo modelo, o por su nombre interno y tipo si es otro.
+  mismo modelo, o por su nombre interno y tipo si es otro. Si el original se vuelve a entregar después
+  de copiarlo, el borrador lo avisa («El original se ha vuelto a entregar desde que se copió») y
+  **Volver a copiar** trae la versión más reciente.
+- **Copiar de otro documento**: en un borrador sin entregar, **Copiar de otro documento…** ofrece las
+  entregas del mismo modelo en el centro (de cualquier actividad o curso, la última de cada una, la más
+  reciente primero) que puedes ver en el árbol documental: la programación de otra materia parecida, por
+  ejemplo. Al elegir una y pulsar **Copiar**, el borrador se sustituye por esa copia (pide confirmación,
+  porque se pierde lo escrito). El aviso lo dice («Se ha rellenado con lo entregado en «…»») y **Volver
+  a copiar** vuelve a esa misma entrega, no al origen que fija la actividad. Solo se ofrecen documentos
+  del **mismo modelo**: la copia por nombres de campo entre modelos distintos sigue siendo un ajuste de
+  la actividad.
 - **Borradores para todos**: la actividad puede crear el borrador de todas las personas o grupos al
   abrirse el plazo (*Crear el borrador de todos al abrirse el plazo*), de modo que cada cual lo
   encuentre ya empezado.

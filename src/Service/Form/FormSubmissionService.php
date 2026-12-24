@@ -51,6 +51,7 @@ final class FormSubmissionService
         private readonly FormFlatData $flat,
         private readonly FormFieldChangeRepository $changes,
         private readonly FormPrefiller $prefiller,
+        private readonly FormPrefillSources $prefillSources,
         private readonly FormUpdateService $updates,
         private readonly FormValueIndexer $values,
         private readonly FormIndicatorCalculator $indicators,
@@ -203,7 +204,15 @@ final class FormSubmissionService
             return false;
         }
         $revision = $submission->getModelRevision();
-        $prefill  = $this->prefiller->build($submission->getActivity(), $submission->getSlotKey(), $submission->getCycleYear(), $revision);
+        $from     = $submission->getPrefilledFrom();
+        if (($from['kind'] ?? '') === 'chosen') {
+            // Back to the delivery that was chosen (its latest revision now), not to the origin the activity sets.
+            $copied = $this->submissionRevisions->findByRevisionId(FormDefinition::str($from['revisionId'] ?? ''));
+            $latest = $copied === null ? null : $this->submissionRevisions->findLatest($copied->getSubmission());
+            $prefill = $latest === null ? null : $this->prefiller->fromChosen($latest, $revision, $submission->getSlotKey());
+        } else {
+            $prefill = $this->prefiller->build($submission->getActivity(), $submission->getSlotKey(), $submission->getCycleYear(), $revision);
+        }
         if ($prefill === null) {
             return false;
         }
@@ -212,6 +221,41 @@ final class FormSubmissionService
         $this->em->flush();
 
         return true;
+    }
+
+    /**
+     * Replaces what the draft holds with a copy of the delivery its author chose (FormPrefillSources::find() has checked they may).
+     * The draft starts again on the revision it is in: the copy is read against it by identity key.
+     */
+    public function prefillFrom(FormSubmission $submission, FormSubmissionRevision $chosen): bool
+    {
+        if (!$submission->hasDraft() || !$chosen->getModelRevision()->getModel()->getId()->equals($submission->getModelRevision()->getModel()->getId())) {
+            return false;
+        }
+        $revision = $submission->getModelRevision();
+        $prefill  = $this->prefiller->fromChosen($chosen, $revision, $submission->getSlotKey());
+        $submission->startDraft($revision, $prefill['data']);
+        $submission->setPrefilledFrom($prefill['from']);
+        $this->em->flush();
+
+        return true;
+    }
+
+    /** Whether the delivery the draft was copied from has been delivered again since. */
+    public function prefillOriginChanged(FormSubmission $submission): bool
+    {
+        return $submission->hasDraft() && $this->prefillSources->changed($submission->getPrefilledFrom());
+    }
+
+    /** @return list<FormSubmissionRevision> the deliveries the teacher may copy this draft from, newest first */
+    public function prefillCandidates(FormSubmission $submission, \App\Entity\Teacher $teacher): array
+    {
+        return $submission->hasDraft() ? $this->prefillSources->candidates($submission, $teacher) : [];
+    }
+
+    public function findPrefillSource(string $revisionId, FormSubmission $submission, \App\Entity\Teacher $teacher): ?FormSubmissionRevision
+    {
+        return $this->prefillSources->find($revisionId, $submission, $teacher);
     }
 
     public function updates(): FormUpdateService

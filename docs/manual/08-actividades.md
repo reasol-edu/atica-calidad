@@ -368,7 +368,8 @@ sí. Se cuenta entre las evaluaciones de cada materia: el de Final 1 de un módu
 nunca de la «Extr.». La página del borrador lo dice («Se ha rellenado con lo que se entregó en «1ª»») y
 ofrece «Volver a copiar» y «Empezar desde cero», como cualquier relleno. Si no hay nada anterior, se usa lo
 de siempre: la actividad de la que se rellena (para la 1ª, por ejemplo, la programación entregada) o el
-curso anterior.
+curso anterior. En cualquier borrador sin entregar, además, **Copiar de otro documento…** permite elegir
+la entrega de otro documento del mismo modelo, ver [Rellenar un documento](12-modelos-de-documento.md).
 
 ![Borrador de «Programación · 2ª» con el aviso «Se ha rellenado con lo que se entregó en «1ª»» y los botones «Volver a copiar» y «Empezar desde cero»](img/actividades-una-entrega-por-copia.png)
 

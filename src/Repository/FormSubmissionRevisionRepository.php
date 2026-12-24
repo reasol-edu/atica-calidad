@@ -184,6 +184,40 @@ class FormSubmissionRevisionRepository extends ServiceEntityRepository
         return $result instanceof FormSubmissionRevision ? $result : null;
     }
 
+    /**
+     * The latest delivered revision (not rejected) of every submission made with a model — any activity, any cycle — in a centre, the
+     * most recently delivered first: what a draft may be copied from (FormPrefillSources). The first $limit submissions only.
+     *
+     * @return list<FormSubmissionRevision>
+     */
+    public function findLatestDeliveredByModel(\App\Entity\FormModel $model, \App\Entity\EducationalCentre $centre, int $limit = 200): array
+    {
+        /** @var list<FormSubmissionRevision> $all */
+        $all = $this->createQueryBuilder('s')
+            ->join('s.revision', 'r')->addSelect('r')
+            ->join('r.document', 'd')->addSelect('d')
+            ->join('s.submission', 'sub')->addSelect('sub')
+            ->join('sub.activity', 'a')->addSelect('a')
+            ->join('a.category', 'c')
+            ->join('s.modelRevision', 'm')
+            ->where('m.model = :model')
+            ->andWhere('c.educationalCentre = :centre')
+            ->andWhere('r.rejected = false')
+            ->setParameter('model', $model->getId(), 'uuid')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->orderBy('r.revisedAt', SortDirection::Descending)
+            ->getQuery()
+            ->getResult();
+
+        // Newest first: the first one seen of a submission is its latest delivered.
+        $latest = [];
+        foreach ($all as $filled) {
+            $latest[$filled->getSubmission()->getId()->toRfc4122()] ??= $filled;
+        }
+
+        return array_slice(array_values($latest), 0, $limit);
+    }
+
     /** The data of the latest delivered revision (by version), or null while nothing was delivered. */
     public function findLatest(FormSubmission $submission): ?FormSubmissionRevision
     {

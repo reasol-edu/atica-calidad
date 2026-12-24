@@ -59,6 +59,17 @@ final class FormPrefiller
     }
 
     /**
+     * A draft copied from the delivery its author chose (FormPrefillSources): the same model, so by identity key. Remembered as
+     * `chosen`, so «Volver a copiar» goes back to that one and not to the origin the activity sets.
+     *
+     * @return array{data: array<string, mixed>, from: array<string, mixed>}
+     */
+    public function fromChosen(\App\Entity\FormSubmissionRevision $chosen, FormModelRevision $target, string $slotKey): array
+    {
+        return $this->transfer($chosen, $target, 'chosen', $chosen->getRevision()->getDocument()->getName(), $slotKey);
+    }
+
+    /**
      * The last delivered revision of the same submission in an earlier value of the dimension that marks the dates (or, without one,
      * the first), this cycle: the value right before in the list's order, or the one before that if it was not delivered, and so on.
      * Values the element does not have have no submission, so they are skipped by themselves (Final 1 of an FP module comes from the

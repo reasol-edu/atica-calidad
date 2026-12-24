@@ -258,6 +258,86 @@ final class FormUpdateTest extends ControllerTestCase
         self::assertArrayNotHasKey($keys['h'], $draft->getDraftData()['fields'], 'a number does not go into a text field');
     }
 
+    public function testADraftCanBeCopiedFromAnotherDeliveryOfTheSameModelAndSaysWhenTheOriginChanged(): void
+    {
+        $this->deliver('2º B', 7);
+
+        // A second activity with the same model: its draft starts blank (nothing to pre-fill from), but offers the delivery of the first.
+        $this->em->clear();
+        $first   = $this->em->getRepository(Activity::class)->find($this->activity->getId());
+        $folder2 = (new Folder())->setDocumentSection($this->em->getRepository(Folder::class)->find($this->modelFolder->getId())->getDocumentSection())->setName('Entregas 2');
+        $folder2->addUploadProfile($this->em->getRepository(SpecificProfile::class)->find($this->authors->getId()));
+        $second = (new Activity())->setCategory($first->getCategory())->setTitle('Otra salida')->setStart(1, 9)->setEnd(30, 6)->setFolder($folder2)->setFormModel($this->em->getRepository(FormModel::class)->find($this->model->getId()));
+        $this->persist($folder2, $second);
+        $url = '/actividades/' . $second->getId()->toRfc4122() . '/formulario/' . $this->slotKey();
+
+        $this->loginAs($this->author, $this->centre);
+        $this->client->request('GET', $url);
+        $page = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('data-testid="prefill-choose"', $page, 'a blank draft offers the deliveries it can copy');
+        self::assertStringContainsString('Salida', $page);
+
+        $this->em->clear();
+        $draft = $this->em->getRepository(\App\Entity\FormSubmission::class)->findOneBy(['activity' => $second->getId()]);
+        self::assertNotNull($draft);
+        self::assertNull($draft->getPrefilledFrom());
+        $sid    = $draft->getId()->toRfc4122();
+        $source = self::getContainer()->get(\App\Repository\FormSubmissionRevisionRepository::class)->findLatest($this->em->getRepository(\App\Entity\FormSubmission::class)->findOneBy(['activity' => $this->activity->getId()]))->getRevision()->getId()->toRfc4122();
+
+        // Something that is not a delivery the person may copy is refused.
+        $this->client->request('POST', $url . '/copiar-de', ['_token' => $this->csrfToken('form_prefill_from_' . $sid), 'source' => FormDefinition::newKey()]);
+        self::assertSame(404, $this->client->getResponse()->getStatusCode());
+
+        $this->client->request('POST', $url . '/copiar-de', ['_token' => $this->csrfToken('form_prefill_from_' . $sid), 'source' => $source]);
+        self::assertTrue($this->client->getResponse()->isRedirect());
+        $this->em->clear();
+        $draft = $this->em->getRepository(\App\Entity\FormSubmission::class)->find($sid);
+        self::assertSame('2º B', $draft->getDraftData()['fields'][$this->keys['group']]);
+        self::assertSame('chosen', $draft->getPrefilledFrom()['kind']);
+        $this->client->request('GET', $url);
+        self::assertStringNotContainsString('data-testid="prefill-changed"', (string) $this->client->getResponse()->getContent());
+
+        // The original is delivered again: the draft says so, and «Volver a copiar» goes back to THAT delivery, newest revision.
+        $this->client->request('POST', $this->url('/corregir'), ['_token' => $this->csrfToken('form_correct_' . $this->submission()->getId()->toRfc4122())]);
+        $this->deliver('3º C', 9);
+        $this->client->request('GET', $url);
+        self::assertStringContainsString('data-testid="prefill-changed"', (string) $this->client->getResponse()->getContent());
+
+        $this->client->request('POST', $url . '/reprerrellenar', ['_token' => $this->csrfToken('form_prefill_' . $sid)]);
+        $this->em->clear();
+        $draft = $this->em->getRepository(\App\Entity\FormSubmission::class)->find($sid);
+        self::assertSame('3º C', $draft->getDraftData()['fields'][$this->keys['group']]);
+        $this->client->request('GET', $url);
+        self::assertStringNotContainsString('data-testid="prefill-changed"', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testADeliveryOfAFolderThePersonCannotSeeIsNeverOfferedNorCopied(): void
+    {
+        $this->deliver('2º B', 7);
+
+        $this->em->clear();
+        $first   = $this->em->getRepository(Activity::class)->find($this->activity->getId());
+        $hidden  = $this->em->getRepository(Folder::class)->find($this->activityFolder->getId());
+        $board   = (new SpecificProfile())->setEducationalCentre($hidden->getEducationalCentre())->setName('Equipo directivo');
+        $hidden->addVisibilityProfile($board);
+        $folder2 = (new Folder())->setDocumentSection($hidden->getDocumentSection())->setName('Entregas 2');
+        $folder2->addUploadProfile($this->em->getRepository(SpecificProfile::class)->find($this->authors->getId()));
+        $second = (new Activity())->setCategory($first->getCategory())->setTitle('Otra salida')->setStart(1, 9)->setEnd(30, 6)->setFolder($folder2)->setFormModel($this->em->getRepository(FormModel::class)->find($this->model->getId()));
+        $this->persist($board, $folder2, $second);
+        $url = '/actividades/' . $second->getId()->toRfc4122() . '/formulario/' . $this->slotKey();
+
+        $this->loginAs($this->author, $this->centre);
+        $this->client->request('GET', $url);
+        self::assertStringNotContainsString('data-testid="prefill-choose"', (string) $this->client->getResponse()->getContent(), 'the folder is not visible to this person');
+
+        $this->em->clear();
+        $draft  = $this->em->getRepository(\App\Entity\FormSubmission::class)->findOneBy(['activity' => $second->getId()]);
+        $sid    = $draft->getId()->toRfc4122();
+        $source = self::getContainer()->get(\App\Repository\FormSubmissionRevisionRepository::class)->findLatest($this->em->getRepository(\App\Entity\FormSubmission::class)->findOneBy(['activity' => $this->activity->getId()]))->getRevision()->getId()->toRfc4122();
+        $this->client->request('POST', $url . '/copiar-de', ['_token' => $this->csrfToken('form_prefill_from_' . $sid), 'source' => $source]);
+        self::assertSame(404, $this->client->getResponse()->getStatusCode());
+    }
+
     public function testStartingFromScratchDropsThePrefilledValues(): void
     {
         $this->deliver('2º B', 7);
