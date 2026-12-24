@@ -506,6 +506,21 @@ class IndicatorController extends AbstractController
         return ['field' => $request->query->getString('fuente'), 'agg' => $request->query->getString('agg', 'sum'), 'op' => 'eq', 'value' => '', 'den' => '', 'group' => '', 'period' => 'cycle'];
     }
 
+    /**
+     * The other activities ticked as «also count these» (ids), as sent or as stored.
+     *
+     * @return list<string>
+     */
+    private function extraSourceIds(Request $request, ?Indicator $indicator): array
+    {
+        if ($request->isMethod('POST')) {
+            return array_values(array_filter(array_map(static fn (mixed $id): string => is_string($id) ? $id : '', $request->request->all('source_more')), static fn (string $id): bool => $id !== ''));
+        }
+        $source = $indicator === null ? null : $this->formSources->findByIndicator($indicator);
+
+        return $source === null ? [] : array_map(static fn (\App\Entity\Activity $a): string => $a->getId()->toRfc4122(), $source->getExtraActivities());
+    }
+
     /** Stores (or removes) the computed source of the indicator from what the form sent, and calculates it. */
     private function saveSource(Request $request, Indicator $indicator, EducationalCentre $centre): void
     {
@@ -525,7 +540,19 @@ class IndicatorController extends AbstractController
         $den   = array_pad(explode('|', $v['den'], 2), 2, '')[1];
         $den   = in_array($den, $allowed, true) ? $den : '';
         $group = $v['group'] === 'slot' || (str_starts_with($v['group'], 'field:') && in_array(substr($v['group'], 6), $allowed, true)) ? $v['group'] : '';
-        $this->formCalculator->configure($indicator, $activity, $fieldKey, $v['agg'], $v['op'], $v['value'], $den === '' ? null : $den, $group, $v['period']);
+        // The extra activities: only those of the centre that use the very same model as the main one (the field is chosen by the
+        // identity it has in that model), whatever the browser sent.
+        $extra = [];
+        $model = $activity?->getFormModel();
+        if ($activity !== null && $model !== null) {
+            foreach ($this->extraSourceIds($request, $indicator) as $id) {
+                $other = $this->activities->findByIdAndCentre($id, $centre);
+                if ($other !== null && $other->getFormModel()?->getId()->equals($model->getId()) === true && !$other->getId()->equals($activity->getId())) {
+                    $extra[] = $other;
+                }
+            }
+        }
+        $this->formCalculator->configure($indicator, $activity, $fieldKey, $v['agg'], $v['op'], $v['value'], $den === '' ? null : $den, $group, $v['period'], $extra);
     }
     /**
      * @param array<string, string> $values
@@ -536,6 +563,7 @@ class IndicatorController extends AbstractController
         return $this->render('quality/indicator_form.html.twig', [
             'sourceChoices' => $this->sourceChoices->forCentre($centre),
             'source'        => $this->sourceValues($request, $indicator),
+            'sourceMore'    => $this->extraSourceIds($request, $indicator),
             'centre'    => $centre,
             'year'      => $year,
             'indicator' => $indicator,

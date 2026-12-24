@@ -374,7 +374,14 @@ because a script cannot read them: add a new icon in both places; the Spanish la
   reviewed: `COALESCE(r.approvedAt, r.revisedAt)`). `FormIndicatorCalculator::latestApprovedIn()` and
   `FormValueRepository::findByActivityApprovedBetweenAndFields()` mirror the cycle versions (`FormValue` is read through the revision's
   window, never by passing revision entities to IN()). A period with nothing approved in it writes no measurement.
-- Not done: a single activity per indicator (the spec allows several).
+- **Several activities per indicator** (`IndicatorFormSource::$extraActivities`, ManyToMany table `indicator_form_source_activity`, migration
+  `Version20261224120000` on the three trees, tested on PostgreSQL, MySQL, MariaDB and SQLite): the main `activity` + extra ones, ALL of the
+  same model (the field is chosen by its key in that model; `IndicatorController::saveSource()` drops any other id, the main one, other
+  centres' and unknown ones; the form's checkboxes are filtered client-side by `indicator_condition_controller.js::syncMore()`).
+  `FormIndicatorCalculator::compute()` loops over `getActivities()`: each has its own cycle (`cycleKeyNear`) and slot labels; with more
+  than one, slot group keys become `ACTIVITY_ID|SLOTKEY` and labels `Activity › slot`; `expected` is the sum per activity; an activity with
+  nothing approved is skipped, not fatal. `IndicatorFormSourceRepository::findByActivity()` also matches the extras, so approving a delivery
+  in any of them recalculates. Not offered: activities of another model (would need a field mapping by name).
 
 ## Options fed from the centre's lists (live)
 

@@ -24,7 +24,7 @@ final class FormSourceChoices
         private readonly FormListOptions $lists,
     ) {}
 
-    /** @return list<array{id: string, name: string, fields: list<array{key: string, label: string, type: string, options: list<array{key: string, label: string}>}>}> */
+    /** @return list<array{id: string, name: string, model: string, fields: list<array{key: string, label: string, type: string, options: list<array{key: string, label: string}>}>}> */
     public function forCentre(EducationalCentre $centre, ?FormModel $only = null): array
     {
         $out    = [];
@@ -55,7 +55,7 @@ final class FormSourceChoices
                     }
                 }
             }
-            $out[] = ['id' => $activity->getId()->toRfc4122(), 'name' => $activity->getTitle(), 'fields' => $fields];
+            $out[] = ['id' => $activity->getId()->toRfc4122(), 'name' => $activity->getTitle(), 'model' => $model->getId()->toRfc4122(), 'fields' => $fields];
         }
 
         return $out;

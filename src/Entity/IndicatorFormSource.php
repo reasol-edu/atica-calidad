@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Repository\IndicatorFormSourceRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
 
 /**
  * Where a computed indicator takes its value from: a field (or table column) of the documents delivered in an activity filled in
  * online. The value of a period is an aggregation of that field over the latest approved delivery of each slot, optionally divided
- * by the sum of another field (a ratio, shown as a percentage), and optionally broken down by group.
+ * by the sum of another field (a ratio, shown as a percentage), and optionally broken down by group. The documents may come from
+ * several activities that use the same model (one per department, say): the main one and the extra ones are counted together.
  */
 #[ORM\Entity(repositoryClass: IndicatorFormSourceRepository::class)]
 class IndicatorFormSource
@@ -58,6 +61,16 @@ class IndicatorFormSource
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Activity $activity;
 
+    /**
+     * Other activities whose documents are counted together with the main one's. Always of the same model (the field is chosen by the
+     * identity it has in that model): the controller only offers, and accepts, those.
+     *
+     * @var Collection<int, Activity>
+     */
+    #[ORM\ManyToMany(targetEntity: Activity::class)]
+    #[ORM\JoinTable(name: 'indicator_form_source_activity')]
+    private Collection $extraActivities;
+
     #[ORM\Column(length: 36)]
     private string $fieldKey;
 
@@ -86,6 +99,7 @@ class IndicatorFormSource
         $this->indicator = $indicator;
         $this->activity  = $activity;
         $this->fieldKey  = $fieldKey;
+        $this->extraActivities = new ArrayCollection();
     }
 
     public function getId(): Uuid
@@ -101,6 +115,18 @@ class IndicatorFormSource
     public function getActivity(): Activity
     {
         return $this->activity;
+    }
+
+    /** @return list<Activity> the activities the documents come from: the main one first, then the extra ones */
+    public function getActivities(): array
+    {
+        return [$this->activity, ...$this->extraActivities->toArray()];
+    }
+
+    /** @return list<Activity> */
+    public function getExtraActivities(): array
+    {
+        return array_values($this->extraActivities->toArray());
     }
 
     public function getFieldKey(): string
@@ -138,7 +164,10 @@ class IndicatorFormSource
         return $this->periodMode;
     }
 
-    public function configure(Activity $activity, string $fieldKey, string $aggregation, ?string $conditionOp, ?string $conditionValue, ?string $denominatorKey, string $groupBy, string $periodMode = self::PERIOD_CYCLE): static
+    /**
+     * @param list<Activity> $extraActivities
+     */
+    public function configure(Activity $activity, string $fieldKey, string $aggregation, ?string $conditionOp, ?string $conditionValue, ?string $denominatorKey, string $groupBy, string $periodMode = self::PERIOD_CYCLE, array $extraActivities = []): static
     {
         $this->activity       = $activity;
         $this->fieldKey       = $fieldKey;
@@ -149,6 +178,12 @@ class IndicatorFormSource
         $this->denominatorKey = $denominatorKey === '' ? null : $denominatorKey;
         $this->groupBy        = $groupBy;
         $this->periodMode     = in_array($periodMode, self::PERIOD_MODES, true) ? $periodMode : self::PERIOD_CYCLE;
+        $this->extraActivities->clear();
+        foreach ($extraActivities as $extra) {
+            if (!$extra->getId()->equals($activity->getId()) && !$this->extraActivities->contains($extra)) {
+                $this->extraActivities->add($extra);
+            }
+        }
 
         return $this;
     }

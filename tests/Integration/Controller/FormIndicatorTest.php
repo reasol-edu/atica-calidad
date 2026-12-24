@@ -239,6 +239,82 @@ final class FormIndicatorTest extends ControllerTestCase
         self::assertCount(2, $this->em->getRepository(\App\Entity\Measurement::class)->findAll());
     }
 
+    /** A second activity of the same model (its own folder), the way a second department has one. */
+    private function secondActivity(string $title): Activity
+    {
+        $first  = $this->em->getRepository(Activity::class)->find($this->activity->getId());
+        $folder = (new Folder())->setDocumentSection($this->em->getRepository(Folder::class)->find($this->activityFolder->getId())->getDocumentSection())->setName('Entregas ' . $title);
+        $folder->addUploadProfile($this->em->getRepository(SpecificProfile::class)->find($this->authors->getId()));
+        $second = (new Activity())->setCategory($first->getCategory())->setTitle($title)->setStart(1, 9)->setEnd(30, 6)->setFolder($folder)->setFormModel($this->em->getRepository(FormModel::class)->find($this->model->getId()));
+        $this->persist($folder, $second);
+
+        return $second;
+    }
+
+    public function testAnIndicatorCanCountTheDeliveriesOfSeveralActivitiesOfTheSameModel(): void
+    {
+        $this->deliver('1º A', 5);
+        $second = $this->secondActivity('Otra salida');
+        $first  = $this->activity;
+        $this->activity = $second;
+        $this->deliver('2º B', 7);
+        $this->activity = $first;
+
+        $source = $this->indicatorWithSource('sum', groupBy: 'slot');
+        $source = $this->em->getRepository(\App\Entity\IndicatorFormSource::class)->find($source->getId());
+        $calc   = self::getContainer()->get(\App\Service\Form\FormIndicatorCalculator::class);
+        $calc->recalculate($source);
+        $this->em->clear();
+        self::assertSame(5.0, $this->em->getRepository(\App\Entity\Measurement::class)->findAll()[0]->getValue(), 'one activity: only its own deliveries');
+
+        $source = $this->em->getRepository(\App\Entity\IndicatorFormSource::class)->find($source->getId());
+        $source->configure($source->getActivity(), $this->keys['hours'], 'sum', null, null, null, 'slot', 'cycle', [$this->em->getRepository(Activity::class)->find($second->getId())]);
+        $this->em->flush();
+        $calc->recalculate($source);
+        $this->em->clear();
+        $measurement = $this->em->getRepository(\App\Entity\Measurement::class)->findAll()[0];
+        self::assertSame(12.0, $measurement->getValue(), 'both activities count together');
+        self::assertSame(2, $measurement->getSampleCount());
+        self::assertSame(2, $measurement->getExpectedCount());
+        $keys = array_map(static fn (\App\Entity\MeasurementBreakdown $g): string => $g->getGroupKey(), $measurement->getBreakdown()->toArray());
+        sort($keys);
+        $expected = [$this->activity->getId()->toRfc4122() . '|' . $this->slotKey(), $second->getId()->toRfc4122() . '|' . $this->slotKey()];
+        sort($expected);
+        self::assertSame($expected, $keys, 'the same slot of two activities are two groups, told apart by their activity');
+
+        // A delivery approved in the extra activity must recalculate the indicator: it is found from either activity.
+        $sources = self::getContainer()->get(\App\Repository\IndicatorFormSourceRepository::class);
+        self::assertCount(1, $sources->findByActivity($this->em->getRepository(Activity::class)->find($second->getId())));
+        self::assertCount(1, $sources->findByActivity($this->em->getRepository(Activity::class)->find($this->activity->getId())));
+    }
+
+    public function testTheIndicatorFormOnlyAcceptsExtraActivitiesOfTheSameModel(): void
+    {
+        $second = $this->secondActivity('Otra salida');
+        $other  = $this->secondActivity('Con otro modelo');
+        $otherModel = self::getContainer()->get(FormModelService::class)->create($this->em->getRepository(Folder::class)->find($this->modelFolder->getId()), 'Otra ficha', 'MD2');
+        $this->flush();
+        $other = $this->em->getRepository(Activity::class)->find($other->getId());
+        $other->setFormModel($this->em->getRepository(FormModel::class)->find($otherModel->getId()));
+        $this->flush();
+        $source = $this->indicatorWithSource('sum');
+        $indicatorId = $source->getIndicator()->getId()->toRfc4122();
+
+        $this->loginAs($this->admin, $this->centre);
+        $this->client->request('GET', "/mejora/indicadores/{$indicatorId}/editar");
+        self::assertStringContainsString('data-testid="source-more"', (string) $this->client->getResponse()->getContent());
+        $this->client->request('POST', "/mejora/indicadores/{$indicatorId}/editar", [
+            '_token' => $this->csrfToken('quality_indicator'), 'name' => 'Horas', 'unit' => 'h', 'direction' => 'higher', 'active' => '1',
+            'responsible' => \App\Service\ResponsibleChoices::value($this->em->getRepository(Teacher::class)->find($this->author->getId()), null),
+            'source_field' => $this->activity->getId()->toRfc4122() . '|' . $this->keys['hours'], 'source_agg' => 'sum', 'source_period' => 'cycle',
+            'source_more' => [$second->getId()->toRfc4122(), $other->getId()->toRfc4122(), $this->activity->getId()->toRfc4122(), FormDefinition::newKey()],
+        ]);
+        self::assertTrue($this->client->getResponse()->isRedirect(), (string) $this->client->getResponse()->getContent());
+        $this->em->clear();
+        $saved = $this->em->getRepository(\App\Entity\IndicatorFormSource::class)->findAll()[0];
+        self::assertSame(['Otra salida'], array_map(static fn (Activity $a): string => $a->getTitle(), $saved->getExtraActivities()), 'other model, the main one and unknown ids are ignored');
+    }
+
     public function testAPercentageByConditionAndNothingWithoutApprovedDeliveries(): void
     {
         $source = $this->indicatorWithSource('percent_if', 'gt', '3');

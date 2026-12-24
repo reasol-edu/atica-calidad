@@ -20,10 +20,18 @@ class IndicatorFormSourceRepository extends ServiceEntityRepository
         parent::__construct($registry, IndicatorFormSource::class);
     }
 
-    /** @return list<IndicatorFormSource> the indicators fed from an activity's documents */
+    /** @return list<IndicatorFormSource> the indicators fed from an activity's documents, as the main activity or as an extra one */
     public function findByActivity(\App\Entity\Activity $activity): array
     {
-        return $this->findBy(['activity' => $activity]);
+        /** @var list<IndicatorFormSource> $found */
+        $found = $this->createQueryBuilder('s')
+            ->leftJoin('s.extraActivities', 'e')
+            ->where('s.activity = :activity OR e = :activity')
+            ->setParameter('activity', $activity->getId(), 'uuid')
+            ->getQuery()
+            ->getResult();
+
+        return $found;
     }
 
     /** @return list<IndicatorFormSource> the indicators fed from the documents of any activity that uses a model */

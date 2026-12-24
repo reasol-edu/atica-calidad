@@ -226,26 +226,45 @@ final class FormIndicatorCalculator
      */
     public function compute(IndicatorFormSource $source, MeasurementPeriod $period): ?array
     {
-        $activity = $source->getActivity();
         $byApproval = $source->getPeriodMode() === IndicatorFormSource::PERIOD_APPROVAL;
-        $cycle      = $byApproval ? 0 : $this->deadlines->cycleKeyNear($activity, $period->getEndDate());
-
-        $labels = $this->slotLabels($activity);
-        [$latest, $slotOf] = $byApproval ? $this->latestApprovedIn($activity, $period) : $this->latestApproved($activity, $cycle);
-        if ($latest === []) {
-            return null;
-        }
-
         $groupField = str_starts_with($source->getGroupBy(), 'field:') ? substr($source->getGroupBy(), 6) : null;
         $keys       = array_values(array_filter([$source->getFieldKey(), $source->getDenominatorKey(), $groupField]));
         [$from, $until] = $this->window($period);
-        $found      = $byApproval
-            ? $this->values->findByActivityApprovedBetweenAndFields($activity, $from, $until, $keys)
-            : $this->values->findByActivityCycleAndFields($activity, $cycle, $keys);
-        $rows       = array_values(array_filter(
-            $found,
-            static fn (\App\Entity\FormValue $v): bool => isset($latest[$v->getSubmissionRevision()->getId()->toRfc4122()]),
-        ));
+
+        // Each activity brings its own cycle (their deadlines may differ) and its own slots: what they share is the model, so the
+        // field means the same in all of them. With several, a slot is told apart by its activity.
+        $activities = $source->getActivities();
+        $several    = count($activities) > 1;
+        $labels     = $latest = $slotOf = $rows = [];
+        $expected   = 0;
+        foreach ($activities as $activity) {
+            $cycle      = $byApproval ? 0 : $this->deadlines->cycleKeyNear($activity, $period->getEndDate());
+            $prefix     = $several ? $activity->getId()->toRfc4122() . '|' : '';
+            $own        = $this->slotLabels($activity);
+            [$mine, $slotsOfMine] = $byApproval ? $this->latestApprovedIn($activity, $period) : $this->latestApproved($activity, $cycle);
+            foreach ($own as $slotKey => $name) {
+                $labels[$prefix . $slotKey] = $several ? $activity->getTitle() . ' › ' . $name : $name;
+            }
+            $expected += max(count($own), count($mine));
+            if ($mine === []) {
+                continue; // nothing approved in this one yet: the others still count
+            }
+            $latest += $mine;
+            foreach ($slotsOfMine as $revisionId => $slotKey) {
+                $slotOf[$revisionId] = $prefix . $slotKey;
+            }
+            $found = $byApproval
+                ? $this->values->findByActivityApprovedBetweenAndFields($activity, $from, $until, $keys)
+                : $this->values->findByActivityCycleAndFields($activity, $cycle, $keys);
+            foreach ($found as $v) {
+                if (isset($mine[$v->getSubmissionRevision()->getId()->toRfc4122()])) {
+                    $rows[] = $v;
+                }
+            }
+        }
+        if ($latest === []) {
+            return null;
+        }
 
         // Where each group field value lives, to tell the group of a value in the same copy (and row).
         $groupOf = [];
@@ -294,7 +313,7 @@ final class FormIndicatorCalculator
             usort($groups, static fn (array $a, array $b): int => $a['value'] <=> $b['value']);
         }
 
-        return ['value' => $value, 'sample' => count($latest), 'expected' => max(count($labels), count($latest)), 'groups' => $groups];
+        return ['value' => $value, 'sample' => count($latest), 'expected' => $expected, 'groups' => $groups];
     }
 
     /**
@@ -345,9 +364,12 @@ final class FormIndicatorCalculator
     }
 
     /**
-     * Sets (or, with a null activity, removes) the computed source of an indicator and calculates it at once.
+     * Sets (or, with a null activity, removes) the computed source of an indicator and calculates it at once. The extra activities must
+     * use the same model as the main one.
+     *
+     * @param list<\App\Entity\Activity> $extraActivities
      */
-    public function configure(\App\Entity\Indicator $indicator, ?\App\Entity\Activity $activity, string $fieldKey, string $aggregation, ?string $op, ?string $value, ?string $denominatorKey, string $groupBy, string $periodMode = IndicatorFormSource::PERIOD_CYCLE): void
+    public function configure(\App\Entity\Indicator $indicator, ?\App\Entity\Activity $activity, string $fieldKey, string $aggregation, ?string $op, ?string $value, ?string $denominatorKey, string $groupBy, string $periodMode = IndicatorFormSource::PERIOD_CYCLE, array $extraActivities = []): void
     {
         $source = $this->sources->findByIndicator($indicator);
         if ($activity === null || $fieldKey === '') {
@@ -362,7 +384,7 @@ final class FormIndicatorCalculator
             $source = new IndicatorFormSource($indicator, $activity, $fieldKey);
             $this->em->persist($source);
         }
-        $source->configure($activity, $fieldKey, $aggregation, $op, $value, $denominatorKey, $groupBy, $periodMode);
+        $source->configure($activity, $fieldKey, $aggregation, $op, $value, $denominatorKey, $groupBy, $periodMode, $extraActivities);
         $this->em->flush();
         $this->recalculate($source);
     }

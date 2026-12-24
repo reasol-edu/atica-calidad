@@ -161,7 +161,7 @@ class FormModelController extends AbstractController
                 'id'          => $indicator->getId()->toRfc4122(),
                 'name'        => $indicator->getName(),
                 'active'      => $indicator->isActive(),
-                'activity'    => $feed->getActivity()->getTitle(),
+                'activity'    => implode(', ', array_map(static fn (\App\Entity\Activity $a): string => $a->getTitle(), $feed->getActivities())),
                 'field'       => $labels[$feed->getActivity()->getId()->toRfc4122() . '|' . $feed->getFieldKey()] ?? null,
                 'aggregation' => $feed->getAggregation(),
             ];
