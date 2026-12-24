@@ -309,6 +309,17 @@ final class FormUpdateTest extends ControllerTestCase
         self::assertSame('3º C', $draft->getDraftData()['fields'][$this->keys['group']]);
         $this->client->request('GET', $url);
         self::assertStringNotContainsString('data-testid="prefill-changed"', (string) $this->client->getResponse()->getContent());
+
+        // Somebody else is editing the draft: none of the actions that replace what it holds touches it.
+        $draft = $this->em->getRepository(\App\Entity\FormSubmission::class)->find($sid);
+        $draft->lock($this->em->getRepository(Teacher::class)->find($this->admin->getId()), new \DateTimeImmutable('+1 hour'));
+        $this->em->flush();
+        foreach (['prefill_from' => ['/copiar-de', ['source' => $source]], 'prefill' => ['/reprerrellenar', []], 'scratch' => ['/desde-cero', []], 'discard' => ['/descartar', []]] as $action => [$path, $extra]) {
+            $this->client->request('POST', $url . $path, ['_token' => $this->csrfToken('form_' . $action . '_' . $sid)] + $extra);
+            self::assertTrue($this->client->getResponse()->isRedirect(), $action);
+            $this->em->clear();
+            self::assertSame('3º C', $this->em->getRepository(\App\Entity\FormSubmission::class)->find($sid)->getDraftData()['fields'][$this->keys['group']], $action . ' must not replace a draft somebody else is editing');
+        }
     }
 
     public function testADeliveryOfAFolderThePersonCannotSeeIsNeverOfferedNorCopied(): void

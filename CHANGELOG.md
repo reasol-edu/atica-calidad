@@ -34,6 +34,12 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 Sin migraciones: no hay nada que hacer al actualizar. Quien despliega con Docker recibe PHP 8.6 al descargar la imagen nueva
 (`docker compose pull`).
 
+### Fixed
+
+- **«Volver a copiar», «Copiar de otro documento», «Empezar desde cero» y «Descartar borrador» ya no pisan un borrador que otra persona
+  está editando.** Antes sustituían lo escrito sin mirar el bloqueo de edición; ahora, si alguien lo está editando, no cambian nada y
+  avisan («Otra persona ha tomado la edición de este documento…»).
+
 ### Changed
 
 - **La imagen Docker pasa a PHP 8.6**, igual que los ejecutables descargables (antes llevaba PHP 8.4). El mínimo que se soporta sigue
