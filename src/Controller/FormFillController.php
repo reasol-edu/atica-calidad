@@ -517,10 +517,10 @@ class FormFillController extends AbstractController
     #[Route('/actividades/{activityId}/formulario/{slotKey}/reprerrellenar', name: 'app_form_prefill', methods: ['POST'])]
     public function prefill(string $activityId, string $slotKey, Request $request, #[CurrentCentre] EducationalCentre $centre): Response
     {
-        [$activity, $slot] = $this->context($activityId, $slotKey, $centre, true);
+        [$activity, $slot, $teacher] = $this->context($activityId, $slotKey, $centre, true);
         $submission = $this->service->open($activity, $slot);
         $this->checkToken($request, $submission->getId()->toRfc4122(), 'prefill');
-        $this->service->prefillAgain($submission);
+        $this->replacingTheDraft(fn () => $this->service->prefillAgain($submission, $teacher));
 
         return $this->redirectToRoute('app_form_fill', ['activityId' => $activityId, 'slotKey' => $slotKey]);
     }
@@ -536,7 +536,7 @@ class FormFillController extends AbstractController
         if ($chosen === null) {
             throw $this->createNotFoundException();
         }
-        $this->service->prefillFrom($submission, $chosen);
+        $this->replacingTheDraft(fn () => $this->service->prefillFrom($submission, $chosen, $teacher));
 
         return $this->redirectToRoute('app_form_fill', ['activityId' => $activityId, 'slotKey' => $slotKey]);
     }
@@ -545,10 +545,10 @@ class FormFillController extends AbstractController
     #[Route('/actividades/{activityId}/formulario/{slotKey}/desde-cero', name: 'app_form_scratch', methods: ['POST'])]
     public function scratch(string $activityId, string $slotKey, Request $request, #[CurrentCentre] EducationalCentre $centre): Response
     {
-        [$activity, $slot] = $this->context($activityId, $slotKey, $centre, true);
+        [$activity, $slot, $teacher] = $this->context($activityId, $slotKey, $centre, true);
         $submission = $this->service->open($activity, $slot);
         $this->checkToken($request, $submission->getId()->toRfc4122(), 'scratch');
-        $this->service->startFromScratch($submission);
+        $this->replacingTheDraft(fn () => $this->service->startFromScratch($submission, $teacher));
 
         return $this->redirectToRoute('app_form_fill', ['activityId' => $activityId, 'slotKey' => $slotKey]);
     }
@@ -556,12 +556,22 @@ class FormFillController extends AbstractController
     #[Route('/actividades/{activityId}/formulario/{slotKey}/descartar', name: 'app_form_discard', methods: ['POST'])]
     public function discard(string $activityId, string $slotKey, Request $request, #[CurrentCentre] EducationalCentre $centre): Response
     {
-        [$activity, $slot] = $this->context($activityId, $slotKey, $centre, true);
+        [$activity, $slot, $teacher] = $this->context($activityId, $slotKey, $centre, true);
         $submission = $this->service->open($activity, $slot);
         $this->checkToken($request, $submission->getId()->toRfc4122(), 'discard');
-        $this->service->discardDraft($submission);
+        $this->replacingTheDraft(fn () => $this->service->discardDraft($submission, $teacher));
 
         return $this->redirectToRoute('app_form_fill', ['activityId' => $activityId, 'slotKey' => $slotKey]);
+    }
+
+    /** Runs an action that replaces what the draft holds; when somebody else is editing it, nothing changes and the person is told. */
+    private function replacingTheDraft(\Closure $action): void
+    {
+        try {
+            $action();
+        } catch (FormException $e) {
+            $this->addFlash('error', $this->translator->trans('fill.' . $e->getMessage(), [], 'forms'));
+        }
     }
 
     /**

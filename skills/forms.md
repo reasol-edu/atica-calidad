@@ -337,8 +337,9 @@ because a script cannot read them: add a new icon in both places; the Spanish la
   browser: unknown or unseen → 404). Same model only, so it copies by identity key; the by-name copy between models stays the activity's
   `formPrefillSource`. Stored in `prefilledFrom` as `kind: chosen` (label = the document's name, `revisionId`): no schema change.
   `prefillAgain()` of a `chosen` draft re-copies THAT submission's latest revision, not the activity's origin. Offered by
-  `form/_prefill_choose.html.twig` inside the banner, or alone on a blank draft. Like «Volver a copiar» and «Empezar desde cero», it
-  does not look at the edit lock (the lock is checked on save).
+  `form/_prefill_choose.html.twig` inside the banner, or alone on a blank draft. Like «Volver a copiar», «Empezar desde cero» and «Descartar», it
+  takes the edit lock first (`acquireLock($submission, $by)`): when somebody else holds it, `FormException('error.locked')` and the
+  controller (`replacingTheDraft()`) flashes `fill.error.locked` without touching the draft.
 - **«Origin changed» warning**: `FormPrefillSources::changed()` — the submission the copy came from (`prefilledFrom.revisionId` →
   FormSubmissionRevision → submission) has a newer delivered revision than the copied one. Works for every `kind`, chosen or not, and
   for drafts made before this existed (it only needs `revisionId`). The banner shows `data-testid="prefill-changed"`.

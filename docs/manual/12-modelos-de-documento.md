@@ -444,7 +444,9 @@ Desde la actividad se abre el documento. Se guarda **solo** mientras escribes y 
 cuánto falta para poder entregarlo. Lo que debes saber:
 
 - **Un editor a la vez**: si otra persona está editando el mismo borrador, lo ves en solo lectura
-  hasta que acabe (unos minutos sin actividad) o hasta que pulses **Tomar el control**.
+  hasta que acabe (unos minutos sin actividad) o hasta que pulses **Tomar el control**. Mientras
+  tanto, tampoco puedes vaciar ni sustituir su borrador (*Volver a copiar*, *Copiar de otro
+  documento*, *Empezar desde cero*, *Descartar*): no cambia nada y se te avisa.
 - **Prerrellenado**: el borrador nace con lo entregado el curso anterior (o con lo que indique la
   actividad en *Prerrellenar con lo entregado en*): los campos se copian por su identidad si es el
   mismo modelo, o por su nombre interno y tipo si es otro. Si el original se vuelve a entregar después

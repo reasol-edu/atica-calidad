@@ -185,24 +185,34 @@ final class FormSubmissionService
         return $submission;
     }
 
-    /** Throws the typed data of a never-delivered draft away and starts blank, even if it was pre-filled. */
-    public function startFromScratch(FormSubmission $submission): void
+    /**
+     * Throws the typed data of a never-delivered draft away and starts blank, even if it was pre-filled.
+     *
+     * @throws FormException `error.locked` when somebody else is editing it
+     */
+    public function startFromScratch(FormSubmission $submission, Teacher $by): void
     {
         if (!$submission->hasDraft()) {
             return;
         }
+        $this->acquireLock($submission, $by);
         $revision = $submission->getModelRevision();
         $submission->startDraft($revision, $this->normalizer->initial($this->lists->live($revision, [], ActivitySubmissionSlot::deliveredBy($submission->getSlotKey()))));
         $submission->setPrefilledFrom(null);
         $this->em->flush();
     }
 
-    /** Copies again what the draft was pre-filled from (or what it would be pre-filled from today), replacing what is typed. */
-    public function prefillAgain(FormSubmission $submission): bool
+    /**
+     * Copies again what the draft was pre-filled from (or what it would be pre-filled from today), replacing what is typed.
+     *
+     * @throws FormException `error.locked` when somebody else is editing it
+     */
+    public function prefillAgain(FormSubmission $submission, Teacher $by): bool
     {
         if (!$submission->hasDraft()) {
             return false;
         }
+        $this->acquireLock($submission, $by);
         $revision = $submission->getModelRevision();
         $from     = $submission->getPrefilledFrom();
         if (($from['kind'] ?? '') === 'chosen') {
@@ -226,12 +236,15 @@ final class FormSubmissionService
     /**
      * Replaces what the draft holds with a copy of the delivery its author chose (FormPrefillSources::find() has checked they may).
      * The draft starts again on the revision it is in: the copy is read against it by identity key.
+     *
+     * @throws FormException `error.locked` when somebody else is editing it
      */
-    public function prefillFrom(FormSubmission $submission, FormSubmissionRevision $chosen): bool
+    public function prefillFrom(FormSubmission $submission, FormSubmissionRevision $chosen, Teacher $by): bool
     {
         if (!$submission->hasDraft() || !$chosen->getModelRevision()->getModel()->getId()->equals($submission->getModelRevision()->getModel()->getId())) {
             return false;
         }
+        $this->acquireLock($submission, $by);
         $revision = $submission->getModelRevision();
         $prefill  = $this->prefiller->fromChosen($chosen, $revision, $submission->getSlotKey());
         $submission->startDraft($revision, $prefill['data']);
@@ -248,12 +261,12 @@ final class FormSubmissionService
     }
 
     /** @return list<FormSubmissionRevision> the deliveries the teacher may copy this draft from, newest first */
-    public function prefillCandidates(FormSubmission $submission, \App\Entity\Teacher $teacher): array
+    public function prefillCandidates(FormSubmission $submission, Teacher $teacher): array
     {
         return $submission->hasDraft() ? $this->prefillSources->candidates($submission, $teacher) : [];
     }
 
-    public function findPrefillSource(string $revisionId, FormSubmission $submission, \App\Entity\Teacher $teacher): ?FormSubmissionRevision
+    public function findPrefillSource(string $revisionId, FormSubmission $submission, Teacher $teacher): ?FormSubmissionRevision
     {
         return $this->prefillSources->find($revisionId, $submission, $teacher);
     }
@@ -287,8 +300,9 @@ final class FormSubmissionService
     }
 
     /** Throws the draft away: a delivered document keeps its last revision; one never delivered goes back to the initial data. */
-    public function discardDraft(FormSubmission $submission): void
+    public function discardDraft(FormSubmission $submission, Teacher $by): void
     {
+        $this->acquireLock($submission, $by);
         $last = $this->latestDelivered($submission);
         if ($last !== null) {
             $submission->closeDraft();
