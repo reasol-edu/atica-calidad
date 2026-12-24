@@ -299,9 +299,11 @@ because a script cannot read them: add a new icon in both places; the Spanish la
   starts waiting — after delivering (whatever step is left once `approveOwnSteps()` has run; it passes `notifyNextStep: false` to
   `DocumentRevisionReviewer::approve()` so the steps it approves in a row do not each write) and when a step is approved (`NEXT`). Recipients:
   holders of the step's profile filtered by `FormApprovalChain::holdsStepProfile()` (so the element limit applies), never folder managers,
-  never whoever just acted. It reuses `notifications.pending_review_notification_mode`: «disabled» sends nothing, «individual» and
-  «daily_digest» both send at once (the digest re-resolves reviewers from the folder's profiles and has no step to list). A failure to
-  mail never turns a saved delivery into an error (`notifyStepSafely()`).
+  never whoever just acted. It reuses `notifications.pending_review_notification_mode`: «disabled» sends nothing, «individual» sends at
+  once, «daily_digest» queues one `DocumentReviewNotificationEvent` of kind `ApprovalStep` (kind is a plain VARCHAR: no migration).
+  `SendDocumentReviewDigestHandler` lists it under «new» for whoever still holds the current step that day (`holdsCurrentStep()`), and
+  lists under «still pending» the steps waiting from earlier days (`FormApprovalChain::pendingFor()` filtered by `holdsStepProfile()`).
+  A failure to mail never turns a saved delivery into an error (`notifyStepSafely()`).
 - Not done: anchored comments by cell of a table.
 
 ## Updating, pre-filling and drafts for everybody (phase 5)
