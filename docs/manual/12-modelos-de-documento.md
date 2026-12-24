@@ -414,6 +414,11 @@ En un documento entregado, quien lo revisa puede **comentar partes concretas** (
 una sección), responder y marcar los comentarios como resueltos, y ver **qué ha cambiado** respecto a la
 versión anterior, dato por dato.
 
+En una tabla, el comentario puede ir a una **fila** o a una **celda**: bajo la tabla, **Comentar una fila o
+una celda** pide la fila, la columna (o «Toda la fila») y el texto. La celda o la fila comentada se
+marca en ámbar en la tabla, y el comentario dice a cuál se refiere («Fila 2 › Nº»). Las filas sin nombre
+se numeran en el orden en que están.
+
 ## Publicar una revisión nueva
 
 **Enviar a revisión** (en la barra fija del editor; si la carpeta no exige revisión, el botón dice

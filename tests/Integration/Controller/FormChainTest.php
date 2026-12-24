@@ -100,12 +100,16 @@ final class FormChainTest extends ControllerTestCase
     /** @return array<string, mixed> a title, a number, and an approval chain DACE → Jefatura de Estudios */
     private function definition(): array
     {
-        $this->keys = ['title' => FormDefinition::newKey(), 'hours' => FormDefinition::newKey(), 'section' => FormDefinition::newKey()];
+        $this->keys = ['title' => FormDefinition::newKey(), 'hours' => FormDefinition::newKey(), 'section' => FormDefinition::newKey(), 'table' => FormDefinition::newKey(), 'col' => FormDefinition::newKey(), 'col2' => FormDefinition::newKey(), 'row' => FormDefinition::newKey()];
 
         return ['version' => 1, 'sections' => [[
             'key' => $this->keys['section'], 'title' => 'Datos', 'numbered' => true, 'help' => '', 'children' => [], 'blocks' => [
                 ['key' => $this->keys['title'], 'type' => 'field', 'fieldType' => 'short', 'label' => 'Nombre', 'required' => true],
                 ['key' => $this->keys['hours'], 'type' => 'field', 'fieldType' => 'number', 'label' => 'Horas'],
+                ['key' => $this->keys['table'], 'type' => 'table', 'label' => 'Participantes', 'mode' => 'free', 'columns' => [
+                    ['key' => $this->keys['col'], 'label' => 'Alumno', 'fieldType' => 'short'],
+                    ['key' => $this->keys['col2'], 'label' => 'Curso', 'fieldType' => 'short'],
+                ]],
             ],
         ]], 'approval' => [
             ['name' => 'Jefatura del DACE', 'profile' => $this->dace->getId()->toRfc4122()],
@@ -149,21 +153,21 @@ final class FormChainTest extends ControllerTestCase
     }
 
     /** @param array<string, mixed> $fields @return Response */
-    private function save(string $sid, int $version, array $fields): Response
+    private function save(string $sid, int $version, array $fields, array $tables = []): Response
     {
-        $this->client->request('POST', $this->url('/guardar'), [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $this->csrfToken('form_fill_' . $sid)], json_encode(['version' => $version, 'data' => ['fields' => $fields]], JSON_THROW_ON_ERROR));
+        $this->client->request('POST', $this->url('/guardar'), [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $this->csrfToken('form_fill_' . $sid)], json_encode(['version' => $version, 'data' => ['fields' => $fields] + ($tables === [] ? [] : ['tables' => $tables])], JSON_THROW_ON_ERROR));
 
         return $this->client->getResponse();
     }
 
     /** Opens the form as $teacher, fills it, delivers it and returns the id of the delivered revision. */
-    private function deliver(Teacher $teacher, string $title, int $hours = 5): string
+    private function deliver(Teacher $teacher, string $title, int $hours = 5, array $tables = []): string
     {
         $this->loginAs($teacher, $this->centre);
         $this->client->request('GET', $this->url());
         $sid      = $this->submissionId();
         $version  = self::getContainer()->get(FormSubmissionRepository::class)->find($sid)->getDraftVersion();
-        $response = $this->save($sid, $version, [$this->keys['title'] => $title, $this->keys['hours'] => $hours]);
+        $response = $this->save($sid, $version, [$this->keys['title'] => $title, $this->keys['hours'] => $hours], $tables);
         self::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
         $this->client->request('POST', $this->url('/entregar'), ['_token' => $this->csrfToken('form_deliver_' . $sid)]);
         self::assertTrue($this->client->getResponse()->isRedirect());
@@ -405,6 +409,38 @@ final class FormChainTest extends ControllerTestCase
         $this->post("/formularios/revision/{$rev}/comentarios", $rev, ['anchor' => $this->keys['hours'], 'path' => $this->keys['section'], 'body' => 'Corregido']);
         $this->client->request('GET', "/formularios/revision/{$rev}");
         self::assertStringContainsString('Corregido', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testAReviewerCommentsOnACellOrARowOfATableAndItShowsMarked(): void
+    {
+        $rev = $this->deliver($this->author, 'Visita', 5, [$this->keys['table'] => [
+            ['_key' => $this->keys['row'], $this->keys['col'] => 'Lola', $this->keys['col2'] => '3º'],
+        ]]);
+
+        $this->loginAs($this->daceHead, $this->centre);
+        $this->client->request('GET', "/formularios/revision/{$rev}");
+        $page = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Comentar una fila o una celda', $page);
+        self::assertStringNotContainsString('data-commented', $page);
+
+        $this->post("/formularios/revision/{$rev}/comentarios", $rev, ['anchor' => $this->keys['table'], 'path' => $this->keys['section'], 'row' => $this->keys['row'], 'col' => $this->keys['col2'], 'body' => 'El curso no es ese']);
+        $this->client->request('GET', "/formularios/revision/{$rev}");
+        $page = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('El curso no es ese', $page);
+        self::assertSame(1, substr_count($page, 'data-commented'), 'only the commented cell is marked');
+        self::assertStringContainsString('Fila 1 › Curso', $page, 'the comment says which cell it is about');
+
+        // A comment on the whole row marks the row, not a cell; one with a column but no row is a comment on the whole table.
+        $this->post("/formularios/revision/{$rev}/comentarios", $rev, ['anchor' => $this->keys['table'], 'path' => $this->keys['section'], 'row' => $this->keys['row'], 'col' => '', 'body' => 'Revisa toda la fila']);
+        $this->post("/formularios/revision/{$rev}/comentarios", $rev, ['anchor' => $this->keys['table'], 'path' => $this->keys['section'], 'row' => '', 'col' => $this->keys['col'], 'body' => 'Sobre la tabla']);
+        $this->client->request('GET', "/formularios/revision/{$rev}");
+        $page = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Revisa toda la fila', $page);
+        self::assertStringContainsString('Sobre la tabla', $page);
+        self::assertSame(1, substr_count($page, 'data-commented'));
+
+        $comments = $this->em->getRepository(\App\Entity\FormComment::class)->findBy([], ['createdAt' => 'ASC']);
+        self::assertSame([[$this->keys['row'], $this->keys['col2']], [$this->keys['row'], null], [null, null]], array_map(static fn ($c): array => [$c->getRowKey(), $c->getColumnKey()], $comments));
     }
 
     // ── Comparing revisions ──────────────────────────────────────────────────

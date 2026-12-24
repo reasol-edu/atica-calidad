@@ -74,15 +74,23 @@ class FormReviewController extends AbstractController
             ? $this->chain->canDecide($teacher, $current)
             : ($revision->isPendingReview() && $this->isGranted(FolderVoter::REVIEW, $folder));
 
-        $grouped = [];
+        // `grouped`: the comments on a whole section or block, by «path|key»; `cells`: those on a row or cell of a table, by the same.
+        $grouped = $cells = [];
         foreach ($this->comments->findByRevision($filled) as $comment) {
-            $grouped[$comment->getPath() . '|' . $comment->getAnchorKey()][] = [
+            $entry = [
                 'id'       => $comment->getId()->toRfc4122(),
                 'author'   => $comment->getAuthor() === null ? '' : $comment->getAuthor()->getName()->getFirstName() . ' ' . $comment->getAuthor()->getName()->getLastName(),
                 'body'     => $comment->getBody(),
                 'at'       => $comment->getCreatedAt(),
                 'resolved' => $comment->isResolved(),
+                'row'      => $comment->getRowKey(),
+                'col'      => $comment->getColumnKey(),
             ];
+            if ($comment->getRowKey() === null) {
+                $grouped[$comment->getPath() . '|' . $comment->getAnchorKey()][] = $entry;
+            } else {
+                $cells[$comment->getPath() . '|' . $comment->getAnchorKey()][] = $entry;
+            }
         }
 
         $others = [];
@@ -112,7 +120,7 @@ class FormReviewController extends AbstractController
             'others'     => $others,
             'token'      => $token,
             'sections'   => $sections,
-            'ctx'        => ['comments' => $grouped, 'canComment' => $this->canParticipate($teacher, $filled), 'token' => $token, 'postUrl' => $this->generateUrl('app_form_comment', ['revisionId' => $revisionId])],
+            'ctx'        => ['comments' => $grouped, 'cells' => $cells, 'canComment' => $this->canParticipate($teacher, $filled), 'token' => $token, 'postUrl' => $this->generateUrl('app_form_comment', ['revisionId' => $revisionId])],
             'backUrl'    => $activity === null ? $this->generateUrl('app_document_tree') : $this->generateUrl('app_activities', ['category' => $activity->getCategory()->getId()->toRfc4122(), 'activity' => $activity->getId()->toRfc4122()]),
             'documentId' => $revision->getDocument()->getId()->toRfc4122(),
         ]);
@@ -201,7 +209,10 @@ class FormReviewController extends AbstractController
         if ($body === '' || $anchor === '' || strlen($anchor) > 40) {
             $this->addFlash('error', $this->translator->trans('review.error.comment_empty', [], 'forms'));
         } else {
-            $this->em->persist(new FormComment($filled, $anchor, mb_substr($request->request->getString('path'), 0, 255), $teacher, mb_substr($body, 0, 2000)));
+            // A row (and a column, for a cell) only narrows a comment on a table: the keys are the resolver's, never longer than a UUID.
+            $row = mb_substr(trim($request->request->getString('row')), 0, 64);
+            $col = mb_substr(trim($request->request->getString('col')), 0, 64);
+            $this->em->persist(new FormComment($filled, $anchor, mb_substr($request->request->getString('path'), 0, 255), $teacher, mb_substr($body, 0, 2000), $row, $col));
             $this->em->flush();
         }
 

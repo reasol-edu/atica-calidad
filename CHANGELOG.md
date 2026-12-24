@@ -9,6 +9,10 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Added
 
+- **Comentarios de revisión sobre una fila o una celda de una tabla.** Quien revisa un documento entregado puede comentar una celda (o
+  toda una fila) de una tabla, no solo la tabla entera: la celda se marca en la tabla y el comentario dice a cuál se refiere. **Con
+  migración** (dos columnas nuevas y nulas: los comentarios que ya había siguen siendo de la tabla entera).
+
 - **Indicadores calculados desde documentos: modo de periodo «fecha de aprobación».** Además de contar las entregas del ciclo de la
   actividad en que termina el periodo (lo de siempre, que no cambia), un indicador puede contar las **aprobadas durante el periodo**,
   sea cual sea su ciclo: una entrega de septiembre aprobada en octubre cuenta en octubre. Se elige en el formulario del indicador
