@@ -57,6 +57,7 @@ final class FormSubmissionService
         private readonly FormListOptions $lists,
         private readonly FormAttachmentService $attachments,
         private readonly DocumentRevisionReviewer $reviewer,
+        private readonly FormStepNotifier $stepNotifier,
         private readonly TranslatorInterface $translator,
         private readonly LoggerInterface $errors,
         private readonly FormDeliveredRows $deliveredRows,
@@ -520,6 +521,10 @@ final class FormSubmissionService
         }
         if ($hasChain) {
             $this->approveOwnSteps($revision, $by, $folder->getEducationalCentre());
+            // Whatever step is left waiting (the first, or the first one whoever delivered cannot decide): its people are told.
+            if ($revision->isPendingReview()) {
+                $this->notifyStepSafely($revision, $by);
+            }
         }
         // Approved at once (nobody reviews this folder, or whoever delivered it decides every step): the indicators fed from it
         // have a new value now.
@@ -546,7 +551,7 @@ final class FormSubmissionService
             && $this->chain->holdsStepProfile($by, $step)
         ) {
             try {
-                $this->reviewer->approve($revision, $by, $note, $centre);
+                $this->reviewer->approve($revision, $by, $note, $centre, notifyNextStep: false);
             } catch (\Throwable $e) {
                 // The delivery is already saved: a failure here leaves the step pending (to be decided by hand) instead of
                 // reporting a delivery that did happen as failed — which would invite a second one.
@@ -559,6 +564,16 @@ final class FormSubmissionService
 
                 return;
             }
+        }
+    }
+
+    /** The delivery is already saved: an e-mail that cannot be built or sent must not turn it into an error. */
+    private function notifyStepSafely(DocumentRevision $revision, Teacher $by): void
+    {
+        try {
+            $this->stepNotifier->notifyCurrentStep($revision, $by);
+        } catch (\Throwable $e) {
+            $this->errors->error('The people of the approval step could not be notified.', ['exception' => $e, 'revision' => $revision->getId()->toRfc4122()]);
         }
     }
 

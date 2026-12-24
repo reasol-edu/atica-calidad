@@ -380,6 +380,12 @@ departamento), el paso ofrece **Quién decide**:
   [catálogo](06-responsabilidades.md). La programación de Programación la decide la jefatura de
   Informática; la de Matemáticas no la ve en su cola de revisión ni puede decidirla.
 
+Cuando un paso empieza a esperar (al entregarse el documento o al aprobarse el paso anterior), quienes
+pueden decidirlo reciben **un correo** con el enlace a la entrega. Solo lo reciben quienes tienen el
+perfil del paso (con el límite del elemento, si lo hay), no quien únicamente gestiona la carpeta, ni
+quien acaba de entregar o aprobar. Respeta el ajuste personal «Aviso de documento pendiente de
+revisar»: con «Desactivado» no se envía nada. El paso sigue estando en su cola de revisión.
+
 También cuenta el subperfil que entrega el documento, si es del mismo perfil: una entrega de la fila
 «Jefe/a de Departamento Informática» la decide esa jefatura aunque su elemento no esté asociado a
 nada. Se mira cómo están las asociaciones en cada momento: si una materia pasa a otro departamento, su
