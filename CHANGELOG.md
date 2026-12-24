@@ -15,6 +15,10 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 - **Aviso de «el original ha cambiado» en los borradores prerrellenados.** Si lo que se copió se vuelve a entregar después, el borrador
   lo dice y «Volver a copiar» trae la versión más reciente. Vale para cualquier tipo de prerrelleno, también los ya existentes.
 
+- **Las celdas de una tabla de doble entrada pueden ser una elección**, con opciones escritas en el modelo o tomadas de una lista del
+  centro (por ejemplo, el departamento responsable de cada cruce fila × columna). Una entrega conserva los nombres con que se entregó,
+  y un elemento que ya no se ofrece se conserva en el borrador pero impide entregar. Sin migración.
+
 - **Un indicador calculado desde documentos puede contar varias actividades del mismo modelo.** Por ejemplo, la memoria de cada
   departamento cuando hay una actividad por departamento: se elige el campo en una y se marcan las demás en «Contar también las
   entregas de» (solo se ofrecen las del mismo modelo). Se calcula con todas juntas, cada una con su ciclo, y el desglose por entrega

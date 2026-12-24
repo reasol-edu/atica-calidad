@@ -637,6 +637,13 @@ final class FormListOptions
                 foreach (is_array($value) ? $value : [$value] as $one) {
                     if (is_string($one) && $one !== '') {
                         $found[] = $one;
+                    } elseif (is_array($one)) {
+                        // The rows of a double-entry table, found under the table's key: what is picked in its cells.
+                        foreach ($one as $cellKey => $cell) {
+                            if ($cellKey !== '_key' && is_string($cell) && $cell !== '') {
+                                $found[] = $cell;
+                            }
+                        }
                     }
                 }
             } elseif (is_array($value)) {
@@ -901,8 +908,30 @@ final class FormListOptions
                 yield $block;
             } elseif (($block['type'] ?? '') === 'table') {
                 yield from FormDefinition::listOf($block['columns'] ?? []);
+                if (($block['mode'] ?? '') === 'matrix') {
+                    yield self::cellSpec($block);
+                }
             }
         }
+    }
+
+    /**
+     * The cell of a double-entry table as a spec of its own. A cell has no key (it is one kind for the whole table), so it takes the
+     * table's: that is where its options are read from and where a delivery freezes them (`snapshot`), as for any field.
+     *
+     * @param array<string, mixed> $block
+     *
+     * @return array<string, mixed>
+     */
+    private static function cellSpec(array $block): array
+    {
+        $cell = FormDefinition::map($block['cell'] ?? null) ?? [];
+        $cell['key'] = FormDefinition::str($block['key'] ?? '');
+        if (FormDefinition::str($cell['label'] ?? '') === '') {
+            $cell['label'] = FormDefinition::str($block['label'] ?? '');
+        }
+
+        return $cell;
     }
 
     /**
@@ -933,6 +962,16 @@ final class FormListOptions
                     $block = $change($block);
                 } elseif (($block['type'] ?? '') === 'table') {
                     $block['columns'] = array_map($change, FormDefinition::listOf($block['columns'] ?? []));
+                    if (($block['mode'] ?? '') === 'matrix') {
+                        // Changed as a spec keyed by the table, then given back the shape it had (a cell has no key of its own).
+                        $before = FormDefinition::map($block['cell'] ?? null) ?? [];
+                        $cell   = $change(self::cellSpec($block));
+                        unset($cell['key']);
+                        if (FormDefinition::str($before['label'] ?? '') === '') {
+                            $cell['label'] = '';
+                        }
+                        $block['cell'] = $cell;
+                    }
                 }
                 $blocks[] = $block;
             }

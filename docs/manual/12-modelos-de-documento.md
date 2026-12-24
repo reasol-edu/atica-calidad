@@ -110,7 +110,11 @@ Un modelo se compone de **secciones** (numeradas jerárquicamente, anidables) co
 - **Tabla** de filas libres (quien rellena añade las que necesite, con un máximo), de filas fijas, de
   **tantas filas como diga un campo** (se elige un campo numérico del modelo, por ejemplo «Reuniones
   celebradas»: la tabla tiene esas filas, numeradas, y quien rellena no las añade ni las quita) o de
-  **doble entrada** (las filas son las de una tabla y las columnas las de otra).
+  **doble entrada** (las filas son las de una tabla y las columnas las de otra). Todas las celdas de una
+  tabla de doble entrada son del mismo tipo: número, texto, fecha, sí/no o **elección** de una opción,
+  escrita en el modelo o tomada de una lista del centro (por ejemplo, el departamento responsable de
+  cada cruce). Como en los demás campos con lista, una entrega conserva los nombres con que se entregó,
+  y un elemento que ya no se ofrece se conserva en el borrador pero impide entregar hasta cambiarlo.
 
   Las filas fijas se escriben en el modelo o salen **de una lista del catálogo** del centro: una fila
   por cada elemento final, tal como esté la lista al rellenar (un elemento nuevo aparece, uno

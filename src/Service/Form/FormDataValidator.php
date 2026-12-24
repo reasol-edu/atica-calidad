@@ -165,6 +165,15 @@ final class FormDataValidator
                 $problems[] = ['block' => $key, 'path' => $path, 'row' => $rowKey, 'column' => null, 'code' => 'row_gone', 'params' => ['%label%' => $label, '%row%' => $gone[$rowKey]]];
                 continue;
             }
+            // The cells of a double-entry table: only a picked option that is no longer offered is looked at there.
+            if (($block['mode'] ?? '') === 'matrix') {
+                $cell = ['required' => false] + (FormDefinition::map($block['cell'] ?? null) ?? []);
+                foreach ($row as $columnKey => $value) {
+                    if ($columnKey !== '_key') {
+                        $this->checkValue($cell, $value, $key, $path, $rowKey, (string) $columnKey, $label, $problems);
+                    }
+                }
+            }
             foreach (FormDefinition::listOf($block['columns'] ?? []) as $column) {
                 $columnKey = FormDefinition::str($column['key'] ?? '');
                 $this->checkValue(

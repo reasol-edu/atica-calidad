@@ -367,4 +367,120 @@ final class FormListOptionsTest extends ControllerTestCase
         $problems = $service->problems($this->definition(), $centre);
         self::assertContains('choice_list_empty', array_column($problems, 'code'));
     }
+
+    /** @return array{0: array<string, mixed>, 1: string, 2: string, 3: string} a model with a double-entry table of students × groups whose cell picks a department */
+    private function matrixDefinition(): array
+    {
+        $names = FormDefinition::newKey();
+        $titles = FormDefinition::newKey();
+        $students = FormDefinition::newKey();
+        $groups = FormDefinition::newKey();
+        $matrix = FormDefinition::newKey();
+        $fixed = static fn (string $key, string $name, string $column, string $columnName, array $rows): array => [
+            'key' => $key, 'type' => 'table', 'name' => $name, 'label' => ucfirst($name), 'mode' => 'fixed', 'rowHeader' => '', 'minRows' => 0, 'maxRows' => 0, 'help' => '',
+            'rows' => $rows, 'columns' => [['key' => $column, 'name' => $columnName, 'label' => ucfirst($columnName), 'fieldType' => 'short', 'required' => false, 'options' => []]],
+        ];
+        $definition = ['version' => 1, 'sections' => [[
+            'key' => FormDefinition::newKey(), 'title' => 'Datos', 'numbered' => true, 'help' => '', 'children' => [],
+            'blocks' => [
+                $fixed($students, 'alumnos', $names, 'nombre', [['key' => 'r1', 'label' => 'Ana'], ['key' => 'r2', 'label' => 'Luis']]),
+                $fixed($groups, 'grupos', $titles, 'grupo', [['key' => 'g1', 'label' => '1º A'], ['key' => 'g2', 'label' => '1º B']]),
+                ['key' => $matrix, 'type' => 'table', 'name' => 'reparto', 'label' => 'Reparto', 'mode' => 'matrix', 'rowHeader' => '', 'rows' => [], 'minRows' => 0, 'maxRows' => 0, 'help' => '', 'columns' => [],
+                    'rowTable' => $students, 'rowLabel' => $names, 'colTable' => $groups, 'colLabel' => $titles,
+                    'cell' => ['label' => '', 'fieldType' => 'choice', 'required' => false, 'options' => [], 'list' => $this->departments->getId()->toRfc4122()]],
+            ],
+        ]]];
+
+        return [$definition, $matrix, $students, $groups];
+    }
+
+    public function testACellOfADoubleEntryTablePicksFromAListAndKeepsWhatWasDeliveredWith(): void
+    {
+        [$definition, $matrix, $students, $groups] = $this->matrixDefinition();
+        $service = self::getContainer()->get(FormModelService::class);
+        $admin   = $this->em->getRepository(Teacher::class)->find($this->admin->getId());
+        $model   = $service->create($this->em->getRepository(Folder::class)->find($this->modelFolder->getId()), 'Reparto', 'MD2');
+        $service->saveDraft($model, $definition, $model->getDraftVersion(), $admin);
+        $service->sendToReview($model, $admin, null);
+        $this->em->getRepository(Activity::class)->find($this->activity->getId())->setFormModel($model);
+        $this->em->flush();
+
+        $maths   = $this->maths->getId()->toRfc4122();
+        $physics = $this->physics->getId()->toRfc4122();
+        $saveCells = function (array $row1, array $row2) use ($matrix, $students, $groups): array {
+            $this->loginAs($this->author, $this->centre);
+            $this->client->request('GET', $this->url());
+            $submission = $this->submission();
+            $sid        = $submission->getId()->toRfc4122();
+            // The rows of the two fixed tables get their keys when the draft is made: the cells are keyed by them.
+            $tables = $submission->getDraftData()['tables'] ?? [];
+            [$r1, $r2] = array_column($tables[$students], '_key');
+            [$g1, $g2] = array_column($tables[$groups], '_key');
+            $cells = static fn (array $by): array => array_combine(array_map(static fn (string $g): string => ['g1' => $g1, 'g2' => $g2][$g], array_keys($by)), array_values($by));
+            $rows  = [['_key' => $r1] + $cells($row1), ['_key' => $r2] + $cells($row2)];
+            $this->client->request('POST', $this->url('/guardar'), [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $this->csrfToken('form_fill_' . $sid)], json_encode(['version' => $submission->getDraftVersion(), 'data' => ['fields' => [], 'tables' => [$matrix => $rows]]], JSON_THROW_ON_ERROR));
+            self::assertSame(200, $this->client->getResponse()->getStatusCode(), (string) $this->client->getResponse()->getContent());
+
+            // Back to «g1»/«g2» to read it.
+            $saved = $this->submission()->getDraftData()['tables'][$matrix] ?? [];
+            $flip  = [$g1 => 'g1', $g2 => 'g2'];
+
+            return array_map(static fn (array $row): array => array_combine(array_map(static fn (string $k): string => $flip[$k] ?? $k, array_keys($row)), array_values($row)), $saved);
+        };
+
+        // What is not an item of the list is dropped; an item is kept.
+        $rows = $saveCells(['g1' => $maths, 'g2' => 'nada'], ['g2' => $physics]);
+        self::assertSame($maths, $rows[0]['g1'] ?? null);
+        self::assertArrayNotHasKey('g2', $rows[0]);
+        self::assertSame($physics, $rows[1]['g2'] ?? null);
+
+        // An item taken off the list survives the draft, but blocks the delivery.
+        $this->change(static function (ListItem $maths): void {
+            $maths->setActive(false);
+        });
+        $rows = $saveCells(['g1' => $maths], ['g2' => $physics]);
+        self::assertSame($maths, $rows[0]['g1'] ?? null);
+        $this->deliver();
+        self::assertTrue($this->submission()->hasDraft(), 'a cell holds an item that is no longer offered');
+
+        $saveCells(['g1' => $physics], ['g2' => $physics]);
+        $this->deliver();
+        self::assertFalse($this->submission()->hasDraft());
+
+        // The delivery froze the names, whatever happens to the list afterwards.
+        $this->change(static function (ListItem $maths, ListItem $departments): void {
+            foreach ($departments->getChildren() as $child) {
+                if ($child->getName() === 'Física') {
+                    $child->setName('Física y Química');
+                }
+            }
+        });
+        $this->loginAs($this->admin, $this->centre);
+        $filled = self::getContainer()->get(FormSubmissionRevisionRepository::class)->findLatest($this->submission());
+        self::assertSame([$matrix => [['key' => $physics, 'label' => 'Física']]], $filled->getOptionsSnapshot());
+        $this->client->request('GET', '/formularios/revision/' . $filled->getRevision()->getId()->toRfc4122());
+        self::assertResponseIsSuccessful();
+        $page = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Física', $page);
+        self::assertStringNotContainsString('Física y Química', $page);
+    }
+
+    public function testTheListOfAMatrixCellTravelsByNamesLikeTheOtherOnes(): void
+    {
+        [$definition, $matrix] = $this->matrixDefinition();
+        $lists  = self::getContainer()->get(FormListOptions::class);
+        $centre = $this->em->getRepository(EducationalCentre::class)->find($this->centre->getId());
+
+        $out = $lists->toPaths($definition, $centre);
+        $cell = $out['sections'][0]['blocks'][2]['cell'];
+        self::assertArrayNotHasKey('list', $cell);
+        self::assertSame(['Departamento'], $cell['listPath']);
+        self::assertArrayNotHasKey('key', $cell, 'a cell has no key of its own');
+
+        [$back, $unlinked] = $lists->fromPaths($out, $centre);
+        self::assertSame([], $unlinked);
+        self::assertSame($this->departments->getId()->toRfc4122(), $back['sections'][0]['blocks'][2]['cell']['list']);
+        self::assertSame($definition['sections'][0]['blocks'][2]['cell']['label'], $back['sections'][0]['blocks'][2]['cell']['label']);
+        self::assertSame($matrix, $back['sections'][0]['blocks'][2]['key']);
+    }
 }
