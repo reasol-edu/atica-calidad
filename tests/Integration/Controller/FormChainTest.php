@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Controller;
 
+use App\Entity\AcademicYear;
 use App\Entity\Activity;
 use App\Entity\ActivityCategory;
+use App\Entity\DocumentReviewNotificationEvent;
 use App\Entity\DocumentRevision;
 use App\Entity\DocumentSection;
 use App\Entity\EducationalCentre;
@@ -26,7 +28,10 @@ use App\Repository\FormSubmissionRevisionRepository;
 use App\Service\ActivityDeadlineChecker;
 use App\Service\Form\FormDefinition;
 use App\Service\Form\FormModelService;
+use App\Message\SendDocumentReviewDigestMessage;
+use App\MessageHandler\SendDocumentReviewDigestHandler;
 use App\Tests\Integration\ControllerTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -35,6 +40,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class FormChainTest extends ControllerTestCase
 {
+    use ClockSensitiveTrait;
+
     private EducationalCentre $centre;
     private Folder $activityFolder;
     private SpecificProfile $authors;
@@ -276,6 +283,31 @@ final class FormChainTest extends ControllerTestCase
 
         self::assertSame([], $this->stepMailRecipients());
         self::assertEmailCount(0);
+    }
+
+    public function testWhoChoseTheDailyDigestGetsTheStepInItAndNotAtOnce(): void
+    {
+        $mode = $this->enableStepMails();
+        $year = (new AcademicYear())->setName('2025-2026')->setEducationalCentre($this->centre);
+        $this->centre->setActiveAcademicYear($year);
+        $this->daceHead->addAcademicYear($year);
+        $this->persist($year, (new TeacherSettingValue())->setDefinition($mode)->setTeacher($this->daceHead)->setValue('daily_digest'));
+
+        $this->deliver($this->author, 'Visita al museo');
+        self::assertSame([], $this->stepMailRecipients(), 'nothing at once for whoever chose the digest');
+        self::assertEmailCount(0);
+        self::assertCount(1, $this->em->getRepository(DocumentReviewNotificationEvent::class)->findAll(), 'queued once for the digest');
+
+        self::mockTime('2025-09-29 10:00:00'); // a Monday
+        self::getContainer()->get(SendDocumentReviewDigestHandler::class)(new SendDocumentReviewDigestMessage());
+
+        $digests = array_filter(
+            self::getContainer()->get(EmailNotificationLogRepository::class)->findAll(),
+            static fn ($entry): bool => $entry->getEventKey() === 'document_review_digest',
+        );
+        self::assertCount(1, $digests);
+        self::assertSame('Dani Apellido', array_values($digests)[0]->getRecipientName());
+        self::assertCount(0, $this->em->getRepository(DocumentReviewNotificationEvent::class)->findAll(), 'the queue is emptied');
     }
 
     public function testARejectionNeedsAnExplanationEndsTheChainAndAStartsOverWithTheNextDelivery(): void

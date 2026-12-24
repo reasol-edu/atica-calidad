@@ -384,7 +384,9 @@ Cuando un paso empieza a esperar (al entregarse el documento o al aprobarse el p
 pueden decidirlo reciben **un correo** con el enlace a la entrega. Solo lo reciben quienes tienen el
 perfil del paso (con el límite del elemento, si lo hay), no quien únicamente gestiona la carpeta, ni
 quien acaba de entregar o aprobar. Respeta el ajuste personal «Aviso de documento pendiente de
-revisar»: con «Desactivado» no se envía nada. El paso sigue estando en su cola de revisión.
+revisar»: con «Desactivado» no se envía nada, y con «Resumen diario» el paso aparece en ese resumen
+(como nuevo el primer día y como pendiente los siguientes) en lugar de llegar suelto. El paso sigue
+estando en su cola de revisión.
 
 También cuenta el subperfil que entrega el documento, si es del mismo perfil: una entrega de la fila
 «Jefe/a de Departamento Informática» la decide esa jefatura aunque su elemento no esté asociado a

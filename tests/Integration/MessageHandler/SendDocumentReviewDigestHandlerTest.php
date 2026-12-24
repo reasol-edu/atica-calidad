@@ -98,6 +98,7 @@ final class SendDocumentReviewDigestHandlerTest extends RepositoryTestCase
             ),
             self::getContainer()->get(DocumentReviewNotifier::class),
             self::getContainer()->get(DocumentReviewOutcomeNotifier::class),
+            self::getContainer()->get(\App\Service\Form\FormApprovalChain::class),
             $notificationMailer,
             self::getContainer()->get(NonWorkingDayChecker::class),
             self::getContainer()->get(EntityManagerInterface::class),

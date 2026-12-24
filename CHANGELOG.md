@@ -12,7 +12,7 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 - **Correo a quienes les toca decidir un paso de la aprobación.** Cuando un documento con cadena de aprobación se entrega, o se aprueba
   un paso y empieza el siguiente, quienes tienen el perfil de ese paso (con el límite del elemento, si lo tiene) reciben un correo con el
   enlace a la entrega. No se avisa a quien solo gestiona la carpeta ni a quien acaba de actuar, y se respeta el ajuste personal
-  «Aviso de documento pendiente de revisar» (con «Desactivado» no se envía). Antes solo lo veían en su cola de revisión.
+  «Aviso de documento pendiente de revisar»: con «Desactivado» no se envía y con «Resumen diario» el paso entra en ese resumen. Antes solo lo veían en su cola de revisión.
 
 ## [2.22.0] - 2026-12-23
 
