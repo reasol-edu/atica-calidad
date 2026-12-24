@@ -447,6 +447,9 @@ trap: a list-fed field normalized against the raw definition has no options, so 
   parte». Snapshot/delivered under the SECTION's key; JSON library `repeat.list` ↔ `repeat.listPath`; `repeat_list_invalid` when no list
   is picked. Gone rows and copies of an item still active read «(ya no corresponde)» (`options.gone_other`), of an inactive one
   «(ya no disponible)».
+- **Searchable choices** (`form_fill_controller.js`): a single `choice` with more than `SEARCH_FROM` (8) options becomes a Tom Select; a shorter
+  one (and a relation column) stays a native `<select>`. In a table's cell (`compact`) the Tom Select is built lazily, on the first
+  `mousedown`/`focus` (`enhanceSelects()` with `data-lazy`), so a big matrix does not build hundreds on load. Multichoice is always Tom Select.
 - **Matrix cells** (`mode: matrix`) may be a single `choice`, typed options or `list` (multichoice stays excluded: `fieldProperties($raw, cell: true)`).
   A cell has no key, so `FormListOptions::cellSpec()` gives it the TABLE's key: `specs()` yields it and `mapSections()` runs the expand /
   delivered / toPaths / fromPaths closures on it (then drops the key again), so the snapshot is `{matrixKey: [{key,label}]}` and `selected()`
