@@ -39,16 +39,22 @@ a [Semantic Versioning](https://semver.org/lang/es/).
   enlace a la entrega. No se avisa a quien solo gestiona la carpeta ni a quien acaba de actuar, y se respeta el ajuste personal
   «Aviso de documento pendiente de revisar»: con «Desactivado» no se envía y con «Resumen diario» el paso entra en ese resumen. Antes solo lo veían en su cola de revisión.
 
-## [2.22.0] - 2026-12-23
+### Changed
 
-Sin migraciones: no hay nada que hacer al actualizar. Quien despliega con Docker recibe PHP 8.6 al descargar la imagen nueva
-(`docker compose pull`).
+- **Los desplegables de elección con pocas opciones (hasta 8) vuelven a ser el desplegable nativo**, más rápido y cómodo sobre todo en el
+  móvil; con más opciones ofrecen el buscador, como hasta ahora. En las celdas de una tabla el buscador se monta al pulsar o enfocar la
+  celda, de modo que una tabla grande no construye cientos de cajas al abrirse.
 
 ### Fixed
 
 - **«Volver a copiar», «Copiar de otro documento», «Empezar desde cero» y «Descartar borrador» ya no pisan un borrador que otra persona
   está editando.** Antes sustituían lo escrito sin mirar el bloqueo de edición; ahora, si alguien lo está editando, no cambian nada y
   avisan («Otra persona ha tomado la edición de este documento…»).
+
+## [2.22.0] - 2026-12-23
+
+Sin migraciones: no hay nada que hacer al actualizar. Quien despliega con Docker recibe PHP 8.6 al descargar la imagen nueva
+(`docker compose pull`).
 
 ### Changed
 

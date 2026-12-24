@@ -503,6 +503,9 @@ cuánto falta para poder entregarlo. Lo que debes saber:
 
 ![Formulario «Memoria de departamento» a medio rellenar, con «Guardado» en la barra fija de arriba y a la izquierda el índice de sus ocho secciones, todas con la marca de completas; a la derecha, el departamento «Matemáticas» elegido entre los de la lista, 11 reuniones, una valoración escrita en el editor de texto con su barra de formato y, en la tabla de coordinación, una fila con dos departamentos elegidos en un selector con buscador](img/modelos-rellenar.png)
 
+Las **elecciones** de una opción tienen buscador (escribe para filtrar) cuando ofrecen más de 8 opciones; con 8 o menos son un
+desplegable normal. En las celdas de una tabla el buscador aparece al pulsar la celda.
+
 Más abajo, en la sección 3, la **escala de valoración** se contesta marcando uno de sus puntos, y los
 **adjuntos** se eligen o se arrastran sobre el recuadro; cada archivo subido aparece en la lista, con
 su tamaño y una ✕ para quitarlo:

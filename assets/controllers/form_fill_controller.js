@@ -9,6 +9,8 @@ import { asMap, sync, walk, numbers, references, referencesHtml, fieldSpecs, pro
 const INPUT = 'w-full min-w-0 rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm focus:border-forest-500 focus:ring-forest-500 disabled:bg-gray-50 disabled:text-gray-500';
 // A native drop-down (its chevron and the room under it come from the global rule for `select` in app.css).
 const SELECT = INPUT;
+// From this many options, a choice offers a search box.
+const SEARCH_FROM = 8;
 // What is shown wrong in a field (the look of a Tom Select box in error comes from `.has-error`, see app.css).
 const INVALID = ['border-red-400', 'bg-red-50', 'focus:border-red-500', 'focus:ring-red-500'];
 const BTN ='rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-forest-500 disabled:opacity-50';
@@ -505,30 +507,56 @@ export default class extends Controller {
         this.canvasTarget.querySelectorAll('[data-annex]').forEach((el, i) => { el.textContent = this.l.annex.replace('%n%', String(i + 1)); });
     }
 
-    /** The drop-downs of the choices (not the ones that follow another table) become boxes you can type in to filter, with pills when several are chosen. */
+    /**
+     * The drop-downs of the choices (not the ones that follow another table) become boxes you can type in to filter, with pills when several are chosen.
+     * Those in the cells of a table wait for the first click or focus, so a big table does not build hundreds of boxes on load.
+     */
     enhanceSelects() {
         for (const el of this.pendingSelects) {
             if (!el.isConnected) {
                 continue;
             }
-            const multiple = el.multiple;
-            const ts = new TomSelect(el, {
-                create: false,
-                maxOptions: null,
-                // The empty option ("— elige —") is kept, so a choice can be taken back.
-                allowEmptyOption: !multiple,
-                placeholder: this.l.choose,
-                // On <body>: the cards of the form clip an open list otherwise.
-                dropdownParent: 'body',
-                closeAfterSelect: !multiple,
-                hideSelected: multiple,
-                plugins: multiple ? ['remove_button'] : [],
-                render: { no_results: () => '<div class="no-results px-3 py-2 text-sm">' + this.l.no_results + '</div>' },
-            });
-            ts.on('blur', () => this.reveal(el.dataset.pk));
-            this.tomSelects.push(ts);
+            if (el.dataset.lazy === '1') {
+                const wake = (e) => {
+                    el.removeEventListener('mousedown', wake);
+                    el.removeEventListener('focus', wake);
+                    if (!el.isConnected) {
+                        return;
+                    }
+                    e.preventDefault();
+                    const ts = this.enhanceSelect(el);
+                    ts.focus();
+                    ts.open();
+                };
+                el.addEventListener('mousedown', wake);
+                el.addEventListener('focus', wake);
+                continue;
+            }
+            this.enhanceSelect(el);
         }
         this.pendingSelects = [];
+    }
+
+    enhanceSelect(el) {
+        const multiple = el.multiple;
+        el.className = 'w-full';
+        const ts = new TomSelect(el, {
+            create: false,
+            maxOptions: null,
+            // The empty option ("— elige —") is kept, so a choice can be taken back.
+            allowEmptyOption: !multiple,
+            placeholder: this.l.choose,
+            // On <body>: the cards of the form clip an open list otherwise.
+            dropdownParent: 'body',
+            closeAfterSelect: !multiple,
+            hideSelected: multiple,
+            plugins: multiple ? ['remove_button'] : [],
+            render: { no_results: () => '<div class="no-results px-3 py-2 text-sm">' + this.l.no_results + '</div>' },
+        });
+        ts.on('blur', () => this.reveal(el.dataset.pk));
+        this.tomSelects.push(ts);
+
+        return ts;
     }
 
     destroySelects() {
@@ -992,13 +1020,18 @@ export default class extends Controller {
                     h('option', { value: '0', text: this.l.no, selected: value === false }),
                 ]);
             case 'choice': {
-                // A relation is a choice among rows that are renamed as they are typed: it stays a plain drop-down. The rest are searchable.
-                const searchable = !spec.relTable;
-                const select = h('select', { ...base, class: searchable ? 'w-full' : SELECT, onchange: (e) => onChange(e.target.value || null) }, [
+                // A relation is a choice among rows that are renamed as they are typed: it stays a plain drop-down. So does a short list
+                // (a native one is quicker, above all on a phone); a long one is searchable.
+                const options = spec.options || [];
+                const searchable = !spec.relTable && options.length > SEARCH_FROM;
+                const select = h('select', { ...base, class: searchable && !compact ? 'w-full' : SELECT, onchange: (e) => onChange(e.target.value || null) }, [
                     h('option', { value: '', text: this.l.choose, selected: !value }),
-                    ...(spec.options || []).map((o) => h('option', { value: o.key, text: o.label, selected: value === o.key })),
+                    ...options.map((o) => h('option', { value: o.key, text: o.label, selected: value === o.key })),
                 ]);
                 if (searchable) {
+                    if (compact) {
+                        select.dataset.lazy = '1';
+                    }
                     this.pendingSelects.push(select);
                 }
 
