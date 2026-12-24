@@ -34,6 +34,16 @@ class IndicatorFormSource
     public const string GROUP_NONE = '';
     public const string GROUP_SLOT = 'slot';
 
+    /**
+     * Which deliveries a period counts: those of the activity's cycle the period ends in (the default), or those approved within the
+     * period's dates whatever their cycle — a delivery of September approved in October counts in October.
+     */
+    public const string PERIOD_CYCLE    = 'cycle';
+    public const string PERIOD_APPROVAL = 'approval';
+
+    /** @var list<string> */
+    public const array PERIOD_MODES = [self::PERIOD_CYCLE, self::PERIOD_APPROVAL];
+
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]
     #[ORM\CustomIdGenerator('doctrine.uuid_generator')]
@@ -67,6 +77,9 @@ class IndicatorFormSource
 
     #[ORM\Column(length: 60, options: ['default' => ''])]
     private string $groupBy = self::GROUP_NONE;
+
+    #[ORM\Column(length: 12, options: ['default' => self::PERIOD_CYCLE])]
+    private string $periodMode = self::PERIOD_CYCLE;
 
     public function __construct(Indicator $indicator, Activity $activity, string $fieldKey)
     {
@@ -120,7 +133,12 @@ class IndicatorFormSource
         return $this->groupBy;
     }
 
-    public function configure(Activity $activity, string $fieldKey, string $aggregation, ?string $conditionOp, ?string $conditionValue, ?string $denominatorKey, string $groupBy): static
+    public function getPeriodMode(): string
+    {
+        return $this->periodMode;
+    }
+
+    public function configure(Activity $activity, string $fieldKey, string $aggregation, ?string $conditionOp, ?string $conditionValue, ?string $denominatorKey, string $groupBy, string $periodMode = self::PERIOD_CYCLE): static
     {
         $this->activity       = $activity;
         $this->fieldKey       = $fieldKey;
@@ -130,6 +148,7 @@ class IndicatorFormSource
         $this->conditionValue = $needsCondition ? mb_substr((string) $conditionValue, 0, 100) : null;
         $this->denominatorKey = $denominatorKey === '' ? null : $denominatorKey;
         $this->groupBy        = $groupBy;
+        $this->periodMode     = in_array($periodMode, self::PERIOD_MODES, true) ? $periodMode : self::PERIOD_CYCLE;
 
         return $this;
     }

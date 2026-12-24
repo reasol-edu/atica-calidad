@@ -27,6 +27,8 @@ use App\Tests\Integration\ControllerTestCase;
  */
 final class FormIndicatorTest extends ControllerTestCase
 {
+    use \Symfony\Component\Clock\Test\ClockSensitiveTrait;
+
     private EducationalCentre $centre;
     private Folder $modelFolder;
     private Folder $activityFolder;
@@ -152,7 +154,8 @@ final class FormIndicatorTest extends ControllerTestCase
         $this->client->request('POST', $this->url('/' . $action), ['_token' => $this->csrfToken('form_' . ['actualizar' => 'update', 'desde-cero' => 'scratch', 'reprerrellenar' => 'prefill'][$action] . '_' . $sid)]);
     }
 
-    private function indicatorWithSource(string $aggregation, ?string $op = null, ?string $value = null, string $groupBy = ''): \App\Entity\IndicatorFormSource
+    /** @param list<array{id: null, name: string, start: \DateTimeImmutable, end: \DateTimeImmutable}>|null $periods */
+    private function indicatorWithSource(string $aggregation, ?string $op = null, ?string $value = null, string $groupBy = '', string $periodMode = 'cycle', ?array $periods = null): \App\Entity\IndicatorFormSource
     {
         $year = (new \App\Entity\AcademicYear())->setName('2026-2027')->setEducationalCentre($this->em->getRepository(EducationalCentre::class)->find($this->centre->getId()));
         $this->em->getRepository(EducationalCentre::class)->find($this->centre->getId())->setActiveAcademicYear($year);
@@ -160,11 +163,11 @@ final class FormIndicatorTest extends ControllerTestCase
         $indicators = self::getContainer()->get(\App\Service\IndicatorService::class);
         $centre     = $this->em->getRepository(EducationalCentre::class)->find($this->centre->getId());
         $calendar   = $indicators->createCalendar($centre, $year, 'Curso', null);
-        $indicators->saveCalendar($calendar, 'Curso', [['id' => null, 'name' => 'Final', 'start' => new \DateTimeImmutable('2026-09-01'), 'end' => new \DateTimeImmutable('2027-06-30')]]);
+        $indicators->saveCalendar($calendar, 'Curso', $periods ?? [['id' => null, 'name' => 'Final', 'start' => new \DateTimeImmutable('2026-09-01'), 'end' => new \DateTimeImmutable('2027-06-30')]]);
         $teacher   = $this->em->getRepository(Teacher::class)->find($this->author->getId());
         $indicator = $indicators->saveIndicator($centre, null, $year, ['name' => 'Horas', 'description' => null, 'section' => null, 'unit' => 'h', 'higherIsBetter' => true, 'teacher' => $teacher, 'profile' => null, 'active' => true, 'calendar' => $calendar, 'target' => 10.0, 'alertThreshold' => 8.0]);
         $activity  = $this->em->getRepository(Activity::class)->find($this->activity->getId());
-        $source    = (new \App\Entity\IndicatorFormSource($indicator, $activity, $this->keys['hours']))->configure($activity, $this->keys['hours'], $aggregation, $op, $value, null, $groupBy);
+        $source    = (new \App\Entity\IndicatorFormSource($indicator, $activity, $this->keys['hours']))->configure($activity, $this->keys['hours'], $aggregation, $op, $value, null, $groupBy, $periodMode);
         $this->persist($source);
 
         return $source;
@@ -206,6 +209,34 @@ final class FormIndicatorTest extends ControllerTestCase
         $this->em->flush();
         $source = $this->em->getRepository(\App\Entity\IndicatorFormSource::class)->findAll()[0];
         self::assertSame(0, $calc->recalculate($source));
+    }
+
+    public function testAnApprovalDatePeriodCountsWhatWasApprovedInItWhateverItsCycle(): void
+    {
+        self::mockTime('2027-01-15 10:00:00');
+        $this->deliver('1º A', 5); // approved at once (nobody reviews the folder): on the 15th of January
+        $periods = [
+            ['id' => null, 'name' => 'Diciembre', 'start' => new \DateTimeImmutable('2026-12-01'), 'end' => new \DateTimeImmutable('2026-12-31')],
+            ['id' => null, 'name' => 'Enero', 'start' => new \DateTimeImmutable('2027-01-01'), 'end' => new \DateTimeImmutable('2027-01-31')],
+        ];
+        $source = $this->indicatorWithSource('sum', periodMode: 'approval', periods: $periods);
+        $source = $this->em->getRepository(\App\Entity\IndicatorFormSource::class)->find($source->getId());
+        $calc   = self::getContainer()->get(\App\Service\Form\FormIndicatorCalculator::class);
+
+        self::assertSame(1, $calc->recalculate($source), 'only January has something approved in it');
+        $this->em->clear();
+        $measurements = $this->em->getRepository(\App\Entity\Measurement::class)->findAll();
+        self::assertCount(1, $measurements);
+        self::assertSame('Enero', $measurements[0]->getPeriod()->getName());
+        self::assertSame(5.0, $measurements[0]->getValue());
+
+        // The same indicator by cycle: both periods fall in the cycle of the delivery, so December counts it too.
+        $source = $this->em->getRepository(\App\Entity\IndicatorFormSource::class)->find($source->getId());
+        $source->configure($source->getActivity(), $this->keys['hours'], 'sum', null, null, null, '', 'cycle');
+        $this->em->flush();
+        self::assertSame(2, $calc->recalculate($source), 'December appears now, and January (computed, not decided) is written again');
+        $this->em->clear();
+        self::assertCount(2, $this->em->getRepository(\App\Entity\Measurement::class)->findAll());
     }
 
     public function testAPercentageByConditionAndNothingWithoutApprovedDeliveries(): void
@@ -329,6 +360,7 @@ final class FormIndicatorTest extends ControllerTestCase
         $this->loginAs($this->admin, $this->centre);
         $this->client->request('GET', '/mejora/indicadores/nuevo');
         self::assertStringContainsString('data-testid="source-fieldset"', (string) $this->client->getResponse()->getContent());
+        self::assertStringContainsString('name="source_period"', (string) $this->client->getResponse()->getContent());
         $this->client->request('GET', "/mejora/indicadores/{$indicatorId}");
         $body = (string) $this->client->getResponse()->getContent();
         self::assertStringContainsString('data-testid="computed-value"', $body);

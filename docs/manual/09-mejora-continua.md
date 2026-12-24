@@ -360,6 +360,15 @@ condición…) en vez de teclearlo cada periodo. La medición indica con cuánta
 muestra el **desglose** por entrega u opción y, si un grupo queda por debajo del umbral, permite abrir
 un hallazgo solo de ese grupo. Un valor tecleado a mano no se sobrescribe.
 
+El ajuste **Qué entregas cuenta cada periodo** decide a qué periodo pertenece cada entrega:
+
+- **Las del ciclo de la actividad en que termina el periodo** (lo habitual): cuenta lo entregado en ese
+  curso de la actividad, aunque se apruebe más tarde.
+- **Las aprobadas durante el periodo**: cuenta lo aprobado entre el primer y el último día del periodo,
+  sea cual sea su ciclo. Una entrega de septiembre que se aprueba en octubre cuenta en el periodo de
+  octubre. Si nadie revisa la carpeta, cuenta el día de la entrega. Un periodo sin nada aprobado en él
+  no genera medición.
+
 ## Auditoría interna {#auditoria-interna}
 
 La auditoría interna comprueba, con una lista de puntos, que un proceso funciona como se ha
