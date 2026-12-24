@@ -7,6 +7,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **«Copiar de otro documento» ofrecía a veces una versión anterior** de una entrega cuando se había entregado dos veces en el mismo
+  segundo (en MySQL y MariaDB, que no guardan fracciones de segundo). Ahora se ofrece siempre la más reciente.
+
 ## [2.23.0] - 2026-12-24
 
 Incluye tres migraciones (periodo por fecha de aprobación, comentarios de fila o celda, varias actividades por indicador): se aplican

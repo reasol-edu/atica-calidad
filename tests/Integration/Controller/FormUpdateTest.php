@@ -311,6 +311,8 @@ final class FormUpdateTest extends ControllerTestCase
         self::assertStringNotContainsString('data-testid="prefill-changed"', (string) $this->client->getResponse()->getContent());
 
         // Somebody else is editing the draft: none of the actions that replace what it holds touches it.
+        // Only the latest revision of a delivery is offered, so the one to choose is read again after the second delivery.
+        $source = self::getContainer()->get(\App\Repository\FormSubmissionRevisionRepository::class)->findLatest($this->em->getRepository(\App\Entity\FormSubmission::class)->findOneBy(['activity' => $this->activity->getId()]))->getRevision()->getId()->toRfc4122();
         $draft = $this->em->getRepository(\App\Entity\FormSubmission::class)->find($sid);
         $draft->lock($this->em->getRepository(Teacher::class)->find($this->admin->getId()), new \DateTimeImmutable('+1 hour'));
         $this->em->flush();

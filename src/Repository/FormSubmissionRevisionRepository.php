@@ -206,6 +206,8 @@ class FormSubmissionRevisionRepository extends ServiceEntityRepository
             ->setParameter('model', $model->getId(), 'uuid')
             ->setParameter('centre', $centre->getId(), 'uuid')
             ->orderBy('r.revisedAt', SortDirection::Descending)
+            // Two revisions delivered in the same second (MySQL keeps no fractions) tie on the date: the version breaks it.
+            ->addOrderBy('r.version', SortDirection::Descending)
             ->getQuery()
             ->getResult();
 
