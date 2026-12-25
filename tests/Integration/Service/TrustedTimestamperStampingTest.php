@@ -32,7 +32,7 @@ final class TrustedTimestamperStampingTest extends RepositoryTestCase
     private EducationalCentre $centre;
     private Teacher $teacher;
     private Folder $folder;
-    /** @var list<array{url: string, body: string}> */
+    /** @var list<array{url: string, body: string, headers: list<string>, timeout: mixed}> */
     private array $requests = [];
     /** @var list<string> */
     private array $warnings = [];
@@ -68,7 +68,7 @@ final class TrustedTimestamperStampingTest extends RepositoryTestCase
         $settings = $this->createStub(AppSettingsInterface::class);
         $settings->method('getGlobal')->willReturn($url);
         $http   = new MockHttpClient(function (string $method, string $target, array $options) use (&$answers): MockResponse {
-            $this->requests[] = ['url' => $target, 'body' => (string) ($options['body'] ?? '')];
+            $this->requests[] = ['url' => $target, 'body' => (string) ($options['body'] ?? ''), 'headers' => array_values(array_map('strval', (array) ($options['headers'] ?? []))), 'timeout' => $options['timeout'] ?? null];
 
             return new MockResponse((string) array_shift($answers));
         });
@@ -157,5 +157,55 @@ final class TrustedTimestamperStampingTest extends RepositoryTestCase
         self::assertCount(1, $this->warnings);
         self::assertStringContainsString('IES Prueba', $this->warnings[0]);
         self::assertSame(1, $timestamper->stampAll());
+    }
+
+    public function testTheRequestIsAWellFormedRfc3161TimeStampReq(): void
+    {
+        $this->seal('acta 1');
+        $this->timestamper('https://tsa.example/tsr', self::GRANTED)->stampAll();
+
+        $request = $this->requests[0];
+        $headers = array_map('strtolower', $request['headers']);
+        self::assertContains('content-type: application/timestamp-query', $headers);
+        self::assertContains('accept: application/timestamp-reply', $headers);
+        self::assertEquals(30, $request['timeout']);
+
+        // SEQUENCE { INTEGER 1, SEQUENCE { SEQUENCE { OID sha256, NULL }, OCTET STRING hash }, INTEGER nonce, BOOLEAN TRUE }
+        $hash   = (string) hex2bin($this->head()->getHash());
+        $prefix = "\x30\x44"                                                          // outer SEQUENCE, 68 bytes
+            . "\x02\x01\x01"                                                         // version 1
+            . "\x30\x31\x30\x0d\x06\x09\x60\x86\x48\x01\x65\x03\x04\x02\x01\x05\x00" // imprint, algorithm
+            . "\x04\x20" . $hash                                                    // the hash
+            . "\x02\x09\x01";                                                       // nonce: 9 bytes, the first is 0x01
+        self::assertStringStartsWith($prefix, $request['body']);
+        self::assertSame(2 + 68, \strlen($request['body']));
+        self::assertSame("\x01\x01\xff", substr($request['body'], -3), 'the authority\'s certificate is asked for');
+    }
+
+    public function testTheDailyRunCountsEveryCentreItStamps(): void
+    {
+        $this->seal('acta 1');
+        $other   = (new EducationalCentre())->setCode('29000003')->setName('IES Otro')->setCity('Sevilla');
+        $section = (new DocumentSection())->setEducationalCentre($other)->setName('Calidad');
+        $folder  = (new Folder())->setDocumentSection($section)->setName('Actas');
+        $this->persist($other, $section, $folder);
+        /** @var DocumentCreationService $creation */
+        $creation = self::getContainer()->get(DocumentCreationService::class);
+        $creation->createFromStoredFile($folder, 'otro', null, null, $creation->storeFile('otro', 'text/plain', 'otro.txt'), $this->teacher);
+        $this->flush();
+
+        self::assertSame(2, $this->timestamper('https://tsa.example/tsr', self::GRANTED, self::GRANTED)->stampAll());
+    }
+
+    public function testLongAnswersAndTruncatedOnesAreReadAsDerShould(): void
+    {
+        // Lengths in long form (0x81 NN) are followed; a status that is not a single byte, or bytes cut short, are not «granted».
+        self::assertTrue(TrustedTimestamper::granted("\x30\x81\x07\x30\x03\x02\x01\x00\x30\x00"));
+        self::assertTrue(TrustedTimestamper::granted("\x30\x05\x30\x03\x02\x01\x01"), '«granted with modifications»');
+        self::assertFalse(TrustedTimestamper::granted("\x30\x06\x30\x04\x02\x02\x00\x00"), 'a two-byte status');
+        self::assertFalse(TrustedTimestamper::granted("\x30\x05\x30\x03\x02\x01"), 'cut short');
+        self::assertFalse(TrustedTimestamper::granted("\x30\x03\x30\x01"), 'cut short before the status');
+        self::assertFalse(TrustedTimestamper::granted("\x30\x05\x30\x03\x04\x01\x00"), 'not an INTEGER');
+        self::assertFalse(TrustedTimestamper::granted(''));
     }
 }
