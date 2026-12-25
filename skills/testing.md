@@ -126,3 +126,22 @@ not come back:
   `off,optional,required_admins`). `AppSettingsInvalidationListener` makes a flushed setting visible at once.
 - Request subscribers that read `getUser()` must ignore a `TwoFactorTokenInterface` token (the user is known, but has no role
   yet): ForcePasswordChange, TenantContext and RequireTwoFactorEnrolment already do.
+
+## Coverage and mutation testing (conclusions of 2026-12)
+
+- **Measure coverage** with pcov (no Xdebug needed):
+  `php -d memory_limit=2G -d pcov.enabled=1 -d pcov.directory=src bin/phpunit --coverage-text` (or `--coverage-clover=<file>` to list
+  the uncovered lines). Last overall figure: ~88 % of lines. Covered is not verified: a line can run without any assertion on it.
+- **Infection** (mutation testing) is **not a project dependency**; install it outside the repo (`composer require infection/infection`
+  in a scratch directory) and point its config at `src/` and this `phpunit.dist.xml`. It is worth running only on classes where a silent
+  bug costs data or security: `TrustedTimestamper`, `RevisionIntegrity`, `QualityVoter`, the `TwoFactor*` classes. Last result:
+  Covered MSI 90 % (QualityVoter and TwoFactor with no escaped mutants); what remains is mostly equivalent mutants (`LIMIT 2`, casts under
+  loose typing, sentinel values, DER offsets that don't change the output). Don't chase them. Re-run it after changing those classes.
+- **Infection runs the suite in random order** and fails if anything is deprecated. That exposed `UuidTypeTest`, which only passed in the
+  default order because DBAL deprecations are reported once per process. Never use `Type::hasType()` / `Type::addType()` (deprecated in
+  DBAL 4.6): build `new UuidType()` directly. Any test that triggers a deprecation only once per process is latently flaky.
+- Not worth covering: Live Components' defensive branches and `catch` blocks that cannot be reached from a request. Do cover controllers
+  that take ids/dates from a form: tampered input must give a message (422/flash), never a 500 (two such bugs were found this way in the
+  audit form).
+- Wire formats and sealed payloads are pinned with golden values (exact DER bytes of the RFC 3161 request, canonical JSON, a known hash),
+  because a mutated byte or key order would otherwise still pass a round-trip test.
