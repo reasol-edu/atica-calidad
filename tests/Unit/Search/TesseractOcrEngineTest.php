@@ -42,8 +42,18 @@ final class TesseractOcrEngineTest extends TestCase
             self::markTestSkipped('Se necesita GD con FreeType para dibujar la imagen de prueba.');
         }
 
-        $font = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
-        if (!is_file($font)) {
+        $font = null;
+        foreach ([
+            '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+            '/System/Library/Fonts/Supplemental/Arial.ttf',
+            '/System/Library/Fonts/Supplemental/Verdana.ttf',
+        ] as $candidate) {
+            if (is_file($candidate)) {
+                $font = $candidate;
+                break;
+            }
+        }
+        if ($font === null) {
             self::markTestSkipped('No hay una fuente TrueType conocida para dibujar la imagen de prueba.');
         }
 
