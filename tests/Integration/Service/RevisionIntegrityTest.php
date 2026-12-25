@@ -178,6 +178,27 @@ final class RevisionIntegrityTest extends RepositoryTestCase
         self::assertSame('d53d6b91af7caf8fe3d8021f116270137c0079d579a1e16965da80c2ed138ffb', RevisionIntegrity::hashOf('abc', 'def'), 'SHA-256 of «abc», a line break and «def»');
     }
 
+    public function testTheSealCarriesWhoUploadedAndWhoApprovedAndWhen(): void
+    {
+        $this->setUpCentre(true);
+        $this->upload($this->open, 'Acta', 'acta v1');
+        $procedure = $this->upload($this->reviewed, 'Procedimiento', 'procedimiento v1');
+        $pending   = $procedure->getRevisions()->first();
+        self::assertInstanceOf(DocumentRevision::class, $pending);
+        self::getContainer()->get(DocumentRevisionReviewer::class)->approve($pending, $this->teacher, null, $this->centre);
+
+        [$uploaded, $approved] = array_map(static fn (RevisionSeal $seal): array => json_decode($seal->getPayload(), true, 512, JSON_THROW_ON_ERROR), $this->seals());
+        self::assertSame('Acta', $uploaded['document_name']);
+        self::assertSame('Ruiz, Ana', $uploaded['uploaded_by'], 'last name, first name');
+        self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $uploaded['uploaded_at']);
+        self::assertNull($uploaded['approved_by'], 'put in force without review: nobody approved it');
+        self::assertNull($uploaded['approved_at']);
+        self::assertSame('Ruiz, Ana', $approved['approved_by']);
+        self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', (string) $approved['approved_at']);
+        self::assertSame(hash('sha256', 'procedimiento v1'), $approved['file_sha256']);
+        self::assertSame(strlen('procedimiento v1'), $approved['file_size']);
+    }
+
     public function testTheReportListsSharedFilesInOrderAndCountsEachFileOnce(): void
     {
         $this->setUpCentre(true);
