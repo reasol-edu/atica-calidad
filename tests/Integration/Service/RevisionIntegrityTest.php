@@ -153,6 +153,61 @@ final class RevisionIntegrityTest extends RepositoryTestCase
         self::assertSame([2], $this->integrity()->verify($this->centre, false)->missing, 'one from the middle does');
     }
 
+    public function testWhatIsHashedIsExactlyTheCanonicalPayloadChainedWithTheLine(): void
+    {
+        // These bytes are what existing seals were hashed with: changing them would break every chain already stored.
+        $payload = RevisionIntegrity::payload('c-1', [
+            'version'       => 3,
+            'revision'      => 'r-1',
+            'document'      => 'd-1',
+            'document_name' => 'Acta ñ/1',
+            'file_sha256'   => 'ab12',
+            'file_size'     => 10,
+            'uploaded_by'   => 'Ruiz, Ana',
+            'uploaded_at'   => '2026-12-24T09:00:00Z',
+            'approved_by'   => null,
+            'approved_at'   => null,
+        ], new \DateTimeImmutable('2026-12-25 11:00:00', new \DateTimeZone('Europe/Madrid')));
+
+        self::assertSame(
+            '{"approved_at":null,"approved_by":null,"centre":"c-1","document":"d-1","document_name":"Acta ñ/1","file_sha256":"ab12","file_size":10,'
+            . '"in_force_at":"2026-12-25T10:00:00Z","revision":"r-1","uploaded_at":"2026-12-24T09:00:00Z","uploaded_by":"Ruiz, Ana","version":3}',
+            $payload,
+        );
+        self::assertSame(hash('sha256', "anterior\n" . $payload), RevisionIntegrity::hashOf('anterior', $payload));
+        self::assertSame('d53d6b91af7caf8fe3d8021f116270137c0079d579a1e16965da80c2ed138ffb', RevisionIntegrity::hashOf('abc', 'def'), 'SHA-256 of «abc», a line break and «def»');
+    }
+
+    public function testTheReportListsSharedFilesInOrderAndCountsEachFileOnce(): void
+    {
+        $this->setUpCentre(true);
+        // Revisions 1 and 3 share a file (the same content), 2 has its own.
+        $this->upload($this->open, 'A', 'igual');
+        $this->upload($this->open, 'B', 'distinto');
+        $this->upload($this->open, 'C', 'igual');
+        $this->em->getConnection()->executeStatement('UPDATE document_file SET content = ? WHERE hash IN (?, ?)', ['manipulado', hash('sha256', 'igual'), hash('sha256', 'distinto')]);
+
+        $report = $this->integrity()->verify($this->centre);
+        self::assertSame([1, 2, 3], $report->files, 'in sequence order, not in the order the files were grouped');
+        self::assertSame(2, $report->filesChecked, 'a shared file is read once');
+        self::assertSame(3, $report->links);
+    }
+
+    public function testADocumentInTheTrashIsNotReportedAsDeletedAndTheTrashFilterComesBackOn(): void
+    {
+        $this->setUpCentre(true);
+        $document = $this->upload($this->open, 'Acta', 'contenido');
+        self::getContainer()->get(\App\Service\TrashService::class)->trashDocument($document, $this->teacher);
+        $this->flush();
+
+        $filters = $this->em->getFilters();
+        self::assertTrue($filters->isEnabled(\App\Doctrine\TrashFilter::NAME), 'precondition: the filter is on');
+        $report = $this->integrity()->verify($this->centre);
+        self::assertSame([], $report->deleted, 'a document in the trash has not been altered');
+        self::assertTrue($report->isIntact());
+        self::assertTrue($filters->isEnabled(\App\Doctrine\TrashFilter::NAME), 'and it is on again afterwards');
+    }
+
     public function testCorrectingTheVersionOfARevisionInForceSealsItAgainInsteadOfBreakingTheChain(): void
     {
         $this->setUpCentre(true);
