@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Doctrine\Type;
 
 use App\Doctrine\Type\UuidType;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\Types\Type;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Uuid;
@@ -21,8 +22,11 @@ final class UuidTypeTest extends TestCase
 {
     public function testRoundTripsAUuidWithAnEmbeddedNulByte(): void
     {
-        if (!Type::hasType(UuidType::NAME)) {
+        // Type::hasType() is deprecated in DBAL 4.6 (and would fail a run in random order, where this test goes first).
+        try {
             Type::addType(UuidType::NAME, UuidType::class);
+        } catch (Exception) {
+            // Already registered by the kernel or by another test.
         }
 
         $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
