@@ -7,6 +7,10 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.23.1] - 2026-12-25
+
+Sin migraciones.
+
 ### Fixed
 
 - **«Copiar de otro documento» ofrecía a veces una versión anterior** de una entrega cuando se había entregado dos veces en el mismo
