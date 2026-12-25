@@ -8,6 +8,7 @@ use App\Entity\DocumentSection;
 use App\Entity\EducationalCentre;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<DocumentSection>
@@ -58,6 +59,10 @@ class DocumentSectionRepository extends ServiceEntityRepository
 
     public function findByIdAndCentre(string $id, EducationalCentre $centre): ?DocumentSection
     {
+        if (!Uuid::isValid($id)) {
+            return null;
+        }
+
         $result = $this->createQueryBuilder('ds')
             ->where('ds.id = :id')
             ->andWhere('ds.educationalCentre = :centre')

@@ -452,8 +452,10 @@ class AuditController extends AbstractController
         $errors      = [];
         $scheduledAt = null;
         if ($values['date'] !== '') {
-            $scheduledAt = \DateTimeImmutable::createFromFormat('!Y-m-d H:i', $values['date'] . ' ' . ($values['time'] !== '' ? $values['time'] : '09:00'));
-            if ($scheduledAt === false) {
+            $typed       = $values['date'] . ' ' . ($values['time'] !== '' ? $values['time'] : '09:00');
+            $scheduledAt = \DateTimeImmutable::createFromFormat('!Y-m-d H:i', $typed);
+            // createFromFormat() rolls 2026-13-45 over to a later date instead of failing: the round trip tells them apart.
+            if ($scheduledAt === false || $scheduledAt->format('Y-m-d H:i') !== $typed) {
                 $errors['date'] = $this->t('audit.error.date');
                 $scheduledAt    = null;
             }

@@ -11,6 +11,9 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 - **«Copiar de otro documento» ofrecía a veces una versión anterior** de una entrega cuando se había entregado dos veces en el mismo
   segundo (en MySQL y MariaDB, que no guardan fracciones de segundo). Ahora se ofrece siempre la más reciente.
+- **Un formulario de auditoría manipulado ya no da error 500.** Un identificador de proceso mal formado en el formulario de una
+  auditoría provocaba un error del servidor, y una fecha imposible en la preparación (como el 45 del mes 13) se aceptaba corriéndola
+  a otro día. Ahora se muestran los avisos «Elige al menos un proceso» y «Fecha u hora no válidas».
 
 ## [2.23.0] - 2026-12-24
 
