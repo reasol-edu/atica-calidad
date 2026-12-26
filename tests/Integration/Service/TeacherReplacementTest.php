@@ -128,7 +128,7 @@ final class TeacherReplacementTest extends RepositoryTestCase
         $copied = $this->service()->start($this->ana, $this->ben, $this->year, $this->carla);
         $this->reload();
 
-        self::assertSame(['assignments' => 2, 'lists' => 2, 'responsibilities' => 0], $copied);
+        self::assertSame([2, 2, 0], [$copied['assignments'], $copied['lists'], $copied['responsibilities']]);
         self::assertSame(['Coordinación/Física', 'Jefatura'], $this->profilesOf($this->ben));
         self::assertTrue($this->physics->hasTeacher($this->ben));
         self::assertTrue($this->maths->hasTeacher($this->ben));
@@ -300,6 +300,59 @@ final class TeacherReplacementTest extends RepositoryTestCase
 
         self::assertContains('Jefatura', $this->profilesOf($this->ben), 'Carla\'s substitution still needs the head profile');
         self::assertNotContains('Coordinación/Física', $this->profilesOf($this->ben));
+    }
+
+    public function testWhatIsGivenAgainAfterACascadeIsTheirOwn(): void
+    {
+        $this->service()->start($this->ana, $this->ben, $this->year);
+        $this->reload();
+        $this->service()->start($this->ben, $this->carla, $this->year);
+        $this->reload();
+
+        // Ana is back: Ben and, through him, Carla lose the head profile. Then Carla is appointed on her own account.
+        $this->service()->end($this->ana, $this->year);
+        $this->reload();
+        self::assertSame([], $this->profilesOf($this->carla));
+        $this->head->addAssignment($this->carla);
+        $this->em->flush();
+
+        $this->service()->end($this->ben, $this->year);
+        $this->reload();
+        self::assertSame(['Jefatura'], $this->profilesOf($this->carla));
+    }
+
+    public function testWhatIsTakenAwayByHandAndGivenAgainIsTheirOwn(): void
+    {
+        $this->service()->start($this->ana, $this->ben, $this->year);
+        $this->reload();
+        foreach ($this->head->getAssignments() as $assignment) {
+            if ($assignment->getTeacher() === $this->ben) {
+                $this->head->removeAssignment($assignment);
+            }
+        }
+        $this->physics->removeTeacher($this->ben);
+        $this->reload();
+        $this->head->addAssignment($this->ben);
+        $this->physics->addTeacher($this->ben);
+        $this->reload();
+
+        $this->service()->end($this->ana, $this->year);
+        $this->reload();
+
+        self::assertSame(['Jefatura'], $this->profilesOf($this->ben), 'the copy he kept goes, the one he was given stays');
+        self::assertTrue($this->physics->hasTeacher($this->ben));
+        self::assertFalse($this->maths->hasTeacher($this->ben));
+    }
+
+    public function testStartingAgainWithADayCorrectsSinceWhenAndWithoutItKeepsIt(): void
+    {
+        $this->service()->start($this->ana, $this->ben, $this->year, null, new \DateTimeImmutable('2026-01-20'));
+        $this->reload();
+        self::assertSame('2026-01-20', $this->service()->start($this->ana, $this->ben, $this->year)['since']->format('Y-m-d'));
+        $this->reload();
+        self::assertSame('2026-01-10', $this->service()->start($this->ana, $this->ben, $this->year, null, new \DateTimeImmutable('2026-01-10'))['since']->format('Y-m-d'));
+        $this->reload();
+        self::assertSame('2026-01-10', $this->em->getRepository(TeacherSubstitution::class)->findOneBy([])?->getStartsOn()->format('Y-m-d'));
     }
 
     public function testWhoLeavesPassesTheirSubstitutionOnToTheirOwnSubstitute(): void

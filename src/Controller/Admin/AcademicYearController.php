@@ -9,6 +9,7 @@ use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
 use App\Repository\AcademicYearRepository;
 use App\Repository\EducationalCentreRepository;
+use App\Repository\TeacherSubstitutionRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -27,6 +28,7 @@ class AcademicYearController extends AbstractController
         private readonly EducationalCentreRepository $centres,
         private readonly AcademicYearRepository $years,
         private readonly TranslatorInterface $translator,
+        private readonly TeacherSubstitutionRepository $substitutions,
     ) {}
 
     #[Route('', name: 'app_centre_years_index')]
@@ -119,9 +121,18 @@ class AcademicYearController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        if ($centre->getActiveAcademicYear() === $year) {
+        $active = $centre->getActiveAcademicYear();
+        if ($active === $year) {
             $this->addFlash('error', $this->t('year.flash.delete_active_error'));
         } else {
+            // A substitution still going on would be deleted with its year, and with it the record of what has to be taken away from the
+            // substitute when it ends: it goes on in the active year.
+            foreach ($this->substitutions->findOpenByCentre($centre) as $substitution) {
+                if ($active !== null && $substitution->getAcademicYear() === $year) {
+                    $substitution->moveTo($active);
+                }
+            }
+            $this->em->flush();
             $this->em->remove($year);
             $this->em->flush();
             $this->addFlash('success', $this->t('year.flash.deleted'));

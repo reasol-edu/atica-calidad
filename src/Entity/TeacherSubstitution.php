@@ -87,6 +87,14 @@ class TeacherSubstitution
         return $this->academicYear;
     }
 
+    /** The year it started in is going to be deleted: it goes on in another one of the same centre. */
+    public function moveTo(AcademicYear $year): static
+    {
+        $this->academicYear = $year;
+
+        return $this;
+    }
+
     public function getReplaced(): Teacher
     {
         return $this->replaced;
@@ -124,6 +132,21 @@ class TeacherSubstitution
     public function getInherited(): array
     {
         return $this->inherited;
+    }
+
+    public function setStartsOn(\DateTimeImmutable $startsOn): static
+    {
+        $this->startsOn = $startsOn->setTime(0, 0);
+
+        return $this;
+    }
+
+    /** @param list<string> $keys what the substitute no longer has because of this substitution */
+    public function removeInherited(array $keys): static
+    {
+        $this->inherited = array_values(array_diff($this->inherited, $keys));
+
+        return $this;
     }
 
     /** @param list<string> $keys */

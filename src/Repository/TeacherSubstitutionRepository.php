@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\AcademicYear;
+use App\Entity\EducationalCentre;
 use App\Entity\Teacher;
 use App\Entity\TeacherSubstitution;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -42,19 +43,72 @@ class TeacherSubstitutionRepository extends ServiceEntityRepository
         return $result;
     }
 
-    /** The substitution going on for a teacher (who replaces them now), if any. */
+    /**
+     * The substitutions going on in a centre, whatever the academic year they started in: what they copied does not depend on the
+     * year, so one left open when a new year is activated is still going on.
+     *
+     * @return list<TeacherSubstitution>
+     */
+    public function findOpenByCentre(EducationalCentre $centre): array
+    {
+        /** @var list<TeacherSubstitution> $result */
+        $result = $this->createQueryBuilder('s')
+            ->addSelect('r', 't')
+            ->join('s.replaced', 'r')
+            ->join('s.substitute', 't')
+            ->join('s.academicYear', 'y')
+            ->where('y.educationalCentre = :centre')
+            ->andWhere('s.endedOn IS NULL')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->orderBy('s.startsOn', \SortDirection::Descending)
+            ->addOrderBy('s.createdAt', \SortDirection::Descending)
+            ->getQuery()
+            ->getResult();
+
+        // One just ended and not saved yet still comes out of the query.
+        return array_values(array_filter($result, static fn (TeacherSubstitution $s): bool => $s->isOpen()));
+    }
+
+    /** The substitution going on for a teacher (who replaces them now) in the centre of the year, if any. */
     public function findOpenByReplaced(AcademicYear $year, Teacher $replaced): ?TeacherSubstitution
     {
-        return $this->findOneBy(['academicYear' => $year, 'replaced' => $replaced, 'endedOn' => null]);
+        foreach ($this->findOpenByCentre($year->getEducationalCentre()) as $substitution) {
+            if ($substitution->getReplaced() === $replaced) {
+                return $substitution;
+            }
+        }
+
+        return null;
     }
 
     /**
-     * The substitutions going on that a teacher is doing (whom they replace now).
+     * The substitutions going on that a teacher is doing (whom they replace now) in the centre of the year.
      *
      * @return list<TeacherSubstitution>
      */
     public function findOpenBySubstitute(AcademicYear $year, Teacher $substitute): array
     {
-        return $this->findBy(['academicYear' => $year, 'substitute' => $substitute, 'endedOn' => null]);
+        return array_values(array_filter(
+            $this->findOpenByCentre($year->getEducationalCentre()),
+            static fn (TeacherSubstitution $s): bool => $s->getSubstitute() === $substitute,
+        ));
+    }
+
+    /**
+     * The substitutions going on a teacher takes part in, on either side and in any centre.
+     *
+     * @return list<TeacherSubstitution>
+     */
+    public function findOpenInvolving(Teacher $teacher): array
+    {
+        /** @var list<TeacherSubstitution> $result */
+        $result = $this->createQueryBuilder('s')
+            ->where('s.replaced = :teacher OR s.substitute = :teacher')
+            ->andWhere('s.endedOn IS NULL')
+            ->setParameter('teacher', $teacher->getId(), 'uuid')
+            ->getQuery()
+            ->getResult();
+
+        return $result;
     }
 }

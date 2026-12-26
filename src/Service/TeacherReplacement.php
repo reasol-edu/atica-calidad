@@ -29,7 +29,7 @@ use Symfony\Component\Clock\ClockInterface;
  * **handed over** (moved to the substitute) and are not given back: whoever holds them stays accountable until someone reassigns them.
  * Centre-wide roles (administration, quality manager, internal auditor) are not inherited: they belong to the person, not to the post.
  *
- * No method flushes.
+ * No method flushes, and each reads from the database what a substitute has: flush between two calls that depend on each other.
  */
 final class TeacherReplacement
 {
@@ -51,13 +51,13 @@ final class TeacherReplacement
 
     /**
      * Starts $to's substitution of $from (both of the year) and copies what $from has. If $to was already replacing them, completes
-     * what is missing.
+     * what is missing and, if a day is given, corrects since when.
      *
-     * @param \DateTimeImmutable|null $startsOn since when they replace them (default: today)
+     * @param \DateTimeImmutable|null $startsOn since when they replace them (default: today, or the day it already had)
      * @param bool                    $adopt    whether what both already had in common is also part of the substitution (it was copied
      *                                          by hand earlier): it will be taken away when it ends
      *
-     * @return array{assignments: int, lists: int, responsibilities: int} what was copied (not counting what $to already had) and
+     * @return array{assignments: int, lists: int, responsibilities: int, since: \DateTimeImmutable} what was copied (not counting what $to already had) and
      *                                                                     handed over
      *
      * @throws TeacherReplacementException
@@ -68,8 +68,7 @@ final class TeacherReplacement
             throw new TeacherReplacementException(TeacherReplacementException::SAME_TEACHER);
         }
         $today = $this->clock->now()->setTime(0, 0);
-        $startsOn ??= $today;
-        if ($startsOn > $today) {
+        if ($startsOn !== null && $startsOn > $today) {
             throw new TeacherReplacementException(TeacherReplacementException::FUTURE_START);
         }
 
@@ -84,8 +83,10 @@ final class TeacherReplacement
         }
 
         if ($substitution === null) {
-            $substitution = new TeacherSubstitution($year, $from, $to, $startsOn, $actor);
+            $substitution = new TeacherSubstitution($year, $from, $to, $startsOn ?? $today, $actor);
             $this->em->persist($substitution);
+        } elseif ($startsOn !== null) {
+            $substitution->setStartsOn($startsOn);
         }
 
         $copied    = ['assignments' => 0, 'lists' => 0, 'responsibilities' => 0];
@@ -110,7 +111,7 @@ final class TeacherReplacement
             'since'      => $substitution->getStartsOn()->format('Y-m-d'),
         ] + $copied, $year->getEducationalCentre());
 
-        return $copied;
+        return $copied + ['since' => $substitution->getStartsOn()];
     }
 
     /**
@@ -223,8 +224,7 @@ final class TeacherReplacement
     private function withdraw(Teacher $teacher, array $keys, TeacherSubstitution $ended, AcademicYear $year, bool $cascade = true): int
     {
         foreach ($this->substitutions->findOpenBySubstitute($year, $teacher) as $other) {
-            // Those just ended and not saved yet still come out of the query.
-            if ($other === $ended || !$other->isOpen()) {
+            if ($other === $ended) {
                 continue;
             }
             $stillNeeded = array_values(array_intersect($keys, array_keys($this->assignmentsOf($other->getReplaced(), $year))));
@@ -240,7 +240,10 @@ final class TeacherReplacement
 
         $next = $cascade ? $this->substitutions->findOpenByReplaced($year, $teacher) : null;
         if ($next !== null) {
-            $this->withdraw($next->getSubstitute(), array_values(array_intersect($keys, $next->getInherited())), $next, $year);
+            $passedOn = array_values(array_intersect($keys, $next->getInherited()));
+            $this->withdraw($next->getSubstitute(), $passedOn, $next, $year);
+            // No longer theirs through this substitution: if they are given it later on their own account, ending it must not take it.
+            $next->removeInherited($passedOn);
         }
 
         return $removed;
@@ -256,13 +259,21 @@ final class TeacherReplacement
         $centre = $year->getEducationalCentre();
         $result = [];
         foreach ($this->assignments->findByTeacherInCentre($teacher, $centre) as $assignment) {
-            $result[self::ASSIGNMENT . $assignment->getSpecificProfile()->getId()->toRfc4122() . ':' . ($assignment->getListItem()?->getId()->toRfc4122() ?? '-')] = $assignment;
+            $result[self::keyOf($assignment)] = $assignment;
         }
         foreach ($this->listItems->findWithTeacherInCentre($teacher, $centre) as $item) {
-            $result[self::LIST_ITEM . $item->getId()->toRfc4122()] = $item;
+            $result[self::keyOf($item)] = $item;
         }
 
         return $result;
+    }
+
+    /** The key under which a substitution records that the substitute was given this. */
+    public static function keyOf(SpecificProfileAssignment|ListItem $item): string
+    {
+        return $item instanceof ListItem
+            ? self::LIST_ITEM . $item->getId()->toRfc4122()
+            : self::ASSIGNMENT . $item->getSpecificProfile()->getId()->toRfc4122() . ':' . ($item->getListItem()?->getId()->toRfc4122() ?? '-');
     }
 
     private static function kindOf(string $key): string

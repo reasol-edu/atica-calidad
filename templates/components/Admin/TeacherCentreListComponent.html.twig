@@ -35,6 +35,31 @@
         {% set centreAdminIds = centre.admins|map(a => a.id.toRfc4122) %}
         {% set substitutions = this.substitutions %}
 
+        {% if can_write and substitutions.unlisted %}
+            <div class="px-6 py-4 border-b border-amber-200 bg-amber-50" data-testid="unlisted-substitutions">
+                <p class="text-sm text-amber-800">{{ 'centre_teachers.replacement.unlisted'|trans({}, 'admin') }}</p>
+                <ul class="mt-2 space-y-2">
+                    {% for substitution in substitutions.unlisted %}
+                        <li class="flex items-center justify-between gap-3 flex-wrap text-sm text-amber-800">
+                            {{ 'centre_teachers.replacement.unlisted_item'|trans({'%name%': substitution.replaced.name.full(), '%substitute%': substitution.substitute.name.full(), '%date%': substitution.startsOn|date('d/m/Y')}, 'admin') }}
+                            <form method="post"
+                                  action="{{ path('app_centre_teachers_end_replacement', {centreId: centre.id, teacherId: substitution.replaced.id}) }}"
+                                  class="js-confirm-form"
+                                  data-confirm="{{ 'centre_teachers.replacement.end_confirm'|trans({'%name%': substitution.replaced.name.full(), '%substitute%': substitution.substitute.name.full()}, 'admin')|e('html_attr') }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('end_replacement_' ~ substitution.replaced.id) }}">
+                                <button type="submit"
+                                        class="js-confirm-trigger inline-flex items-center gap-1.5 rounded-lg border border-amber-200 px-3 py-1.5 text-xs font-medium
+                                               text-amber-700 hover:bg-amber-50 transition-colors">
+                                    {{ ux_icon('heroicons:arrow-uturn-left', {class: 'h-3.5 w-3.5 shrink-0'}) }}
+                                    {{ 'centre_teachers.replacement.end'|trans({}, 'admin') }}
+                                </button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
         {% if pagination.totalItems == 0 %}
             <div class="px-6 py-16 text-center">
                 {{ ux_icon('heroicons:user-group', {class: 'mx-auto h-10 w-10 text-gray-300 mb-3'}) }}

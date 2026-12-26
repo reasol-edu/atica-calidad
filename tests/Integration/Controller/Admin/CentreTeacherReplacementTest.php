@@ -292,6 +292,151 @@ final class CentreTeacherReplacementTest extends ControllerTestCase
         self::assertFalse($this->hasInherited('ben'), 'someone not being imported cannot get a substitution through the form');
     }
 
+    /** @return list<string> «replaced>substitute» of the substitutions going on */
+    private function open(): array
+    {
+        $open = array_map(
+            static fn (TeacherSubstitution $s): string => $s->getReplaced()->getUsername() . '>' . $s->getSubstitute()->getUsername(),
+            $this->em->getRepository(TeacherSubstitution::class)->findBy(['endedOn' => null]),
+        );
+        sort($open);
+
+        return $open;
+    }
+
+    public function testAnImportThatReplacesAndRemovesTheSameTeacherPassesTheChainOn(): void
+    {
+        // Ben replaces Ana, who only has list items (so he can be taken out of the year), and Carla comes to replace him.
+        foreach ($this->head->getAssignments() as $assignment) {
+            $this->head->removeAssignment($assignment);
+        }
+        $this->em->flush();
+        $this->startReplacementByPost();
+
+        $header  = "\"Empleado/a\",\"Usuario IdEA\",\"Cuenta Google/Microsoft\"\n";
+        $form    = $this->upload($header . "\"Campos, Carla\",\"carla\",\"\"\n\"Alonso, Ana\",\"ana\",\"\"\n")->filter('form[data-controller="teacher-import-preview"]');
+        $this->client->request('POST', $this->base . '/importar', [
+            'import_confirmed' => '1',
+            'import_id'        => $form->filter('input[name="import_id"]')->attr('value'),
+            '_token'           => $form->filter('input[name="_token"]')->attr('value'),
+            'usernames'        => ['carla'],
+            'replaces'         => ['carla' => $this->id($this->ben)],
+            'remove_missing'   => '1',
+            'remove_teachers'  => [$this->id($this->ben)],
+        ]);
+
+        self::assertResponseRedirects($this->base);
+        $this->em->clear();
+        self::assertSame(['ana>carla'], $this->open());
+        self::assertTrue($this->hasInherited('carla'));
+        self::assertFalse($this->hasInherited('ben'));
+    }
+
+    public function testClearingTheChosenTeacherWhenRegisteringCancelsTheSubstitution(): void
+    {
+        $url = $this->base . '/registrar?username=nuevo&replaces=' . $this->id($this->ana);
+        $this->client->request('GET', $url);
+        $this->client->request('POST', $url, [
+            '_token'      => $this->csrfToken('register_centre_teacher'),
+            'first_name'  => 'Nuevo',
+            'last_name'   => 'Docente',
+            'username'    => 'nuevo',
+            'active'      => '1',
+            'auth_method' => 'external',
+            'replaces'    => '',
+        ]);
+
+        self::assertResponseRedirects($this->base);
+        $this->em->clear();
+        self::assertSame([], $this->open());
+        self::assertFalse($this->hasInherited('nuevo'));
+    }
+
+    public function testAMalformedTeacherToReplaceIsIgnored(): void
+    {
+        $this->client->request('GET', $this->base . '/registrar?replaces=abc');
+        self::assertResponseIsSuccessful();
+
+        $url = $this->base . '/' . $this->id($this->ben) . '/sustituir';
+        $this->client->request('POST', $url, ['_token' => $this->csrfToken('replace_centre_teacher_' . $this->id($this->ben)), 'replaces' => 'abc']);
+        self::assertStringContainsString('Elige un docente del curso distinto de este.', $this->client->getResponse()->getContent() ?: '');
+    }
+
+    /** @param list<Teacher> $teachers */
+    private function activateNewYear(array $teachers): void
+    {
+        $centre = $this->em->find(EducationalCentre::class, $this->centre->getId());
+        self::assertNotNull($centre);
+        $next = (new AcademicYear())->setName('2027-2028')->setEducationalCentre($centre);
+        foreach ($teachers as $teacher) {
+            $next->addTeacher($this->teacherByUsername($teacher->getUsername()));
+        }
+        $this->persist($next);
+        $years = '/centro/' . $this->centre->getId()->toRfc4122() . '/cursos';
+        $this->client->request('GET', $years);
+        $this->client->request('POST', $years . '/' . $next->getId()->toRfc4122() . '/activar', [
+            '_token' => $this->csrfToken('activate_year_' . $next->getId()->toRfc4122()),
+        ]);
+        self::assertResponseRedirects($years);
+    }
+
+    public function testASubstitutionLeftOpenIsStillThereAndCanBeEndedInTheNewYear(): void
+    {
+        $this->startReplacementByPost();
+        $this->activateNewYear([$this->director, $this->ana, $this->ben]);
+
+        $crawler = $this->client->request('GET', $this->base);
+        self::assertCount(1, $crawler->filter('[data-testid="replaced-by"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="unlisted-substitutions"]'));
+
+        // Its first year is deleted: it goes on.
+        $years = '/centro/' . $this->centre->getId()->toRfc4122() . '/cursos';
+        $this->client->request('POST', $years . '/' . $this->year->getId()->toRfc4122() . '/eliminar', [
+            '_token' => $this->csrfToken('delete_year_' . $this->year->getId()->toRfc4122()),
+        ]);
+        $this->em->clear();
+        self::assertSame(['ana>ben'], $this->open());
+
+        $this->client->request('POST', $this->base . '/' . $this->id($this->ana) . '/terminar-sustitucion', [
+            '_token' => $this->csrfToken('end_replacement_' . $this->id($this->ana)),
+        ]);
+        $this->em->clear();
+        self::assertSame([], $this->open());
+        self::assertFalse($this->hasInherited('ben'));
+    }
+
+    public function testASubstitutionOfTeachersNoLongerInTheYearIsShownApart(): void
+    {
+        $this->startReplacementByPost();
+        $this->activateNewYear([$this->director]);
+
+        $crawler = $this->client->request('GET', $this->base);
+
+        self::assertStringContainsString('Ben Blanco sustituye a Ana Alonso', $crawler->filter('[data-testid="unlisted-substitutions"]')->text());
+        self::assertCount(1, $crawler->filter('form[action$="/' . $this->id($this->ana) . '/terminar-sustitucion"]'));
+    }
+
+    public function testDeletingTheReplacedAccountTakesAwayWhatWasCopied(): void
+    {
+        // A profile assignment refuses the deletion of its teacher: only with list items.
+        foreach ($this->head->getAssignments() as $assignment) {
+            $this->head->removeAssignment($assignment);
+        }
+        $platform = (new Teacher(new PersonName('Admin', 'Global')))->setUsername('global')->setAdmin(true);
+        $this->persist($platform);
+        $this->startReplacementByPost();
+
+        $this->loginAs($platform, $this->centre);
+        $this->client->request('GET', '/admin/docentes');
+        $this->client->request('POST', '/admin/docentes/' . $this->id($this->ana) . '/eliminar', [
+            '_token' => $this->csrfToken('delete_teacher_' . $this->id($this->ana)),
+        ]);
+
+        $this->em->clear();
+        self::assertNull($this->em->find(Teacher::class, $this->ana->getId()));
+        self::assertFalse($this->hasInherited('ben'));
+    }
+
     public function testNothingIsChangedWhileViewingAPastYear(): void
     {
         $past = (new AcademicYear())->setName('2025-2026')->setEducationalCentre($this->centre);
