@@ -7,6 +7,24 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.24.1] - 2026-12-26
+
+Corrige las sustituciones entre docentes de la 2.24.0. Sin migraciones.
+
+### Fixed
+
+- **Una sustitución abierta ya no se queda sin poder terminar al activar otro curso.** Sigue en marcha y se ve en el listado de docentes
+  del curso activo, con «Terminar sustitución»; si ninguno de los dos docentes está en el curso nuevo, sale en un aviso encima del
+  listado. Borrar el curso en que empezó tampoco la pierde. Las que quedaran abiertas con la 2.24.0 aparecen al actualizar.
+- **Borrar la cuenta de un docente termina antes sus sustituciones.** Quien le sustituía se quedaba con lo copiado para siempre.
+- **Vaciar «Sustituye a» al registrar un docente ya cancela la sustitución**: se hacía igualmente con el docente elegido al principio.
+- **Terminar una sustitución ya no quita un perfil o elemento de lista concedido después por derecho propio**, cuando la copia ya se le
+  había retirado.
+- **La importación de Séneca encadena bien las sustituciones** cuando a la vez retira del curso a quien estaba sustituyendo, y dos
+  personas a la vez no pueden dejar dos sustitutos para el mismo docente.
+- **Repetir «Sustituir» con otra fecha corrige desde cuándo**; antes decía que había ido bien sin cambiarla. El aviso muestra la fecha.
+- Un docente mal indicado en la dirección de «Registrar» o «Sustituir» ya no da error 500.
+
 ## [2.24.0] - 2026-12-26
 
 Incluye una migración (tabla de sustituciones entre docentes): se aplica sola al actualizar.
