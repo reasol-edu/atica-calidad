@@ -98,7 +98,8 @@ final class AuditChecklistControllerTest extends ControllerTestCase
         self::assertResponseRedirects();
         self::assertSame(['Compras', 'Formación'], $this->names());
         $saved = $this->em->getRepository(AuditChecklistTemplate::class)->findOneBy(['name' => 'Formación']);
-        self::assertSame([['clause' => '7.2', 'question' => '¿Hay plan de formación?', 'guidance' => 'Ver el plan']], $saved->getItems());
+        // Whatever the order of the keys: MySQL sorts those of a JSON column its own way.
+        self::assertEquals([['clause' => '7.2', 'question' => '¿Hay plan de formación?', 'guidance' => 'Ver el plan']], $saved->getItems());
     }
 
     public function testEditingKeepsWhatIsNotRemovedAndDropsWhatIs(): void
