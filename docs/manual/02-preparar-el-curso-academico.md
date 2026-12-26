@@ -84,6 +84,61 @@ un docente de este curso sin borrarlo del sistema ni de otros cursos. En la part
 **Añadir docente al curso académico** busca por usuario IdEA a quien ya existe; si no existe, ofrece
 registrarlo.
 
+### Sustituir a un docente {#sustituir-a-un-docente}
+
+Cuando alguien se incorpora para **ocupar el lugar de otro docente** —una baja, un cambio de plaza—
+no hace falta repetirle a mano todo lo que tenía asignado: se registra como **sustituto/a** y
+hereda lo del sustituido. Hay tres maneras de empezar una sustitución, todas con el mismo resultado:
+
+- al **añadir** o **registrar** a un docente nuevo, con el campo **Sustituye a (opcional)**, que
+  busca entre los docentes del curso;
+- en la **vista previa de la importación de Séneca**, con la columna **Sustituye a** de cada docente
+  que se incorpora (la explicamos más abajo);
+- con el botón **Sustituir** de cualquier docente que ya esté en el curso, que abre la página
+  *Sustituir a un docente* donde eliges a quién sustituye y desde qué día.
+
+![Registro de un docente nuevo con el campo «Sustituye a (opcional)» ya elegido: Bravo Escudero, Noelia](img/centro-docentes-registrar-sustituto.png)
+
+![La página «Sustituir a un docente» para Beatriz Soto Fuentes, con Noelia Bravo Escudero elegida, la fecha de inicio y la casilla «Ya se le habían copiado cosas para esta sustitución»](img/centro-docentes-sustituir.png)
+
+Al empezar la sustitución, quien sustituye recibe:
+
+- **Una copia de los perfiles específicos** del sustituido —los perfiles completos y los
+  subperfiles de un elemento de lista, como «Coordinador/a de Nivel › 2º DAW» o «Tutor/a › 2º DAM»—.
+- **Una copia de los elementos de lista** a los que el sustituido está asociado (las materias que
+  imparte, los grupos que tutoriza…), de modo que también le llegan sus entregas «por docente».
+- **Sus responsabilidades vigentes, que se le pasan** (no se copian, porque cada una tiene un único
+  responsable): las acciones de mejora sin terminar de este curso, los indicadores activos, el
+  análisis de las fichas abiertas y las auditorías sin cerrar, ya sea como responsable de la
+  auditoría o como parte de su equipo.
+
+Lo que el sustituto ya tuviera **se conserva**. La **administración del centro**, la
+**responsabilidad de calidad** y la **auditoría interna** del centro **no se heredan**: son de la
+persona, no del puesto. Al terminar de registrar, un aviso resume cuántas asignaciones, elementos y
+responsabilidades se han pasado.
+
+![Docentes del centro buscando «Escudero»: Noelia Bravo Escudero con «Le sustituye Lucía Escudero Ríos desde el…» y el botón «Terminar sustitución», y Lucía con «Sustituye a Noelia Bravo Escudero desde el…»; arriba, el aviso de lo copiado](img/centro-docentes-sustitucion.png)
+
+En el listado, el sustituido y su sustituto/a muestran quién sustituye a quién y desde cuándo, y el
+sustituido pasa a tener **Terminar sustitución** en lugar de *Sustituir*. Se anota también en el
+[registro de actividad](10-administrar-la-plataforma.md#registro-de-actividad) (*Sustitución entre docentes empezada* y
+*terminada*).
+
+Reglas que conviene saber:
+
+- Un docente solo puede tener **un sustituto/a a la vez**, y quien está siendo sustituido no puede
+  sustituir a nadie mientras tanto.
+- La sustitución no puede empezar en una fecha futura. Si el sustituto ya tenía por su cuenta lo
+  que ahora comparte con el sustituido, marca *Ya se le habían copiado cosas para esta sustitución*
+  para que también se le quite al terminar; sin marcar, se conserva.
+- **Terminar sustitución** (cuando vuelve el sustituido) quita al sustituto/a **exactamente lo que
+  se le añadió**: los perfiles y los elementos de lista. Las **responsabilidades que se le pasaron
+  no se devuelven**, porque tienen un único responsable: quedan como estén y, si hace falta,
+  se reasignan desde la acción, el indicador, la ficha o la auditoría. El sustituto sigue en el curso.
+- Si **quitas del curso** a quien estaba sustituyendo, su sustitución termina con él. Y si a él
+  también le sustituía alguien, esa persona pasa a sustituir directamente al docente original
+  y conserva lo heredado.
+
 ### Importar el listado desde Séneca
 
 La importación tiene dos pasos. Al subir el CSV (**Personal › Personal del centro › Exportar
@@ -103,7 +158,12 @@ resúmenes de arriba cuentan cada caso, y la columna **Acción** dice qué se ha
 - **Rellenar correo** (2): ya están en el curso y no tenían correo; el fichero trae uno.
 - **Sin cambios** (7): ya están en el curso y no hay nada que actualizar; vienen desmarcados.
 
-![Vista previa de la importación de docentes: resumen de cada caso, las dos opciones, y una fila por docente del fichero con su acción: rellenar correo, sin cambios, añadir al curso y registrar y añadir](img/centro-docentes-previsualizacion.png)
+![Vista previa de la importación de docentes: resumen de cada caso, las dos opciones, una fila por docente del fichero con su acción: rellenar correo, sin cambios, añadir al curso y registrar y añadir, y la columna «Sustituye a» con un buscador para quienes se incorporan](img/centro-docentes-previsualizacion.png)
+
+La columna **Sustituye a** solo aparece para quien se incorpora ahora (los registrados y los
+añadidos): ahí se elige, si hace falta, a qué docente del curso sustituye cada uno, con las mismas
+reglas de [arriba](#sustituir-a-un-docente). El resumen del aviso final cuenta cuántos entraron con
+sustitución.
 
 Dos opciones en la vista previa:
 
