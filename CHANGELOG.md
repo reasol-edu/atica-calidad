@@ -7,6 +7,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.24.0] - 2026-12-26
+
 Incluye una migración (tabla de sustituciones entre docentes): se aplica sola al actualizar.
 
 ### Added
