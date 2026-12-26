@@ -8,17 +8,23 @@ use App\Controller\TranslatorTrait;
 use App\Controller\PastYearGuardTrait;
 use App\Entity\EducationalCentre;
 use App\Entity\PersonName;
+use App\Entity\AcademicYear;
 use App\Entity\Teacher;
 use App\Repository\EducationalCentreRepository;
 use App\Repository\TeacherRepository;
 use App\Service\CentreTeacherImporter;
+use App\Service\DateInput;
 use App\Service\PendingImportStore;
 use App\Service\TeacherAccountValidator;
 use App\Service\TeacherImportRow;
+use App\Service\TeacherReplacement;
+use App\Service\TeacherReplacementException;
 use App\Service\TenantContext;
 use App\Service\UploadLimits;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -47,6 +53,8 @@ class CentreTeacherController extends AbstractController
         private readonly UploadLimits $uploadLimits,
         private readonly TeacherAccountValidator $validator,
         private readonly PendingImportStore $pendingImports,
+        private readonly TeacherReplacement $replacement,
+        private readonly ClockInterface $clock,
     ) {}
 
     #[Route('', name: 'app_centre_teachers_index')]
@@ -70,18 +78,26 @@ class CentreTeacherController extends AbstractController
         $username = trim($request->request->getString('username'));
         $teacher  = $username !== '' ? $this->teachers->findByUsername($username) : null;
 
+        $replacesId = trim($request->request->getString('replaces'));
+
         if ($teacher === null) {
             return $this->redirectToRoute('app_centre_teachers_register', [
                 'centreId' => $centre->getId(),
                 'username' => $username,
+                'replaces' => $replacesId,
             ]);
         }
 
         $year = $centre->getActiveAcademicYear();
         if ($year !== null && !$year->getTeachers()->contains($teacher)) {
+            $replaced = $this->findReplacedTeacher($year, $replacesId);
             $year->addTeacher($teacher);
+            $error = $replaced !== null ? $this->startReplacement($year, $teacher, $replaced) : null;
             $this->em->flush();
             $this->addFlash('success', $this->t('centre_teachers.flash.added'));
+            if ($error !== null) {
+                $this->addFlash('error', $error);
+            }
         }
 
         return $this->redirectToRoute('app_centre_teachers_index', ['centreId' => $centre->getId()]);
@@ -133,16 +149,21 @@ class CentreTeacherController extends AbstractController
                 $request->request->getBoolean('remove_missing'),
                 $this->stringList($request, 'remove_teachers'),
                 $user,
+                $this->replacementsFromRequest($request),
             );
             $this->em->flush();
 
             $this->addFlash('success', $this->translator->trans('centre_teachers.import.flash.summary', [
-                '%created%' => $summary['created'],
-                '%added%'   => $summary['added'],
-                '%emails%'  => $summary['emails'],
-                '%removed%' => $summary['removed'],
-                '%skipped%' => $parsed['skipped'],
+                '%created%'  => $summary['created'],
+                '%added%'    => $summary['added'],
+                '%replaced%' => $summary['replaced'],
+                '%emails%'   => $summary['emails'],
+                '%removed%'  => $summary['removed'],
+                '%skipped%'  => $parsed['skipped'],
             ], 'admin'));
+            foreach ($summary['replacementErrors'] as $replacementError) {
+                $this->addFlash('error', $this->replacementError($replacementError));
+            }
 
             return $this->redirectToRoute('app_centre_teachers_index', ['centreId' => $centre->getId()]);
         }
@@ -197,6 +218,72 @@ class CentreTeacherController extends AbstractController
         ));
     }
 
+    /**
+     * Los «sustituye a» de la vista previa: usuario del docente que se incorpora => id del docente al que sustituye.
+     *
+     * @return array<string, string>
+     */
+    private function replacementsFromRequest(Request $request): array
+    {
+        $replacements = [];
+        foreach ($request->request->all('replaces') as $username => $teacherId) {
+            if (\is_string($teacherId) && trim($teacherId) !== '') {
+                $replacements[(string) $username] = trim($teacherId);
+            }
+        }
+
+        return $replacements;
+    }
+
+    /** El docente del curso al que sustituye uno nuevo (nulo si no se ha elegido o no es del curso). */
+    private function findReplacedTeacher(AcademicYear $year, string $teacherId): ?Teacher
+    {
+        return $teacherId !== '' ? $this->teachers->findByAcademicYearAndId($year, $teacherId) : null;
+    }
+
+    private function currentTeacher(): ?Teacher
+    {
+        $user = $this->getUser();
+
+        return $user instanceof Teacher ? $user : null;
+    }
+
+    private function replacementError(TeacherReplacementException $e): string
+    {
+        return $this->translator->trans($e->getMessage(), $e->parameters(), 'admin');
+    }
+
+    /**
+     * Registra que el docente nuevo sustituye a otro, le copia lo que tenía, avisa de lo copiado y guarda. Con el curso bloqueado, dos
+     * personas que lo hagan a la vez no pueden dejar dos sustitutos para el mismo docente.
+     *
+     * @return string|null el motivo por el que no se puede registrar la sustitución (lo demás se guarda igualmente)
+     */
+    private function startReplacement(AcademicYear $year, Teacher $new, Teacher $replaced, ?\DateTimeImmutable $startsOn = null, bool $adopt = false): ?string
+    {
+        // La excepción no sale de la transacción: si saliera, se cerraría el EntityManager.
+        $result = $this->em->wrapInTransaction(function () use ($year, $new, $replaced, $startsOn, $adopt): array|string {
+            $this->em->lock($year, LockMode::PESSIMISTIC_WRITE);
+            try {
+                return $this->replacement->start($replaced, $new, $year, $this->currentTeacher(), $startsOn, $adopt);
+            } catch (TeacherReplacementException $e) {
+                return $this->replacementError($e);
+            }
+        });
+        if (\is_string($result)) {
+            return $result;
+        }
+
+        $this->addFlash('success', $this->translator->trans('centre_teachers.flash.replacement_copied', [
+            '%name%'             => $replaced->getName()->full(),
+            '%assignments%'      => $result['assignments'],
+            '%lists%'            => $result['lists'],
+            '%responsibilities%' => $result['responsibilities'],
+        ], 'admin'));
+
+        return null;
+    }
+
     #[Route('/registrar', name: 'app_centre_teachers_register')]
     public function register(string $centreId, Request $request): Response
     {
@@ -212,6 +299,10 @@ class CentreTeacherController extends AbstractController
             'password'   => '',
         ];
         $flags = ['admin' => false, 'active' => true, 'external' => true];
+
+        $registerYear    = $centre->getActiveAcademicYear();
+        $replacesId      = trim($request->request->getString('replaces') ?: $request->query->getString('replaces'));
+        $replacedTeacher = $registerYear !== null ? $this->findReplacedTeacher($registerYear, $replacesId) : null;
 
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('register_centre_teacher', $request->request->getString('_token'))) {
@@ -247,9 +338,13 @@ class CentreTeacherController extends AbstractController
 
                 $this->em->persist($teacher);
                 $centre->getActiveAcademicYear()?->addTeacher($teacher);
+                $error = $registerYear !== null && $replacedTeacher !== null ? $this->startReplacement($registerYear, $teacher, $replacedTeacher) : null;
                 $this->em->flush();
 
                 $this->addFlash('success', $this->t('centre_teachers.flash.registered_and_added'));
+                if ($error !== null) {
+                    $this->addFlash('error', $error);
+                }
 
                 return $this->redirectToRoute('app_centre_teachers_index', ['centreId' => $centre->getId()]);
             }
@@ -260,7 +355,96 @@ class CentreTeacherController extends AbstractController
             'errors' => $errors,
             'values' => $values,
             'flags'  => $flags,
+            'replacedTeacher' => $replacedTeacher,
         ]);
+    }
+
+    /**
+     * «Sustituir»: el docente (ya del curso) hereda una copia de los perfiles, listas y responsabilidades de otro docente del curso al
+     * que sustituye.
+     */
+    #[Route('/{teacherId}/sustituir', name: 'app_centre_teachers_replace', methods: ['GET', 'POST'])]
+    public function replace(string $centreId, string $teacherId, Request $request): Response
+    {
+        $centre  = $this->requireCentreWithActiveYear($centreId);
+        $this->denyIfViewingPastYear($centre);
+        $teacher = $this->teachers->findById($teacherId);
+
+        $year = $centre->getActiveAcademicYear();
+        if ($teacher === null || $year === null || !$year->getTeachers()->contains($teacher)) {
+            throw $this->createNotFoundException();
+        }
+
+        $error    = null;
+        $replaced = null;
+        $today    = $this->clock->now()->format('Y-m-d');
+        $startsOn = $today;
+        $adopt    = false;
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('replace_centre_teacher_' . $teacherId, $request->request->getString('_token'))) {
+                throw $this->createAccessDeniedException();
+            }
+
+            $replaced = $this->findReplacedTeacher($year, trim($request->request->getString('replaces')));
+            $startsOn = trim($request->request->getString('starts_on')) ?: $today;
+            $adopt    = $request->request->getBoolean('adopt');
+            $day      = DateInput::parse($startsOn);
+            $error    = match (true) {
+                $replaced === null || $replaced === $teacher => $this->t('centre_teachers.replace.error.required'),
+                $day === null                                => $this->t('centre_teachers.replace.error.date'),
+                default                                      => $this->startReplacement($year, $teacher, $replaced, $day, $adopt),
+            };
+            if ($error === null) {
+                return $this->redirectToRoute('app_centre_teachers_index', ['centreId' => $centre->getId()]);
+            }
+        }
+
+        return $this->render('admin/centre_teacher/replace.html.twig', [
+            'centre'   => $centre,
+            'teacher'  => $teacher,
+            'error'    => $error,
+            'replaced' => $replaced,
+            'startsOn' => $startsOn,
+            'today'    => $today,
+            'adopt'    => $adopt,
+        ]);
+    }
+
+    /**
+     * «Terminar sustitución» del docente sustituido: al sustituto/a se le quita lo que se le añadió (las responsabilidades que se le
+     * pasaron se quedan como están).
+     */
+    #[Route('/{teacherId}/terminar-sustitucion', name: 'app_centre_teachers_end_replacement', methods: ['POST'])]
+    public function endReplacement(string $centreId, string $teacherId, Request $request): Response
+    {
+        $centre = $this->requireCentreWithActiveYear($centreId);
+        $this->denyIfViewingPastYear($centre);
+        $teacher = $this->teachers->findById($teacherId);
+        $year    = $centre->getActiveAcademicYear();
+        if ($teacher === null || $year === null) {
+            throw $this->createNotFoundException();
+        }
+        if (!$this->isCsrfTokenValid('end_replacement_' . $teacherId, $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $ended = $this->em->wrapInTransaction(function () use ($teacher, $year): ?array {
+            $this->em->lock($year, LockMode::PESSIMISTIC_WRITE);
+
+            return $this->replacement->end($teacher, $year, $this->currentTeacher());
+        });
+
+        if ($ended === null) {
+            $this->addFlash('error', $this->translator->trans('centre_teachers.replacement.flash.not_replaced', ['%name%' => $teacher->getName()->full()], 'admin'));
+        } else {
+            $this->addFlash('success', $this->translator->trans('centre_teachers.replacement.flash.ended', [
+                '%name%'       => $teacher->getName()->full(),
+                '%substitute%' => $ended['substitute']->getName()->full(),
+                '%removed%'    => $ended['removed'],
+            ], 'admin'));
+        }
+
+        return $this->redirectToRoute('app_centre_teachers_index', ['centreId' => $centre->getId()]);
     }
 
     #[Route('/{teacherId}/quitar', name: 'app_centre_teachers_remove', methods: ['POST'])]
@@ -280,8 +464,21 @@ class CentreTeacherController extends AbstractController
 
         $year = $centre->getActiveAcademicYear();
         if ($year !== null && $year->getTeachers()->contains($teacher)) {
-            $year->removeTeacher($teacher);
-            $this->em->flush();
+            // Si estaba sustituyendo a alguien, la sustitución termina con su marcha o pasa a quien le sustituya a él.
+            $ended = $this->em->wrapInTransaction(function () use ($teacher, $year): array {
+                $this->em->lock($year, LockMode::PESSIMISTIC_WRITE);
+                $ended = $this->replacement->endAllBy($teacher, $year, $this->currentTeacher());
+                $year->removeTeacher($teacher);
+
+                return $ended;
+            });
+            $message = 'centre_teachers.replacement.flash.' . ($ended['heir'] === null ? 'ended_on_removal' : 'handed_over');
+            foreach ($ended['replaced'] as $replaced) {
+                $this->addFlash('success', $this->translator->trans($message, [
+                    '%name%'       => $replaced->getName()->full(),
+                    '%substitute%' => $ended['heir']?->getName()->full() ?? '',
+                ], 'admin'));
+            }
         }
 
         $this->addFlash('success', $this->t('centre_teachers.flash.removed'));

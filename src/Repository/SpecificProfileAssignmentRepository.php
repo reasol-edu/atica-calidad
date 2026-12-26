@@ -24,6 +24,28 @@ class SpecificProfileAssignmentRepository extends ServiceEntityRepository
     }
 
     /**
+     * Every profile assignment of a teacher in a centre's profiles (direct ones and per list element), with the profile and element.
+     *
+     * @return list<SpecificProfileAssignment>
+     */
+    public function findByTeacherInCentre(Teacher $teacher, EducationalCentre $centre): array
+    {
+        /** @var list<SpecificProfileAssignment> $rows */
+        $rows = $this->createQueryBuilder('a')
+            ->select('a', 'p', 'li')
+            ->join('a.specificProfile', 'p')
+            ->leftJoin('a.listItem', 'li')
+            ->where('a.teacher = :teacher')
+            ->andWhere('p.educationalCentre = :centre')
+            ->setParameter('teacher', $teacher->getId(), 'uuid')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->getQuery()
+            ->getResult();
+
+        return $rows;
+    }
+
+    /**
      * Teachers assigned to one assignable unit: the profile directly
      * ($listItem === null) or one specific leaf ($listItem = that leaf).
      *

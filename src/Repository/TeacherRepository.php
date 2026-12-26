@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\AcademicYear;
+use App\Entity\Audit;
+use App\Entity\Finding;
+use App\Entity\ImprovementAction;
+use App\Entity\Indicator;
 use App\Entity\AuditStatus;
 use App\Entity\FindingStatus;
 use App\Entity\ImprovementActionStatus;
@@ -328,5 +332,37 @@ class TeacherRepository extends ServiceEntityRepository implements PasswordUpgra
         }
 
         return $ids;
+    }
+
+    /**
+     * What a teacher answers for right now in the centre of the year: the same responsibilities {@see findConnectedIdsForYear()} counts
+     * (open improvement actions of this year or of no year, active indicators, the analysis of open findings, audits not closed, as
+     * lead or team), but as the entities, so they can be handed over.
+     *
+     * @return array{indicators: list<Indicator>, actions: list<ImprovementAction>, findings: list<Finding>, audits: list<Audit>}
+     */
+    public function findOpenResponsibilities(AcademicYear $year, Teacher $teacher): array
+    {
+        $em     = $this->getEntityManager();
+        $centre = $year->getEducationalCentre()->getId();
+        $id     = $teacher->getId();
+
+        /** @var list<Indicator> $indicators */
+        $indicators = $em->createQuery('SELECT i FROM App\Entity\Indicator i WHERE i.responsibleTeacher = :t AND i.educationalCentre = :centre AND i.active = true')
+            ->setParameter('t', $id, 'uuid')->setParameter('centre', $centre, 'uuid')->getResult();
+        /** @var list<ImprovementAction> $actions */
+        $actions = $em->createQuery('SELECT ia FROM App\Entity\ImprovementAction ia WHERE ia.responsibleTeacher = :t AND ia.educationalCentre = :centre AND (ia.academicYear = :year OR ia.academicYear IS NULL) AND ia.status != :done')
+            ->setParameter('t', $id, 'uuid')->setParameter('centre', $centre, 'uuid')->setParameter('year', $year->getId(), 'uuid')
+            ->setParameter('done', ImprovementActionStatus::Done)->getResult();
+        /** @var list<Finding> $findings */
+        $findings = $em->createQuery('SELECT f FROM App\Entity\Finding f WHERE f.analysisResponsible = :t AND f.educationalCentre = :centre AND f.status NOT IN (:closed)')
+            ->setParameter('t', $id, 'uuid')->setParameter('centre', $centre, 'uuid')
+            ->setParameter('closed', [FindingStatus::Closed, FindingStatus::Discarded])->getResult();
+        /** @var list<Audit> $audits */
+        $audits = $em->createQuery('SELECT au FROM App\Entity\Audit au WHERE au.educationalCentre = :centre AND au.status != :closed AND (au.leadAuditor = :t OR :t MEMBER OF au.auditors)')
+            ->setParameter('t', $id, 'uuid')->setParameter('centre', $centre, 'uuid')
+            ->setParameter('closed', AuditStatus::Closed)->getResult();
+
+        return ['indicators' => $indicators, 'actions' => $actions, 'findings' => $findings, 'audits' => $audits];
     }
 }

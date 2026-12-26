@@ -6,8 +6,10 @@ namespace App\Twig\Components\Admin;
 
 use App\Entity\EducationalCentre;
 use App\Entity\Teacher;
+use App\Entity\TeacherSubstitution;
 use App\Pagination\Paginator;
 use App\Repository\TeacherRepository;
+use App\Repository\TeacherSubstitutionRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use App\Service\AppSettingsInterface;
 use App\Service\TenantContext;
@@ -33,6 +35,7 @@ class TeacherCentreListComponent extends AbstractController
 
     public function __construct(
         private readonly TeacherRepository $teachers,
+        private readonly TeacherSubstitutionRepository $substitutions,
         private readonly TenantContext $tenantContext,
         private readonly AppSettingsInterface $appSettings,
     ) {}
@@ -46,6 +49,30 @@ class TeacherCentreListComponent extends AbstractController
     {
         $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $centre);
         $this->centre = $centre;
+    }
+
+    /**
+     * The substitutions going on, to mark them on the rows: who replaces each teacher and whom each one replaces.
+     *
+     * `orphans` are those of teachers no longer in the year: they have no row, so they are ended from the substitute's.
+     *
+     * @return array{replaced: array<string, TeacherSubstitution>, substitutes: array<string, list<TeacherSubstitution>>, orphans: array<string, list<TeacherSubstitution>>} by teacher id
+     */
+    public function getSubstitutions(): array
+    {
+        $result = ['replaced' => [], 'substitutes' => [], 'orphans' => []];
+        $year   = $this->tenantContext->getViewYear($this->centre);
+        foreach ($year !== null ? $this->substitutions->findByAcademicYear($year) : [] as $substitution) {
+            if ($substitution->isOpen()) {
+                $result['replaced'][$substitution->getReplaced()->getId()->toRfc4122()]        = $substitution;
+                $result['substitutes'][$substitution->getSubstitute()->getId()->toRfc4122()][] = $substitution;
+                if (!$substitution->getAcademicYear()->getTeachers()->contains($substitution->getReplaced())) {
+                    $result['orphans'][$substitution->getSubstitute()->getId()->toRfc4122()][] = $substitution;
+                }
+            }
+        }
+
+        return $result;
     }
 
     /** @return Paginator<Teacher> */

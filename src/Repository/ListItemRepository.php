@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\EducationalCentre;
 use App\Entity\ListItem;
 use App\Entity\ListItemTeacher;
+use App\Entity\Teacher;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Events;
@@ -154,6 +155,26 @@ class ListItemRepository extends ServiceEntityRepository implements ResetInterfa
             ->setParameter('parent', $parent->getId(), 'uuid')
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    /**
+     * The list items of a centre a teacher is associated with (the subjects, groups… they teach).
+     *
+     * @return list<ListItem>
+     */
+    public function findWithTeacherInCentre(Teacher $teacher, EducationalCentre $centre): array
+    {
+        /** @var list<ListItem> $items */
+        $items = $this->createQueryBuilder('li')
+            ->join('li.teacherAssociations', 'ta')
+            ->where('ta.teacher = :teacher')
+            ->andWhere('li.educationalCentre = :centre')
+            ->setParameter('teacher', $teacher->getId(), 'uuid')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->getQuery()
+            ->getResult();
+
+        return $items;
     }
 
     /**
