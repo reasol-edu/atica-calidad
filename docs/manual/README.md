@@ -67,7 +67,7 @@ un solo paso, útil antes de publicar una nueva versión.
 Las capturas de `img/` salen de scripts de Node/[Playwright](https://playwright.dev) en
 `scripts/capture-*-shots.mjs`, uno por capítulo o grupo de pantallas: `acceso` (inicio de sesión y
 selección de centro), `actividades`, `arbol`, `calendar`, `centro` (Centro educativo: cursos,
-docentes y su importación, días no lectivos, registro de avisos), `informes` (portada y PDF; necesita
+docentes y su importación, días no lectivos, registro de avisos), `sustituciones` (sustituir a un docente: **registra un docente y empieza una sustitución**, así que va después de los de solo lectura y antes de `gestion`), `informes` (portada y PDF; necesita
 `pdftoppm`), `plataforma` (administración global y ajustes), `responsabilidades` (listas, perfiles,
 asignaciones e importaciones de Séneca; necesita la CLI `sqlite3`), `mejora` (Mejora continua; solo lee, no envía nada), `modelos` (modelos de documento rellenables; **rellena y entrega** un formulario, y necesita `app:load-demo-form-models` y la CLI `sqlite3`) y `gestion` (preparar el nuevo
 curso, papelera y registro de actividad). Se ejecutan contra un servidor local con una **base de
