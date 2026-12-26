@@ -52,22 +52,37 @@ class TeacherCentreListComponent extends AbstractController
     }
 
     /**
-     * The substitutions going on, to mark them on the rows: who replaces each teacher and whom each one replaces.
+     * The substitutions going on, to mark them on the rows: who replaces each teacher and whom each one replaces. In the active year,
+     * all those of the centre: one that started in an earlier year is still going on until it is ended.
      *
-     * `orphans` are those of teachers no longer in the year: they have no row, so they are ended from the substitute's.
+     * `orphans` are those of teachers no longer in the year: they have no row, so they are ended from the substitute's. `unlisted`, those
+     * of which neither teacher is in the year.
      *
-     * @return array{replaced: array<string, TeacherSubstitution>, substitutes: array<string, list<TeacherSubstitution>>, orphans: array<string, list<TeacherSubstitution>>} by teacher id
+     * @return array{replaced: array<string, TeacherSubstitution>, substitutes: array<string, list<TeacherSubstitution>>, orphans: array<string, list<TeacherSubstitution>>, unlisted: list<TeacherSubstitution>} by teacher id
      */
     public function getSubstitutions(): array
     {
-        $result = ['replaced' => [], 'substitutes' => [], 'orphans' => []];
+        $result = ['replaced' => [], 'substitutes' => [], 'orphans' => [], 'unlisted' => []];
         $year   = $this->tenantContext->getViewYear($this->centre);
-        foreach ($year !== null ? $this->substitutions->findByAcademicYear($year) : [] as $substitution) {
-            if ($substitution->isOpen()) {
-                $result['replaced'][$substitution->getReplaced()->getId()->toRfc4122()]        = $substitution;
-                $result['substitutes'][$substitution->getSubstitute()->getId()->toRfc4122()][] = $substitution;
-                if (!$substitution->getAcademicYear()->getTeachers()->contains($substitution->getReplaced())) {
-                    $result['orphans'][$substitution->getSubstitute()->getId()->toRfc4122()][] = $substitution;
+        if ($year === null) {
+            return $result;
+        }
+
+        $open = $year === $this->centre->getActiveAcademicYear()
+            ? $this->substitutions->findOpenByCentre($this->centre)
+            : array_filter($this->substitutions->findByAcademicYear($year), static fn (TeacherSubstitution $s): bool => $s->isOpen());
+        $inYear = $open !== [] ? $this->teachers->findIdsByAcademicYear($year) : [];
+        foreach ($open as $substitution) {
+            $replaced   = $substitution->getReplaced()->getId()->toRfc4122();
+            $substitute = $substitution->getSubstitute()->getId()->toRfc4122();
+
+            $result['replaced'][$replaced]        = $substitution;
+            $result['substitutes'][$substitute][] = $substitution;
+            if (!isset($inYear[$replaced])) {
+                if (isset($inYear[$substitute])) {
+                    $result['orphans'][$substitute][] = $substitution;
+                } else {
+                    $result['unlisted'][] = $substitution;
                 }
             }
         }

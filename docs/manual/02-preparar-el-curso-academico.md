@@ -128,13 +128,19 @@ Reglas que conviene saber:
 
 - Un docente solo puede tener **un sustituto/a a la vez**, y quien está siendo sustituido no puede
   sustituir a nadie mientras tanto.
-- La sustitución no puede empezar en una fecha futura. Si el sustituto ya tenía por su cuenta lo
-  que ahora comparte con el sustituido, marca *Ya se le habían copiado cosas para esta sustitución*
-  para que también se le quite al terminar; sin marcar, se conserva.
+- La sustitución no puede empezar en una fecha futura. Para corregir desde cuándo es una que ya está
+  en marcha, repite *Sustituir* con el mismo docente y la otra fecha.
+- Si el sustituto ya tenía lo que ahora comparte con el sustituido **solo por sustituirle**, marca
+  *Ya se le habían copiado cosas para esta sustitución* para que también se le quite al terminar;
+  sin marcar, se conserva.
 - **Terminar sustitución** (cuando vuelve el sustituido) quita al sustituto/a **exactamente lo que
   se le añadió**: los perfiles y los elementos de lista. Las **responsabilidades que se le pasaron
   no se devuelven**, porque tienen un único responsable: quedan como estén y, si hace falta,
   se reasignan desde la acción, el indicador, la ficha o la auditoría. El sustituto sigue en el curso.
+- Si se **activa otro curso** con una sustitución sin terminar, **sigue en marcha**: se ve y se termina
+  desde el listado del curso nuevo. Si ninguno de los dos docentes está en él, aparece en un aviso
+  encima del listado.
+- Si **se borra la cuenta** de uno de los dos, la sustitución termina antes.
 - Si **quitas del curso** a quien estaba sustituyendo, su sustitución termina con él. Y si a él
   también le sustituía alguien, esa persona pasa a sustituir directamente al docente original
   y conserva lo heredado.
