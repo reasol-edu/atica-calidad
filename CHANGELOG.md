@@ -7,6 +7,19 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+Incluye una migración (tabla de sustituciones entre docentes): se aplica sola al actualizar.
+
+### Added
+
+- **Sustituciones entre docentes.** Quien ocupa el lugar de otro docente (una baja, un cambio de plaza) hereda lo suyo sin repetírselo
+  a mano: una copia de sus **perfiles específicos** (completos o de un elemento de lista) y de los **elementos de lista** a los que está
+  asociado, y se le **pasan sus responsabilidades vigentes** (acciones de mejora sin terminar, indicadores activos, análisis de fichas
+  abiertas y auditorías sin cerrar). La administración, la responsabilidad de calidad y la auditoría interna del centro no se heredan.
+  Se empieza con el campo «Sustituye a» al añadir, registrar o importar de Séneca a un docente, o con el botón **Sustituir** del
+  listado de docentes del centro; el listado marca quién sustituye a quién y desde cuándo. **Terminar sustitución** quita al sustituto
+  exactamente lo que se le copió (las responsabilidades que se le pasaron se quedan como están), y si quien sustituye deja el curso, su
+  sustitución termina o pasa a quien le sustituya a él. Queda anotado en el registro de actividad. **Con migración** (una tabla nueva).
+
 ## [2.23.1] - 2026-12-25
 
 Sin migraciones.

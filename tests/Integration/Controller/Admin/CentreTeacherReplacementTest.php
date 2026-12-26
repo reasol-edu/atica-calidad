@@ -1,0 +1,330 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration\Controller\Admin;
+
+use App\Entity\AcademicYear;
+use App\Entity\EducationalCentre;
+use App\Entity\ListItem;
+use App\Entity\PersonName;
+use App\Entity\SpecificProfile;
+use App\Entity\Teacher;
+use App\Entity\TeacherSubstitution;
+use App\Service\PendingImportStore;
+use App\Tests\Integration\ControllerTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+
+/**
+ * The screens of a substitution between teachers: «Sustituir» in the list, «sustituye a» when adding, registering or importing, and
+ * ending it (or the substitute leaving the year).
+ */
+final class CentreTeacherReplacementTest extends ControllerTestCase
+{
+    private EducationalCentre $centre;
+    private AcademicYear $year;
+    private Teacher $director;
+    private Teacher $ana;
+    private Teacher $ben;
+    private SpecificProfile $head;
+    private ListItem $physics;
+    private string $base;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->centre = (new EducationalCentre())->setCode('12345678')->setName('Centro')->setCity('Ciudad');
+        $this->year   = (new AcademicYear())->setName('2026-2027')->setEducationalCentre($this->centre);
+        $this->centre->setActiveAcademicYear($this->year);
+        $this->director = (new Teacher(new PersonName('Dire', 'Ctor')))->setUsername('director');
+        $this->ana      = (new Teacher(new PersonName('Ana', 'Alonso')))->setUsername('ana');
+        $this->ben      = (new Teacher(new PersonName('Ben', 'Blanco')))->setUsername('ben');
+        $this->centre->getAdmins()->add($this->director);
+        foreach ([$this->director, $this->ana, $this->ben] as $teacher) {
+            $this->year->addTeacher($teacher);
+        }
+        $this->head    = (new SpecificProfile())->setName('Jefatura')->setEducationalCentre($this->centre)->setPosition(0);
+        $this->physics = (new ListItem())->setEducationalCentre($this->centre)->setName('Física');
+        $this->head->addAssignment($this->ana);
+        $this->physics->addTeacher($this->ana);
+        $this->persist($this->centre, $this->year, $this->director, $this->ana, $this->ben, $this->head, $this->physics);
+
+        $this->base = '/centro/' . $this->centre->getId()->toRfc4122() . '/docentes-curso';
+        $this->loginAs($this->director, $this->centre);
+    }
+
+    private function csrfToken(string $id): string
+    {
+        /** @var \Symfony\Component\HttpFoundation\RequestStack $requestStack */
+        $requestStack = self::getContainer()->get('request_stack');
+        $request      = $this->client->getRequest();
+        $requestStack->push($request);
+        try {
+            $token = self::getContainer()->get('security.csrf.token_manager')->getToken($id)->getValue();
+            $request->getSession()->save();
+
+            return $token;
+        } finally {
+            $requestStack->pop();
+        }
+    }
+
+    private function id(Teacher $teacher): string
+    {
+        return $teacher->getId()->toRfc4122();
+    }
+
+    private function teacherByUsername(string $username): Teacher
+    {
+        $teacher = $this->em->getRepository(Teacher::class)->findOneBy(['username' => $username]);
+        self::assertNotNull($teacher, $username);
+
+        return $teacher;
+    }
+
+    private function hasInherited(string $username): bool
+    {
+        $teacher = $this->teacherByUsername($username);
+        $physics = $this->em->find(ListItem::class, $this->physics->getId());
+        self::assertNotNull($physics);
+
+        return $physics->hasTeacher($teacher);
+    }
+
+    private function startReplacementByPost(): void
+    {
+        $this->client->request('GET', $this->base);
+        $this->client->request('POST', $this->base . '/' . $this->id($this->ben) . '/sustituir', [
+            '_token'   => $this->csrfToken('replace_centre_teacher_' . $this->id($this->ben)),
+            'replaces' => $this->id($this->ana),
+            'starts_on' => '',
+        ]);
+    }
+
+    public function testTheReplaceFormStartsTheSubstitutionAndTheListMarksIt(): void
+    {
+        $this->client->request('GET', $this->base . '/' . $this->id($this->ben) . '/sustituir');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('select[name="replaces"]');
+
+        $this->startReplacementByPost();
+        self::assertResponseRedirects($this->base);
+        $crawler = $this->client->followRedirect();
+
+        self::assertStringContainsString('Sustituye a Ana Alonso', $crawler->filter('[data-testid="replaces"]')->text());
+        self::assertStringContainsString('Le sustituye Ben Blanco', $crawler->filter('[data-testid="replaced-by"]')->text());
+        self::assertStringContainsString('1 asignación(es) de perfil y 1 elemento(s) de lista', $crawler->filter('body')->text());
+        $this->em->clear();
+        self::assertTrue($this->hasInherited('ben'));
+        self::assertTrue($this->hasInherited('ana'), 'a copy: she keeps hers');
+    }
+
+    public function testTheReplaceFormRefusesWhatIsNotValid(): void
+    {
+        $url = $this->base . '/' . $this->id($this->ben) . '/sustituir';
+        $this->client->request('GET', $url);
+        $token = $this->csrfToken('replace_centre_teacher_' . $this->id($this->ben));
+
+        $this->client->request('POST', $url, ['_token' => $token, 'replaces' => '']);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Elige un docente del curso distinto de este.', $this->client->getResponse()->getContent() ?: '');
+
+        $this->client->request('POST', $url, ['_token' => $token, 'replaces' => $this->id($this->ben)]);
+        self::assertStringContainsString('Elige un docente del curso distinto de este.', $this->client->getResponse()->getContent() ?: '', 'not himself');
+
+        $this->client->request('POST', $url, ['_token' => $token, 'replaces' => $this->id($this->ana), 'starts_on' => 'ayer']);
+        self::assertStringContainsString('Escribe una fecha válida.', $this->client->getResponse()->getContent() ?: '');
+
+        $this->client->request('POST', $url, ['_token' => $token, 'replaces' => $this->id($this->ana), 'starts_on' => '2999-01-01']);
+        self::assertStringContainsString('La sustitución no puede empezar en una fecha futura.', $this->client->getResponse()->getContent() ?: '');
+
+        $this->client->request('POST', $url, ['_token' => 'malo', 'replaces' => $this->id($this->ana)]);
+        self::assertResponseStatusCodeSame(403);
+        $this->em->clear();
+        self::assertSame(0, $this->em->getRepository(TeacherSubstitution::class)->count([]));
+    }
+
+    public function testASubstituteCannotBeAddedForSomeoneWhoAlreadyHasOne(): void
+    {
+        $carla = (new Teacher(new PersonName('Carla', 'Campos')))->setUsername('carla');
+        $this->year->addTeacher($carla);
+        $this->persist($carla);
+        $this->startReplacementByPost();
+
+        $this->client->request('POST', $this->base . '/' . $this->id($carla) . '/sustituir', [
+            '_token'   => $this->csrfToken('replace_centre_teacher_' . $this->id($carla)),
+            'replaces' => $this->id($this->ana),
+        ]);
+
+        self::assertStringContainsString('A Ana Alonso ya le sustituye Ben Blanco.', $this->client->getResponse()->getContent() ?: '');
+    }
+
+    public function testNobodyOutsideTheYearCanBeReplacingNorReplaced(): void
+    {
+        $outsider = (new Teacher(new PersonName('Fuera', 'Del Curso')))->setUsername('fuera');
+        $this->persist($outsider);
+
+        $this->client->request('GET', $this->base . '/' . $this->id($outsider) . '/sustituir');
+        self::assertResponseStatusCodeSame(404);
+
+        $this->client->request('POST', $this->base . '/' . $this->id($this->ben) . '/sustituir', [
+            '_token'   => $this->csrfToken('replace_centre_teacher_' . $this->id($this->ben)),
+            'replaces' => $this->id($outsider),
+        ]);
+        self::assertStringContainsString('Elige un docente del curso distinto de este.', $this->client->getResponse()->getContent() ?: '');
+    }
+
+    public function testEndingTheSubstitutionTakesAwayWhatWasCopied(): void
+    {
+        $this->startReplacementByPost();
+        $this->client->request('GET', $this->base);
+
+        $this->client->request('POST', $this->base . '/' . $this->id($this->ana) . '/terminar-sustitucion', [
+            '_token' => $this->csrfToken('end_replacement_' . $this->id($this->ana)),
+        ]);
+        self::assertResponseRedirects($this->base);
+        $crawler = $this->client->followRedirect();
+
+        self::assertStringContainsString('Sustitución terminada', $crawler->filter('body')->text());
+        self::assertCount(0, $crawler->filter('[data-testid="replaced-by"]'));
+        $this->em->clear();
+        self::assertFalse($this->hasInherited('ben'));
+        self::assertTrue($this->hasInherited('ana'));
+
+        // Nobody is replacing her any more.
+        $this->client->request('POST', $this->base . '/' . $this->id($this->ana) . '/terminar-sustitucion', [
+            '_token' => $this->csrfToken('end_replacement_' . $this->id($this->ana)),
+        ]);
+        self::assertStringContainsString('no le sustituye nadie', $this->client->followRedirect()->filter('body')->text());
+
+        $this->client->request('POST', $this->base . '/' . $this->id($this->ana) . '/terminar-sustitucion', ['_token' => 'malo']);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testAddingAnExistingTeacherCanReplaceSomeone(): void
+    {
+        $carla = (new Teacher(new PersonName('Carla', 'Campos')))->setUsername('carla');
+        $this->persist($carla);
+
+        $this->client->request('GET', $this->base);
+        $this->client->request('POST', $this->base . '/añadir', [
+            '_token'   => $this->csrfToken('add_centre_teacher'),
+            'username' => 'carla',
+            'replaces' => $this->id($this->ana),
+        ]);
+
+        self::assertResponseRedirects($this->base);
+        $this->em->clear();
+        self::assertTrue($this->hasInherited('carla'));
+    }
+
+    public function testRegisteringANewTeacherCanReplaceSomeone(): void
+    {
+        $this->client->request('GET', $this->base . '/registrar?replaces=' . $this->id($this->ana));
+        self::assertSelectorTextContains('select[name="replaces"] option[selected]', 'Alonso, Ana');
+
+        $this->client->request('POST', $this->base . '/registrar', [
+            '_token'      => $this->csrfToken('register_centre_teacher'),
+            'first_name'  => 'Nuevo',
+            'last_name'   => 'Docente',
+            'username'    => 'nuevo',
+            'email'       => '',
+            'password'    => 'contraseña-larga-123',
+            'active'      => '1',
+            'auth_method' => 'local',
+            'replaces'    => $this->id($this->ana),
+        ]);
+
+        self::assertResponseRedirects($this->base);
+        $this->em->clear();
+        self::assertTrue($this->hasInherited('nuevo'));
+    }
+
+    public function testUnknownUsernameKeepsTheChosenSubstitutionOnTheWayToRegister(): void
+    {
+        $this->client->request('GET', $this->base);
+        $this->client->request('POST', $this->base . '/añadir', [
+            '_token'   => $this->csrfToken('add_centre_teacher'),
+            'username' => 'nadie',
+            'replaces' => $this->id($this->ana),
+        ]);
+
+        self::assertResponseRedirects($this->base . '/registrar?username=nadie&replaces=' . $this->id($this->ana));
+    }
+
+    public function testRemovingTheSubstituteEndsWhatTheyWereReplacing(): void
+    {
+        $this->startReplacementByPost();
+        $this->client->request('GET', $this->base);
+
+        $this->client->request('POST', $this->base . '/' . $this->id($this->ben) . '/quitar', [
+            '_token' => $this->csrfToken('remove_centre_teacher_' . $this->id($this->ben)),
+        ]);
+        $crawler = $this->client->followRedirect();
+
+        self::assertStringContainsString('También ha terminado la sustitución de Ana Alonso.', $crawler->filter('body')->text());
+        $this->em->clear();
+        self::assertSame([], $this->em->getRepository(TeacherSubstitution::class)->findBy(['endedOn' => null]));
+        self::assertFalse($this->hasInherited('ben'));
+    }
+
+    public function testTheImportPreviewOffersAndAppliesTheSubstitution(): void
+    {
+        $header = "\"Empleado/a\",\"Usuario IdEA\",\"Cuenta Google/Microsoft\"\n";
+        $crawler = $this->upload($header . "\"Campos, Carla\",\"carla\",\"\"\n\"Ana, Ana\",\"ana\",\"\"\n");
+
+        self::assertCount(1, $crawler->filter('select[name="replaces[carla]"]'), 'only whoever joins the year now');
+        self::assertCount(0, $crawler->filter('select[name="replaces[ana]"]'));
+
+        $form = $crawler->filter('form[data-controller="teacher-import-preview"]');
+        $this->client->request('POST', $this->base . '/importar', [
+            'import_confirmed' => '1',
+            'import_id'        => $form->filter('input[name="import_id"]')->attr('value'),
+            '_token'           => $form->filter('input[name="_token"]')->attr('value'),
+            'usernames'        => ['carla'],
+            'replaces'         => ['carla' => $this->id($this->ana), 'ben' => $this->id($this->ana)],
+        ]);
+
+        self::assertResponseRedirects($this->base);
+        $this->em->clear();
+        self::assertTrue($this->hasInherited('carla'));
+        self::assertFalse($this->hasInherited('ben'), 'someone not being imported cannot get a substitution through the form');
+    }
+
+    public function testNothingIsChangedWhileViewingAPastYear(): void
+    {
+        $past = (new AcademicYear())->setName('2025-2026')->setEducationalCentre($this->centre);
+        $this->persist($past);
+        $this->viewPastYear($past);
+
+        $this->client->request('POST', $this->base . '/' . $this->id($this->ben) . '/sustituir', [
+            '_token'   => 'x',
+            'replaces' => $this->id($this->ana),
+        ]);
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    private function upload(string $csv): Crawler
+    {
+        $crawler = $this->client->request('GET', $this->base . '/importar');
+        $token   = $crawler->filter('[name="_token"]')->first()->attr('value');
+
+        $tmp = tempnam(sys_get_temp_dir(), 'atica_rep_');
+        file_put_contents($tmp, $csv);
+        $result = $this->client->request('POST', $this->base . '/importar', ['_token' => $token], ['csv' => new UploadedFile($tmp, 'docentes.csv', 'text/csv', null, true)]);
+        @unlink($tmp);
+
+        return $result;
+    }
+
+    protected function tearDown(): void
+    {
+        foreach (glob(self::getContainer()->get(PendingImportStore::class)->directory() . '/teachers-*') ?: [] as $file) {
+            @unlink($file);
+        }
+
+        parent::tearDown();
+    }
+}

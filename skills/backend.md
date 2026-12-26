@@ -86,3 +86,21 @@ A name mistyped in the attribute is only noticed when a template uses it: **add 
 | `#[AsWorkflow]` / `#[Place]` / `#[Transition]` | The two state machines (`finding`, `audit`) are declarative YAML read together with the enums; the transitions are used by name in some fifteen places and the listeners subscribe by event name. Moving them into classes would rewrite all of it for no clearer result. |
 | `#[AsCronTask]` / `#[AsPeriodicTask]` | They turn the handler into the schedule and remove the message class; the schedule would no longer be readable in one file, and the handlers and their tests are built around the message classes. |
 | `#[MapEntity]` with closures / `EntityExists` | Controllers take ids and look entities up in named repository methods that apply the centre and academic year (see `skills/database.md`). |
+
+## Substitutions between teachers (`TeacherReplacement`)
+
+Ported from gestconv-plus and adapted: a `TeacherSubstitution` (per academic year, open while `endedOn` is null) records what a
+substitute inherited, as keys (`assignment:<profile>:<item|->`, `list:<item>`), so that exactly that is taken away at the end.
+
+- **Copied and undone**: `SpecificProfileAssignment` and `ListItemTeacher` of the replaced teacher in the year's centre. Neither
+  depends on the academic year (see their docblocks), so a substitution is per year but what it copies is not.
+- **Handed over, never given back**: the open responsibilities, with the same definition as `TeacherRepository::findConnectedIdsForYear()`
+  (the two must stay in step: it is what keeps the import from removing someone who answers for something). They have a single holder, so
+  they are moved with `assignTo()` / `setAnalysisResponsible()` / the audit team, and `end()` does not return them.
+- **Not inherited**: the centre-wide roles (admins, quality managers, internal auditors): they belong to the person.
+- Chains: whoever is being replaced cannot replace anyone; `endAllBy()` (the substitute leaves the year) hands their substitutions to
+  their own substitute (`handOver()`), and `withdraw()` keeps what another open substitution of the same teacher still needs.
+- The service never flushes; controllers wrap it in a transaction with a pessimistic lock on the year (two people starting a
+  substitution of the same teacher at once). The exception must not leave the transaction (it would close the EntityManager): return its
+  message instead, as `CentreTeacherController::startReplacement()` does.
+- Tests: `TeacherReplacementTest` (service, with the container service on SQLite) and `CentreTeacherReplacementTest` (screens).

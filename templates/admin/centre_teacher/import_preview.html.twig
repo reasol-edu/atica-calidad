@@ -88,6 +88,7 @@
             {% if plan is empty %}
                 <p class="px-6 py-10 text-center text-sm text-gray-500">{{ 'centre_teachers.import.preview.empty'|trans({}, 'admin') }}</p>
             {% else %}
+            <p class="px-6 pt-3 pb-3 text-xs text-gray-500">{{ 'centre_teachers.import.preview.replaces_hint'|trans({}, 'admin') }}</p>
             <div class="overflow-x-auto">
                 <table class="min-w-full text-sm">
                     <thead>
@@ -97,6 +98,7 @@
                             <th scope="col" class="px-4 py-3">{{ 'centre_teachers.import.preview.col_username'|trans({}, 'admin') }}</th>
                             <th scope="col" class="px-4 py-3">{{ 'centre_teachers.import.preview.col_email'|trans({}, 'admin') }}</th>
                             <th scope="col" class="px-4 py-3">{{ 'centre_teachers.import.preview.col_action'|trans({}, 'admin') }}</th>
+                            <th scope="col" class="px-4 py-3 min-w-52">{{ 'centre_teachers.import.preview.col_replaces'|trans({}, 'admin') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -133,6 +135,12 @@
                                         <span class="inline-flex rounded-full bg-forest-50 px-2 py-0.5 font-medium text-forest-700">{{ 'centre_teachers.import.preview.action_email'|trans({}, 'admin') }}</span>
                                     {% else %}
                                         <span>{{ 'centre_teachers.import.preview.action_none'|trans({}, 'admin') }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-2 text-xs">
+                                    {# Only whoever joins the year now can replace someone of it. #}
+                                    {% if row.status in ['new', 'add'] %}
+                                        {% include 'admin/centre_teacher/_replaces_select.html.twig' with {name: 'replaces[' ~ row.username ~ ']', year: centre.activeAcademicYear} only %}
                                     {% endif %}
                                 </td>
                             </tr>
