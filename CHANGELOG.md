@@ -7,6 +7,42 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.25.0] - 2026-12-27
+
+Incluye una migración (una columna en la tabla de sustituciones): se aplica sola al actualizar.
+
+### Added
+
+- **Página «Gestionar sustitución»**, en la fila del docente sustituido. Muestra qué tiene el sustituto/a y de dónde le viene (heredado,
+  suyo, de otras sustituciones y lo heredado que ya no tiene), permite corregir desde cuándo le sustituye y terminar la sustitución.
+  **Con migración** (una columna nueva).
+
+### Changed
+
+- **Las sustituciones entre docentes terminan con el curso académico.** Al activar otro curso se terminan las que sigan abiertas y se
+  quita lo copiado; antes se avisa de cuántas son. Si alguna continúa, se registra de nuevo en el curso nuevo. En la 2.24.1 seguían en
+  marcha.
+- **Un curso con días no lectivos o eventos no se puede eliminar** hasta que se borren, y se explica por qué. Antes daba error 500.
+- **Un centro nuevo empieza en el curso en marcha.** Creado entre enero y junio, nacía con el curso siguiente; desde julio se sigue
+  creando el que va a empezar.
+
+### Fixed
+
+- **Desactivar una cuenta cierra la sesión que tuviera abierta** y deja de enviarle avisos por correo. Antes solo impedía volver a entrar.
+- **Los enlaces de los eventos y el «Volver» de la selección de curso ya no pueden ejecutar código** (`javascript:`). Los enlaces de
+  eventos han de empezar por http:// o https://; los que no, no se muestran.
+- **Importar un calendario .ics añade todos los días de un festivo de varios**, salvo los fines de semana. Solo se guardaba el primero.
+- **Dos personas que crean a la vez una ficha, una acción de mejora o una auditoría ya no reciben el mismo código**: la segunda veía un
+  error 500.
+- **Las viñetas de los textos escritos con el editor antiguo ya no salen numeradas**, tampoco en los PDF.
+- **Repetir «Sustituir» no devuelve lo que se le hubiera quitado al sustituto/a** durante la sustitución: avisa de cuántas cosas son.
+- **Terminar una sustitución no quita lo que otra en marcha del mismo sustituto/a también le dio.**
+- **Instalación en Ubuntu con un proxy en el mismo servidor o con Cloudflare Tunnel**: la web respondía con un error 400. En una
+  instalación ya hecha, cambia en `/opt/atica-calidad/.env.local` el valor `SERVER_ADDR="127.0.0.1:8080"` por `SERVER_ADDR=":8080"` y
+  `SYMFONY_TRUSTED_PROXIES` por `"127.0.0.1,::1"`, y reinicia los servicios.
+- **Al parar o actualizar, el worker termina el envío que esté haciendo** en vez de cortarlo (Docker, Ubuntu y `start.sh`). En Ubuntu,
+  `update-ubuntu.sh` ajusta las instalaciones anteriores.
+
 ## [2.24.1] - 2026-12-26
 
 Corrige las sustituciones entre docentes de la 2.24.0. Sin migraciones.
