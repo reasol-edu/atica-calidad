@@ -13,7 +13,8 @@
     {key: 'bulk',     url: path('app_activity_bulk'),             icon: 'heroicons:queue-list',               label: 'tabs.bulk',            show: can_edit},
     {key: 'tracking', url: path('app_activity_tracking'),         icon: 'heroicons:chart-bar',                label: 'tabs.tracking',        show: can_track},
 ] %}
-<nav class="flex gap-4 overflow-x-auto border-b border-gray-200 sm:gap-6" aria-label="{{ 'tabs.aria'|trans({}, 'activity_content') }}">
+<div class="flex flex-col-reverse gap-3 border-b border-gray-200 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+<nav class="flex min-w-0 gap-4 overflow-x-auto sm:gap-6" aria-label="{{ 'tabs.aria'|trans({}, 'activity_content') }}">
     {% for item in tabs|filter(item => item.show) %}
         <a href="{{ item.url }}"
            {% if active == item.key %}aria-current="page"{% endif %}
@@ -24,3 +25,12 @@
         </a>
     {% endfor %}
 </nav>
+{% if can_edit %}
+    {# On every tab: which category it goes in is asked next (ActivityBrowserComponent::$choosingCategory). #}
+    <a href="{{ path('app_activities', {tab: 'view', new: 1}) }}"
+       class="inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl bg-forest-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-forest-700 sm:mb-1 sm:self-auto">
+        {{ ux_icon('heroicons:plus', {class: 'h-4 w-4'}) }}
+        {{ 'new_activity.button'|trans({}, 'activity_content') }}
+    </a>
+{% endif %}
+</div>

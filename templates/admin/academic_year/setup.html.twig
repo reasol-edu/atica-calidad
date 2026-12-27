@@ -112,7 +112,7 @@
                 {% endif %}
                 {% if is_granted('educational_centre.responsibilities', centre) %}
                     <div class="flex flex-wrap items-center gap-2">
-                        <a href="{{ path('app_responsibilities_lists_import_seneca_subjects', {centreId: centre.id}) }}" class="{{ steps.subjects.done ? link : button }}">
+                        <a href="{{ path('app_responsibilities_lists_import_seneca_subjects', {centreId: centre.id}) }}" class="{{ steps.subjects.done or steps.subjects.empty ? link : button }}">
                             {{ ux_icon('heroicons:arrow-up-tray', {class: 'h-4 w-4'}) }}
                             {{ 'year_setup.subjects.import'|trans({}, 'admin') }}
                         </a>
@@ -168,7 +168,7 @@
             help: steps.activities.count > 0 ? 'year_setup.activities.flagged'|trans({'%count%': steps.activities.count}, 'admin') : 'year_setup.activities.help'|trans({}, 'admin')} %}
             {% block actions %}
             {% if not steps.activities.blocked %}
-                <a href="{{ path('app_centre_year_setup_activities', {centreId: centre.id}) }}" class="{{ steps.activities.done ? link : button }}">
+                <a href="{{ path('app_centre_year_setup_activities', {centreId: centre.id}) }}" class="{{ steps.activities.done or steps.activities.empty ? link : button }}">
                     {{ ux_icon('heroicons:clipboard-document-check', {class: 'h-4 w-4'}) }}
                     {{ 'year_setup.activities.review'|trans({}, 'admin') }}
                 </a>

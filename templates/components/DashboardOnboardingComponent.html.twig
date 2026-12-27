@@ -4,9 +4,10 @@
 {% set links = {
     year:       path('app_centre_years_index', {centreId: centre.id}),
     teachers:   path('app_centre_teachers_index', {centreId: centre.id}),
-    profiles:   path('app_responsibilities_index', {centreId: centre.id}),
-    documents:  path('app_document_tree'),
-    activities: path('app_activities'),
+    profiles:   path(this.hasProfiles ? 'app_responsibilities_assignments' : 'app_responsibilities_specific_profiles', {centreId: centre.id}),
+    quality:    path('app_centre_profiles_index', {centreId: centre.id}),
+    documents:  path('app_document_tree', {tab: 'edit'}),
+    activities: path('app_activities', {tab: 'view', new: 1}),
 } %}
 <section {{ attributes }} aria-labelledby="onboarding-title" class="rounded-2xl border border-forest-200 bg-forest-50/50 shadow-xs">
     <div class="px-6 py-5 border-b border-forest-100">

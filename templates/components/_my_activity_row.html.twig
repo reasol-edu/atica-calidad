@@ -1,4 +1,5 @@
-{# item: ActivityDashboardItem; nested: inside an activity's expandable row (_my_activity_group_row), which already names the activity and its category. #}
+{# item: ActivityDashboardItem; nested: inside an activity's expandable row (_my_activity_group_row), which already names the activity and its category;
+   return: where an upload comes back to ('mine' by default, see _activity_quick_actions). #}
 {% import 'components/_activity_status.html.twig' as activity_status %}
 {% set status = item.status.value %}
 {% set completed = status == 'completed' %}
@@ -21,5 +22,5 @@
         <span class="hidden self-center sm:block">{{ activity_status.pill(status) }}</span>
     </a>
     {# The same shortcuts as the dashboard: tick off a manual activity, or send the one file it waits for. #}
-    {% include 'components/_activity_quick_actions.html.twig' with {item: item, return: 'mine', margin: 'mr-4'} only %}
+    {% include 'components/_activity_quick_actions.html.twig' with {item: item, return: return ?? 'mine', margin: 'mr-4'} only %}
 </li>

@@ -12,12 +12,16 @@ hacerlo, y cada línea lleva al sitio donde se resuelve:
 
 1. **Activar un curso académico**, de donde cuelga todo lo demás.
 2. **Incorporar al profesorado**, al menos a alguien más que a quien configura el centro.
-3. **Asignar responsabilidades** (perfiles específicos), para que las tareas lleguen a alguien.
-4. **Crear la estructura de documentos**: al menos una carpeta en el árbol documental.
-5. **Programar la primera actividad.**
+3. **Nombrar al responsable de calidad**, que es quien prepara las actividades, los documentos y las
+   responsabilidades.
+4. **Asignar responsabilidades** (perfiles específicos), para que las tareas lleguen a alguien. Si el
+   centro no tiene todavía ningún perfil específico, el enlace lleva a crearlo.
+5. **Crear la estructura de documentos**: al menos una carpeta en el árbol documental.
+6. **Programar la primera actividad.** El enlace abre ya [Nueva actividad](08-actividades.md#nueva-actividad).
 
-Los pasos hechos se tachan, la tarjeta cuenta cuántos van («2 de 5») y **desaparece sola** cuando están
-todos. El resto del profesorado no la ve.
+Los pasos hechos se tachan, la tarjeta cuenta cuántos van («2 de 6») y **desaparece sola** cuando están
+todos. El resto del profesorado no la ve. Si un centro ya montado no tiene responsable de calidad, la
+tarjeta vuelve a salir hasta que se nombre.
 
 ## Cursos académicos
 
@@ -42,7 +46,8 @@ continuación.
 
 Al principio de cada curso, lo más cómodo es seguir **Centro educativo → Cursos académicos →
 Preparar el nuevo curso**: una lista de pasos, en el orden en que conviene darlos, que se marcan
-solos cuando están hechos. Cada paso incluye su propio botón o un enlace a la página donde se hace:
+solos cuando están hechos. Los que todavía no tienen nada que comprobar (un centro sin perfiles
+asignados o sin actividades) lo dicen, **«Nada que revisar todavía»**, en lugar de salir hechos. Cada paso incluye su propio botón o un enlace a la página donde se hace:
 
 1. **Crear el curso.** El nombre del siguiente ya aparece sugerido: si el último es «2025-2026»,
    propone «2026-2027» (y «2025/26» pasaría a «2026/27»). El curso que se prepara en los pasos
@@ -59,7 +64,8 @@ solos cuando están hechos. Cada paso incluye su propio botón o un enlace a la 
    [importación de «Materias y grupos»](06-responsabilidades.md#importar-desde-seneca) del curso nuevo,
    que los pone al día. El paso lista las materias o grupos que siguen a nombre de un docente que ya no
    está en el curso (su nombre y la ruta del elemento, como «Materia › 1º ESO › Física y Química»); se resuelve importando o con **Quitar docentes
-   fuera de curso** en el catálogo. Si el centro no asocia docentes a las materias, sale hecho.
+   fuera de curso** en el catálogo. Si el centro no asocia docentes a las materias, sale
+   como «Nada que revisar todavía».
 5. **Días no lectivos.** Sin ellos, los recordatorios por correo se envían también en vacaciones y
    festivos.
 6. **Asignación de perfiles.** Los perfiles y sus asignaciones pasan de un curso a otro. Este paso

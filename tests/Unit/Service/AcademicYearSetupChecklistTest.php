@@ -34,6 +34,7 @@ final class AcademicYearSetupChecklistTest extends TestCase
             $this->createStub(ActivityYearReviewBuilder::class),
             new MockClock('2026-06-20'),
             $this->createStub(\App\Repository\ListItemRepository::class),
+            $this->createStub(\App\Repository\ActivityRepository::class),
         );
     }
 

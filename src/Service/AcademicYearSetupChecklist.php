@@ -11,6 +11,7 @@ use App\Model\AcademicYearSetupStep;
 use App\Entity\ListItem;
 use App\Entity\Teacher;
 use App\Repository\AcademicYearRepository;
+use App\Repository\ActivityRepository;
 use App\Repository\ListItemRepository;
 use App\Repository\NonWorkingDayRepository;
 use App\Repository\SpecificProfileAssignmentRepository;
@@ -43,6 +44,7 @@ final class AcademicYearSetupChecklist
         private readonly ActivityYearReviewBuilder $activityReview,
         private readonly ClockInterface $clock,
         private readonly ListItemRepository $items,
+        private readonly ActivityRepository $activities,
     ) {}
 
     /** The year being prepared: the latest one by name ("2026-2027" sorts after "2025-2026"), if any. */
@@ -103,14 +105,19 @@ final class AcademicYearSetupChecklist
         $subjects = $target === null || $teachers === 0 ? 0 : \count($staleSubjects ?? $this->staleSubjectTeachers($centre, $target));
         $flagged  = $target === null || $teachers === 0 ? 0 : $this->activityReview->countWithIssues($centre, $target);
 
+        $ready    = $active && $teachers > 0;
+        $noOneTeaches  = $ready && !$this->hasSubjectTeachers($centre);
+        $noAssignments = $ready && $this->assignments->findAllForCentre($centre) === [];
+        $noActivities  = $ready && $this->activities->findAllByCentre($centre, true) === [];
+
         return [
             new AcademicYearSetupStep(self::STEP_CREATE, $target !== null),
             new AcademicYearSetupStep(self::STEP_ACTIVATE, $active, blocked: $target === null),
             new AcademicYearSetupStep(self::STEP_TEACHERS, $teachers > 0, $teachers, blocked: !$active),
-            new AcademicYearSetupStep(self::STEP_SUBJECTS, $teachers > 0 && $subjects === 0, $subjects, blocked: !$active || $teachers === 0),
+            new AcademicYearSetupStep(self::STEP_SUBJECTS, $teachers > 0 && $subjects === 0 && !$noOneTeaches, $subjects, blocked: !$ready, empty: $noOneTeaches),
             new AcademicYearSetupStep(self::STEP_DAYS, $days > 0, $days, blocked: !$active),
-            new AcademicYearSetupStep(self::STEP_ASSIGNMENTS, $teachers > 0 && $stale === 0, $stale, blocked: !$active || $teachers === 0),
-            new AcademicYearSetupStep(self::STEP_ACTIVITIES, $teachers > 0 && $flagged === 0, $flagged, blocked: !$active || $teachers === 0),
+            new AcademicYearSetupStep(self::STEP_ASSIGNMENTS, $teachers > 0 && $stale === 0 && !$noAssignments, $stale, blocked: !$ready, empty: $noAssignments),
+            new AcademicYearSetupStep(self::STEP_ACTIVITIES, $teachers > 0 && $flagged === 0 && !$noActivities, $flagged, blocked: !$ready, empty: $noActivities),
         ];
     }
 
@@ -143,6 +150,18 @@ final class AcademicYearSetupChecklist
         usort($found, static fn (array $a, array $b): int => strnatcasecmp($a['path'], $b['path']));
 
         return $found;
+    }
+
+    /** Whether the catalogue says who teaches anything: a centre may well not associate teachers. */
+    private function hasSubjectTeachers(EducationalCentre $centre): bool
+    {
+        foreach ($this->items->findAllInTree($centre) as $item) {
+            if ($item->getTeachers() !== []) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

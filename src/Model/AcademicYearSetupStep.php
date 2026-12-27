@@ -15,5 +15,7 @@ final readonly class AcademicYearSetupStep
         public int $count = 0,
         /** An earlier step has to be done first. */
         public bool $blocked = false,
+        /** There is nothing to check yet (no assignments, no activities…): neither done nor to do. */
+        public bool $empty = false,
     ) {}
 }

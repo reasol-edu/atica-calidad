@@ -188,6 +188,7 @@ class EducationalCentreController extends AbstractController
                 $centre->setActiveAcademicYear(null);
                 $this->em->flush();
                 foreach ($this->years->findByCentreOrderedByName($centre) as $year) {
+                    $this->years->deleteCalendarOf($year);
                     $this->em->remove($year);
                 }
                 $this->em->remove($centre);

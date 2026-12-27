@@ -8,6 +8,7 @@ use App\Entity\EducationalCentre;
 use App\Entity\Teacher;
 use App\Model\ActivityDashboardSummary;
 use App\Model\AgendaEntry;
+use App\Model\AgendaLine;
 use App\Repository\ActivityRepository;
 use App\Service\ActivityDashboardSummaryBuilder;
 use App\Service\OwnCompletionManager;
@@ -68,18 +69,20 @@ class DashboardActivitySummaryComponent extends AbstractController
 
     /**
      * What to do now, activities and "Mejora continua" tasks in one list (TeacherAgendaBuilder):
-     * the first MAX_AGENDA lines, how many more there are, how many of all are overdue, and
+     * the first MAX_AGENDA lines (an activity owed several times is one line), how many more things to do there are, how many of all are overdue, and
      * whether any is a task (to link to the quality hub).
      *
-     * @return array{entries: list<AgendaEntry>, hidden: int, overdue: int, hasTasks: bool}
+     * @return array{lines: list<AgendaLine>, hidden: int, overdue: int, hasTasks: bool}
      */
     public function getAgenda(): array
     {
         $all = $this->agenda->build($this->teacher(), $this->centre);
 
+        $lines = \array_slice(AgendaLine::fold($all), 0, self::MAX_AGENDA);
+
         return [
-            'entries'  => \array_slice($all, 0, self::MAX_AGENDA),
-            'hidden'   => max(0, \count($all) - self::MAX_AGENDA),
+            'lines'    => $lines,
+            'hidden'   => \count($all) - array_sum(array_map(static fn (AgendaLine $l): int => $l->count(), $lines)),
             'overdue'  => \count(array_filter($all, static fn (AgendaEntry $e): bool => $e->bucket === AgendaEntry::OVERDUE)),
             'hasTasks' => array_filter($all, static fn (AgendaEntry $e): bool => $e->task !== null) !== [],
         ];

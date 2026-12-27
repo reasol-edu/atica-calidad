@@ -32,7 +32,7 @@
         {% if this.lastDone is not null %}
             {% include 'components/_activity_done_undo.html.twig' with {done: this.lastDone} only %}
         {% endif %}
-        {% if summary.total == 0 and agenda.entries is empty %}
+        {% if summary.total == 0 and agenda.lines is empty %}
             <p class="text-sm text-gray-500">{{ 'activities.none'|trans({}, 'dashboard') }}</p>
         {% else %}
             {# ── Overall progress, in one line ───────────────────────────────── #}
@@ -46,16 +46,16 @@
                 <p class="mt-1.5 text-xs text-gray-500">
                     {{ 'activities.progress'|trans({'%done%': summary.completed, '%total%': summary.total, '%percent%': summary.completionPercentage}, 'dashboard') }}
                     {%- if summary.inReview > 0 %} · {{ 'activities.in_review'|trans({'%count%': summary.inReview}, 'dashboard') }}{% endif %}
-                    {%- if summary.overdue > 0 %} · <span class="font-semibold text-red-600">{{ 'activities.overdue'|trans({'%count%': summary.overdue}, 'dashboard') }}</span>{% endif %}
                 </p>
             </div>
             {% endif %}
 
             {# ── What to do now: activities and tasks together ───────────────── #}
-            {% if agenda.entries is not empty %}
+            {% if agenda.lines is not empty %}
                 <div class="-mx-6 space-y-1">
                     {% set current = null %}
-                    {% for entry in agenda.entries %}
+                    {% for line in agenda.lines %}
+                        {% set entry = line.first %}
                         {% if entry.bucket != current %}
                             {% if current is not null %}</ul>{% endif %}
                             {% set current = entry.bucket %}
@@ -64,7 +64,33 @@
                             </h3>
                             <ul class="divide-y divide-gray-100">
                         {% endif %}
-                        {% if entry.activity is not null %}
+                        {% if line.count > 1 %}
+                            {# The same activity owed several times: one line that unfolds, as in "Mis actividades". #}
+                            {% set item = entry.activity %}
+                            {% set status = item.status.value %}
+                            <li>
+                                <details class="group/obligations">
+                                    <summary class="flex cursor-pointer list-none items-start gap-3 px-6 py-3 transition-colors {{ activity_status.row_bg(status) }} [&::-webkit-details-marker]:hidden">
+                                        <span class="mt-0.5">{{ activity_status.icon(status) }}</span>
+                                        <span class="min-w-0 flex-1">
+                                            <span class="flex items-center gap-2 text-sm font-medium text-gray-900">
+                                                <span class="line-clamp-2 sm:line-clamp-1">{{ item.activity.title }}</span>
+                                                <span class="shrink-0 rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-gray-600 ring-1 ring-gray-200">{{ 'activities.agenda.several'|trans({'%count%': line.count}, 'dashboard') }}</span>
+                                            </span>
+                                            <span class="block line-clamp-2 text-xs text-gray-500 sm:line-clamp-1">{{ item.categoryPath }} · {{ activity_status.detail(item) }}</span>
+                                            <span class="mt-1 inline-block sm:hidden">{{ activity_status.pill(status) }}</span>
+                                        </span>
+                                        <span class="hidden self-center sm:block">{{ activity_status.pill(status) }}</span>
+                                        <span class="self-center text-gray-400 transition-transform group-open/obligations:rotate-180">{{ ux_icon('heroicons:chevron-down', {class: 'h-4 w-4'}) }}</span>
+                                    </summary>
+                                    <ul class="divide-y divide-gray-100 border-t border-gray-100 bg-white pl-8">
+                                        {% for nested in line.entries %}
+                                            {% include 'components/_my_activity_row.html.twig' with {item: nested.activity, nested: true, return: 'dashboard'} only %}
+                                        {% endfor %}
+                                    </ul>
+                                </details>
+                            </li>
+                        {% elseif entry.activity is not null %}
                             {% set item = entry.activity %}
                             {% set status = item.status.value %}
                             <li class="flex items-stretch transition-colors {{ activity_status.row_bg(status) }}">
