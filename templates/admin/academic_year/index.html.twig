@@ -49,11 +49,16 @@
                             {# Set active #}
                             {% if not centre.activeAcademicYear or centre.activeAcademicYear.id != year.id %}
                                 <form method="post"
-                                      action="{{ path('app_centre_years_activate', {centreId: centre.id, yearId: year.id}) }}">
+                                      action="{{ path('app_centre_years_activate', {centreId: centre.id, yearId: year.id}) }}"
+                                      {% if openSubstitutions > 0 %}
+                                      class="js-confirm-form"
+                                      data-confirm-label="{{ 'years.action.set_active'|trans({}, 'admin')|e('html_attr') }}"
+                                      data-confirm="{{ ('years.activate_confirm'|trans({'%name%': year.name}, 'admin') ~ ' ' ~ 'years.activate_ends_substitutions'|trans({'%count%': openSubstitutions}, 'admin'))|e('html_attr') }}"
+                                      {% endif %}>
                                     <input type="hidden" name="_token"
                                            value="{{ csrf_token('activate_year_' ~ year.id) }}">
                                     <button type="submit"
-                                            class="inline-flex items-center gap-1 rounded-lg border border-green-200 px-2.5 py-1.5
+                                            class="{{ openSubstitutions > 0 ? 'js-confirm-trigger ' }}inline-flex items-center gap-1 rounded-lg border border-green-200 px-2.5 py-1.5
                                                    text-xs font-medium text-green-700 hover:bg-green-50 hover:border-green-300 transition-colors">
                                         {{ ux_icon('heroicons:check-circle', {class: 'h-3.5 w-3.5'}) }}
                                         {{ 'years.action.set_active'|trans({}, 'admin') }}

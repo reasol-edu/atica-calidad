@@ -53,10 +53,10 @@ class TeacherCentreListComponent extends AbstractController
 
     /**
      * The substitutions going on, to mark them on the rows: who replaces each teacher and whom each one replaces. In the active year,
-     * all those of the centre: one that started in an earlier year is still going on until it is ended.
+     * all those of the centre: version 2.24 did not end them with their year, and one left open then still has to be ended.
      *
-     * `orphans` are those of teachers no longer in the year: they have no row, so they are ended from the substitute's. `unlisted`, those
-     * of which neither teacher is in the year.
+     * `orphans` are those of teachers no longer in the year: they have no row, so they are managed from the substitute's. `unlisted`,
+     * those of which neither teacher is in the year (only one of those left open by version 2.24).
      *
      * @return array{replaced: array<string, TeacherSubstitution>, substitutes: array<string, list<TeacherSubstitution>>, orphans: array<string, list<TeacherSubstitution>>, unlisted: list<TeacherSubstitution>} by teacher id
      */

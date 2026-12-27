@@ -44,8 +44,8 @@ class TeacherSubstitutionRepository extends ServiceEntityRepository
     }
 
     /**
-     * The substitutions going on in a centre, whatever the academic year they started in: what they copied does not depend on the
-     * year, so one left open when a new year is activated is still going on.
+     * The substitutions going on in a centre. They end with their year (AcademicYearActivator), so they are those of the active one; the
+     * year is not asked for because version 2.24 left them open, and what they copied does not depend on the year.
      *
      * @return list<TeacherSubstitution>
      */

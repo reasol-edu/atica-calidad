@@ -12,7 +12,8 @@ use Symfony\Component\Uid\Uuid;
 use function Symfony\Component\Clock\now;
 
 /**
- * One teacher takes over from another in an academic year, from a day until it is ended. It records what was added to the substitute
+ * One teacher takes over from another in an academic year, from a day until it is ended, by hand or because another year is activated
+ * ({@see \App\Service\AcademicYearActivator}). It records what was added to the substitute
  * (profile assignments and list-item associations) so exactly that can be taken away again when it ends
  * ({@see \App\Service\TeacherReplacement}).
  */
@@ -56,6 +57,15 @@ class TeacherSubstitution
     #[ORM\Column(type: Types::JSON)]
     private array $inherited = [];
 
+    /**
+     * What the substitute had been given and lost before the end, and the day (Y-m-d), by key. It is not taken away at the end (given
+     * again, it is theirs) nor given back when the substitution is started again.
+     *
+     * @var array<string, string>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $lost = null;
+
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Teacher $createdBy;
@@ -85,14 +95,6 @@ class TeacherSubstitution
     public function getAcademicYear(): AcademicYear
     {
         return $this->academicYear;
-    }
-
-    /** The year it started in is going to be deleted: it goes on in another one of the same centre. */
-    public function moveTo(AcademicYear $year): static
-    {
-        $this->academicYear = $year;
-
-        return $this;
     }
 
     public function getReplaced(): Teacher
@@ -141,10 +143,18 @@ class TeacherSubstitution
         return $this;
     }
 
-    /** @param list<string> $keys what the substitute no longer has because of this substitution */
-    public function removeInherited(array $keys): static
+    /** @return array<string, string> what was inherited and the substitute no longer has, and since what day (Y-m-d) */
+    public function getLost(): array
     {
-        $this->inherited = array_values(array_diff($this->inherited, $keys));
+        return $this->lost ?? [];
+    }
+
+    /** @param list<string> $keys what the substitute no longer has; those that were not inherited are ignored */
+    public function markLost(array $keys, \DateTimeImmutable $day): static
+    {
+        $lost            = array_values(array_intersect($this->inherited, $keys));
+        $this->inherited = array_values(array_diff($this->inherited, $lost));
+        $this->lost      = array_merge($this->lost ?? [], array_fill_keys($lost, $day->format('Y-m-d'))) ?: null;
 
         return $this;
     }
@@ -153,6 +163,7 @@ class TeacherSubstitution
     public function addInherited(array $keys): static
     {
         $this->inherited = array_values(array_unique([...$this->inherited, ...$keys]));
+        $this->lost      = array_diff_key($this->lost ?? [], array_flip($keys)) ?: null;
 
         return $this;
     }

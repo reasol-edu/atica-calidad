@@ -7,10 +7,15 @@ namespace App\Controller\Admin;
 use App\Controller\TranslatorTrait;
 use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
+use App\Entity\Teacher;
 use App\Repository\AcademicYearRepository;
 use App\Repository\EducationalCentreRepository;
+use App\Repository\NonWorkingDayRepository;
+use App\Repository\SchoolEventRepository;
 use App\Repository\TeacherSubstitutionRepository;
 use App\Security\Voter\EducationalCentreVoter;
+use App\Service\AcademicYearActivator;
+use App\Service\TeacherReplacement;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,6 +27,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class AcademicYearController extends AbstractController
 {
     use TranslatorTrait;
+    use YearActivationFlashTrait;
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -29,6 +35,10 @@ class AcademicYearController extends AbstractController
         private readonly AcademicYearRepository $years,
         private readonly TranslatorInterface $translator,
         private readonly TeacherSubstitutionRepository $substitutions,
+        private readonly NonWorkingDayRepository $nonWorkingDays,
+        private readonly SchoolEventRepository $events,
+        private readonly TeacherReplacement $replacement,
+        private readonly AcademicYearActivator $activator,
     ) {}
 
     #[Route('', name: 'app_centre_years_index')]
@@ -39,6 +49,8 @@ class AcademicYearController extends AbstractController
         return $this->render('admin/academic_year/index.html.twig', [
             'centre' => $centre,
             'years'  => $this->years->findByCentreOrderedByName($centre),
+            // They will end when another year is activated: it is said before.
+            'openSubstitutions' => \count($this->substitutions->findOpenByCentre($centre)),
         ]);
     }
 
@@ -121,20 +133,26 @@ class AcademicYearController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $active = $centre->getActiveAcademicYear();
-        if ($active === $year) {
+        $days   = $this->nonWorkingDays->count(['academicYear' => $year]);
+        $events = $this->events->count(['academicYear' => $year]);
+        if ($centre->getActiveAcademicYear() === $year) {
             $this->addFlash('error', $this->t('year.flash.delete_active_error'));
+        } elseif ($days + $events > 0) {
+            // They hold the year by a foreign key: say which, rather than failing.
+            $this->addFlash('error', $this->translator->trans('year.flash.delete_has_data', ['%name%' => $year->getName(), '%days%' => $days, '%events%' => $events], 'admin'));
         } else {
-            // A substitution still going on would be deleted with its year, and with it the record of what has to be taken away from the
-            // substitute when it ends: it goes on in the active year.
-            foreach ($this->substitutions->findOpenByCentre($centre) as $substitution) {
-                if ($active !== null && $substitution->getAcademicYear() === $year) {
-                    $substitution->moveTo($active);
+            $user = $this->getUser();
+            $this->em->wrapInTransaction(function () use ($centre, $year, $user): void {
+                // One left open by an earlier version, which did not end them with the year: the record of what has to be taken away
+                // from the substitute would be deleted with it.
+                foreach ($this->substitutions->findOpenByCentre($centre) as $substitution) {
+                    if ($substitution->getAcademicYear() === $year) {
+                        $this->replacement->end($substitution->getReplaced(), $year, $user instanceof Teacher ? $user : null);
+                        $this->em->flush();
+                    }
                 }
-            }
-            $this->em->flush();
-            $this->em->remove($year);
-            $this->em->flush();
+                $this->em->remove($year);
+            });
             $this->addFlash('success', $this->t('year.flash.deleted'));
         }
 
@@ -155,10 +173,8 @@ class AcademicYearController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $centre->setActiveAcademicYear($year);
-        $this->em->flush();
-
-        $this->addFlash('success', $this->t('year.flash.activated'));
+        $user = $this->getUser();
+        $this->flashActivation($this->activator->activate($centre, $year, $user instanceof Teacher ? $user : null));
 
         return $this->redirectToRoute('app_centre_years_index', ['centreId' => $centreId]);
     }

@@ -1,0 +1,110 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% set replaced = substitution.replaced %}
+{% set substitute = substitution.substitute %}
+{% set names = {'%name%': replaced.name.full(), '%substitute%': substitute.name.full()} %}
+
+{% block title %}{{ 'centre_teachers.replacement.manage'|trans({}, 'admin') }} · {{ centre.name }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="px-6 py-8 max-w-4xl mx-auto">
+
+    <div class="mb-6">
+        <div class="flex items-center gap-2 text-sm text-gray-500 mb-1 flex-wrap">
+            {% include 'components/_breadcrumb_home.html.twig' %}
+            <a href="{{ path('app_centre_index', {centreId: centre.id}) }}" class="hover:text-forest-600 transition-colors">{{ 'educational_centre'|trans({}, 'navigation') }}</a>
+            {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4 shrink-0'}) }}
+            <a href="{{ path('app_centre_teachers_index', {centreId: centre.id}) }}" class="hover:text-forest-600 transition-colors">{{ 'centre_teachers.title'|trans({}, 'admin') }}</a>
+            {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4 shrink-0'}) }}
+        </div>
+        <h1 class="text-2xl font-bold text-gray-900">{{ 'centre_teachers.replacement.manage'|trans({}, 'admin') }}</h1>
+        <p class="mt-1 text-sm text-gray-700" data-testid="replacement-summary">{{ 'centre_teachers.manage.summary'|trans(names|merge({'%date%': substitution.startsOn|date('d/m/Y')}), 'admin') }}</p>
+        {% if next %}
+            <p class="mt-1 text-sm text-amber-700">
+                {{ 'centre_teachers.manage.next'|trans({'%substitute%': substitute.name.full(), '%name%': next.substitute.name.full()}, 'admin') }}
+                <a href="{{ path('app_centre_teachers_replacement', {centreId: centre.id, teacherId: substitute.id}) }}" class="font-medium underline hover:no-underline">{{ 'centre_teachers.manage.next_link'|trans({}, 'admin') }}</a>
+            </p>
+        {% endif %}
+    </div>
+
+    <section class="mb-6 rounded-2xl border border-gray-200 bg-white shadow-xs">
+        <form method="post" class="px-6 py-5">
+            <input type="hidden" name="_token" value="{{ csrf_token('change_replacement_' ~ replaced.id) }}">
+            <label for="replacement-starts-on" class="block text-sm font-medium text-gray-700 mb-1.5">{{ 'centre_teachers.replace.starts_on'|trans({}, 'admin') }}</label>
+            <div class="flex flex-wrap items-center gap-3">
+                <input type="date" id="replacement-starts-on" name="starts_on" value="{{ startsOn }}" max="{{ today }}" required
+                       {% if error %}aria-invalid="true" aria-describedby="replacement-starts-on-error"{% endif %}
+                       class="block w-full sm:w-auto rounded-xl border border-gray-200 bg-gray-50 py-2.5 px-3.5 text-sm text-gray-900
+                              focus:border-forest-500 focus:bg-white focus:outline-none focus:ring-3 focus:ring-forest-500/20 transition-colors">
+                <button type="submit"
+                        class="inline-flex items-center gap-2 rounded-xl bg-forest-600 px-4 py-2.5 text-sm font-semibold text-white
+                               hover:bg-forest-700 transition-colors shadow-xs">
+                    {{ ux_icon('heroicons:calendar-days', {class: 'h-4 w-4'}) }}
+                    {{ 'centre_teachers.manage.change_date'|trans({}, 'admin') }}
+                </button>
+            </div>
+            {% if error %}
+                <p id="replacement-starts-on-error" class="mt-1.5 text-xs text-red-600">{{ error }}</p>
+            {% endif %}
+            <p class="mt-1.5 text-xs text-gray-500">{{ 'centre_teachers.manage.date_help'|trans({}, 'admin') }}</p>
+        </form>
+    </section>
+
+    <h2 class="mb-3 text-lg font-semibold text-gray-900">{{ 'centre_teachers.manage.breakdown'|trans(names, 'admin') }}</h2>
+    {# What was inherited, usually the longest, in its own column; the rest stacked in the other. #}
+    <div class="mb-6 grid items-start gap-4 md:grid-cols-2">
+        {% for sources in [['inherited'], ['own', 'lost', 'others']] %}
+        <div class="space-y-4">
+        {% for source in sources %}
+            {% set items = breakdown[source] %}
+            {% if items is not empty or source != 'others' %}
+                <section class="rounded-2xl border border-gray-200 bg-white px-6 py-5 shadow-xs" data-testid="breakdown-{{ source }}">
+                    <h3 class="text-sm font-semibold text-gray-900">{{ ('centre_teachers.manage.' ~ source)|trans({}, 'admin') }} <span class="font-normal text-gray-500">({{ items|length }})</span></h3>
+                    <p class="mt-0.5 text-xs text-gray-500">{{ ('centre_teachers.manage.' ~ source ~ '_help')|trans(names, 'admin') }}</p>
+                    {% if items is empty %}
+                        <p class="mt-3 text-sm text-gray-500">{{ 'centre_teachers.manage.none'|trans({}, 'admin') }}</p>
+                    {% else %}
+                        <ul class="mt-3 space-y-2">
+                            {% for item in items %}
+                                <li class="text-sm text-gray-800">
+                                    <span class="text-xs text-gray-500">{{ (item.isProfile ? 'centre_teachers.manage.kind.profile' : 'centre_teachers.manage.kind.list')|trans({}, 'admin') }}</span>
+                                    {{ item.label }}
+                                    {% if item.from %}<span class="block text-xs text-gray-500">{{ 'centre_teachers.manage.from'|trans({'%name%': item.from.name.full()}, 'admin') }}</span>{% endif %}
+                                    {% if item.lostOn %}<span class="block text-xs text-gray-500">{{ 'centre_teachers.manage.lost_on'|trans({'%date%': item.lostOn|date('d/m/Y')}, 'admin') }}</span>{% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </section>
+            {% endif %}
+        {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <section class="rounded-2xl border border-amber-200 bg-white px-6 py-5 shadow-xs">
+        <h2 class="text-sm font-semibold text-gray-900">{{ 'centre_teachers.replacement.end'|trans({}, 'admin') }}</h2>
+        <p class="mt-1 text-sm text-gray-600">{{ 'centre_teachers.manage.end_help'|trans(names, 'admin') }}</p>
+        <div class="mt-4 flex flex-wrap items-center justify-end gap-3">
+            <a href="{{ path('app_centre_teachers_index', {centreId: centre.id}) }}"
+               class="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+                {{ 'centre_teachers.manage.back'|trans({}, 'admin') }}
+            </a>
+            <form method="post"
+                  action="{{ path('app_centre_teachers_end_replacement', {centreId: centre.id, teacherId: replaced.id}) }}"
+                  class="js-confirm-form"
+                  data-confirm-label="{{ 'centre_teachers.replacement.end'|trans({}, 'admin')|e('html_attr') }}"
+                  data-confirm="{{ 'centre_teachers.replacement.end_confirm'|trans(names, 'admin')|e('html_attr') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('end_replacement_' ~ replaced.id) }}">
+                <button type="submit"
+                        class="js-confirm-trigger inline-flex items-center gap-2 rounded-xl border border-amber-300 px-4 py-2.5 text-sm font-semibold
+                               text-amber-700 hover:bg-amber-50 transition-colors">
+                    {{ ux_icon('heroicons:arrow-uturn-left', {class: 'h-4 w-4 shrink-0'}) }}
+                    {{ 'centre_teachers.replacement.end'|trans({}, 'admin') }}
+                </button>
+            </form>
+        </div>
+    </section>
+
+</div>
+{% endblock %}

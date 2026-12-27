@@ -12,16 +12,20 @@ use App\Service\TeacherReplacement;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Events;
+use Symfony\Component\Clock\ClockInterface;
 
 /**
  * When a teacher loses a profile assignment or a list item (taken away by hand, by an import…), the substitutions they are doing
- * forget they had copied it: if it is given back to them later, it is on their own account and ending the substitution must not take
+ * record it as lost: if it is given back to them later, it is on their own account and ending the substitution must not take
  * it away. Here and not in each of the many screens that take assignments away.
  */
 #[AsDoctrineListener(event: Events::onFlush)]
 final class InheritedAssignmentListener
 {
-    public function __construct(private readonly TeacherSubstitutionRepository $substitutions) {}
+    public function __construct(
+        private readonly TeacherSubstitutionRepository $substitutions,
+        private readonly ClockInterface $clock,
+    ) {}
 
     public function onFlush(OnFlushEventArgs $args): void
     {
@@ -49,7 +53,7 @@ final class InheritedAssignmentListener
             foreach ($this->substitutions->findOpenByCentre($centre) as $substitution) {
                 $keys = $lost[$substitution->getSubstitute()->getId()->toRfc4122()] ?? [];
                 if (array_intersect($keys, $substitution->getInherited()) !== []) {
-                    $substitution->removeInherited($keys);
+                    $substitution->markLost($keys, $this->clock->now());
                     $uow->recomputeSingleEntityChangeSet($em->getClassMetadata(TeacherSubstitution::class), $substitution);
                 }
             }

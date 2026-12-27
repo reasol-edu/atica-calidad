@@ -380,40 +380,149 @@ final class CentreTeacherReplacementTest extends ControllerTestCase
         self::assertResponseRedirects($years);
     }
 
-    public function testASubstitutionLeftOpenIsStillThereAndCanBeEndedInTheNewYear(): void
+    public function testActivatingAnotherYearEndsTheOpenSubstitutions(): void
     {
         $this->startReplacementByPost();
         $this->activateNewYear([$this->director, $this->ana, $this->ben]);
 
-        $crawler = $this->client->request('GET', $this->base);
-        self::assertCount(1, $crawler->filter('[data-testid="replaced-by"]'));
-        self::assertCount(0, $crawler->filter('[data-testid="unlisted-substitutions"]'));
-
-        // Its first year is deleted: it goes on.
-        $years = '/centro/' . $this->centre->getId()->toRfc4122() . '/cursos';
-        $this->client->request('POST', $years . '/' . $this->year->getId()->toRfc4122() . '/eliminar', [
-            '_token' => $this->csrfToken('delete_year_' . $this->year->getId()->toRfc4122()),
-        ]);
+        self::assertStringContainsString('Ha terminado 1 sustitución', $this->client->followRedirect()->filter('body')->text());
         $this->em->clear();
-        self::assertSame(['ana>ben'], $this->open());
+        self::assertSame([], $this->open());
+        self::assertFalse($this->hasInherited('ben'), 'what was copied goes away');
+        self::assertTrue($this->hasInherited('ana'));
+        self::assertCount(0, $this->client->request('GET', $this->base)->filter('[data-testid="replaced-by"]'));
+    }
 
-        $this->client->request('POST', $this->base . '/' . $this->id($this->ana) . '/terminar-sustitucion', [
-            '_token' => $this->csrfToken('end_replacement_' . $this->id($this->ana)),
-        ]);
+    public function testActivatingAYearAsksFirstOnlyWhenThereAreOpenSubstitutions(): void
+    {
+        $this->persist((new AcademicYear())->setName('2027-2028')->setEducationalCentre($this->centre));
+        $years = '/centro/' . $this->centre->getId()->toRfc4122() . '/cursos';
+        $ends  = 'Terminará 1 sustitución';
+
+        self::assertCount(0, $this->client->request('GET', $years)->filter('form[action$="/activar"][data-confirm]'));
+        self::assertStringNotContainsString($ends, (string) $this->client->request('GET', $years . '/preparar')->filter('form[action$="/activar"]')->attr('data-confirm'));
+
+        $this->startReplacementByPost();
+
+        self::assertStringContainsString($ends, (string) $this->client->request('GET', $years)->filter('form[action$="/activar"]')->attr('data-confirm'));
+        self::assertStringContainsString($ends, (string) $this->client->request('GET', $years . '/preparar')->filter('form[action$="/activar"]')->attr('data-confirm'));
+    }
+
+    public function testActivatingFromTheChecklistEndsThemToo(): void
+    {
+        $this->persist((new AcademicYear())->setName('2027-2028')->setEducationalCentre($this->centre));
+        $this->startReplacementByPost();
+        $setup = '/centro/' . $this->centre->getId()->toRfc4122() . '/cursos/preparar';
+        $form  = $this->client->request('GET', $setup)->filter('form[action$="/activar"]');
+
+        $this->client->request('POST', $setup . '/activar', ['_token' => $form->filter('input[name="_token"]')->attr('value')]);
+
+        self::assertResponseRedirects($setup);
         $this->em->clear();
         self::assertSame([], $this->open());
         self::assertFalse($this->hasInherited('ben'));
     }
 
-    public function testASubstitutionOfTeachersNoLongerInTheYearIsShownApart(): void
+    /** Version 2.24 did not end them with their year. */
+    private function leaveItOpenInAnOldYear(): AcademicYear
     {
         $this->startReplacementByPost();
-        $this->activateNewYear([$this->director]);
+        $this->em->clear();
+        $centre = $this->em->find(EducationalCentre::class, $this->centre->getId());
+        self::assertNotNull($centre);
+        $old  = $centre->getActiveAcademicYear();
+        $next = (new AcademicYear())->setName('2027-2028')->setEducationalCentre($centre);
+        $next->addTeacher($this->teacherByUsername('director'));
+        $centre->setActiveAcademicYear($next);
+        $this->persist($next, $centre);
+        self::assertNotNull($old);
 
-        $crawler = $this->client->request('GET', $this->base);
+        return $old;
+    }
 
-        self::assertStringContainsString('Ben Blanco sustituye a Ana Alonso', $crawler->filter('[data-testid="unlisted-substitutions"]')->text());
-        self::assertCount(1, $crawler->filter('form[action$="/' . $this->id($this->ana) . '/terminar-sustitucion"]'));
+    public function testOneLeftOpenByAnEarlierVersionIsShownApartAndCanBeManaged(): void
+    {
+        $this->leaveItOpenInAnOldYear();
+
+        $notice = $this->client->request('GET', $this->base)->filter('[data-testid="unlisted-substitutions"]');
+        self::assertStringContainsString('Ben Blanco sustituye a Ana Alonso', $notice->text());
+
+        $this->client->request('GET', (string) $notice->filter('a')->attr('href'));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-testid="replacement-summary"]', 'Ben Blanco sustituye a Ana Alonso');
+    }
+
+    public function testDeletingItsYearEndsOneLeftOpenByAnEarlierVersion(): void
+    {
+        $old   = $this->leaveItOpenInAnOldYear();
+        $years = '/centro/' . $this->centre->getId()->toRfc4122() . '/cursos';
+        $this->client->request('GET', $years);
+        $this->client->request('POST', $years . '/' . $old->getId()->toRfc4122() . '/eliminar', [
+            '_token' => $this->csrfToken('delete_year_' . $old->getId()->toRfc4122()),
+        ]);
+
+        self::assertStringContainsString('Curso académico eliminado', $this->client->followRedirect()->filter('body')->text());
+        $this->em->clear();
+        self::assertFalse($this->hasInherited('ben'));
+    }
+
+    public function testTheManagePageShowsWhereEachThingComesFrom(): void
+    {
+        $own = (new ListItem())->setEducationalCentre($this->centre)->setName('Química');
+        $own->addTeacher($this->ben);
+        $this->persist($own);
+        $this->startReplacementByPost();
+        self::assertCount(1, $this->client->request('GET', $this->base)->filter('a[href$="/' . $this->id($this->ana) . '/sustitucion"]'));
+
+        // The list item is taken away from him meanwhile.
+        $this->em->clear();
+        $physics = $this->em->find(ListItem::class, $this->physics->getId());
+        $physics?->removeTeacher($this->teacherByUsername('ben'));
+        $this->em->flush();
+
+        $page = $this->client->request('GET', $this->base . '/' . $this->id($this->ana) . '/sustitucion');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Jefatura', $page->filter('[data-testid="breakdown-inherited"]')->text());
+        self::assertStringContainsString('Química', $page->filter('[data-testid="breakdown-own"]')->text());
+        self::assertStringContainsString('Física', $page->filter('[data-testid="breakdown-lost"]')->text());
+        self::assertStringContainsString('Dejó de tenerlo el', $page->filter('[data-testid="breakdown-lost"]')->text());
+        self::assertCount(0, $page->filter('[data-testid="breakdown-others"]'));
+
+        // Starting it again does not give it back, and says so.
+        $this->startReplacementByPost();
+        self::assertStringContainsString('No se le han devuelto a Ben Blanco 1 cosa(s)', $this->client->followRedirect()->filter('body')->text());
+        $this->em->clear();
+        self::assertFalse($this->hasInherited('ben'));
+    }
+
+    public function testTheManagePageCorrectsTheDate(): void
+    {
+        $this->startReplacementByPost();
+        $url = $this->base . '/' . $this->id($this->ana) . '/sustitucion';
+        $this->client->request('GET', $url);
+        $token = $this->csrfToken('change_replacement_' . $this->id($this->ana));
+
+        $this->client->request('POST', $url, ['_token' => $token, 'starts_on' => '2026-01-10']);
+        self::assertResponseRedirects($url);
+        self::assertStringContainsString('desde el 10/01/2026', $this->client->followRedirect()->filter('body')->text());
+
+        $this->client->request('POST', $url, ['_token' => $token, 'starts_on' => '2999-01-01']);
+        self::assertSelectorTextContains('#replacement-starts-on-error', 'La sustitución no puede empezar en una fecha futura.');
+        $this->client->request('POST', $url, ['_token' => $token, 'starts_on' => 'ayer']);
+        self::assertSelectorTextContains('#replacement-starts-on-error', 'Escribe una fecha válida.');
+        $this->client->request('POST', $url, ['_token' => 'malo', 'starts_on' => '2026-01-11']);
+        self::assertResponseStatusCodeSame(403);
+
+        $this->em->clear();
+        self::assertSame('2026-01-10', $this->em->getRepository(TeacherSubstitution::class)->findOneBy([])?->getStartsOn()->format('Y-m-d'));
+    }
+
+    public function testTheManagePageOfSomeoneNobodyReplacesGoesBackToTheList(): void
+    {
+        $this->client->request('GET', $this->base . '/' . $this->id($this->ana) . '/sustitucion');
+
+        self::assertResponseRedirects($this->base);
+        self::assertStringContainsString('no le sustituye nadie', $this->client->followRedirect()->filter('body')->text());
     }
 
     public function testDeletingTheReplacedAccountTakesAwayWhatWasCopied(): void

@@ -7,10 +7,13 @@ namespace App\Controller\Admin;
 use App\Controller\TranslatorTrait;
 use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
+use App\Entity\Teacher;
 use App\Model\ActivityYearReviewRow;
 use App\Repository\AcademicYearRepository;
 use App\Repository\EducationalCentreRepository;
+use App\Repository\TeacherSubstitutionRepository;
 use App\Security\Voter\EducationalCentreVoter;
+use App\Service\AcademicYearActivator;
 use App\Service\AcademicYearSetupChecklist;
 use App\Service\ActivityLogger;
 use App\Service\ActivityYearReviewBuilder;
@@ -31,6 +34,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class AcademicYearSetupController extends AbstractController
 {
     use TranslatorTrait;
+    use YearActivationFlashTrait;
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -40,6 +44,8 @@ class AcademicYearSetupController extends AbstractController
         private readonly ActivityYearReviewBuilder $activityReview,
         private readonly ActivityLogger $activityLogger,
         private readonly TranslatorInterface $translator,
+        private readonly TeacherSubstitutionRepository $substitutions,
+        private readonly AcademicYearActivator $activator,
     ) {}
 
     #[Route('', name: 'app_centre_year_setup')]
@@ -58,6 +64,7 @@ class AcademicYearSetupController extends AbstractController
             'copySources'   => $this->checklist->copySources($centre, $target),
             'stale'         => $target === null ? [] : $this->checklist->staleAssignments($centre, $target),
             'staleSubjects' => $staleSubjects,
+            'openSubstitutions' => \count($this->substitutions->findOpenByCentre($centre)),
         ]);
     }
 
@@ -117,9 +124,8 @@ class AcademicYearSetupController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $centre->setActiveAcademicYear($target);
-        $this->em->flush();
-        $this->addFlash('success', $this->t('year.flash.activated'));
+        $user = $this->getUser();
+        $this->flashActivation($this->activator->activate($centre, $target, $user instanceof Teacher ? $user : null));
 
         return $this->redirectToRoute('app_centre_year_setup', ['centreId' => $centreId]);
     }

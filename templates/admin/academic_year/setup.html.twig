@@ -50,7 +50,7 @@
             {% block actions %}
             {% if target and not steps.activate.done %}
                 <form method="post" action="{{ path('app_centre_year_setup_activate', {centreId: centre.id}) }}"
-                      class="js-confirm-form" data-confirm="{{ 'year_setup.activate.confirm'|trans({'%year%': target.name}, 'admin')|e('html_attr') }}"
+                      class="js-confirm-form" data-confirm="{{ ('year_setup.activate.confirm'|trans({'%year%': target.name}, 'admin') ~ (openSubstitutions > 0 ? ' ' ~ 'years.activate_ends_substitutions'|trans({'%count%': openSubstitutions}, 'admin')))|e('html_attr') }}"
                       data-confirm-label="{{ 'year_setup.activate.submit'|trans({'%year%': target.name}, 'admin')|e('html_attr') }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('year_setup_activate_' ~ centre.id) }}">
                     <button type="submit" class="js-confirm-trigger {{ button }}">
