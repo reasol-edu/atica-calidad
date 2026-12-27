@@ -194,6 +194,7 @@ final class YearSelectionControllerTest extends ControllerTestCase
         yield 'backslash protocol-relative'    => ['/\\evil.example/phish', '/'];
         yield 'tab collapsed by the browser'   => ["/\t/evil.example/phish", '/'];
         yield 'absolute URL'                   => ['https://evil.example/phish', '/'];
+        yield 'code'                           => ['javascript:alert(1)', '/'];
         yield 'empty'                          => ['', '/'];
     }
 
@@ -207,7 +208,10 @@ final class YearSelectionControllerTest extends ControllerTestCase
         $this->persist($centre, $activeYear, $admin);
 
         $this->loginAs($admin, $centre);
-        $this->client->request('GET', '/curso/año');
+        // «Volver» offers it as it is: the same rule.
+        $page = $this->client->request('GET', '/curso/año?' . http_build_query(['return_to' => $returnTo]));
+        self::assertResponseIsSuccessful();
+        self::assertSame($expectedLocation, $page->filter('main a')->last()->attr('href'));
         $this->client->request('POST', '/curso/año/activo', [
             '_token'     => $this->csrfToken('reset_year'),
             '_return_to' => $returnTo,

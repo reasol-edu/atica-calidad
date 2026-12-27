@@ -65,7 +65,7 @@
                                 {% if event.description is not empty %}
                                     <p class="text-xs text-gray-500 mt-0.5">{{ event.description }}</p>
                                 {% endif %}
-                                {% if event.url is not empty %}
+                                {% if event.hasWebAddress %}
                                     <a href="{{ event.url }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs text-forest-600 hover:text-forest-700 mt-1">
                                         {{ ux_icon('heroicons:link', {class: 'h-3 w-3'}) }}
                                         {{ event.url }}

@@ -28,7 +28,8 @@ class YearSelectionController extends AbstractController
     {
         $this->denyAccessUnlessGranted(EducationalCentreVoter::SECTION, $centre);
 
-        $returnTo = $request->query->getString('return_to', '/');
+        $returnTo = $request->query->getString('return_to');
+        $returnTo = self::isLocalPath($returnTo) ? $returnTo : '/';
 
         return $this->render('year_selection/index.html.twig', [
             'centre'      => $centre,
@@ -82,19 +83,20 @@ class YearSelectionController extends AbstractController
         return $this->redirect($this->resolveReturnTo($request));
     }
 
-    /**
-     * Only a same-origin path is followed. "//host" and "/\host" also start with "/", but
-     * browsers resolve them to another host (protocol-relative); and they strip tabs/newlines
-     * from a URL before resolving it, so "/\t/host" would collapse into "//host" as well.
-     */
     private function resolveReturnTo(Request $request): string
     {
-        $returnTo = $request->request->getString('_return_to', '');
+        $returnTo = $request->request->getString('_return_to');
 
-        if (preg_match('#^/(?![/\\\\])#', $returnTo) === 1 && preg_match('/[\x00-\x1F\x7F]/', $returnTo) !== 1) {
-            return $returnTo;
-        }
+        return self::isLocalPath($returnTo) ? $returnTo : $this->generateUrl('app_dashboard');
+    }
 
-        return $this->generateUrl('app_dashboard');
+    /**
+     * Only a same-origin path is followed, or offered in «Volver» (where "javascript:…" would run code). "//host" and "/\host" also
+     * start with "/", but browsers resolve them to another host (protocol-relative); and they strip tabs/newlines from a URL before
+     * resolving it, so "/\t/host" would collapse into "//host" as well.
+     */
+    private static function isLocalPath(string $path): bool
+    {
+        return preg_match('#^/(?![/\\\\])#', $path) === 1 && preg_match('/[\x00-\x1F\x7F]/', $path) !== 1;
     }
 }

@@ -228,7 +228,7 @@ class SchoolEventController extends AbstractController
             $errors['scope'] = $this->t('school_event.error.profiles_required');
         }
 
-        if ($values['url'] !== '' && filter_var($values['url'], FILTER_VALIDATE_URL) === false) {
+        if ($values['url'] !== '' && (filter_var($values['url'], FILTER_VALIDATE_URL) === false || !SchoolEvent::isWebAddress($values['url']))) {
             $errors['url'] = $this->t('school_event.error.url_invalid');
         }
 

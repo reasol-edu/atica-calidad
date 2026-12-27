@@ -40,7 +40,7 @@ final class NotificationMailer
     /**
      * @param string $eventKey identifies the triggering event for the log/admin view (e.g. 'activity_reminder'), max 50 chars
      *
-     * @return bool whether the email went out — false when the recipient has emails off or no
+     * @return bool whether the email went out — false when the recipient is deactivated, has emails off or no
      *              address, or the transport failed (callers that must tell the sender, like a
      *              manual reminder, report it; the daily digest ignores it)
      */
@@ -54,7 +54,8 @@ final class NotificationMailer
         ?string $actionUrl = null,
         ?string $actionLabel = null,
     ): bool {
-        if (!$this->settings->getForTeacherInCentre('notifications.email_notifications_enabled', $recipient, $centre) || (string) $recipient->getEmail() === '') {
+        // A deactivated account gets nothing: that person can no longer come in to see what it is about.
+        if (!$recipient->isActive() || !$this->settings->getForTeacherInCentre('notifications.email_notifications_enabled', $recipient, $centre) || (string) $recipient->getEmail() === '') {
             return false;
         }
 
