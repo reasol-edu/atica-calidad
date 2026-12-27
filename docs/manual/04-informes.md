@@ -2,7 +2,7 @@
 
 La sección **Informes** reúne los informes del sistema de gestión de la calidad del centro. La
 ven la administración y el equipo directivo del centro, el **responsable de calidad** y el
-**auditor/a interno/a** (quienes ya pueden consultar todo el árbol documental).
+**auditor/a interno/a** (quienes ya pueden consultar todos los documentos).
 
 Cada informe se descarga en **PDF** —con la plantilla de membrete del centro, si tiene una
 configurada en **Ajustes del centro → Plantillas de informes**— o en **Excel**, para trabajar con
@@ -34,7 +34,7 @@ días) y el acta del ETCP **en rojo** (14/10/2026, ya vencida). Los responsables
 perfiles («Responsable de calidad» y «Secretario/a»), no personas concretas.
 
 
-Todos los documentos del [árbol documental](07-arbol-documental.md), en el mismo orden que el árbol
+Todos los documentos de la sección [Documentos](07-arbol-documental.md), en el mismo orden que el árbol
 (sección, carpeta y documento), con:
 
 - la **versión en vigor** y su fecha, y quién la subió;

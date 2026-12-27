@@ -102,7 +102,7 @@ delivery_sources.from: 'Datos de otras entregas:'
 delivery_sources.missing: 'Falta elegir de qué actividad salen los datos de «%label%».'
 
 related_documents.no_revision: 'Sin ninguna revisión subida todavía.'
-related_documents.view_in_tree: 'Ver en el árbol documental'
+related_documents.view_in_tree: 'Ver en Documentos'
 
 submission.section_title: 'Mis entregas'
 submission.allowed_formats_notice: 'Formatos aceptados: %formats%.'

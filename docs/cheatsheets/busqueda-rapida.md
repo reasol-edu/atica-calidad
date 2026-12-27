@@ -42,7 +42,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 <div class="step">
   <span class="num">4</span>
   <div class="text">
-    <p>Busca a la vez en el árbol documental (secciones, carpetas y documentos, incluido el perfil de
+    <p>Busca a la vez en «Documentos» (secciones, carpetas y documentos, incluido el perfil de
     subida y quién subió la última revisión), en las actividades, en las fichas, acciones, indicadores
     y auditorías de Mejora continua que puedes abrir y, para administración y equipo directivo, entre
     los docentes del curso activo (por nombre o usuario). Con 3 letras o más, también <strong>dentro
@@ -64,7 +64,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 
 <div class="nota">
   <p>Pulsa <strong>Esc</strong> para cerrar la búsqueda en cualquier momento. La búsqueda de
-  docentes solo aparece para administración y equipo directivo; la del árbol documental respeta las
+  docentes solo aparece para administración y equipo directivo; la de «Documentos» respeta las
   mismas restricciones de visibilidad que navegando por él (ver
-  <a href="../manual/07-arbol-documental.md">Árbol documental</a>).</p>
+  <a href="../manual/07-arbol-documental.md">Documentos</a>).</p>
 </div>

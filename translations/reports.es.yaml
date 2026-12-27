@@ -7,7 +7,7 @@ none: 'No hay nada que mostrar.'
 
 master_list.title: 'Listado maestro de documentos'
 master_list.filename: 'listado-maestro-documentos'
-master_list.description: 'Todos los documentos del árbol documental con la versión en vigor, su fecha, estado, responsables y próxima revisión. No incluye las carpetas obsoletas ni las entregas de actividades.'
+master_list.description: 'Todos los documentos del centro con la versión en vigor, su fecha, estado, responsables y próxima revisión. No incluye las carpetas obsoletas ni las entregas de actividades.'
 master_list.summary: '{0}Sin documentos todavía.|{1}1 documento.|]1,Inf[%count% documentos.'
 master_list.col.section: 'Sección'
 master_list.col.folder: 'Carpeta'

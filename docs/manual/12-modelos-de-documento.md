@@ -4,7 +4,7 @@ Un **modelo de documento** es un documento con estructura —secciones, textos, 
 **rellena en línea** en vez de descargarlo, completarlo en un procesador de textos y volver a subirlo.
 Sirve para las fichas, actas, memorias y formularios que el centro repite cada curso: quien lo rellena
 ve el mismo documento que verá quien lo revise, con los totales calculados, los datos del curso
-anterior ya puestos y la entrega guardada como PDF en el árbol documental.
+anterior ya puestos y la entrega guardada como PDF en «Documentos».
 
 Quien gestiona la calidad (responsable de calidad, equipo directivo o administración del centro)
 define los modelos en **Gestión → Modelos de documento**; el resto del profesorado solo los rellena.
@@ -14,7 +14,7 @@ define los modelos en **Gestión → Modelos de documento**; el resto del profes
 
 ## Cómo encaja con lo demás
 
-- Un modelo **es un documento del árbol documental**: vive en una carpeta, tiene versiones
+- Un modelo **es un documento más de los de «Documentos»**: vive en una carpeta, tiene versiones
   («revisiones») y pasa por la revisión de esa carpeta como cualquier documento. Su PDF en blanco es lo
   que ve quien lo busca en el árbol.
 - Un documento rellenado **no se crea suelto**: nace como la **entrega de una actividad** que, en
@@ -38,14 +38,14 @@ cambios sin enviar y tiene el botón de envío.
 
 ![Pantalla «Modelos de documento»: botones Nuevo modelo e Importar, y debajo la «Memoria de departamento» (MD-07) en vigor, con el enlace a su carpeta «Memorias › Modelos rellenables», la actividad que lo usa («Memoria final de departamento») y sus botones Editar y ⋯](img/modelos-lista.png)
 
-Cada fila enlaza con lo relacionado: la ruta **sección › carpeta** abre el modelo en su carpeta del
-árbol documental, y debajo aparecen las **actividades que se entregan rellenándolo** («Lo usa la
+Cada fila enlaza con lo relacionado: la ruta **sección › carpeta** abre el modelo en su carpeta de
+«Documentos», y debajo aparecen las **actividades que se entregan rellenándolo** («Lo usa la
 actividad: …»), cada una con un enlace que la abre ya desplegada en Actividades (o «Aún no lo usa
 ninguna actividad»).
 
 La lista de modelos tiene un **buscador** (nombre, código, carpeta o actividad) y filtros por **estado** (en vigor, sin
-revisión aprobada, pendiente de aprobar o con cambios en el borrador sin enviar) y por **sección** del árbol
-documental. Se puede **ordenar** por nombre, código, última modificación o estado, y **agrupar** por sección
+revisión aprobada, pendiente de aprobar o con cambios en el borrador sin enviar) y por **sección** de
+«Documentos». Se puede **ordenar** por nombre, código, última modificación o estado, y **agrupar** por sección
 o por estado (cada grupo se pliega pulsando su título). El botón ámbar **Necesitan atención** filtra los
 modelos con una revisión pendiente de aprobar o con cambios sin enviar. Con muchos modelos, la lista
 muestra 50 cada vez y ofrece **Mostrar más**. Exportar, Duplicar y **Mover a otra carpeta** están en
@@ -458,7 +458,7 @@ cuánto falta para poder entregarlo. Lo que debes saber:
   **Volver a copiar** trae la versión más reciente.
 - **Copiar de otro documento**: en un borrador sin entregar, **Copiar de otro documento…** ofrece las
   entregas del mismo modelo en el centro (de cualquier actividad o curso, la última de cada una, la más
-  reciente primero) que puedes ver en el árbol documental: la programación de otra materia parecida, por
+  reciente primero) que puedes ver en «Documentos»: la programación de otra materia parecida, por
   ejemplo. Al elegir una y pulsar **Copiar**, el borrador se sustituye por esa copia (pide confirmación,
   porque se pierde lo escrito). El aviso lo dice («Se ha rellenado con lo entregado en «…»») y **Volver
   a copiar** vuelve a esa misma entrega, no al origen que fija la actividad. Solo se ofrecen documentos
@@ -614,7 +614,7 @@ llevan siempre la fecha de aprobación real.
 
 ## Sacar los documentos de la aplicación
 
-- **PDF**: el de cada entrega, desde el árbol documental o desde la página del documento rellenado.
+- **PDF**: el de cada entrega, desde «Documentos» o desde la página del documento rellenado.
 - **Word (.docx) y LibreOffice (.odt)**: en la página de un documento entregado (botones **DOCX** y
   **ODT**), y también el modelo en blanco, desde **Modelos de documento → Exportar**. Salen con el estilo de
   la aplicación (títulos en verde, tablas con cabecera de color y filas alternas, listas de campos con la

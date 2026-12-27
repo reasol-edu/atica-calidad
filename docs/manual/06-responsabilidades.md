@@ -100,7 +100,7 @@ recuerda **a qué elemento** corresponde, no su nombre, así que sigue en su fil
 
 En la pantalla de una lista, en pantallas grandes se muestra su árbol completo: cada elemento se
 renombra, reordena o mueve a otro padre de la misma lista **arrastrándolo** (icono ⣿ a su
-izquierda), igual que las secciones del árbol documental. El botón **+** junto al título añade un
+izquierda), igual que las secciones de «Documentos». El botón **+** junto al título añade un
 elemento en el primer nivel; el que aparece al pasar por encima de un elemento añade un hijo ahí
 mismo. **Editar la lista** abre el panel de edición de la propia raíz (nombre, estado,
 [listas asociadas](#asociar-un-elemento-con-un-perfil), eliminarla). Las etiquetas violetas con un

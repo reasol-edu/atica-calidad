@@ -32,7 +32,7 @@
             "name": "5.2 Política de calidad",
             "clause": "5.2",
             "items": [
-                {"clause": "5.2", "question": "¿La política de calidad está aprobada, vigente y es coherente con el proyecto educativo?", "guidance": "Ver la versión en vigor en el árbol documental y su fecha de aprobación."},
+                {"clause": "5.2", "question": "¿La política de calidad está aprobada, vigente y es coherente con el proyecto educativo?", "guidance": "Ver la versión en vigor en «Documentos» y su fecha de aprobación."},
                 {"clause": "5.2.2", "question": "¿La política se ha comunicado y el profesorado la conoce?", "guidance": "Comprobar el acuse de lectura y preguntar a dos o tres docentes."},
                 {"clause": "5.2.2", "question": "¿Está a disposición de las partes interesadas (web, tablón)?", "guidance": ""}
             ]
@@ -122,7 +122,7 @@
             "items": [
                 {"clause": "8.3.2", "question": "¿La elaboración de las programaciones está planificada (responsables, plazos, revisión)?", "guidance": "Ver actas de departamento sobre la programación."},
                 {"clause": "8.3.3", "question": "¿Las programaciones tienen en cuenta la normativa, los resultados del curso anterior y las propuestas de mejora?", "guidance": "Muestrear dos programaciones."},
-                {"clause": "8.3.4", "question": "¿Se revisan y aprueban antes de aplicarse?", "guidance": "Ver el estado de revisión en el árbol documental."},
+                {"clause": "8.3.4", "question": "¿Se revisan y aprueban antes de aplicarse?", "guidance": "Ver el estado de revisión en «Documentos»."},
                 {"clause": "8.3.6", "question": "¿Los cambios durante el curso quedan registrados y justificados?", "guidance": ""}
             ]
         },
