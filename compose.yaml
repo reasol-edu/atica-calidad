@@ -68,6 +68,8 @@ services:
       <<: *app-environment
     entrypoint: ["php"]
     command: ["bin/console", "messenger:consume", "async", "scheduler_default", "--time-limit=3600", "--memory-limit=128M"]
+    # Al parar termina el mensaje que tenga entre manos; Docker solo espera 10 segundos por defecto.
+    stop_grace_period: 60s
     volumes:
       - ./data/var:/app/var
     depends_on:

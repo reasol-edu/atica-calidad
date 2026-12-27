@@ -44,10 +44,12 @@ RUN php bin/console asset-map:compile
 # ── Etapa 2: imagen de producción ────────────────────────────────────────────
 FROM dunglas/frankenphp:php8.6-alpine AS production
 
+# pcntl: sin ella el worker no se entera de que Docker le pide parar y lo mata a medio trabajo.
 RUN install-php-extensions \
     gd \
     intl \
     opcache \
+    pcntl \
     pdo_pgsql \
     pdo_sqlite \
     zip
