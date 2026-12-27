@@ -48,6 +48,7 @@ final class FindingService
         #[\Symfony\Component\DependencyInjection\Attribute\Target('finding')]
         private readonly WorkflowInterface $findingStateMachine,
         private readonly FindingCodeGenerator $codes,
+        private readonly CentreLock $lock,
         private readonly DocumentCreationService $files,
         private readonly QualityNotifier $notifier,
         private readonly ActivityLogger $activityLogger,
@@ -95,15 +96,17 @@ final class FindingService
             ->setOrigin($origin)
             ->setAnalysisResponsible($kind === FindingKind::Nonconformity ? $analysisResponsible : null)
             ->setAnalysisDueDate($kind === FindingKind::Nonconformity ? $analysisDueDate : null)
-            ->setCode($this->codes->next($finding, $kind, $now))
             ->markClassified($actor, $now);
 
-        $this->findingStateMachine->apply(
-            $finding,
-            $kind === FindingKind::Nonconformity ? 'classify_nonconformity' : 'classify_other',
-            ['actor' => $actor],
-        );
-        $this->em->flush();
+        $this->lock->during($finding->getEducationalCentre(), function () use ($finding, $kind, $actor, $now): void {
+            $finding->setCode($this->codes->next($finding, $kind, $now));
+            $this->findingStateMachine->apply(
+                $finding,
+                $kind === FindingKind::Nonconformity ? 'classify_nonconformity' : 'classify_other',
+                ['actor' => $actor],
+            );
+            $this->em->flush();
+        });
     }
 
     /**
@@ -133,12 +136,14 @@ final class FindingService
             ->setSeverity($kind === FindingKind::Nonconformity ? $item->getSeverity() : null)
             ->setAnalysisDueDate($kind === FindingKind::Nonconformity ? $now->setTime(0, 0)->modify('+' . self::AUDIT_ANALYSIS_DAYS . ' days') : null)
             ->markClassified($auditor, $now);
-        $finding->setCode($this->codes->next($finding, $kind, $now));
         $finding->setStatus($kind === FindingKind::Nonconformity ? FindingStatus::Analysis : FindingStatus::Execution);
-        $this->em->persist($finding);
-        $this->em->persist(new FindingTimelineEntry($finding, FindingEventKind::Reported, $auditor, $now, null, ['audit' => $audit->getCode()]));
-        $this->em->persist(new FindingTimelineEntry($finding, FindingEventKind::Classified, $auditor, $now));
-        $this->em->flush();
+        $this->lock->during($audit->getEducationalCentre(), function () use ($finding, $kind, $auditor, $audit, $now): void {
+            $finding->setCode($this->codes->next($finding, $kind, $now));
+            $this->em->persist($finding);
+            $this->em->persist(new FindingTimelineEntry($finding, FindingEventKind::Reported, $auditor, $now, null, ['audit' => $audit->getCode()]));
+            $this->em->persist(new FindingTimelineEntry($finding, FindingEventKind::Classified, $auditor, $now));
+            $this->em->flush();
+        });
 
         return $finding;
     }
@@ -232,16 +237,17 @@ final class FindingService
         $action = (new ImprovementAction($centre, null, $type, trim($description), $actor, $now))
             ->setMeasurement($measurement)
             ->setManagementReview($review)
-            ->setCode($this->codes->nextPlanAction($centre, $now))
             ->setAcademicYear($year)
             ->setGoal(self::nullIfBlank($goal))
             ->setSection($section)
             ->assignTo($responsibleTeacher ?? ($responsibleProfile === null ? $actor : null), $responsibleProfile)
             ->setDueDate($dueDate);
-        $this->em->persist($action);
         // Proposed from an off-target indicator value: that value is dealt with.
         $measurement?->markReviewed($actor, $now);
-        $this->em->flush();
+        $this->lock->during($centre, function () use ($action, $centre, $now): void {
+            $this->em->persist($action->setCode($this->codes->nextPlanAction($centre, $now)));
+            $this->em->flush();
+        });
 
         $this->activityLogger->record('improvement_action.create', ['action' => $action->getCode() . ' ' . $action->getDescription()], $centre);
         $this->notifier->actionAssigned($action);
