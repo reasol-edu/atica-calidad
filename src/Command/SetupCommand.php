@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Entity\AcademicYear;
 use App\Entity\PersonName;
 use App\Entity\Teacher;
 use App\Repository\TeacherRepository;
@@ -65,10 +66,7 @@ class SetupCommand extends Command
         $demoData = (bool) $input->getOption('demo-data');
 
         if ($demoData) {
-            $year     = (int) $this->clock->now()->format('Y');
-            $yearName = $year . '-' . ($year + 1);
-
-            $this->centreProvisioner->provision('23999999', 'IES Test', 'Linares', $yearName);
+            $this->centreProvisioner->provision('23999999', 'IES Test', 'Linares', AcademicYear::nameForNewCentre($this->clock->now()));
         }
 
         $teacher = new Teacher(new PersonName('Admin', 'User'));

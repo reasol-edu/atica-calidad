@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Controller\TranslatorTrait;
+use App\Entity\AcademicYear;
 use App\Entity\Teacher;
 use App\Pagination\Paginator;
 use App\Repository\AcademicYearRepository;
@@ -70,9 +71,7 @@ class EducationalCentreController extends AbstractController
             }
 
             if (empty($errors)) {
-                $year     = (int) $this->clock->now()->format('Y');
-                $yearName = $year . '-' . ($year + 1);
-                $centre   = $this->centreProvisioner->provision($values['code'], $values['name'], $values['city'], $yearName);
+                $centre = $this->centreProvisioner->provision($values['code'], $values['name'], $values['city'], AcademicYear::nameForNewCentre($this->clock->now()));
 
                 if (!$this->tenantContext->isSelected()) {
                     $this->tenantContext->selectCentre($centre);
