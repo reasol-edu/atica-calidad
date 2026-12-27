@@ -75,6 +75,19 @@ final class NotificationMailerTest extends RepositoryTestCase
         self::assertCount(0, $this->logs()->findAll());
     }
 
+    public function testDoesNotSendToADeactivatedAccount(): void
+    {
+        $centre  = $this->centre();
+        $teacher = $this->teacher()->setActive(false);
+        $this->persist($centre, $teacher, $this->booleanDefinition('notifications.email_notifications_enabled', 'true'));
+
+        $mailer = $this->createMock(MailerInterface::class);
+        $mailer->expects(self::never())->method('send');
+
+        self::assertFalse($this->notifier($mailer, $this->createStub(LoggerInterface::class))
+            ->send($teacher, $centre, 'activity_reminder', 'Asunto', 'Título', '<p>Cuerpo</p>'));
+    }
+
     public function testSendsAndLogsWhenBothSettingsAreEnabled(): void
     {
         $centre  = $this->centre();

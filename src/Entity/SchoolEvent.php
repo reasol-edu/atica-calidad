@@ -143,6 +143,18 @@ class SchoolEvent
         return $this;
     }
 
+    /** Only http(s): "javascript:…" is a valid URL too, but it would run code when clicked. */
+    public static function isWebAddress(string $url): bool
+    {
+        return preg_match('#^https?://#i', $url) === 1;
+    }
+
+    /** Whether its link can be offered to be clicked (those saved before this was asked for may not be a web address). */
+    public function hasWebAddress(): bool
+    {
+        return $this->url !== null && self::isWebAddress($this->url);
+    }
+
     public function isGeneral(): bool
     {
         return $this->general;

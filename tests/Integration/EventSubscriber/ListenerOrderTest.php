@@ -7,6 +7,7 @@ namespace App\Tests\Integration\EventSubscriber;
 use App\EventSubscriber\ContentSecurityPolicySubscriber;
 use App\EventSubscriber\ForcePasswordChangeSubscriber;
 use App\EventSubscriber\IdleSessionSubscriber;
+use App\EventSubscriber\InactiveAccountSubscriber;
 use App\EventSubscriber\InvalidRouteIdSubscriber;
 use App\EventSubscriber\LiveUrlCleanupSubscriber;
 use App\EventSubscriber\MaintenanceModeSubscriber;
@@ -45,6 +46,7 @@ final class ListenerOrderTest extends KernelTestCase
                 InvalidRouteIdSubscriber::class,
                 MaintenanceModeSubscriber::class,
                 UploadTooLargeSubscriber::class,
+                InactiveAccountSubscriber::class,
                 IdleSessionSubscriber::class,
                 TenantContextSubscriber::class,
                 ForcePasswordChangeSubscriber::class,

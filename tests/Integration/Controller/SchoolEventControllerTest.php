@@ -210,7 +210,16 @@ final class SchoolEventControllerTest extends ControllerTestCase
         self::assertCount(0, $events->findAllForAcademicYear($year));
     }
 
-    public function testNewRejectsAnInvalidUrl(): void
+    /** @return iterable<string, array{string}> */
+    public static function invalidUrls(): iterable
+    {
+        yield 'not a URL' => ['no-es-una-url'];
+        yield 'code'      => ['javascript://ejemplo.es/%0aalert(1)'];
+        yield 'other'     => ['ftp://ejemplo.es/fichero'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('invalidUrls')]
+    public function testNewRejectsAnInvalidUrl(string $url): void
     {
         $centre = $this->centre();
         $year   = (new AcademicYear())->setName('2025-2026')->setEducationalCentre($centre);
@@ -228,10 +237,31 @@ final class SchoolEventControllerTest extends ControllerTestCase
             'end_time'   => '10:00',
             'name'       => 'Evento',
             'scope'      => 'general',
-            'url'        => 'no-es-una-url',
+            'url'        => $url,
         ]);
 
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertStringContainsString('El enlace no es una dirección web válida', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testALinkSavedBeforeThatIsNotAWebAddressIsNotOffered(): void
+    {
+        $centre = $this->centre();
+        $year   = (new AcademicYear())->setName('2025-2026')->setEducationalCentre($centre);
+        $centre->setActiveAcademicYear($year);
+        $admin  = $this->teacher('director');
+        $centre->getAdmins()->add($admin);
+        $event  = static fn (string $name, string $url): SchoolEvent => (new SchoolEvent())->setAcademicYear($year)->setName($name)->setUrl($url)
+            ->setGeneral(true)->setDate(new \DateTimeImmutable('2025-09-15'))->setStartTime(new \DateTimeImmutable('09:00'))->setEndTime(new \DateTimeImmutable('10:00'));
+        $this->persist($centre, $year, $admin, $event('Con código', 'javascript://ejemplo.es/%0aalert(1)'), $event('Con web', 'https://ejemplo.es/acto'));
+
+        $this->loginAs($admin, $centre);
+        $crawler = $this->client->request('GET', '/calendario/dia/2025-09-15');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Con código', $crawler->filter('body')->text());
+        self::assertCount(1, $crawler->filter('a[href="https://ejemplo.es/acto"]'));
+        self::assertCount(0, $crawler->filter('a[href^="javascript:"]'));
     }
 
     public function testNewDeniedWhileViewingAPastYear(): void
