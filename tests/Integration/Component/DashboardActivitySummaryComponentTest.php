@@ -240,4 +240,36 @@ final class DashboardActivitySummaryComponentTest extends ControllerTestCase
         self::assertStringNotContainsString('Actividad completada', $html);
         self::assertStringContainsString('¡Todo al día!', $html);
     }
+
+    public function testAnActivityOwedSeveralTimesIsOneLineAndTheOverdueCountIsSaidOnce(): void
+    {
+        self::mockTime('2025-10-05 10:00:00');
+
+        $centre   = $this->centre();
+        $category = $this->category($centre);
+        $section  = (new \App\Entity\DocumentSection())->setEducationalCentre($centre)->setName('Sección');
+        $folder   = (new \App\Entity\Folder())->setDocumentSection($section)->setName('Memorias');
+        $teacher  = $this->teacher('docente');
+        $year     = (new \App\Entity\AcademicYear())->setName('2025-2026')->setEducationalCentre($centre);
+        $centre->setActiveAcademicYear($year);
+        $year->addTeacher($teacher);
+        $entities = [];
+        foreach (['Jefatura', 'Tutoría', 'Coordinación'] as $name) {
+            $profile = (new \App\Entity\SpecificProfile())->setEducationalCentre($centre)->setName($name);
+            $folder->addUploadProfile($profile);
+            array_push($entities, $profile, new \App\Entity\SpecificProfileAssignment($profile, null, $teacher));
+        }
+        $several = $this->activity($category, 'Programaciones')->setFolder($folder);
+        $manual  = $this->activity($category, 'Lectura del plan');
+        $this->persist($centre, $year, $category, $section, $folder, $teacher, $several, $manual, ...$entities);
+
+        $this->loginAs($teacher, $centre);
+        $crawler = $this->createLiveComponent('DashboardActivitySummaryComponent', ['centre' => $centre], $this->client)->render()->crawler();
+
+        self::assertCount(1, $crawler->filter('details'));
+        self::assertStringContainsString('3 por hacer', $crawler->filter('details summary')->text());
+        self::assertCount(3, $crawler->filter('details ul > li'));
+        self::assertSame(1, substr_count($crawler->text(), 'vencidas'), 'one figure, not two that may differ');
+        self::assertStringContainsString('4 vencidas', $crawler->text());
+    }
 }

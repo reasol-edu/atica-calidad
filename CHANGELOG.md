@@ -7,6 +7,30 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+Primera entrega de la revisión de la interfaz: lo habitual, con menos pasos. Sin migraciones.
+
+### Added
+
+- **Botón «Nueva actividad»**, visible desde cualquier pestaña de Actividades para quien puede editarlas: pregunta en qué categoría va y
+  abre el formulario. Antes había que entrar primero en la categoría desde «Ver».
+- **«Editar categorías» muestra las actividades de cada categoría**, con un enlace a cada una y otro para añadir una nueva. También se
+  entra en una categoría pulsando su nombre.
+
+### Changed
+
+- **Una actividad que se debe varias veces ocupa una sola línea en «Tus próximos pasos»** («5 por hacer»), que se despliega para actuar
+  sobre cada entrega. El número de vencidas se dice una vez, no dos.
+- **«Primeros pasos» incluye nombrar al responsable de calidad**, y cada paso enlaza con la pantalla donde se hace. Los centros que no
+  tengan ninguno verán de nuevo la tarjeta hasta nombrarlo.
+- **«Preparar el nuevo curso» distingue lo hecho de lo que está vacío**: un paso sin nada que comprobar dice «Nada que revisar todavía» en
+  vez de salir marcado.
+- **La cola de revisión etiqueta como «Plazo vencido»** las entregas cuyo plazo ya pasó; antes decía «Plazo cercano».
+- **Las fichas de Mejora continua se leen bien en el móvil**: el título ocupa todo el ancho y las etiquetas van debajo.
+
+### Fixed
+
+- **Un centro cuyos cursos tienen días no lectivos o eventos ya se puede eliminar.** Fallaba con un mensaje genérico.
+
 ## [2.26.0] - 2026-12-27
 
 ### Changed

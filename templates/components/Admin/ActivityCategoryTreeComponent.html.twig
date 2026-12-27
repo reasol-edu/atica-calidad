@@ -31,7 +31,7 @@
         </div>
 
         {% if visible is empty %}
-            <p class="px-4 py-6 text-center text-xs italic text-gray-400">{{ 'activity_category.items.empty'|trans({}, 'admin') }}</p>
+            <p class="px-4 py-6 text-center text-xs italic text-gray-400">{{ (breadcrumb is empty ? 'activity_category.items.empty' : 'activity_category.items.empty_children')|trans({}, 'admin') }}</p>
         {% else %}
             <ul class="divide-y divide-gray-50">
                 {% for category in visible %}
@@ -61,7 +61,8 @@
                             {% if errors.delete is defined %}<p class="mt-1 text-xs text-red-600">{{ errors.delete }}</p>{% endif %}
                         {% else %}
                             <div class="flex items-center gap-2">
-                                <span class="min-w-0 flex-1 truncate text-sm text-gray-800">{{ category.name }}</span>
+                                <button type="button" data-action="live#action" data-live-action-param="openLevel" data-live-id-param="{{ cid }}"
+                                        class="min-w-0 flex-1 truncate py-1 text-left text-sm text-gray-800 transition-colors hover:text-forest-700">{{ category.name }}</button>
                                 {% if category.children|length > 0 %}
                                     <span class="shrink-0 inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500">
                                         {{ category.children|length }}
@@ -135,4 +136,37 @@
         </form>
         {% if errors.add is defined %}<p class="px-3 pb-2 text-xs text-red-600">{{ errors.add }}</p>{% endif %}
     </div>
+
+    {# ── The activities of the category: listed here, edited in "Ver" ──── #}
+    {% if breadcrumb is not empty %}
+        {% set activities = this.activities %}
+        <div class="overflow-hidden rounded-xl border border-gray-200 bg-white">
+            <div class="flex items-center gap-2 border-b border-gray-100 bg-gray-50/70 px-4 py-2.5">
+                {{ ux_icon('heroicons:check-circle', {class: 'h-4 w-4 text-gray-400'}) }}
+                <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">{{ 'activity_category.col.activities'|trans({}, 'admin') }}</span>
+                <span class="ml-auto text-xs text-gray-400">{{ activities|length }}</span>
+            </div>
+            {% if activities is empty %}
+                <p class="px-4 py-6 text-center text-xs italic text-gray-400">{{ 'activity_category.items.empty_activities'|trans({}, 'admin') }}</p>
+            {% else %}
+                <ul class="divide-y divide-gray-50">
+                    {% for activity in activities %}
+                        <li>
+                            <a href="{{ path('app_activities', {tab: 'view', category: currentParentId, activity: activity.id.toRfc4122}) }}"
+                               class="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-800 transition-colors hover:bg-gray-50 hover:text-forest-700">
+                                <span class="min-w-0 flex-1 truncate">{{ activity.title }}</span>
+                                {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4 shrink-0 text-gray-300'}) }}
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <div class="border-t border-gray-100 bg-gray-50/40 px-4 py-2.5">
+                <a href="{{ path('app_activities', {tab: 'view', category: currentParentId, new: 1}) }}"
+                   class="inline-flex items-center gap-1.5 text-sm font-medium text-forest-700 hover:text-forest-800">
+                    {{ ux_icon('heroicons:plus', {class: 'h-4 w-4'}) }}{{ 'activity.add'|trans({}, 'admin') }}
+                </a>
+            </div>
+        </div>
+    {% endif %}
 </div>

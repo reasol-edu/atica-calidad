@@ -24,7 +24,8 @@
                 initialCategoryId="{{ app.request.query.get('category', '') }}"
                 initialActivityId="{{ app.request.query.get('activity', '') }}"
                 initialHighlightDocumentId="{{ app.request.query.get('highlight', '') }}"
-                initialSlotKey="{{ app.request.query.get('slot', '') }}" />
+                initialSlotKey="{{ app.request.query.get('slot', '') }}"
+                :initialNew="app.request.query.has('new')" />
         </div>
     {% endif %}
 

@@ -22,6 +22,11 @@ class DashboardOnboardingComponent extends AbstractController
         private readonly CentreOnboarding $onboarding,
     ) {}
 
+    public function hasProfiles(): bool
+    {
+        return $this->onboarding->hasProfiles($this->centre);
+    }
+
     /**
      * Steps to show, or an empty list when the card must not appear (the user does not manage the centre, or all done).
      *

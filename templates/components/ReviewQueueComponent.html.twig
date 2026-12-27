@@ -43,7 +43,7 @@
                         <div class="min-w-0">
                             <p class="flex flex-wrap items-center gap-2 text-sm font-semibold text-gray-900">
                                 {{ item.activity ? item.activity.title : document.name }}
-                                <span class="rounded-full px-2 py-0.5 text-xs font-medium {{ badge[item.urgency] }}">{{ ('review_queue.urgency.' ~ item.urgency)|trans({}, 'dashboard') }}</span>
+                                <span class="rounded-full px-2 py-0.5 text-xs font-medium {{ badge[item.urgency] }}">{{ ('review_queue.urgency.' ~ (item.daysToDeadline is not null and item.daysToDeadline < 0 ? 'overdue' : item.urgency))|trans({}, 'dashboard') }}</span>
                             </p>
                             <p class="mt-0.5 text-xs text-gray-500">
                                 {% if item.activity %}{{ document.name }} · {% endif %}{{ folder.documentSection.name }} › {{ folder.name }}

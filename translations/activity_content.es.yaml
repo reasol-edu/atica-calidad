@@ -328,3 +328,8 @@ bulk.error.category: 'Elige la categoría de destino.'
 bulk.error.visibility: 'Elige si se ocultan o se muestran.'
 bulk.error.required: 'Elige si pasan a obligatorias u opcionales.'
 bulk.error.deadline: 'Indica un día y un mes válidos para el inicio y el fin: fechas que existan todos los años (no el 31 de abril ni el 29 de febrero).'
+
+new_activity.button: 'Nueva actividad'
+new_activity.choose: '¿En qué categoría va la nueva actividad?'
+new_activity.no_categories: 'Las actividades se agrupan en categorías y todavía no hay ninguna. Crea la primera.'
+new_activity.create_category: 'Crear una categoría'

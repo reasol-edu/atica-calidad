@@ -69,6 +69,58 @@ trait ActivityCategoryNavigation
         $this->dispatchCategoryLocation();
     }
 
+    /** The category a new activity goes in, chosen from the list "Nueva actividad" shows: opens it with the form ready. */
+    #[LiveAction]
+    public function addActivityIn(#[LiveArg] string $id): void
+    {
+        $this->requireEditPermission();
+        if ($this->categories->findByIdAndCentre($id, $this->centre) === null) {
+            return;
+        }
+
+        $this->openLevel($id);
+        $this->startAddActivity();
+    }
+
+    #[LiveAction]
+    public function cancelChoosingCategory(): void
+    {
+        $this->choosingCategory = false;
+    }
+
+    /**
+     * Every category with its full path, in the tree's order, to choose where a new activity goes.
+     *
+     * @return list<array{id: string, path: string}>
+     */
+    public function getCategoryChoices(): array
+    {
+        $byParent = [];
+        foreach ($this->allCategoriesForTree() as $category) {
+            $byParent[$category->getParent()?->getId()->toRfc4122() ?? ''][] = $category;
+        }
+
+        return $this->categoryChoicesUnder('', '', $byParent);
+    }
+
+    /**
+     * @param array<string, non-empty-list<ActivityCategory>> $byParent
+     *
+     * @return list<array{id: string, path: string}>
+     */
+    private function categoryChoicesUnder(string $parentKey, string $prefix, array $byParent): array
+    {
+        $choices = [];
+        foreach ($byParent[$parentKey] ?? [] as $category) {
+            $id        = $category->getId()->toRfc4122();
+            $path      = $prefix . $category->getName();
+            $choices[] = ['id' => $id, 'path' => $path];
+            array_push($choices, ...$this->categoryChoicesUnder($id, $path . ' › ', $byParent));
+        }
+
+        return $choices;
+    }
+
     /**
      * Restores $currentCategoryId from the URL after the user hits the browser's back/forward
      * button — the counterpart to dispatchCategoryLocation()'s pushState on the JS side. Mirrors

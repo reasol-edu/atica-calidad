@@ -307,4 +307,24 @@ final class ActivityCategoryTreeComponentTest extends ControllerTestCase
         self::assertNotNull($reloadedFirst);
         self::assertSame(0, $reloadedFirst->getPosition());
     }
+
+    public function testACategoryListsItsActivitiesAndOffersToAddOne(): void
+    {
+        $centre   = $this->centre();
+        $category = $this->category($centre);
+        $activity = (new Activity())->setCategory($category)->setTitle('Memoria final')->setStart(1, 9)->setEnd(30, 9);
+        $admin    = $this->admin();
+        $this->persist($centre, $category, $activity, $admin);
+        $categoryId = $category->getId()->toRfc4122();
+
+        $this->loginAs($admin, $centre);
+        $component = $this->createLiveComponent('Admin:ActivityCategoryTreeComponent', ['centre' => $centre], $this->client);
+        self::assertStringNotContainsString('Memoria final', $component->render()->crawler()->html(), 'not at the root');
+
+        $crawler = $component->call('openLevel', ['id' => $categoryId])->render()->crawler();
+
+        self::assertStringContainsString('Memoria final', $crawler->html());
+        self::assertStringContainsString('Esta categoría no tiene subcategorías.', $crawler->html());
+        self::assertCount(1, $crawler->filter('a[href*="new=1"][href*="category=' . $categoryId . '"]'));
+    }
 }

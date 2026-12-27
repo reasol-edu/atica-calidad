@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Entity\Activity;
 use App\Entity\EducationalCentre;
 use App\Entity\Folder;
+use App\Entity\SpecificProfile;
 use App\Entity\SpecificProfileAssignment;
 use App\Repository\TeacherRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -21,6 +22,7 @@ final class CentreOnboarding
 {
     public const string YEAR       = 'year';
     public const string TEACHERS   = 'teachers';
+    public const string QUALITY    = 'quality';
     public const string PROFILES   = 'profiles';
     public const string DOCUMENTS  = 'documents';
     public const string ACTIVITIES = 'activities';
@@ -31,8 +33,8 @@ final class CentreOnboarding
     ) {}
 
     /**
-     * Steps in the order they make sense: a year first (everything hangs from it), then the people, who holds
-     * which responsibility, the documents and finally the activities that ask for them.
+     * Steps in the order they make sense: a year first (everything hangs from it), then the people, who runs
+     * the quality system, who holds which responsibility, the documents and finally the activities that ask for them.
      *
      * @return list<array{key: string, done: bool}>
      */
@@ -44,6 +46,7 @@ final class CentreOnboarding
             ['key' => self::YEAR,       'done' => $year !== null],
             // The person setting the centre up is already in it: "people" means someone besides them.
             ['key' => self::TEACHERS,   'done' => $year !== null && $this->teachers->countByAcademicYear($year) > 1],
+            ['key' => self::QUALITY,    'done' => !$centre->getQualityManagers()->isEmpty()],
             ['key' => self::PROFILES,   'done' => $this->exists(SpecificProfileAssignment::class, 'x', 'JOIN x.specificProfile p WHERE p.educationalCentre = :centre', $centre)],
             ['key' => self::DOCUMENTS,  'done' => $this->exists(Folder::class, 'x', 'JOIN x.documentSection s WHERE s.educationalCentre = :centre', $centre)],
             ['key' => self::ACTIVITIES, 'done' => $this->exists(Activity::class, 'x', 'JOIN x.category c WHERE c.educationalCentre = :centre', $centre)],
@@ -60,6 +63,12 @@ final class CentreOnboarding
         }
 
         return false;
+    }
+
+    /** Whether the centre has a specific profile to assign: without one, the step starts by creating it. */
+    public function hasProfiles(EducationalCentre $centre): bool
+    {
+        return $this->exists(SpecificProfile::class, 'x', 'WHERE x.educationalCentre = :centre', $centre);
     }
 
     /** @param class-string $class */

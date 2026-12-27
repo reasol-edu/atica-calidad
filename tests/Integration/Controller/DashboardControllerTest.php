@@ -46,7 +46,9 @@ final class DashboardControllerTest extends ControllerTestCase
         $html = (string) $this->client->getResponse()->getContent();
         self::assertStringContainsString('Primeros pasos', $html);
         self::assertStringContainsString('Activar un curso académico', $html);
-        self::assertStringContainsString('0 de 5', $html);
+        self::assertStringContainsString('0 de 6', $html);
+        // Naming who runs the quality system is one of them, and takes to where it is done.
+        self::assertCount(1, $this->client->getCrawler()->filter('section ol a[href="/centro/' . $centre->getId()->toRfc4122() . '/perfiles"]'));
     }
 
     public function testThePlainTeacherDoesNotSeeTheFirstStepsChecklist(): void

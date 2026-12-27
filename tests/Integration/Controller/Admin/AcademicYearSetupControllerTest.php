@@ -61,7 +61,7 @@ final class AcademicYearSetupControllerTest extends ControllerTestCase
         return $crawler;
     }
 
-    /** @return array<string, string> step key → done / todo / blocked */
+    /** @return array<string, string> step key → done / empty / todo / blocked */
     private function states(Crawler $crawler): array
     {
         $states = [];
@@ -144,7 +144,7 @@ final class AcademicYearSetupControllerTest extends ControllerTestCase
         $this->em->flush();
 
         $crawler = $this->page($centre);
-        self::assertSame(['create' => 'done', 'activate' => 'done', 'teachers' => 'done', 'subjects' => 'todo', 'non_working_days' => 'done', 'assignments' => 'todo', 'activities' => 'done'], $this->states($crawler));
+        self::assertSame(['create' => 'done', 'activate' => 'done', 'teachers' => 'done', 'subjects' => 'todo', 'non_working_days' => 'done', 'assignments' => 'todo', 'activities' => 'empty'], $this->states($crawler));
         self::assertStringContainsString('seva, Nombre · Jefatura', $crawler->filter('[data-step=assignments]')->text());
         // Química is still down as taught by whoever left; Física is fine.
         self::assertSame('seva, Nombre · Materia › Química', trim($crawler->filter('[data-testid="stale-subject-teachers"] li')->text()));

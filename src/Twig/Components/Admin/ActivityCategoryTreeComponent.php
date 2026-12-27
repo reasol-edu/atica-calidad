@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Twig\Components\Admin;
 
+use App\Entity\Activity;
 use App\Entity\ActivityCategory;
 use App\Model\SiblingOrder;
 use App\Entity\EducationalCentre;
 use App\Repository\ActivityCategoryRepository;
+use App\Repository\ActivityRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -65,6 +67,7 @@ class ActivityCategoryTreeComponent extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly TranslatorInterface $translator,
         private readonly ActivityCategoryRepository $categories,
+        private readonly ActivityRepository $activities,
     ) {}
 
     protected function authorize(): void
@@ -95,6 +98,14 @@ class ActivityCategoryTreeComponent extends AbstractController
         return $parent === null
             ? $this->categories->findRootsByCentre($this->centre)
             : $this->categories->findChildrenByParent($parent);
+    }
+
+    /** @return Activity[] the current category's own activities, hidden ones included; edited in the "Ver" tab, where each links to */
+    public function getActivities(): array
+    {
+        $parent = $this->getCurrentParent();
+
+        return $parent === null ? [] : $this->activities->findByCategory($parent, true);
     }
 
     /** @return ActivityCategory[] root-first path of ancestors down to (and including) the current parent */

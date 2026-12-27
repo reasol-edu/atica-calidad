@@ -106,6 +106,10 @@ class ActivityBrowserComponent extends AbstractController
     #[LiveProp(writable: true)]
     public string $searchQuery = '';
 
+    /** "Nueva actividad" was pressed outside a category: the list of categories to choose from is shown. */
+    #[LiveProp]
+    public bool $choosingCategory = false;
+
     /** @var array<string, string> */
     #[LiveProp]
     public array $errors = [];
@@ -168,6 +172,7 @@ class ActivityBrowserComponent extends AbstractController
         string $initialActivityId = '',
         string $initialHighlightDocumentId = '',
         string $initialSlotKey = '',
+        bool $initialNew = false,
     ): void {
         $this->centre = $centre;
         $this->authorize();
@@ -205,6 +210,10 @@ class ActivityBrowserComponent extends AbstractController
                 }
             }
         }
+
+        if ($initialNew && $this->canEdit()) {
+            $this->currentCategoryId === '' ? $this->choosingCategory = true : $this->startAddActivity();
+        }
     }
 
     public function canEdit(): bool
@@ -234,6 +243,7 @@ class ActivityBrowserComponent extends AbstractController
     private function resetTransientState(): void
     {
         $this->activityFormOpen           = false;
+        $this->choosingCategory           = false;
         $this->confirmingDeleteActivityId = '';
         $this->revisionPanelDocumentId    = '';
         $this->confirmingDeleteDocumentId = '';

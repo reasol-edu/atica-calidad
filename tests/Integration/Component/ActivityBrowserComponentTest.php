@@ -4117,4 +4117,36 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
 
         self::assertSame(0, $this->completionCount(), 'an admin cannot complete a restricted activity on behalf of a teacher it does not apply to');
     }
+
+    public function testNewActivityAsksForTheCategoryAndOpensItsForm(): void
+    {
+        $centre = $this->centre();
+        $parent = $this->category($centre, 'Programaciones');
+        $child  = $this->category($centre, 'De FP');
+        $child->setParent($parent);
+        $admin = $this->admin();
+        $this->persist($centre, $parent, $child, $admin);
+
+        $this->loginAs($admin, $centre);
+        $component = $this->createLiveComponent('ActivityBrowserComponent', ['centre' => $centre, 'initialNew' => true], $this->client);
+        self::assertStringContainsString('Programaciones › De FP', $component->render()->crawler()->html());
+
+        $component->call('addActivityIn', ['id' => $child->getId()->toRfc4122()]);
+        /** @var ActivityBrowserComponent $browser */
+        $browser = $component->component();
+        self::assertSame($child->getId()->toRfc4122(), $browser->currentCategoryId);
+        self::assertTrue($browser->activityFormOpen);
+        self::assertFalse($browser->choosingCategory);
+    }
+
+    public function testNewActivityMeansNothingToWhoCannotCreateThem(): void
+    {
+        $centre  = $this->centre();
+        $teacher = $this->teacher('docente');
+        $this->persist($centre, $this->category($centre), $teacher);
+
+        $this->loginAs($teacher, $centre);
+        $component = $this->createLiveComponent('ActivityBrowserComponent', ['centre' => $centre, 'initialNew' => true], $this->client);
+        self::assertStringNotContainsString('¿En qué categoría', $component->render()->crawler()->html());
+    }
 }

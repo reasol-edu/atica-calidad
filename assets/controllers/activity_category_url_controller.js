@@ -36,6 +36,7 @@ export default class extends Controller {
         // result's one-shot highlight) — both were only ever meant for the page's initial load.
         url.searchParams.delete('activity');
         url.searchParams.delete('highlight');
+        url.searchParams.delete('new');
 
         if (url.href === window.location.href) {
             return;

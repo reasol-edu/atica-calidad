@@ -24,7 +24,8 @@ La sección tiene tres pestañas: **Mis actividades** (vista personal, la que se
 **Ver** (navegación por categorías, con lo que le corresponde a cada uno y, opcionalmente, lo de
 todo el mundo) y **Editar categorías**, reservada a responsable de calidad, equipo
 directivo/admin. del centro y admin. de la plataforma — el mismo papel que edita el árbol
-documental.
+documental. Quien puede editarlas ve además, junto a las pestañas, el botón
+[**Nueva actividad**](#nueva-actividad).
 
 ## Panel principal
 
@@ -35,7 +36,10 @@ Al entrar, el **Inicio** de la aplicación resume lo que hay pendiente:
 - **Tus próximos pasos** — una sola lista con lo más urgente que el docente puede hacer ahora
   mismo, mezclando actividades y tareas de Mejora continua (hasta ocho líneas, en tres bloques:
   *Vencidas*, *Esta semana* y *Más adelante*), con una línea de progreso: cuántas lleva hechas de
-  su total, cuántas esperan el visto bueno de otra persona y cuántas se le han pasado de plazo. Si
+  su total y cuántas esperan el visto bueno de otra persona. Las vencidas se cuentan junto al
+  título. Cuando una misma actividad se debe varias veces (la programación de cada materia, por
+  ejemplo), sale en **una sola línea** con cuántas quedan («5 por hacer»), que se despliega para
+  actuar sobre cada una. Si
   no le queda nada por hacer, indica cuál es la próxima actividad que se abrirá. El detalle
   completo está en [Mis actividades](#mis-actividades). Desde la propia lista se puede actuar sin
   abrir la actividad:
@@ -148,6 +152,12 @@ El botón lo ven la dirección, la persona responsable de calidad y quien gestio
 actividad. Pide confirmación antes de enviar, y cada actividad admite **un recordatorio por hora**,
 aunque lo pulsen varias personas. El envío queda anotado en el
 [registro de actividad](10-administrar-la-plataforma.md#registro-de-actividad).
+### Nueva actividad {#nueva-actividad}
+
+El botón **Nueva actividad**, a la derecha de las pestañas, pregunta **en qué categoría** va y abre su
+formulario (ver [Campos de una actividad](#campos-de-una-actividad)). Si el centro no tiene todavía
+ninguna categoría, ofrece crear la primera. Solo lo ve quien puede editar actividades.
+
 ## Editar categorías
 
 Reservada a responsable de calidad, equipo directivo/admin. del centro y admin. de la plataforma —
@@ -157,13 +167,14 @@ igual que las secciones del árbol documental; dentro de cada una se crean y edi
 Una actividad eliminada, con sus completados, pasa a la
 [papelera](07-arbol-documental.md#papelera), desde donde se puede recuperar.
 
-![Pestaña «Editar categorías»: las cuatro categorías del centro de demostración, cada una con flechas para reordenarla, un menú ⋮ y una flecha para entrar en ella, y debajo el formulario para añadir una](img/actividades-editar-categorias.png)
+![Pestaña «Editar categorías»: las cinco categorías del centro de demostración, cada una con flechas para reordenarla, un menú ⋮ y una flecha para entrar en ella, y debajo el formulario para añadir una](img/actividades-editar-categorias.png)
 
 La pantalla empieza en la **raíz**, con las categorías de primer nivel (en el centro de demostración,
-cuatro: «Sobre programaciones didácticas», «Sobre planes de acción tutorial», «Sensibilización y
-compromiso» y «Seguimiento del SGC»). Las flechas ↑/↓ las reordenan, el menú **⋮** las renombra o
-elimina, la flecha de la derecha **entra** en la categoría —para ver sus subcategorías y sus
-actividades— y el campo de abajo crea una categoría nueva en el nivel actual.
+cinco: «Sobre programaciones didácticas», «Sobre planes de acción tutorial», «Sensibilización y
+compromiso», «Seguimiento del SGC» y «Memorias finales»). Las flechas ↑/↓ las reordenan, el menú **⋮** las renombra o
+elimina, y pulsar su nombre o la flecha de la derecha **entra** en la categoría. Dentro se ven sus
+subcategorías y, debajo, sus **actividades**: cada una abre su ficha en la pestaña «Ver», y **Añadir
+actividad** abre el formulario de una nueva en esa categoría. Por último, el campo de abajo crea una categoría nueva en el nivel actual.
 
 ### Historial de cambios {#historial-de-cambios}
 
@@ -405,7 +416,7 @@ también la persona que subió la versión rechazada, aunque no tenga permiso de
 La página **Revisiones** (`/revisiones`, enlazada desde las tarjetas de revisiones del Inicio)
 reúne las entregas pendientes de visto bueno **por orden de urgencia**: primero las de actividades
 cuyo plazo vence en siete días o menos, luego las que llevan esperando siete días o más y después el
-resto. Cada una se puede **aprobar en un clic** o **rechazar** eligiendo un motivo predefinido y, si
+resto. Las que ya tienen el plazo pasado llevan la etiqueta **«Plazo vencido»**. Cada una se puede **aprobar en un clic** o **rechazar** eligiendo un motivo predefinido y, si
 se quiere, añadiendo un texto libre. Los motivos los define cada centro en
 [Motivos de rechazo](05-administrar-el-centro.md#motivos-de-rechazo). Quien revisa ve «Las mías»; responsabilidad de calidad y
 administración pueden alternar a «Todas del centro».

@@ -213,4 +213,30 @@ final class EducationalCentreControllerTest extends ControllerTestCase
         $centres = self::getContainer()->get(EducationalCentreRepository::class);
         self::assertNotNull($centres->findById($centreId));
     }
+
+    public function testDeleteAlsoRemovesTheNonWorkingDaysAndEventsOfItsYears(): void
+    {
+        $centre = $this->centre();
+        $year   = (new \App\Entity\AcademicYear())->setName('2026-2027')->setEducationalCentre($centre);
+        $centre->setActiveAcademicYear($year);
+        $admin = $this->admin();
+        $day   = (new \App\Entity\NonWorkingDay())->setAcademicYear($year)->setDate(new \DateTimeImmutable('2026-12-08'));
+        $event = (new \App\Entity\SchoolEvent())->setAcademicYear($year)->setName('Claustro')->setGeneral(true)->setDate(new \DateTimeImmutable('2026-12-10'))
+            ->setStartTime(new \DateTimeImmutable('16:00'))->setEndTime(new \DateTimeImmutable('17:00'));
+        $this->persist($centre, $year, $admin, $day, $event);
+        $centreId = $centre->getId()->toRfc4122();
+
+        $this->loginAs($admin);
+        $this->client->request('GET', '/admin/centros');
+        $this->client->request('POST', "/admin/centros/{$centreId}/eliminar", [
+            '_token' => $this->csrfToken('delete_centre_' . $centreId),
+        ]);
+
+        $this->em->clear();
+        /** @var EducationalCentreRepository $centres */
+        $centres = self::getContainer()->get(EducationalCentreRepository::class);
+        self::assertNull($centres->findById($centreId));
+        self::assertSame(0, $this->em->getRepository(\App\Entity\NonWorkingDay::class)->count([]));
+        self::assertSame(0, $this->em->getRepository(\App\Entity\SchoolEvent::class)->count([]));
+    }
 }
