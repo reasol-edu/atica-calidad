@@ -15,8 +15,8 @@ use App\Repository\ImprovementActionRepository;
  * The code a finding gets when classified — its kind's prefix, the calendar year it's classified
  * in and the next number of that kind and year in its centre, NC-2026-014 — and the one an
  * improvement plan action gets when created, PM-2026-003. Three digits at least, more once past
- * 999. A clash between two at the very same moment is caught by the (centre, code) unique
- * constraints.
+ * 999. Two at the very same moment would get the same one: ask for it, and save it,
+ * inside CentreLock::during().
  */
 final class FindingCodeGenerator
 {

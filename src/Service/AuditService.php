@@ -45,6 +45,7 @@ final class AuditService
         private readonly FindingRepository $findings,
         private readonly SpecificProfileAssignmentRepository $assignments,
         private readonly FindingService $findingService,
+        private readonly CentreLock $lock,
         private readonly DocumentCreationService $files,
         private readonly QualityNotifier $notifier,
         private readonly ActivityLogger $activityLogger,
@@ -72,19 +73,25 @@ final class AuditService
     public function saveAudit(EducationalCentre $centre, AcademicYear $year, ?Audit $audit, array $data): Audit
     {
         $isNew = $audit === null;
-        if ($audit === null) {
+        $save  = function (Audit $audit) use ($data): Audit {
+            $audit->setTitle(trim($data['title']))
+                ->setObjective(self::nullIfBlank($data['objective']))
+                ->setScope($data['scope'])
+                ->setPlannedMonth($data['plannedMonth'])
+                ->setLeadAuditor($data['lead'])
+                ->setAuditors($data['auditors']);
+            $this->em->flush();
+
+            return $audit;
+        };
+        $audit = $audit !== null ? $save($audit) : $this->lock->during($centre, function () use ($centre, $year, $data, $save): Audit {
             $program = $this->program($centre, $year);
             $audit   = new Audit($program, $this->nextCode($centre, $year), trim($data['title']), $data['plannedMonth'], $this->clock->now());
             $this->em->persist($audit);
             $program->withdrawApproval();
-        }
-        $audit->setTitle(trim($data['title']))
-            ->setObjective(self::nullIfBlank($data['objective']))
-            ->setScope($data['scope'])
-            ->setPlannedMonth($data['plannedMonth'])
-            ->setLeadAuditor($data['lead'])
-            ->setAuditors($data['auditors']);
-        $this->em->flush();
+
+            return $save($audit);
+        });
 
         $this->activityLogger->record($isNew ? 'audit.create' : 'audit.update', ['audit' => $audit->getCode() . ' ' . $audit->getTitle()], $centre);
 
@@ -123,32 +130,39 @@ final class AuditService
      */
     public function copyProgram(EducationalCentre $centre, AcademicYear $from, AcademicYear $to): int
     {
-        $source = $this->programs->findByYear($from);
-        $target = $this->program($centre, $to);
-        if ($source === null || !$target->getAudits()->isEmpty()) {
+        $copied = $this->lock->during($centre, function () use ($centre, $from, $to): ?int {
+            $source = $this->programs->findByYear($from);
+            $target = $this->program($centre, $to);
+            if ($source === null || !$target->getAudits()->isEmpty()) {
+                return null;
+            }
+            $now   = $this->clock->now();
+            $shift = MeasurementCalendarTemplates::firstYear($to, $now) - MeasurementCalendarTemplates::firstYear($from, $now);
+
+            $copied = 0;
+            foreach ($source->getAudits() as $audit) {
+                $copy = (new Audit($target, $this->nextCode($centre, $to, $copied), $audit->getTitle(), $audit->getPlannedMonth()->modify(($shift >= 0 ? '+' : '') . $shift . ' years'), $now))
+                    ->setObjective($audit->getObjective())
+                    ->setScope($audit->getScope())
+                    ->setLeadAuditor($audit->getLeadAuditor())
+                    ->setAuditors($audit->getAuditors());
+                $this->em->persist($copy);
+                ++$copied;
+            }
+            $this->em->flush();
+
+            return $copied;
+        });
+        if ($copied === null) {
             return 0;
         }
-        $now   = $this->clock->now();
-        $shift = MeasurementCalendarTemplates::firstYear($to, $now) - MeasurementCalendarTemplates::firstYear($from, $now);
-
-        $copied = 0;
-        foreach ($source->getAudits() as $audit) {
-            $copy = (new Audit($target, $this->nextCode($centre, $to, $copied), $audit->getTitle(), $audit->getPlannedMonth()->modify(($shift >= 0 ? '+' : '') . $shift . ' years'), $now))
-                ->setObjective($audit->getObjective())
-                ->setScope($audit->getScope())
-                ->setLeadAuditor($audit->getLeadAuditor())
-                ->setAuditors($audit->getAuditors());
-            $this->em->persist($copy);
-            ++$copied;
-        }
-        $this->em->flush();
 
         $this->activityLogger->record('audit_program.copy', ['from' => $from->getName(), 'to' => $to->getName(), 'count' => $copied], $centre);
 
         return $copied;
     }
 
-    /** AI-2026-01: the programme's first year and the next number (plus $offset, while copying unflushed ones). */
+    /** AI-2026-01: the programme's first year and the next number (plus $offset, while copying unflushed ones). Inside CentreLock::during(). */
     private function nextCode(EducationalCentre $centre, AcademicYear $year, int $offset = 0): string
     {
         $prefix = 'AI-' . MeasurementCalendarTemplates::firstYear($year, $this->clock->now()) . '-';
