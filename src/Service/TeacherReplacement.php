@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\AcademicYear;
+use App\Entity\EducationalCentre;
 use App\Entity\ListItem;
+use App\Entity\SpecificProfile;
 use App\Entity\SpecificProfileAssignment;
 use App\Entity\Teacher;
 use App\Entity\TeacherSubstitution;
+use App\Model\SubstitutionItem;
 use App\Repository\ListItemRepository;
 use App\Repository\SpecificProfileAssignmentRepository;
+use App\Repository\SpecificProfileRepository;
 use App\Repository\TeacherRepository;
 use App\Repository\TeacherSubstitutionRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -29,6 +33,10 @@ use Symfony\Component\Clock\ClockInterface;
  * **handed over** (moved to the substitute) and are not given back: whoever holds them stays accountable until someone reassigns them.
  * Centre-wide roles (administration, quality manager, internal auditor) are not inherited: they belong to the person, not to the post.
  *
+ * A substitution belongs to one academic year: activating another ends those still open ({@see endAll()}, called by
+ * {@see AcademicYearActivator}). Otherwise the substitute would keep the profiles and list items, which belong to the centre and not
+ * to the year.
+ *
  * No method flushes, and each reads from the database what a substitute has: flush between two calls that depend on each other.
  */
 final class TeacherReplacement
@@ -42,6 +50,7 @@ final class TeacherReplacement
     public function __construct(
         private readonly SpecificProfileAssignmentRepository $assignments,
         private readonly ListItemRepository $listItems,
+        private readonly SpecificProfileRepository $profiles,
         private readonly TeacherRepository $teachers,
         private readonly TeacherSubstitutionRepository $substitutions,
         private readonly EntityManagerInterface $em,
@@ -51,14 +60,15 @@ final class TeacherReplacement
 
     /**
      * Starts $to's substitution of $from (both of the year) and copies what $from has. If $to was already replacing them, completes
-     * what is missing and, if a day is given, corrects since when.
+     * what is missing (except what was taken away from them in the meantime, which is not given back) and, if a day is given, corrects
+     * since when.
      *
      * @param \DateTimeImmutable|null $startsOn since when they replace them (default: today, or the day it already had)
      * @param bool                    $adopt    whether what both already had in common is also part of the substitution (it was copied
      *                                          by hand earlier): it will be taken away when it ends
      *
-     * @return array{assignments: int, lists: int, responsibilities: int, since: \DateTimeImmutable} what was copied (not counting what $to already had) and
-     *                                                                     handed over
+     * @return array{assignments: int, lists: int, responsibilities: int, withheld: int, since: \DateTimeImmutable} what was copied (not
+     *         counting what $to already had) and handed over, how many things are not given back, and since when
      *
      * @throws TeacherReplacementException
      */
@@ -91,11 +101,17 @@ final class TeacherReplacement
 
         $copied    = ['assignments' => 0, 'lists' => 0, 'responsibilities' => 0];
         $inherited = [];
+        $withheld  = 0;
+        $lost      = $substitution->getLost();
         foreach ($this->assignmentsOf($from, $year) as $key => $item) {
             if ($this->has($to, $item)) {
                 if ($adopt) {
                     $inherited[] = $key;
                 }
+                continue;
+            }
+            if (isset($lost[$key])) {
+                ++$withheld;
                 continue;
             }
             $this->add($to, $item);
@@ -111,7 +127,139 @@ final class TeacherReplacement
             'since'      => $substitution->getStartsOn()->format('Y-m-d'),
         ] + $copied, $year->getEducationalCentre());
 
-        return $copied + ['since' => $substitution->getStartsOn()];
+        return $copied + ['withheld' => $withheld, 'since' => $substitution->getStartsOn()];
+    }
+
+    /**
+     * Corrects since when a teacher is being replaced, without touching what anybody has (also when their substitute is being replaced).
+     *
+     * @return TeacherSubstitution|null the corrected substitution (null: nobody replaces them)
+     *
+     * @throws TeacherReplacementException
+     */
+    public function changeStart(Teacher $replaced, AcademicYear $year, \DateTimeImmutable $startsOn): ?TeacherSubstitution
+    {
+        if ($startsOn > $this->clock->now()->setTime(0, 0)) {
+            throw new TeacherReplacementException(TeacherReplacementException::FUTURE_START);
+        }
+
+        $substitution = $this->substitutions->findOpenByReplaced($year, $replaced)?->setStartsOn($startsOn);
+        if ($substitution !== null) {
+            $this->activityLogger->record('teacher.replacement_changed', [
+                'replaced'   => $replaced->getUsername(),
+                'substitute' => $substitution->getSubstitute()->getUsername(),
+                'since'      => $substitution->getStartsOn()->format('Y-m-d'),
+            ], $year->getEducationalCentre());
+        }
+
+        return $substitution;
+    }
+
+    /**
+     * What the substitute of a substitution going on has, by where it comes from, and what they inherited and no longer have.
+     *
+     * @return array{inherited: list<SubstitutionItem>, own: list<SubstitutionItem>, others: list<SubstitutionItem>, lost: list<SubstitutionItem>}
+     */
+    public function breakdown(TeacherSubstitution $substitution): array
+    {
+        $year   = $substitution->getAcademicYear();
+        $result = ['inherited' => [], 'own' => [], 'others' => [], 'lost' => []];
+
+        /** @var array<string, Teacher> $others */
+        $others = [];
+        foreach ($this->substitutions->findOpenBySubstitute($year, $substitution->getSubstitute()) as $other) {
+            if ($other !== $substitution) {
+                $others += array_fill_keys($other->getInherited(), $other->getReplaced());
+            }
+        }
+
+        $inherited = array_flip($substitution->getInherited());
+        $current   = $this->assignmentsOf($substitution->getSubstitute(), $year);
+        foreach ($current as $key => $item) {
+            $source = match (true) {
+                isset($inherited[$key]) => 'inherited',
+                isset($others[$key])    => 'others',
+                default                 => 'own',
+            };
+            $result[$source][] = new SubstitutionItem(
+                $item instanceof SpecificProfileAssignment,
+                $item instanceof SpecificProfileAssignment ? self::profileLabel($item->getSpecificProfile(), $item->getListItem()) : self::pathOf($item),
+                $source === 'others' ? $others[$key] : null,
+            );
+        }
+        $result['lost'] = $this->describeLost(array_diff_key($substitution->getLost(), $current), $year->getEducationalCentre());
+
+        return $result;
+    }
+
+    /**
+     * Only the key of what was lost is known: the profile and the list item have to be looked up (if deleted since, it is left out).
+     *
+     * @param array<string, string> $lost the day, by key
+     *
+     * @return list<SubstitutionItem>
+     */
+    private function describeLost(array $lost, EducationalCentre $centre): array
+    {
+        if ($lost === []) {
+            return [];
+        }
+
+        $items = [];
+        foreach ($this->listItems->findAllByCentre($centre) as $item) {
+            $items[$item->getId()->toRfc4122()] = $item;
+        }
+        $profiles = [];
+        foreach ($this->profiles->findByCentre($centre) as $profile) {
+            $profiles[$profile->getId()->toRfc4122()] = $profile;
+        }
+
+        $result = [];
+        foreach ($lost as $key => $day) {
+            $ids   = explode(':', substr($key, \strlen(self::kindOf($key))));
+            $label = null;
+            if (self::kindOf($key) === self::LIST_ITEM) {
+                $label = isset($items[$ids[0]]) ? self::pathOf($items[$ids[0]]) : null;
+            } elseif (isset($profiles[$ids[0]]) && (($ids[1] ?? '-') === '-' || isset($items[$ids[1]]))) {
+                $label = self::profileLabel($profiles[$ids[0]], $items[$ids[1] ?? '-'] ?? null);
+            }
+            if ($label !== null) {
+                $result[] = new SubstitutionItem(self::kindOf($key) === self::ASSIGNMENT, $label, lostOn: new \DateTimeImmutable($day));
+            }
+        }
+
+        return $result;
+    }
+
+    private static function profileLabel(SpecificProfile $profile, ?ListItem $item): string
+    {
+        return $profile->getName() . ($item !== null ? ' › ' . $item->getName() : '');
+    }
+
+    /** «Materia › 1º ESO › Física»: with its list. */
+    private static function pathOf(ListItem $item): string
+    {
+        $names = [];
+        for ($node = $item; $node !== null; $node = $node->getParent()) {
+            array_unshift($names, $node->getName());
+        }
+
+        return implode(' › ', $names);
+    }
+
+    /**
+     * Ends every substitution going on in a centre: its active year is about to change.
+     *
+     * @return int how many there were
+     */
+    public function endAll(EducationalCentre $centre, ?Teacher $actor = null): int
+    {
+        $open = $this->substitutions->findOpenByCentre($centre);
+        foreach ($open as $substitution) {
+            $this->finish($substitution, $actor);
+        }
+
+        return \count($open);
     }
 
     /**
@@ -227,7 +375,11 @@ final class TeacherReplacement
             if ($other === $ended) {
                 continue;
             }
-            $stillNeeded = array_values(array_intersect($keys, array_keys($this->assignmentsOf($other->getReplaced(), $year))));
+            // Also what the other one already records, even if its replaced teacher has lost it: it is taken away when that one ends.
+            $stillNeeded = array_values(array_intersect($keys, [
+                ...$other->getInherited(),
+                ...array_keys($this->assignmentsOf($other->getReplaced(), $year)),
+            ]));
             $other->addInherited($stillNeeded);
             $keys = array_values(array_diff($keys, $stillNeeded));
         }
@@ -243,7 +395,7 @@ final class TeacherReplacement
             $passedOn = array_values(array_intersect($keys, $next->getInherited()));
             $this->withdraw($next->getSubstitute(), $passedOn, $next, $year);
             // No longer theirs through this substitution: if they are given it later on their own account, ending it must not take it.
-            $next->removeInherited($passedOn);
+            $next->markLost($passedOn, $this->clock->now());
         }
 
         return $removed;

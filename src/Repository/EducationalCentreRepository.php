@@ -63,6 +63,22 @@ class EducationalCentreRepository extends ServiceEntityRepository
     }
 
     /**
+     * Whether a year is still the active one of its centre **in the database**: the object in memory was read before waiting for a lock
+     * and someone else may have activated another one meanwhile.
+     */
+    public function isActiveYear(EducationalCentre $centre, AcademicYear $year): bool
+    {
+        return (int) $this->createQueryBuilder('ec')
+            ->select('COUNT(ec.id)')
+            ->where('ec.id = :centre')
+            ->andWhere('ec.activeAcademicYear = :year')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->setParameter('year', $year->getId(), 'uuid')
+            ->getQuery()
+            ->getSingleScalarResult() > 0;
+    }
+
+    /**
      * The centre the session has selected, with its active year and its admins, quality managers
      * and internal auditors in the same query: every request needs the year (the layout) and
      * whether the user holds one of those roles (the access check, the navigation and the voters),

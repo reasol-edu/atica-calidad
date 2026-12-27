@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Controller\Admin;
 
 use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
+use App\Entity\NonWorkingDay;
 use App\Entity\PersonName;
 use App\Entity\Teacher;
 use App\Repository\AcademicYearRepository;
@@ -154,6 +155,31 @@ final class AcademicYearControllerTest extends ControllerTestCase
         /** @var AcademicYearRepository $years */
         $years = self::getContainer()->get(AcademicYearRepository::class);
         self::assertNull($years->findById($pastYearId));
+    }
+
+    public function testDeleteOfAYearWithCalendarDataSaysWhyItCannotBe(): void
+    {
+        $centre     = $this->centre();
+        $activeYear = (new AcademicYear())->setName('2025-2026')->setEducationalCentre($centre);
+        $pastYear   = (new AcademicYear())->setName('2024-2025')->setEducationalCentre($centre);
+        $centre->setActiveAcademicYear($activeYear);
+        $admin = $this->teacher('director');
+        $centre->getAdmins()->add($admin);
+        $day = (new NonWorkingDay())->setDate(new \DateTimeImmutable('2024-12-09'))->setAcademicYear($pastYear);
+        $this->persist($centre, $activeYear, $pastYear, $admin, $day);
+        $centreId   = $centre->getId()->toRfc4122();
+        $pastYearId = $pastYear->getId()->toRfc4122();
+
+        $this->loginAs($admin, $centre);
+        $this->client->request('GET', "/centro/{$centreId}/cursos");
+        $this->client->request('POST', "/centro/{$centreId}/cursos/{$pastYearId}/eliminar", [
+            '_token' => $this->csrfToken('delete_year_' . $pastYearId),
+        ]);
+
+        self::assertResponseRedirects("/centro/{$centreId}/cursos");
+        self::assertStringContainsString('No se puede eliminar «2024-2025» porque tiene 1 día(s) no lectivo(s)', $this->client->followRedirect()->filter('body')->text());
+        $this->em->clear();
+        self::assertNotNull($this->em->find(AcademicYear::class, $pastYear->getId()));
     }
 
     public function testDeleteBlockedForTheActiveYear(): void
