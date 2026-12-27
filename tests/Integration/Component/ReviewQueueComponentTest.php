@@ -204,14 +204,19 @@ final class ReviewQueueComponentTest extends ControllerTestCase
     public function testASubmissionWhoseDeadlineIsPastSaysSo(): void
     {
         [$centre, $reviewer] = $this->scenario();
-        $this->loginAs($reviewer, $centre);
-        $html = $this->createLiveComponent('ReviewQueueComponent', ['centre' => $centre], $this->client)->render()->crawler()->html();
-        self::assertStringContainsString('Plazo cercano', $html);
-
         self::mockTime('2026-10-20 10:00:00');
-        $this->loginAs($reviewer, $centre); // the earlier session has expired by then
+        $this->loginAs($reviewer, $centre);
         $html = $this->createLiveComponent('ReviewQueueComponent', ['centre' => $centre], $this->client)->render()->crawler()->html();
         self::assertStringContainsString('Plazo vencido', $html);
         self::assertStringNotContainsString('Plazo cercano', $html);
+    }
+
+    public function testASubmissionStillInTimeIsMarkedAsClose(): void
+    {
+        [$centre, $reviewer] = $this->scenario();
+        $this->loginAs($reviewer, $centre);
+        $html = $this->createLiveComponent('ReviewQueueComponent', ['centre' => $centre], $this->client)->render()->crawler()->html();
+        self::assertStringContainsString('Plazo cercano', $html);
+        self::assertStringNotContainsString('Plazo vencido', $html);
     }
 }
