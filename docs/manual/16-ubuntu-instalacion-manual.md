@@ -91,20 +91,24 @@ Si el TLS lo va a terminar un **proxy inverso propio** (nginx, Apache, HAProxy, 
 balanceador de un proveedor de nube…) en vez de FrankenPHP, cambia dos cosas en `.env.local`:
 
 ```bash
-# HTTP plano en un puerto local; sin nombre de dominio -> Caddy NO pide certificado
-SERVER_ADDR=127.0.0.1:8080          # o  :8080  si el proxy está en otra máquina
+# HTTP plano; solo el puerto, sin nombre de dominio ni IP -> Caddy NO activa HTTPS
+SERVER_ADDR=:8080
 DEFAULT_URI=https://atica.tudominio.es
 DATABASE_URL=postgresql://atica:contraseña_segura@localhost:5432/atica?serverVersion=16&charset=utf8
 MIGRATIONS_PATH=migrations/postgresql
 MAILER_DSN=null://null
 MAILER_FROM=no-responder@tudominio.es
 # IP (o rango CIDR) del proxy inverso: sin esto la aplicación registraría la IP
-# del proxy en vez de la del usuario y no reconocería el https:// original
+# del proxy en vez de la del usuario y no reconocería el https:// original.
+# Si el proxy está en este mismo servidor: 127.0.0.1,::1
 SYMFONY_TRUSTED_PROXIES=10.0.0.5
 ```
 
-- **No** hay Let's Encrypt ni certificado en este servidor: `SERVER_ADDR` con puerto y sin
-  dominio desactiva el HTTPS automático de Caddy. El certificado del dominio lo gestiona el proxy.
+- **No** hay Let's Encrypt ni certificado en este servidor: `SERVER_ADDR` con solo el puerto
+  desactiva el HTTPS automático de Caddy. El certificado del dominio lo gestiona el proxy.
+- No pongas una IP delante del puerto: con `127.0.0.1:8080`, Caddy la toma como nombre del sitio, activa
+  HTTPS y responde con un error 400. Quién puede llegar al puerto lo decide el cortafuegos: ábrelo solo
+  a la IP del proxy, o a nadie si el proxy está en este mismo servidor.
 - `SYMFONY_TRUSTED_PROXIES` es imprescindible para que el [registro de
   actividad](10-administrar-la-plataforma.md#registro-de-actividad) y los límites de
   intentos guarden la IP real del usuario y no la del proxy. Acepta una IP, un rango CIDR o varios
@@ -202,6 +206,8 @@ User=aticacalidad
 Group=aticacalidad
 WorkingDirectory=/opt/atica-calidad
 ExecStart=/opt/atica-calidad/atica-calidad-worker.sh
+# Al parar, el worker termina lo que está haciendo (el php-cli de FrankenPHP se cae si recibe una señal)
+ExecStop=-/bin/bash -c 'if [[ -n "$$MAINPID" ]]; then PHPRC=/opt/atica-calidad/data/php /opt/atica-calidad/frankenphp php-cli /opt/atica-calidad/app/bin/console messenger:stop-workers --quiet && timeout 45 tail --pid="$$MAINPID" -f /dev/null; fi'
 Restart=always
 RestartSec=10
 TimeoutStopSec=60

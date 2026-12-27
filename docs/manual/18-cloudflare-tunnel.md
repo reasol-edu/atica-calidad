@@ -115,15 +115,17 @@ sudo systemctl stop atica-calidad atica-calidad-worker
 ```
 
 **2. Edita `.env.local`** ([instalación manual](16-ubuntu-instalacion-manual.md#5-crear-el-fichero-de-configuracion))
-para que FrankenPHP escuche solo en local y confíe en el proxy interno de `cloudflared`:
+para que FrankenPHP sirva HTTP plano (solo el puerto, sin IP delante: con ella, Caddy activaría HTTPS y
+respondería con un error 400) y confíe en el proxy interno de `cloudflared`. El puerto no queda expuesto
+mientras el cortafuegos no lo abra:
 
 ```bash
 sudo -u aticacalidad nano /opt/atica-calidad/.env.local
 ```
 
 ```dotenv
-SERVER_ADDR=127.0.0.1:8080
-SYMFONY_TRUSTED_PROXIES=127.0.0.1
+SERVER_ADDR=:8080
+SYMFONY_TRUSTED_PROXIES=127.0.0.1,::1
 ```
 
 `DEFAULT_URI` se mantiene igual (sigue siendo la URL pública real, usada en los enlaces de los

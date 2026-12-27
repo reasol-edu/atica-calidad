@@ -51,7 +51,7 @@ La ficha de un docente (**Editar**) reúne todo lo que se puede decidir sobre su
 apellidos, **nombre de usuario**, correo, **modo de acceso** (contraseña propia o usuario IdEA de
 Séneca), la contraseña (en blanco para no cambiarla), si se le **fuerza el cambio de contraseña**, si
 es **administrador global** y si la cuenta está **activa**. Una cuenta inactiva no puede iniciar
-sesión; es lo que conviene usar en lugar de eliminar la cuenta cuando un docente se marcha.
+sesión, se le cierra la que tuviera abierta y deja de recibir avisos por correo; es lo que conviene usar en lugar de eliminar la cuenta cuando un docente se marcha.
 
 ![Ficha de la docente «Barrios Gil, Mónica»: modo de acceso, contraseña, forzar cambio, administrador global, cuenta activa y zona de peligro](img/plataforma-docente-editar.png)
 

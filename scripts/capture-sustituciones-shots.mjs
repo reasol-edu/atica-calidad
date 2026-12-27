@@ -1,9 +1,11 @@
 /**
  * Captures the screenshots of the substitutions between teachers for the manual
- * (docs/manual/img/centro-docentes-sustituir.png, -registrar-sustituto.png and -sustitucion.png): the
- * «Sustituir» page (never submitted), the registration form with «Sustituye a» chosen, and the list of
- * the course's teachers once the substitute is registered, with the marks «Le sustituye…» and
- * «Sustituye a…» and the summary of what was copied.
+ * (docs/manual/img/centro-docentes-sustituir.png, -registrar-sustituto.png, -sustitucion.png and
+ * -gestionar-sustitucion.png): the «Sustituir» page (never submitted), the registration form with
+ * «Sustituye a» chosen, the list of the course's teachers once the substitute is registered, with the
+ * marks «Le sustituye…» and «Sustituye a…» and the summary of what was copied, and «Gestionar
+ * sustitución». Run it from the root of the repository, with the environment of the disposable database
+ * exported: it runs scripts/seed-sustitucion.php on it.
  *
  * Uses the demo data from `app:load-demo-data` (see skills/screenshots.md): Noelia Bravo Escudero
  * (profiles Coordinador/a de Nivel 2º DAM, Coordinador/a de FFEOE 2º DAM and Tutor/a 2º DAM; she
@@ -13,6 +15,7 @@
  * SHOTS_BASE_URL on a DISPOSABLE database.
  */
 import { chromium } from 'playwright';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 
 const baseUrl = process.env.SHOTS_BASE_URL ?? 'http://127.0.0.1:8744';
@@ -87,5 +90,11 @@ await page.waitForFunction(() => document.querySelectorAll('[data-testid="replac
 await page.waitForTimeout(400);
 await hideToolbar();
 await page.screenshot({ path: `${outDir}/centro-docentes-sustitucion.png`, fullPage: true });
+
+// 4. «Gestionar sustitución»: with something of her own and something inherited that was taken away since
+// (scripts/seed-sustitucion.php, on the same database), so that every section has content.
+execFileSync('php', ['scripts/seed-sustitucion.php'], { stdio: 'inherit' });
+await open(`${teachers}/${replacedId}/sustitucion`);
+await page.screenshot({ path: `${outDir}/centro-docentes-gestionar-sustitucion.png`, fullPage: true });
 
 await browser.close();
