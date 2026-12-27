@@ -7,6 +7,14 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Al eliminar un curso académico se detalla todo lo que se perdería** (días no lectivos, eventos, auditorías y sus evidencias,
+  revisiones por la dirección, metas, calendarios y mediciones de los indicadores, sustituciones, docentes del curso y acciones que salen
+  del plan de mejora), con cuántos hay de cada cosa. Si el contenido cambia antes de confirmar, no se elimina y se vuelve a preguntar.
+- **Un curso con días no lectivos o eventos ya se puede eliminar**, tras confirmar ese aviso; en la 2.25.0 había que borrarlos antes. El
+  curso activo sigue sin poder eliminarse.
+
 ## [2.25.0] - 2026-12-27
 
 Incluye una migración (una columna en la tabla de sustituciones): se aplica sola al actualizar.

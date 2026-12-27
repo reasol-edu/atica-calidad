@@ -456,10 +456,9 @@ final class CentreTeacherReplacementTest extends ControllerTestCase
     {
         $old   = $this->leaveItOpenInAnOldYear();
         $years = '/centro/' . $this->centre->getId()->toRfc4122() . '/cursos';
-        $this->client->request('GET', $years);
-        $this->client->request('POST', $years . '/' . $old->getId()->toRfc4122() . '/eliminar', [
-            '_token' => $this->csrfToken('delete_year_' . $old->getId()->toRfc4122()),
-        ]);
+        $form  = $this->client->request('GET', $years)->filter('form[action$="/' . $old->getId()->toRfc4122() . '/eliminar"]');
+        self::assertStringContainsString('El registro de 1 sustitución entre docentes', (string) $form->attr('data-confirm'));
+        $this->client->submit($form->form());
 
         self::assertStringContainsString('Curso académico eliminado', $this->client->followRedirect()->filter('body')->text());
         $this->em->clear();

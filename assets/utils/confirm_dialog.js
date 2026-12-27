@@ -26,7 +26,7 @@ export function confirmDialog(message, { acceptLabel = '' } = {}) {
         dialog.setAttribute('aria-labelledby', titleId);
         dialog.className = 'w-full max-w-sm rounded-2xl border border-red-200 bg-white p-5 shadow-xl';
         dialog.innerHTML =
-            '<p id="' + titleId + '" class="text-sm leading-snug text-gray-700 mb-4"></p>' +
+            '<p id="' + titleId + '" class="max-h-[60vh] overflow-y-auto whitespace-pre-line text-sm leading-snug text-gray-700 mb-4"></p>' +
             '<div class="flex items-center justify-end gap-2">' +
             '  <button type="button" class="js-confirm-cancel rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors"></button>' +
             '  <button type="button" class="js-confirm-accept rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 transition-colors"></button>' +
