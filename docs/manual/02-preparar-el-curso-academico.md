@@ -29,7 +29,9 @@ y consultar los anteriores.
 ![Cursos académicos: el 2026-2027 con la etiqueta «Activo» y el 2025-2026 con el botón «Establecer activo», además de Editar y Eliminar; encima, el acceso a «Preparar el nuevo curso» y debajo el formulario para añadir un curso](img/centro-cursos.png)
 
 El curso con la etiqueta **Activo** es el que se ve por defecto. Para cambiarlo, **Establecer activo**
-en el que corresponda (sin borrar nada: el anterior sigue consultable). Un curso nuevo se crea
+en el que corresponda (sin borrar nada: el anterior sigue consultable). Las [sustituciones entre
+docentes](#gestionar-una-sustitucion) que sigan abiertas terminan con el curso que deja de ser el activo.
+Un curso con días no lectivos o eventos no se puede eliminar hasta que se borren. Un curso nuevo se crea
 escribiendo su nombre en **Añadir curso**; el nombre es libre, aunque la costumbre es «2026-2027».
 Encima de la lista, **Preparar el nuevo curso** abre la lista de pasos que se describe a
 continuación.
@@ -117,10 +119,10 @@ Lo que el sustituto ya tuviera **se conserva**. La **administración del centro*
 persona, no del puesto. Al terminar de registrar, un aviso resume cuántas asignaciones, elementos y
 responsabilidades se han pasado.
 
-![Docentes del centro buscando «Escudero»: Noelia Bravo Escudero con «Le sustituye Lucía Escudero Ríos desde el…» y el botón «Terminar sustitución», y Lucía con «Sustituye a Noelia Bravo Escudero desde el…»; arriba, el aviso de lo copiado](img/centro-docentes-sustitucion.png)
+![Docentes del centro buscando «Escudero»: Noelia Bravo Escudero con «Le sustituye Lucía Escudero Ríos desde el…» y el botón «Gestionar sustitución», y Lucía con «Sustituye a Noelia Bravo Escudero desde el…»; arriba, el aviso de lo copiado](img/centro-docentes-sustitucion.png)
 
 En el listado, el sustituido y su sustituto/a muestran quién sustituye a quién y desde cuándo, y el
-sustituido pasa a tener **Terminar sustitución** en lugar de *Sustituir*. Se anota también en el
+sustituido pasa a tener **Gestionar sustitución** en lugar de *Sustituir*. Se anota también en el
 [registro de actividad](10-administrar-la-plataforma.md#registro-de-actividad) (*Sustitución entre docentes empezada* y
 *terminada*).
 
@@ -128,19 +130,44 @@ Reglas que conviene saber:
 
 - Un docente solo puede tener **un sustituto/a a la vez**, y quien está siendo sustituido no puede
   sustituir a nadie mientras tanto.
-- La sustitución no puede empezar en una fecha futura. Para corregir desde cuándo es una que ya está
-  en marcha, repite *Sustituir* con el mismo docente y la otra fecha.
+- La sustitución no puede empezar en una fecha futura.
 - Si el sustituto ya tenía lo que ahora comparte con el sustituido **solo por sustituirle**, marca
   *Ya se le habían copiado cosas para esta sustitución* para que también se le quite al terminar;
   sin marcar, se conserva.
-- **Terminar sustitución** (cuando vuelve el sustituido) quita al sustituto/a **exactamente lo que
-  se le añadió**: los perfiles y los elementos de lista. Las **responsabilidades que se le pasaron
-  no se devuelven**, porque tienen un único responsable: quedan como estén y, si hace falta,
-  se reasignan desde la acción, el indicador, la ficha o la auditoría. El sustituto sigue en el curso.
-- Si se **activa otro curso** con una sustitución sin terminar, **sigue en marcha**: se ve y se termina
-  desde el listado del curso nuevo. Si ninguno de los dos docentes está en él, aparece en un aviso
-  encima del listado.
-- Si **se borra la cuenta** de uno de los dos, la sustitución termina antes.
+- Si después se le asigna algo más al sustituido, repite *Sustituir* con los mismos docentes para
+  copiarle lo que falte al sustituto/a. Lo que se le hubiera quitado durante la sustitución **no se le
+  devuelve**: un aviso dice cuántas cosas son, y se le pueden asignar a mano.
+
+#### Gestionar y terminar una sustitución {#gestionar-una-sustitucion}
+
+**Gestionar sustitución**, en la fila del sustituido, abre una página donde puedes:
+
+- **Cambiar la fecha** desde la que le sustituyen. No añade ni quita asignaciones a nadie.
+- Ver **qué tiene el sustituto/a y de dónde le viene**:
+
+| Apartado | Qué contiene | Al terminar |
+|---|---|---|
+| **Heredado** | Lo que tiene por esta sustitución. | Se le quita, salvo lo que necesite para otra. |
+| **Suyo** | Lo que tiene por su cuenta. | Lo conserva. |
+| **Heredado que ya no tiene** | Lo que se le quitó durante la sustitución, y qué día. | Nada que quitar. Si se le vuelve a asignar, pasa a ser suyo. |
+| **De otras sustituciones** | Lo que tiene por sustituir también a otra persona (solo aparece si lo hay). | Lo conserva hasta que termine la otra. |
+
+- **Terminar sustitución**, cuando vuelve el sustituido. Quita al sustituto/a **exactamente lo que se le
+  añadió**: los perfiles y los elementos de lista. Las **responsabilidades que se le pasaron no se
+  devuelven**, porque tienen un único responsable: quedan como estén y, si hace falta, se reasignan desde
+  la acción, el indicador, la ficha o la auditoría. El sustituto sigue en el curso.
+
+![La página «Gestionar sustitución» de Noelia Bravo Escudero: la fecha de inicio, lo que ha heredado Lucía Escudero Ríos, lo que es suyo, lo heredado que ya no tiene y el botón «Terminar sustitución»](img/centro-docentes-gestionar-sustitucion.png)
+
+Si el sustituido **ya no está en el curso**, no tiene fila en el listado: se abre con **Gestionar la
+sustitución de…**, en la fila de quien le sustituye.
+
+Una sustitución también termina sin pulsar el botón:
+
+- Al **activar otro curso académico**: una sustitución es de **un solo curso**. Antes de activarlo se
+  avisa de cuántas hay abiertas, porque volver después al curso anterior **no las recupera**. Si alguna
+  continúa, regístrala de nuevo en el curso nuevo con *Sustituir*.
+- Si **se borra la cuenta** de uno de los dos.
 - Si **quitas del curso** a quien estaba sustituyendo, su sustitución termina con él. Y si a él
   también le sustituía alguien, esa persona pasa a sustituir directamente al docente original
   y conserva lo heredado.
@@ -194,7 +221,8 @@ pueden desmarcar para conservarlos.
 
 Desde **Centro educativo → Días no lectivos** registras los festivos, puentes y días de libre
 disposición del curso académico — se importan también desde el calendario oficial (.ics) o desde un
-CSV de Séneca. El calendario los marca automáticamente como no lectivos.
+CSV de Séneca. De un festivo de varios días del .ics se añaden todos, salvo los fines de semana. El
+calendario los marca automáticamente como no lectivos.
 
 ![Días no lectivos del curso 2026-2027: lista de fechas con su descripción y botones Editar y Eliminar, y debajo el formulario para añadir un día; el botón «Importar días no lectivos» arriba a la derecha](img/centro-dias-no-lectivos.png)
 

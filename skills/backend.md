@@ -87,24 +87,35 @@ A name mistyped in the attribute is only noticed when a template uses it: **add 
 | `#[AsCronTask]` / `#[AsPeriodicTask]` | They turn the handler into the schedule and remove the message class; the schedule would no longer be readable in one file, and the handlers and their tests are built around the message classes. |
 | `#[MapEntity]` with closures / `EntityExists` | Controllers take ids and look entities up in named repository methods that apply the centre and academic year (see `skills/database.md`). |
 
+## Two people at the same time (`CentreLock`)
+
+The next free code of a finding, an improvement action or an audit is worked out **and flushed** inside `CentreLock::during()`: whoever
+comes second waits for the first. The lock is the first query of the transaction (MySQL reads the rest from a snapshot taken then).
+Unlike `wrapInTransaction()`, an exception does not close the EntityManager, because a workflow step that cannot be taken is shown to
+the user. Use it for any other «read the maximum, save the next one».
+
 ## Substitutions between teachers (`TeacherReplacement`)
 
 Ported from gestconv-plus and adapted: a `TeacherSubstitution` (open while `endedOn` is null) records what a
 substitute inherited, as keys (`assignment:<profile>:<item|->`, `list:<item>`), so that exactly that is taken away at the end.
 
 - **Copied and undone**: `SpecificProfileAssignment` and `ListItemTeacher` of the replaced teacher in the year's centre. Neither
-  depends on the academic year (see their docblocks), so an open substitution is looked up by **centre**, not by year: it outlives the
-  year it started in (`AcademicYear` is only where it started; deleting that year moves it to the active one).
+  depends on the academic year (see their docblocks), so the substitute would keep them after a change of year.
+- **It ends with its year**: a year is made active only through `AcademicYearActivator::activate()` (the list of years and «Preparar el
+  nuevo curso»), which ends the open ones, never with `setActiveAcademicYear()` alone. Open ones are looked up by **centre**, not by
+  year, because 2.24 left them open on a change of year.
 - **Handed over, never given back**: the open responsibilities, with the same definition as `TeacherRepository::findConnectedIdsForYear()`
   (the two must stay in step: it is what keeps the import from removing someone who answers for something). They have a single holder, so
   they are moved with `assignTo()` / `setAnalysisResponsible()` / the audit team, and `end()` does not return them.
 - **Not inherited**: the centre-wide roles (admins, quality managers, internal auditors): they belong to the person.
-- A key leaves `inherited` as soon as the substitute loses that item in any way (`InheritedAssignmentListener`, on flush): given again
-  later, it is theirs. Whatever deletes a teacher must end their substitutions first (`TeacherController::endSubstitutionsOf()`): the row,
+- A key goes from `inherited` to `lost` (with the day) as soon as the substitute loses that item in any way
+  (`InheritedAssignmentListener`, on flush): given again later, it is theirs, and starting the substitution again does not give it back.
+  `breakdown()` is what «Gestionar sustitución» shows. Whatever deletes a teacher must end their substitutions first (`TeacherController::endSubstitutionsOf()`): the row,
   with the record of what to take away, goes with the account.
 - Chains: whoever is being replaced cannot replace anyone; `endAllBy()` (the substitute leaves the year) hands their substitutions to
   their own substitute (`handOver()`), and `withdraw()` keeps what another open substitution of the same teacher still needs.
 - The service never flushes and queries the database: **flush between two calls that depend on each other** (the import does). Controllers wrap it in a transaction with a pessimistic lock on the year (two people starting a
-  substitution of the same teacher at once). The exception must not leave the transaction (it would close the EntityManager): return its
+  substitution of the same teacher at once); starting one goes through `AcademicYearActivator::lockActive()`, which also checks, once
+  locked, that the year is still the active one. The exception must not leave the transaction (it would close the EntityManager): return its
   message instead, as `CentreTeacherController::startReplacement()` does.
 - Tests: `TeacherReplacementTest` (service, with the container service on SQLite) and `CentreTeacherReplacementTest` (screens).
