@@ -98,22 +98,51 @@ fi
 # FrankenPHP es monoproceso y el Caddyfile no puede supervisar workers, así que
 # lanzamos el consumidor en segundo plano. El --time-limit recicla el proceso
 # periódicamente; el bucle lo relanza si termina o falla.
+#
+# El php-cli de FrankenPHP no sabe atender señales: con un Ctrl+C o un kill, el worker se
+# cae (Linux) o no se entera (macOS), y puede dejar un envío a medias. Por eso va en su
+# propio grupo de procesos (set -m), para que el Ctrl+C no le llegue, y al salir se le pide
+# que termine con messenger:stop-workers y se le espera.
 cd "${APP}"
+set -m
 (
     while true; do
         "${FP}" php-cli bin/console messenger:consume async scheduler_default --time-limit=3600 --memory-limit=128M --quiet || true
         sleep 2
     done
-) &
+) < /dev/null &
 WORKER_PID=$!
+set +m
+disown "${WORKER_PID}"
 
+SERVER_PID=""
 cleanup() {
-    if [[ -n "${WORKER_PID:-}" ]]; then
-        pkill -P "${WORKER_PID}" 2>/dev/null || true
-        kill "${WORKER_PID}" 2>/dev/null || true
+    # Al cerrar la ventana ya no hay dónde escribir: nada de lo que falle aquí debe cortar la parada.
+    set +e
+    trap '' HUP INT TERM
+    echo ""
+    echo "  Deteniendo ÁTICA Calidad. Espere por favor..."
+    [[ -n "${SERVER_PID}" ]] && kill -TERM "${SERVER_PID}" 2>/dev/null
+
+    # Primero el bucle, para que no vuelva a lanzar el worker; después, el worker.
+    local consumer
+    consumer="$(pgrep -P "${WORKER_PID}")"
+    kill -KILL "${WORKER_PID}" 2>/dev/null
+    if [[ -n "${consumer}" ]]; then
+        (cd "${APP}" && "${FP}" php-cli bin/console messenger:stop-workers --quiet)
+        for _ in {1..30}; do
+            kill -0 "${consumer}" 2>/dev/null || break
+            sleep 1
+        done
+        kill -KILL "${consumer}" 2>/dev/null
     fi
+
+    [[ -n "${SERVER_PID}" ]] && wait "${SERVER_PID}"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # -- Arrancar servidor ----------------------------------------------------------
 cd "${ROOT}"
@@ -121,4 +150,7 @@ echo ""
 echo "  ÁTICA Calidad disponible en → http://localhost:${PORT}"
 echo "  Pulsa Ctrl+C para detener."
 echo ""
-"${FP}" run --config Caddyfile
+# En segundo plano y con wait: así bash atiende las señales al momento y no cuando el servidor termine.
+"${FP}" run --config Caddyfile &
+SERVER_PID=$!
+wait "${SERVER_PID}"

@@ -150,8 +150,8 @@ if [[ "$USE_PROXY" == true ]]; then
     read -rp "   ¿El proxy inverso corre en este mismo servidor? [S/n] " PROXY_LOCAL_RAW </dev/tty
     if [[ "${PROXY_LOCAL_RAW:-S}" =~ ^[Ss]?$ ]]; then
         PROXY_LOCAL=true
-        PROXY_IP="127.0.0.1"
-        echo "   El proxy es local: FrankenPHP escuchará en 127.0.0.1:${HTTP_PORT} y la IP de confianza será 127.0.0.1."
+        PROXY_IP="127.0.0.1,::1"
+        echo "   El proxy es local: debe reenviar a 127.0.0.1:${HTTP_PORT}, y las IP de confianza serán ${PROXY_IP}. El cortafuegos no abrirá ese puerto."
     else
         PROXY_LOCAL=false
         while true; do
@@ -173,7 +173,7 @@ fi
 
 case "$ACCESS_MODE" in
     direct) ACCESS_SUMMARY="HTTPS directo (Let's Encrypt)" ;;
-    proxy)  ACCESS_SUMMARY="Proxy inverso — HTTP en $([[ "$PROXY_LOCAL" == true ]] && echo "127.0.0.1" || echo "0.0.0.0"):${HTTP_PORT}; TLS lo termina tu proxy (${PROXY_IP})" ;;
+    proxy)  ACCESS_SUMMARY="Proxy inverso — HTTP en el puerto ${HTTP_PORT}; TLS lo termina tu proxy (${PROXY_IP})" ;;
     tunnel) ACCESS_SUMMARY="Cloudflare Tunnel" ;;
 esac
 
@@ -287,23 +287,23 @@ if [[ -f /opt/atica-calidad/.env.local ]]; then
     warn ".env.local ya existe; se conserva. Revisa que DATABASE_URL y SERVER_ADDR sean correctos."
 else
 if [[ "$USE_TUNNEL" == true ]]; then
-    # Caddy escucha solo en local sin TLS automático: lo termina Cloudflare.
+    # HTTP plano, sin TLS automático: lo termina Cloudflare. Solo el puerto, sin IP: Caddy toma lo
+    # que va delante como nombre del sitio, y con «127.0.0.1:8080» activa HTTPS y responde 400. El
+    # puerto no queda expuesto: UFW solo abre SSH.
     # SYMFONY_TRUSTED_PROXIES es necesario para que la aplicación lea la IP
     # real del visitante y el esquema https:// originales, que cloudflared
-    # reenvía como cabeceras X-Forwarded-* a través de Caddy en localhost.
-    SERVER_ADDR_VALUE="127.0.0.1:8080"
-    TRUSTED_PROXIES_LINE='SYMFONY_TRUSTED_PROXIES="127.0.0.1"'
+    # reenvía como cabeceras X-Forwarded-* a través de Caddy en localhost, que
+    # en Ubuntu puede ser tanto 127.0.0.1 como ::1.
+    SERVER_ADDR_VALUE=":8080"
+    TRUSTED_PROXIES_LINE='SYMFONY_TRUSTED_PROXIES="127.0.0.1,::1"'
 elif [[ "$USE_PROXY" == true ]]; then
     # FrankenPHP sirve HTTP plano; el TLS y Let's Encrypt los gestiona el proxy
-    # inverso. Un SERVER_ADDR con puerto pero sin nombre de dominio desactiva
-    # el HTTPS automático de Caddy. SYMFONY_TRUSTED_PROXIES = IP del proxy: sin
-    # ella la aplicación registraría la IP del proxy en vez de la del usuario
-    # y no reconocería el esquema https:// de las cabeceras X-Forwarded-*.
-    if [[ "$PROXY_LOCAL" == true ]]; then
-        SERVER_ADDR_VALUE="127.0.0.1:${HTTP_PORT}"
-    else
-        SERVER_ADDR_VALUE=":${HTTP_PORT}"
-    fi
+    # inverso. Un SERVER_ADDR con solo el puerto (sin dominio ni IP, ver arriba)
+    # desactiva el HTTPS automático de Caddy; quién llega a él lo decide UFW.
+    # SYMFONY_TRUSTED_PROXIES = IP del proxy: sin ella la aplicación registraría
+    # la IP del proxy en vez de la del usuario y no reconocería el esquema
+    # https:// de las cabeceras X-Forwarded-*.
+    SERVER_ADDR_VALUE=":${HTTP_PORT}"
     TRUSTED_PROXIES_LINE="SYMFONY_TRUSTED_PROXIES=\"${PROXY_IP}\""
 else
     SERVER_ADDR_VALUE="${DOMAIN}"
@@ -546,6 +546,10 @@ User=aticacalidad
 Group=aticacalidad
 WorkingDirectory=/opt/atica-calidad
 ExecStart=/opt/atica-calidad/atica-calidad-worker.sh
+# El php-cli de FrankenPHP se cae al recibir una señal, y cortaría lo que el worker esté haciendo: se le
+# pide que termine con messenger:stop-workers y se le espera. update-ubuntu.sh añade esta misma línea a
+# las instalaciones anteriores: si la cambias, cámbiala también allí y en el manual (capítulo 16).
+ExecStop=-/bin/bash -c 'if [[ -n "$$MAINPID" ]]; then PHPRC=/opt/atica-calidad/data/php /opt/atica-calidad/frankenphp php-cli /opt/atica-calidad/app/bin/console messenger:stop-workers --quiet && timeout 45 tail --pid="$$MAINPID" -f /dev/null; fi'
 Restart=always
 RestartSec=10
 TimeoutStopSec=60
@@ -567,7 +571,7 @@ if [[ "$USE_TUNNEL" == true ]]; then
     STATUS_CMD="sudo systemctl status atica-calidad atica-calidad-worker cloudflared"
 elif [[ "$USE_PROXY" == true ]]; then
     TUNNEL_NOTE="
-  ${YELLOW}⚠  FrankenPHP sirve HTTP plano en $([[ "$PROXY_LOCAL" == true ]] && echo "127.0.0.1" || echo "0.0.0.0"):${HTTP_PORT}.
+  ${YELLOW}⚠  FrankenPHP sirve HTTP plano en el puerto ${HTTP_PORT}.
      No hay HTTPS ni Let's Encrypt en este servidor: configura tu proxy inverso
      para que:
        • termine el TLS del dominio ${DOMAIN} (su propio certificado);
