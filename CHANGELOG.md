@@ -7,6 +7,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.26.0] - 2026-12-27
+
 ### Changed
 
 - **Al eliminar un curso académico se detalla todo lo que se perdería** (días no lectivos, eventos, auditorías y sus evidencias,
