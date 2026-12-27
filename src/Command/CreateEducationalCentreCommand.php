@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Entity\AcademicYear;
 use App\Repository\EducationalCentreRepository;
 use App\Service\CentreProvisioner;
 use Symfony\Component\Clock\ClockInterface;
@@ -70,8 +71,7 @@ class CreateEducationalCentreCommand extends Command
             return Command::FAILURE;
         }
 
-        $year = (int) $this->clock->now()->format('Y');
-        $yearName = $year . '-' . ($year + 1);
+        $yearName = AcademicYear::nameForNewCentre($this->clock->now());
 
         $this->centreProvisioner->provision($code, $name, $city, $yearName);
 

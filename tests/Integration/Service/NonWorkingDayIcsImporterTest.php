@@ -79,6 +79,34 @@ final class NonWorkingDayIcsImporterTest extends RepositoryTestCase
         self::assertSame('Fiesta nacional', $all[0]->getDescription());
     }
 
+    /** @return iterable<string, array{string, string, list<string>}> DTSTART, DTEND → the days saved */
+    public static function severalDays(): iterable
+    {
+        // 23 December 2026 is a Wednesday; the end is not included.
+        yield 'whole days, without the weekend' => ['DTSTART;VALUE=DATE:20261223', 'DTEND;VALUE=DATE:20261230', ['2026-12-23', '2026-12-24', '2026-12-25', '2026-12-28', '2026-12-29']];
+        yield 'one day'                         => ['DTSTART;VALUE=DATE:20261208', 'DTEND;VALUE=DATE:20261209', ['2026-12-08']];
+        yield 'one day, a Saturday'             => ['DTSTART;VALUE=DATE:20270501', 'DTEND;VALUE=DATE:20270502', ['2027-05-01']];
+        yield 'with times'                      => ['DTSTART:20261208T000000', 'DTEND:20261210T000000', ['2026-12-08', '2026-12-09']];
+        yield 'an end before the start'         => ['DTSTART;VALUE=DATE:20261208', 'DTEND;VALUE=DATE:20261201', ['2026-12-08']];
+    }
+
+    /** @param list<string> $expected */
+    #[\PHPUnit\Framework\Attributes\DataProvider('severalDays')]
+    public function testImportsEveryDayOfAnEvent(string $start, string $end, array $expected): void
+    {
+        $centre = $this->centre();
+        $year   = (new AcademicYear())->setName('2026-2027')->setEducationalCentre($centre);
+        $this->persist($centre, $year);
+
+        $ics   = str_replace('DTSTART;VALUE=DATE:20261223', $start . "\r\n" . $end, $this->icsWithOneEvent('20261223', 'Vacaciones'));
+        $stats = $this->importer->import($this->icsFile($ics), $year);
+
+        self::assertSame(\count($expected), $stats['new']);
+        /** @var NonWorkingDayRepository $days */
+        $days = self::getContainer()->get(NonWorkingDayRepository::class);
+        self::assertSame($expected, array_map(static fn (NonWorkingDay $d): string => $d->getDate()->format('Y-m-d'), $days->findByAcademicYearOrdered($year)));
+    }
+
     public function testDoesNotDuplicateAnAlreadyRegisteredDate(): void
     {
         $centre   = $this->centre();

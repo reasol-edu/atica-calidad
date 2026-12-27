@@ -37,6 +37,17 @@ class AcademicYear
         $this->teachers = new ArrayCollection();
     }
 
+    /**
+     * The name of the year a centre created that day starts with: until June, the one going on; from July, when the next one is already
+     * being prepared, the one that starts that year.
+     */
+    public static function nameForNewCentre(\DateTimeImmutable $today): string
+    {
+        $startYear = (int) $today->format('Y') - ((int) $today->format('n') < 7 ? 1 : 0);
+
+        return $startYear . '-' . ($startYear + 1);
+    }
+
     public function getId(): Uuid
     {
         return $this->id;

@@ -46,6 +46,15 @@ final class AcademicYearTest extends TestCase
         self::assertCount(1, $year->getTeachers());
     }
 
+    #[\PHPUnit\Framework\Attributes\TestWith(['2027-01-10', '2026-2027'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['2027-06-30', '2026-2027'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['2027-07-01', '2027-2028'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['2026-12-27', '2026-2027'])]
+    public function testANewCentreStartsWithTheYearGoingOnOrFromJulyTheNextOne(string $today, string $name): void
+    {
+        self::assertSame($name, AcademicYear::nameForNewCentre(new \DateTimeImmutable($today)));
+    }
+
     public function testRemoveTeacherSyncsTheInverseSide(): void
     {
         $year    = $this->year();
