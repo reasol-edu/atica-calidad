@@ -4,10 +4,9 @@
 programaciones didácticas, planes de acción tutorial, lecturas obligatorias, cualquier cosa que
 haya que completar o entregar antes de una fecha— agrupadas en **categorías** propias del centro.
 Aparece en el menú lateral para todo el profesorado; lo que cada docente ve y puede hacer depende
-de sus perfiles de [Responsabilidades](06-responsabilidades.md), igual que en el
-[Árbol documental](07-arbol-documental.md).
+de sus perfiles de [Responsabilidades](06-responsabilidades.md), igual que en [Documentos](07-arbol-documental.md).
 
-Una actividad puede llevar, o no, una **carpeta del árbol documental** vinculada:
+Una actividad puede llevar, o no, una **carpeta de «Documentos»** vinculada:
 
 - **Con carpeta** — la entrega consiste en subir un documento a esa carpeta. Los permisos de la
   carpeta (perfiles de subida y de revisión, ver
@@ -23,8 +22,8 @@ Una actividad puede llevar, o no, una **carpeta del árbol documental** vinculad
 La sección tiene tres pestañas: **Mis actividades** (vista personal, la que se abre por defecto),
 **Ver** (navegación por categorías, con lo que le corresponde a cada uno y, opcionalmente, lo de
 todo el mundo) y **Editar categorías**, reservada a responsable de calidad, equipo
-directivo/admin. del centro y admin. de la plataforma — el mismo papel que edita el árbol
-documental. Quien puede editarlas ve además, junto a las pestañas, el botón
+directivo/admin. del centro y admin. de la plataforma — el mismo papel que edita «Documentos».
+Quien puede editarlas ve además, junto a las pestañas, el botón
 [**Nueva actividad**](#nueva-actividad).
 
 ## Panel principal
@@ -112,7 +111,7 @@ un tono más suave:
 
 ![Pestaña «Ver», con las categorías de actividades del centro](img/actividades-ver.png)
 
-Navegación por migas de pan, igual que en el árbol documental, con un **índice** lateral (en
+Navegación por migas de pan, igual que en «Documentos», con un **índice** lateral (en
 pantallas anchas) que lista todas las categorías y subcategorías para saltar directamente a
 cualquiera de ellas. Por defecto se ven todas las categorías y actividades del centro; el botón
 **Solo mis perfiles** las restringe a las que le corresponden al docente por sus propios perfiles,
@@ -163,7 +162,7 @@ ninguna categoría, ofrece crear la primera. Solo lo ve quien puede editar activ
 Reservada a responsable de calidad, equipo directivo/admin. del centro y admin. de la plataforma —
 mismo papel que [Editar árbol](07-arbol-documental.md#secciones-pestana-editar-arbol). Las
 categorías son nodos con la profundidad que se necesite (crear, renombrar, reordenar, eliminar),
-igual que las secciones del árbol documental; dentro de cada una se crean y editan las actividades.
+igual que las secciones de «Documentos»; dentro de cada una se crean y editan las actividades.
 Una actividad eliminada, con sus completados, pasa a la
 [papelera](07-arbol-documental.md#papelera), desde donde se puede recuperar.
 
@@ -221,7 +220,7 @@ aplicó el cambio.
 | Nombre del documento de cada entrega | Aparece al elegir un elemento del catálogo y se elige con dos opciones: **Incluir la ruta completa del elemento del catálogo** (lo que se hacía hasta ahora: «Ciencias › Física») o **Solo el nombre del elemento hoja** («Física»), más corto. Con la segunda, cada hoja necesita un nombre distinto: si dos se llaman igual (por ejemplo, «Física» en «Ciencias» y en «Letras»), el formulario no deja guardar y dice cuáles. Si la actividad ya tiene entregas, al cambiar la opción se **renombran** con el nuevo criterio para que cada una siga en su fila. Si todas las hojas cuelgan directamente del elemento, las dos opciones dan el mismo nombre y el formulario lo indica. |
 | Los docentes asociados a cada elemento también lo entregan | Casilla que aparece solo con un elemento del catálogo, desmarcada por defecto. Con entrega **Individual**, cada docente asociado entrega su propio documento (ver abajo). Marcada, cada docente [asociado al elemento](06-responsabilidades.md#docentes-asociados) ve su entrega en «Mis actividades» y puede rellenarla y entregarla; quien tenga el perfil asociado al elemento (por ejemplo, la jefatura del departamento) también puede. Ver [Docentes asociados a cada elemento](#docentes-asociados-a-cada-elemento). El resumen del formulario añade, con la casilla marcada, cuántos elementos están «sin docente asociado» («· 3 sin docente asociado»). Duplicar la actividad copia la casilla; la edición en bloque no la toca. |
 | Datos de otras entregas | Solo cuando se entrega rellenando un modelo con [tablas de una fila por entrega de otra actividad](12-modelos-de-documento.md#tablas-de-entregas): de qué actividad salen los datos de cada una (de las que se rellenan con el modelo que pide la tabla). Es obligatorio, y avisa si esa actividad vence después que esta, porque al rellenar puede que todavía falten entregas (con [Una entrega por…](#una-entrega-por), evaluación por evaluación). |
-| Documentos relacionados | Documentos del árbol documental enlazados como lectura de apoyo, independientes de la carpeta de entregas. |
+| Documentos relacionados | Documentos del centro enlazados como lectura de apoyo, independientes de la carpeta de entregas. |
 | Obligatoria / Opcional | Solo informativo: se muestra como etiqueta, no cambia ningún permiso. |
 | Completado: Al entregar / A mano | Solo si hay carpeta. **Al entregar**: la actividad se da por completada en cuanto se publican todos los documentos que hay que entregar, sin botón de completar; el docente solo tiene que entregar. **A mano**: entregar no la completa, hay que pulsar el botón. Está justo debajo de Obligatoria / Opcional. |
 | Ámbito de entrega | **Por perfil** (una entrega compartida por todo el que tenga el perfil/subperfil) o **Individual** (cada docente con ese perfil entrega la suya). |
@@ -238,7 +237,7 @@ corresponde al docente, con zona de arrastrar-y-soltar) y, para quien gestiona o
 **Todas las entregas** (colapsada por defecto, con las de todo el mundo; se abre ya desplegada
 cuando se llega desde «Revisiones pendientes» o desde la campana, con la entrega en cuestión
 resaltada). El icono de reloj de cada
-fila abre el mismo panel de versiones que en el árbol documental, con **Aprobar**/**Rechazar** para
+fila abre el mismo panel de versiones que en «Documentos», con **Aprobar**/**Rechazar** para
 quien tenga permiso de revisión — ver
 [Revisar una versión pendiente](07-arbol-documental.md#revisar-una-version-pendiente), que se
 aplica aquí sin cambios: una entrega **es** un documento de esa carpeta. Si la carpeta tiene
@@ -445,7 +444,7 @@ Como una actividad se repite cada curso, sus entregas y sus completados cuentan 
 curso en que se hicieron**: al empezar el curso siguiente (según el ajuste
 [Inicio del curso académico](10-administrar-la-plataforma.md#curso-academico)), la actividad vuelve
 a aparecer pendiente, con las filas de «Mis entregas» vacías y listas para la entrega de ese curso.
-Las entregas de cursos anteriores no se borran: siguen en la carpeta del árbol documental. Esa
+Las entregas de cursos anteriores no se borran: siguen en la carpeta de «Documentos». Esa
 carpeta muestra por defecto **solo las entregas del curso actual**; si hay entregas de otros cursos,
 un desplegable **«Curso:»** encima de la lista permite elegir otro de esos cursos o **«Todos los
 cursos»**. El desplegable ofrece siempre el curso actual, y de los anteriores solo los que tienen
@@ -501,8 +500,7 @@ hubiera llegado a entregar nada. En cuanto una entrega queda **aceptada**, este 
 aplicarse: a partir de ahí, sustituirla requiere ser responsable de la carpeta (ver
 [Permisos sobre una carpeta](07-arbol-documental.md#permisos-sobre-una-carpeta)).
 
-Junto al plazo aparece **«Ir a la carpeta»**, que abre esa carpeta directamente en el árbol
-documental — salvo que la carpeta en concreto no sea visible para el docente (por sus
+Junto al plazo aparece **«Ir a la carpeta»**, que abre esa carpeta directamente en «Documentos» — salvo que la carpeta en concreto no sea visible para el docente (por sus
 restricciones propias o las de alguna de las secciones que la contienen), en cuyo caso el enlace
 no se muestra, igual que con los [documentos relacionados](#campos-de-una-actividad).
 

@@ -1,7 +1,7 @@
 # Presentación de ÁTICA Calidad
 
 Presentación de ÁTICA Calidad, escrita en [Marp](https://marp.app) (Markdown → diapositivas): qué es,
-quién es quién y un recorrido por lo que hace (centro, Responsabilidades, árbol documental,
+quién es quién y un recorrido por lo que hace (centro, Responsabilidades, Documentos,
 actividades, modelos de documento, informes, mejora continua y administración de la plataforma).
 Se actualiza cuando cambian las funciones o las pantallas (ver `skills/release.md`).
 

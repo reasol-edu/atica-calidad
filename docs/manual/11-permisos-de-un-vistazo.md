@@ -3,7 +3,7 @@
 | Puede... | Docente | Auditor/a interno/a | Responsable de calidad | Equipo directivo / Admin. del centro | Admin. de la plataforma |
 | --- | :-: | :-: | :-: | :-: | :-: |
 | Iniciar sesión y consultar el calendario del centro | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Acceder al árbol documental (contenido según perfiles y restricciones — ver [Árbol documental](07-arbol-documental.md#permisos-de-un-vistazo)) | ✅¹ | ✅ | ✅ | ✅ | ✅ |
+| Acceder a «Documentos» (contenido según perfiles y restricciones — ver [Documentos](07-arbol-documental.md#permisos-de-un-vistazo)) | ✅¹ | ✅ | ✅ | ✅ | ✅ |
 | Ver y completar/entregar sus propias actividades (ver [Actividades](08-actividades.md#permisos-de-un-vistazo)) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Crear o editar categorías y actividades | — | — | ✅ | ✅ | ✅ |
 | Crear y editar [modelos de documento](12-modelos-de-documento.md), y ver «Datos de modelos» | — | — | ✅ | ✅ | ✅ |
@@ -36,9 +36,9 @@
 | Consultar y descargar los [informes](04-informes.md) | — | ✅ | ✅ | ✅ | ✅ |
 | Consultar y exportar el [registro de actividad](10-administrar-la-plataforma.md#registro-de-actividad) (auditoría) | — | — | — | — | ✅ |
 
-¹ Cualquier docente ve el árbol documental, pero solo el contenido no restringido más el que le
+¹ Cualquier docente ve «Documentos», pero solo el contenido no restringido más el que le
 corresponda por sus perfiles/subperfiles de Responsabilidades — ver el desglose completo en
-[Árbol documental](07-arbol-documental.md#permisos-de-un-vistazo). Crear o configurar secciones y
+[Documentos](07-arbol-documental.md#permisos-de-un-vistazo). Crear o configurar secciones y
 carpetas sigue reservado a responsable de calidad, equipo directivo/admin. del centro y admin. de
 la plataforma.
 
@@ -55,7 +55,7 @@ de administración general. Sí tienen dos efectos reales sobre lo que un docent
 
 - Si un evento del calendario se restringe a un perfil o subperfil concreto, solo lo verán quienes
   lo tengan asignado (ver [Calendario](03-calendario.md#eventos)).
-- Si una sección o una carpeta del árbol documental se restringe, o se asocia a un perfil como
+- Si una sección o una carpeta de «Documentos» se restringe, o se asocia a un perfil como
   responsable/de subida/de revisión, solo quienes tengan asignado ese perfil o subperfil podrán
   verla o actuar sobre ella en consecuencia (ver
-  [Árbol documental](07-arbol-documental.md#permisos-sobre-una-carpeta)).
+  [Documentos](07-arbol-documental.md#permisos-sobre-una-carpeta)).

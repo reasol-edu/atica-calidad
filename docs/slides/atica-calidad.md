@@ -51,7 +51,7 @@ Una aplicación web para organizar la documentación, los plazos y los responsab
 
 ## Estado del proyecto
 
-La aplicación cubre ya el ciclo completo de un SGC: el **árbol documental** con sus revisiones y aprobaciones, las **actividades** con plazos y entregas, los **modelos de documento** que se rellenan en línea, los **informes** para auditar, la **mejora continua** (incidencias, plan de mejora, indicadores, auditorías y revisión por la dirección) y la **administración del centro y de la plataforma**, con copias de seguridad y avisos por correo.
+La aplicación cubre ya el ciclo completo de un SGC: los **documentos** con sus revisiones y aprobaciones, las **actividades** con plazos y entregas, los **modelos de documento** que se rellenan en línea, los **informes** para auditar, la **mejora continua** (incidencias, plan de mejora, indicadores, auditorías y revisión por la dirección) y la **administración del centro y de la plataforma**, con copias de seguridad y avisos por correo.
 
 ---
 
@@ -61,11 +61,11 @@ La aplicación cubre ya el ciclo completo de un SGC: el **árbol documental** co
 
 ## Docente
 
-Entrega las **actividades** que le tocan, rellena los **documentos** que se le piden, comunica **incidencias** y consulta el calendario y el árbol documental.
+Entrega las **actividades** que le tocan, rellena los **documentos** que se le piden, comunica **incidencias** y consulta el calendario y «Documentos».
 
 ## Responsable de calidad / Auditor/a interno/a
 
-Perfiles asignables a docentes concretos, con acceso completo al árbol documental del centro para coordinar y auditar su sistema de gestión de la calidad. El responsable de calidad, además, gestiona **Responsabilidades**, los **modelos de documento** y la **mejora continua**.
+Perfiles asignables a docentes concretos, con acceso completo a los documentos del centro para coordinar y auditar su sistema de gestión de la calidad. El responsable de calidad, además, gestiona **Responsabilidades**, los **modelos de documento** y la **mejora continua**.
 
 ---
 
@@ -139,7 +139,7 @@ Los mismos perfiles sirven para restringir eventos, carpetas y entregas a quien 
 
 ---
 
-# Árbol documental
+# Documentos
 
 ---
 
@@ -154,7 +154,7 @@ Los mismos perfiles sirven para restringir eventos, carpetas y entregas a quien 
 
 <!-- _class: captura -->
 
-## El árbol documental, en pantalla
+## Documentos, en pantalla
 
 ![](img/arbol-documental.png)
 

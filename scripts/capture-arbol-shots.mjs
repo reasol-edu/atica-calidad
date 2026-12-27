@@ -103,7 +103,7 @@ await page.screenshot({ path: `${outDir}/arbol-revisiones.png` });
 // ── 5. Global search ──────────────────────────────────────────────────────────
 await page.click('text=Raíz');
 await page.waitForLoadState('networkidle');
-await page.fill('input[aria-label="Buscar en todo el árbol documental"]', 'program');
+await page.fill('input[aria-label="Buscar en Documentos"]', 'program');
 await page.waitForTimeout(1500);
 await hideToolbar();
 await page.screenshot({ path: `${outDir}/arbol-busqueda-global.png` });

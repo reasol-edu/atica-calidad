@@ -2,7 +2,7 @@
 marp: true
 theme: atica-calidad-cheatsheet
 html: true
-title: ÁTICA Calidad — Ficha rápida — Publicar un documento en el árbol documental
+title: ÁTICA Calidad — Ficha rápida — Publicar un documento
 author: ÁTICA Calidad
 lang: es
 footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
@@ -10,7 +10,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 
 <p class="kicker">ÁTICA Calidad · Ficha rápida · Responsable de calidad</p>
 
-# Publicar un documento en el árbol documental
+# Publicar un documento
 
 <div class="steps sin-capturas">
 
@@ -38,7 +38,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 
 <div class="nota">
   <p>La estructura de secciones se crea aparte, en la pestaña «Editar árbol» — ver el capítulo
-  «Árbol documental» del manual.</p>
+  «Documentos» del manual.</p>
 </div>
 
 ---
@@ -52,11 +52,11 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 <div class="step">
   <span class="num">1</span>
   <div class="text">
-    <p>Desde <strong>Árbol documental › Ver</strong>, navega hasta la sección donde quieras
+    <p>Desde <strong>Documentos › Ver</strong>, navega hasta la sección donde quieras
     organizar el nuevo documento y toca <strong>Añadir carpeta</strong>.</p>
     <p>Solo lo ves si eres responsable de calidad, equipo directivo/administración del centro, o
     administración de la plataforma.</p>
-    <img class="captura-escritorio" src="img/ficha-arbol-1-carpeta.png" alt="Árbol documental, pestaña Ver: una carpeta con sus documentos">
+    <img class="captura-escritorio" src="img/ficha-arbol-1-carpeta.png" alt="Documentos, pestaña Ver: una carpeta con sus documentos">
   </div>
 </div>
 

@@ -16,7 +16,7 @@ hacerlo, y cada línea lleva al sitio donde se resuelve:
    responsabilidades.
 4. **Asignar responsabilidades** (perfiles específicos), para que las tareas lleguen a alguien. Si el
    centro no tiene todavía ningún perfil específico, el enlace lleva a crearlo.
-5. **Crear la estructura de documentos**: al menos una carpeta en el árbol documental.
+5. **Crear la estructura de documentos**: al menos una carpeta en «Documentos».
 6. **Programar la primera actividad.** El enlace abre ya [Nueva actividad](08-actividades.md#nueva-actividad).
 
 Los pasos hechos se tachan, la tarjeta cuenta cuántos van («2 de 6») y **desaparece sola** cuando están

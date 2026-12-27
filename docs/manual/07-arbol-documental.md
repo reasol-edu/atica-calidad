@@ -1,6 +1,6 @@
-# Árbol documental
+# Documentos
 
-El **Árbol documental** es el corazón del sistema de gestión de la calidad: el lugar donde vive la
+**Documentos** es el corazón del sistema de gestión de la calidad: el lugar donde vive la
 documentación del centro, organizada en **secciones** (la estructura, como el índice de una
 carpeta física) que contienen **carpetas**, y estas a su vez **documentos** con su historial de
 **revisiones**. Aparece en el menú lateral para todo el profesorado — lo que cada docente ve dentro
@@ -43,7 +43,7 @@ Calidad
 
 ![La pestaña «Editar árbol», con la estructura de secciones del centro](img/arbol-editar.png)
 
-Desde **Árbol documental → Editar árbol** se añaden secciones raíz o subsecciones, se renombran, se
+Desde **Documentos → Editar árbol** se añaden secciones raíz o subsecciones, se renombran, se
 reordenan (arrastrando, lo que también permite mover una sección a otro padre) y se eliminan
 (bloqueado si tiene subsecciones: hay que vaciarlas primero). Cada sección puede además
 **restringirse a uno o varios perfiles/subperfiles** de Responsabilidades, con el mismo selector de
@@ -322,7 +322,7 @@ confirmación.
   actividad la ha ocupado mientras tanto, vuelven sin carpeta, y se avisa para asignarle una desde
   «Editar».
 
-## Navegar por el árbol documental
+## Navegar por «Documentos»
 
 ![El índice lateral y varias carpetas abiertas a la vez](img/arbol-carpeta-contenido.png)
 
@@ -337,13 +337,12 @@ se navega con las migas de pan de siempre.
 Dentro de una sección, se pueden tener **varias carpetas abiertas a la vez** — abrir una no cierra
 las demás — para comparar el contenido de dos carpetas sin ir abriendo y cerrando.
 
-La aplicación recuerda, por centro, **la última sección que se visitó**: entrar en «Árbol
-documental» desde el menú lateral lleva directamente ahí en vez de a la Raíz. Basta con volver a
+La aplicación recuerda, por centro, **la última sección que se visitó**: entrar en «Documentos» desde el menú lateral lleva directamente ahí en vez de a la Raíz. Basta con volver a
 la Raíz para que deje de recordarla.
 
 ### Accesos rápidos en la Raíz
 
-![La Raíz del árbol documental con «Pendientes de leer» y «Actualizados recientemente» encima de las secciones](img/arbol-raiz-accesos.png)
+![La Raíz de «Documentos» con «Pendientes de leer» y «Actualizados recientemente» encima de las secciones](img/arbol-raiz-accesos.png)
 
 En la **Raíz**, encima de las secciones, aparecen dos listas cortas (solo si tienen algo):
 
@@ -356,7 +355,7 @@ En la **Raíz**, encima de las secciones, aparecen dos listas cortas (solo si ti
 Tocar un documento te lleva a su carpeta y lo resalta, igual que un resultado de búsqueda. Al entrar
 en una sección desaparecen.
 
-## Buscar en el árbol documental
+## Buscar en «Documentos»
 
 ![Resultados de la búsqueda global, agrupados en Secciones, Carpetas y Documentos, con las coincidencias resaltadas](img/arbol-busqueda-global.png)
 
@@ -378,7 +377,7 @@ lector de pantalla anuncia, y el de la sección explica su alcance al pasar el r
   nombre de la propia carpeta, se muestran todos sus documentos, no solo los que coinciden por su
   propio nombre.
 - **Paleta de comandos** (**⌘K** / **Ctrl+K**, desde cualquier pantalla) — la misma búsqueda global,
-  accesible sin estar ya en el árbol documental. Muestra primero lo que te afecta a diario: las
+  accesible sin estar ya en «Documentos». Muestra primero lo que te afecta a diario: las
   **actividades** (las que tienes pendientes de hacer, antes que las demás), sus categorías y los
   documentos; después lo que hay dentro de los documentos (ver abajo), las **fichas, acciones,
   indicadores y auditorías** de [Mejora continua](09-mejora-continua.md) que puedes abrir, las

@@ -18,6 +18,8 @@ Primera entrega de la revisión de la interfaz: lo habitual, con menos pasos. Si
 
 ### Changed
 
+- **«Árbol documental» pasa a llamarse «Documentos»** en el menú, los avisos y el manual. Las direcciones no cambian: los enlaces guardados y
+  los de correos anteriores siguen funcionando.
 - **Una actividad que se debe varias veces ocupa una sola línea en «Tus próximos pasos»** («5 por hacer»), que se despliega para actuar
   sobre cada entrega. El número de vencidas se dice una vez, no dos.
 - **«Primeros pasos» incluye nombrar al responsable de calidad**, y cada paso enlaza con la pantalla donde se hace. Los centros que no

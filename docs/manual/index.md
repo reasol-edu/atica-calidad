@@ -56,7 +56,7 @@ No hace falta leerlo de principio a fin; cada persona puede ir directamente a lo
 - **¿Eres responsable de calidad, o vas a repartir tutorías, jefaturas u otras responsabilidades
   del centro?** Consulta [Responsabilidades](06-responsabilidades.md).
 - **¿Vas a organizar la documentación del sistema de calidad, o buscas cómo subir o consultar un
-  documento?** Consulta [Árbol documental](07-arbol-documental.md).
+  documento?** Consulta [Documentos](07-arbol-documental.md).
 - **¿Buscas tus plazos pendientes, o cómo entregar o revisar una actividad?** Consulta
   [Actividades](08-actividades.md).
 - **¿Vas a crear un formulario que el profesorado rellene en línea, o te toca rellenar uno?** Consulta

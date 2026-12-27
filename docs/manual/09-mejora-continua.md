@@ -33,7 +33,7 @@ El botón **Comunicar incidencia** está en la portada de Mejora continua y en l
 
 - **¿Qué ha pasado?** — la primera línea se convierte en el título de la ficha; conviene incluir
   cuándo y dónde.
-- **¿Dónde?** — el proceso o apartado del [árbol documental](07-arbol-documental.md) al que afecta,
+- **¿Dónde?** — el proceso o apartado de [Documentos](07-arbol-documental.md) al que afecta,
   si se sabe. Si no, «No lo sé / otro».
 - **Fotos o documentos** (opcional) — hasta 5 ficheros, cada uno dentro del tamaño máximo por fichero (20 MB por defecto).
 
@@ -189,7 +189,7 @@ cuando todas sus acciones están hechas.
 
 Cada ficha lleva un **historial** con quién hizo cada paso y cuándo; cualquiera que ve la ficha
 puede añadir un **comentario** o **adjuntar un fichero** mientras esté abierta. Los ficheros se
-guardan con el mismo almacén deduplicado que el árbol documental.
+guardan con el mismo almacén deduplicado que «Documentos».
 
 ## El listado de fichas
 
@@ -396,7 +396,7 @@ La persona responsable de calidad lo prepara con **Nueva auditoría**:
 
 ![Formulario de una auditoría nueva](img/mejora-auditoria-nueva.png)
 
-- el **título** y el **alcance**: los procesos o apartados del [árbol documental](07-arbol-documental.md)
+- el **título** y el **alcance**: los procesos o apartados de [Documentos](07-arbol-documental.md)
   que se auditan. Se audita a quien es responsable de sus carpetas (las **personas auditadas**);
 - el **mes previsto**, el **auditor/a jefe** y el **resto del equipo**;
 - el **objetivo y los criterios** (opcional): contra qué se comprueba y para qué.
@@ -443,7 +443,7 @@ botones grandes:
 
 Bajo cada punto se anota la **evidencia** (qué se ha visto o preguntado) y se adjuntan **fotos o
 documentos**. Todo se guarda solo al pulsar o al salir del campo, así que se puede dejar y
-volver. Arriba, el avance; el enlace del alcance abre sus documentos en el árbol documental.
+volver. Arriba, el avance; el enlace del alcance los abre en «Documentos».
 
 Al final se escriben los **puntos fuertes** (opcional) y la **conclusión**, y se pulsa **Emitir el
 informe** cuando todos los puntos tienen resultado.
@@ -519,7 +519,7 @@ contexto** del centro, **satisfacción y opiniones** (encuestas, sugerencias), *
 servicios externos**, **recursos** y las **conclusiones** sobre si el sistema es adecuado y eficaz,
 cada uno con **texto con formato** (dos niveles de título, negrita, cursiva, subrayado, citas, listas,
 alineación y enlaces), con la barra de formato sobre el texto, igual que la descripción de una carpeta
-del árbol documental. En la página, cada apartado sin anotar tiene su enlace **Anotar**.
+de «Documentos». En la página, cada apartado sin anotar tiene su enlace **Anotar**.
 
 ### Las decisiones
 

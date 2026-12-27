@@ -418,7 +418,7 @@ php bin/console app:two-factor:reset <usuario>
 - **Tamaño máximo total por envío (MB)** — suma de los ficheros que se suben de una vez; de 1 a 2048;
   100 por defecto.
 
-Solo a nivel global. Valen para los documentos del árbol documental, las entregas de actividades,
+Solo a nivel global. Valen para los documentos del centro, las entregas de actividades,
 los adjuntos de Mejora continua, las plantillas PDF y las importaciones. Si se supera cualquiera de
 los dos límites, la aplicación lo avisa antes de enviar el formulario y, si aun así llegara al
 servidor, vuelve a la página con un mensaje que indica el fichero afectado y el máximo permitido,
