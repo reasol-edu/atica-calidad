@@ -31,7 +31,9 @@ y consultar los anteriores.
 El curso con la etiqueta **Activo** es el que se ve por defecto. Para cambiarlo, **Establecer activo**
 en el que corresponda (sin borrar nada: el anterior sigue consultable). Las [sustituciones entre
 docentes](#gestionar-una-sustitucion) que sigan abiertas terminan con el curso que deja de ser el activo.
-Un curso con días no lectivos o eventos no se puede eliminar hasta que se borren. Un curso nuevo se crea
+El curso activo no se puede eliminar. En los demás, **Eliminar** detalla antes de confirmar todo lo que
+se perdería: días no lectivos, eventos, auditorías, revisiones por la dirección, metas y mediciones de los
+indicadores, sustituciones… Un curso nuevo se crea
 escribiendo su nombre en **Añadir curso**; el nombre es libre, aunque la costumbre es «2026-2027».
 Encima de la lista, **Preparar el nuevo curso** abre la lista de pasos que se describe a
 continuación.

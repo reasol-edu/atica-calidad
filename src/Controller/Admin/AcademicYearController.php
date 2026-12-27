@@ -10,8 +10,6 @@ use App\Entity\EducationalCentre;
 use App\Entity\Teacher;
 use App\Repository\AcademicYearRepository;
 use App\Repository\EducationalCentreRepository;
-use App\Repository\NonWorkingDayRepository;
-use App\Repository\SchoolEventRepository;
 use App\Repository\TeacherSubstitutionRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use App\Service\AcademicYearActivator;
@@ -35,8 +33,6 @@ class AcademicYearController extends AbstractController
         private readonly AcademicYearRepository $years,
         private readonly TranslatorInterface $translator,
         private readonly TeacherSubstitutionRepository $substitutions,
-        private readonly NonWorkingDayRepository $nonWorkingDays,
-        private readonly SchoolEventRepository $events,
         private readonly TeacherReplacement $replacement,
         private readonly AcademicYearActivator $activator,
     ) {}
@@ -44,11 +40,24 @@ class AcademicYearController extends AbstractController
     #[Route('', name: 'app_centre_years_index')]
     public function index(string $centreId): Response
     {
-        $centre = $this->requireCentre($centreId);
+        $centre   = $this->requireCentre($centreId);
+        $years    = $this->years->findByCentreOrderedByName($centre);
+        $contents = $this->years->countContentsByCentre($centre);
+
+        // Not for the active one, which cannot be deleted: it is not asked about, it is told why.
+        $deletions = [];
+        foreach ($years as $year) {
+            if ($centre->getActiveAcademicYear() !== $year) {
+                $id             = $year->getId()->toRfc4122();
+                $held           = $contents[$id] ?? [];
+                $deletions[$id] = ['losses' => $this->describeLosses($held), 'seen' => $this->fingerprint($held)];
+            }
+        }
 
         return $this->render('admin/academic_year/index.html.twig', [
-            'centre' => $centre,
-            'years'  => $this->years->findByCentreOrderedByName($centre),
+            'centre'    => $centre,
+            'years'     => $years,
+            'deletions' => $deletions,
             // They will end when another year is activated: it is said before.
             'openSubstitutions' => \count($this->substitutions->findOpenByCentre($centre)),
         ]);
@@ -133,13 +142,12 @@ class AcademicYearController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $days   = $this->nonWorkingDays->count(['academicYear' => $year]);
-        $events = $this->events->count(['academicYear' => $year]);
+        $held = $this->years->countContentsByCentre($centre)[$year->getId()->toRfc4122()] ?? [];
         if ($centre->getActiveAcademicYear() === $year) {
             $this->addFlash('error', $this->t('year.flash.delete_active_error'));
-        } elseif ($days + $events > 0) {
-            // They hold the year by a foreign key: say which, rather than failing.
-            $this->addFlash('error', $this->translator->trans('year.flash.delete_has_data', ['%name%' => $year->getName(), '%days%' => $days, '%events%' => $events], 'admin'));
+        } elseif ($request->request->getString('seen') !== $this->fingerprint($held)) {
+            // What was accepted in the dialog is no longer what would be deleted: ask again with what there is now.
+            $this->addFlash('error', $this->translator->trans('year.flash.delete_changed', ['%name%' => $year->getName()], 'admin'));
         } else {
             $user = $this->getUser();
             $this->em->wrapInTransaction(function () use ($centre, $year, $user): void {
@@ -151,6 +159,7 @@ class AcademicYearController extends AbstractController
                         $this->em->flush();
                     }
                 }
+                $this->years->deleteCalendarOf($year);
                 $this->em->remove($year);
             });
             $this->addFlash('success', $this->t('year.flash.deleted'));
@@ -177,6 +186,29 @@ class AcademicYearController extends AbstractController
         $this->flashActivation($this->activator->activate($centre, $year, $user instanceof Teacher ? $user : null));
 
         return $this->redirectToRoute('app_centre_years_index', ['centreId' => $centreId]);
+    }
+
+    /**
+     * What deleting a year takes with it, one text per kind.
+     *
+     * @param array<string, int> $held a year of {@see AcademicYearRepository::countContentsByCentre()}
+     *
+     * @return list<string>
+     */
+    private function describeLosses(array $held): array
+    {
+        $losses = [];
+        foreach ($held as $kind => $count) {
+            $losses[] = $this->translator->trans('years.losses.' . $kind, ['%count%' => $count], 'admin');
+        }
+
+        return $losses;
+    }
+
+    /** @param array<string, int> $held */
+    private function fingerprint(array $held): string
+    {
+        return json_encode($held, \JSON_THROW_ON_ERROR);
     }
 
     private function requireCentre(string $centreId): EducationalCentre
