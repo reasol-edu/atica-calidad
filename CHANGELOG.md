@@ -7,6 +7,15 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.27.1] - 2026-12-28
+
+Actualización de seguridad: conviene instalarla cuanto antes. No incluye migraciones ni cambios en las pantallas.
+
+### Fixed
+
+- **Seguridad de los PDF**: lo que alguien escribe en la aplicación ya no puede hacer que el servidor abra ficheros propios ni direcciones de
+  red al generar un PDF. Afecta a las versiones anteriores; no hace falta ningún paso manual, solo actualizar.
+
 ## [2.27.0] - 2026-12-28
 
 Revisión de la interfaz para todos los perfiles: lo habitual, con menos pasos.
