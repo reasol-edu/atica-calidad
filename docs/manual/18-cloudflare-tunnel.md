@@ -97,9 +97,9 @@ En el dashboard de Cloudflare:
 
 ### Instalación nueva
 
-Si vas a instalar desde cero, responde «sí» a la pregunta que hace
-[`install-ubuntu.sh`](https://github.com/reasol-edu/atica-calidad/blob/main/dist/install-ubuntu.sh) sobre si el servidor está detrás de un NAT o
-cortafuegos sin apertura de puertos, y ten el token del punto 4 a mano cuando lo pida. El script
+Si vas a instalar desde cero, elige la opción **3) Cloudflare Tunnel** cuando
+[`install-ubuntu.sh`](https://github.com/reasol-edu/atica-calidad/blob/main/dist/install-ubuntu.sh)
+pregunte por el modo de acceso, y ten el token del punto 4 a mano cuando lo pida. El script
 instala `cloudflared`, lo registra como servicio con tu token, deja FrankenPHP escuchando solo en
 local y ajusta `SYMFONY_TRUSTED_PROXIES` automáticamente — no hay ningún paso manual adicional.
 

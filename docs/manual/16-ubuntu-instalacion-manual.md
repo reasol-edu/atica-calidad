@@ -241,7 +241,7 @@ sudo systemctl restart atica-calidad atica-calidad-worker
 ## Después de instalar
 
 - La aplicación queda accesible en `https://tudominio.es` con `admin` / `admin`.
-  **Cambia la contraseña inmediatamente** en **Perfil → Cambiar contraseña**.
+  **Cambia la contraseña inmediatamente** en **Mi perfil → Cambiar contraseña**.
 - Si usas un [proxy inverso](#5b-variante-detras-de-un-proxy-inverso), comprueba en el
   [registro de actividad](10-administrar-la-plataforma.md#registro-de-actividad) que la
   IP que se registra es la del cliente y no la del proxy; si no, revisa `SYMFONY_TRUSTED_PROXIES`

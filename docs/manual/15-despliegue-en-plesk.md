@@ -6,13 +6,14 @@ es PHP-FPM + MySQL + Apache/Nginx estándar: no requiere Docker ni FrankenPHP. S
 
 Este anexo complementa al capítulo
 [Instalación y puesta en marcha](01-instalacion-y-puesta-en-marcha.md),
-donde están la tabla comparativa de modos de despliegue y la referencia de variables de entorno.
+donde están la referencia de variables de entorno y la de los comandos de consola.
 
 ## Requisitos previos
 
 - **PHP 8.4** en modo **PHP-FPM** con las siguientes extensiones activas:
-  `ctype`, `curl`, `dom`, `gd`, `iconv`, `intl`, `libxml`, `mbstring`, `pdo_mysql`, `xml`, `opcache`
-- **MySQL 8.0+** o **MariaDB 10.6+** (o PostgreSQL 12+ si el servidor lo ofrece; ver nota al final)
+  `ctype`, `curl`, `dom`, `gd`, `iconv`, `intl`, `libxml`, `mbstring`, `pdo_mysql`, `xml`, `zip`, `opcache`
+- **MySQL 8.0+** o **MariaDB 10.6+** (o PostgreSQL 12+ si el servidor lo ofrece; ver la nota del
+  [apartado 4](#4-variables-de-entorno))
 - **Composer** (disponible en la mayoría de servidores Plesk vía SSH; compruébalo con `composer --version`)
 - Acceso SSH a la suscripción
 
@@ -133,14 +134,14 @@ php bin/console app:setup --no-interaction
 
 `app:setup` crea únicamente el usuario `admin`, sin ningún centro educativo: tras iniciar sesión,
 la pantalla de selección de centro ofrece un enlace directo para dar de alta el centro real desde
-**Administración › Centros › Nuevo centro** (ver
+**Administración → Centros educativos → Nuevo centro** (ver
 [Comandos de consola](01-instalacion-y-puesta-en-marcha.md#appsetup)).
 
 !!! danger "Cambia la contraseña por defecto"
     `app:setup` crea el usuario `admin` con contraseña `admin`, con el cambio de contraseña
     obligatorio en el primer inicio de sesión: la cuenta queda confinada a la pantalla de cambio de
     contraseña hasta que se establece una nueva. Si has usado `--no-force-password-change`, cambia la
-    contraseña manualmente en **Perfil → Cambiar contraseña** antes de que nadie más acceda.
+    contraseña manualmente en **Mi perfil → Cambiar contraseña** antes de que nadie más acceda.
 
 ## 7. Correos y tareas programadas (worker vía cron)
 

@@ -129,7 +129,7 @@ sudo -u aticacalidad tee /opt/atica-calidad/webhook.json > /dev/null << 'EOF'
         {
           "match": {
             "type": "value",
-            "value": "release",
+            "value": "published",
             "parameter": { "source": "payload", "name": "action" }
           }
         }
@@ -141,6 +141,9 @@ EOF
 ```
 
 Sustituye `WEBHOOK_SECRET` por una cadena aleatoria larga (p. ej. `openssl rand -hex 32`).
+
+La regla solo lanza la actualización si la firma del aviso es correcta y su campo `action` vale
+`published`, que es lo que envía GitHub al publicar una versión.
 
 **3. Crea el servicio systemd para el receptor:**
 
@@ -186,12 +189,16 @@ En el repositorio ve a **Settings → Webhooks → Add webhook**:
 
 | Campo | Valor |
 |-------|-------|
-| Payload URL | `https://tudominio.es:9000/hooks/atica-calidad-update` |
+| Payload URL | `http://tudominio.es:9000/hooks/atica-calidad-update` |
 | Content type | `application/json` |
 | Secret | el mismo valor que `WEBHOOK_SECRET` |
 | Events | «Let me select individual events» → **Releases** |
 
 !!! tip "HTTPS para el webhook"
-    Si prefieres no exponer el puerto 9000 directamente, configura un proxy inverso en FrankenPHP (o
+    El receptor del paso 3 escucha en HTTP, sin cifrar: por eso la dirección empieza por `http://`. El
+    secreto no viaja en el aviso, solo una firma hecha con él, así que nadie puede falsificar un aviso
+    sin conocerlo. Si prefieres que viaje cifrado y no exponer el puerto 9000 directamente,
+    configura un proxy inverso en FrankenPHP (o
     Caddy) que enrute `/hooks/` al receptor local en `localhost:9000`. Así el webhook llega por el
-    mismo puerto 443 ya abierto y el tráfico queda cifrado con tu certificado TLS existente.
+    mismo puerto 443 ya abierto y el tráfico queda cifrado con tu certificado TLS existente; en ese caso,
+    la dirección es `https://tudominio.es/hooks/atica-calidad-update` y el paso 4 sobra.

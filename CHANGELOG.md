@@ -14,6 +14,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 - **El manual y la presentación, corregidos donde no coincidían con la aplicación**: nombres de botones y menús, quién ve «Datos de
   modelos», qué incluye la suscripción al calendario, las listas de los datos de demostración, los formatos de los informes y dónde se
   activa la verificación en dos pasos.
+- **Actualización automática por webhook**: el anexo de despliegue continuo ponía una regla que GitHub no cumple nunca y una dirección
+  `https` que el receptor no atiende. Quien lo configurase con esas instrucciones debe cambiar `release` por `published` en
+  `/opt/atica-calidad/webhook.json`, reiniciar `atica-calidad-webhook` y poner la dirección con `http://` en GitHub.
+- **Los capítulos de instalación y plataforma, al día**: extensiones de PHP y remisiones en Plesk, la opción de Cloudflare Tunnel del
+  instalador, qué copias se pueden restaurar y varios nombres de menús.
 - **Los enlaces de la web del manual se distinguen del texto**: van subrayados, y el de la cabecera se lee sobre la barra verde.
 
 ## [2.27.0] - 2026-12-28

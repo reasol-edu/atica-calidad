@@ -257,8 +257,9 @@ php bin/console app:backup [carpeta-o-fichero.zip] [--password[=CONTRASEÑA]]
 ### app:restore
 
 Restaura una copia creada con `app:backup`, **reemplazando todos los datos actuales**. Pide
-confirmación (salvo `--force`) y se niega si el esquema no coincide con el de la copia (salvo
-`--force`). Pone la aplicación en «Restaurando…» mientras dura y cierra las sesiones al terminar;
+confirmación (salvo `--force`). Una copia de una versión anterior se actualiza sola al esquema actual;
+si es de una versión más reciente que la instalada, se niega (salvo `--force`). Pone la
+aplicación en «Restaurando…» mientras dura y cierra las sesiones al terminar;
 `--unlock` quita un bloqueo atascado. También se puede hacer desde el panel de administración. En
 PostgreSQL necesita un rol con privilegios. Ver
 [Administrar la plataforma → Copias de seguridad](10-administrar-la-plataforma.md#copias-de-seguridad).

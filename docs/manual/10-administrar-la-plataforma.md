@@ -316,7 +316,7 @@ seguidos.
   manual están en el claro, y los PDF, los correos y las pantallas de error y mantenimiento (que ya
   son oscuras) no cambian.
 
-  ![El dashboard de una docente en el tema oscuro: la barra lateral verde, las tarjetas sobre un fondo marrón casi negro y los avisos con tintes translúcidos](img/tema-oscuro.png)
+  ![El Inicio de una docente en el tema oscuro: la barra lateral verde, las tarjetas sobre un fondo marrón casi negro y los avisos con tintes translúcidos](img/tema-oscuro.png)
 
   Los colores de ambos temas cumplen el nivel **AA** de las pautas de accesibilidad (WCAG 2.1): el
   texto llega a una relación de contraste de 4,5:1 sobre su fondo (3:1 el texto grande y el borde de
@@ -327,7 +327,7 @@ seguidos.
 ![Sección «Plantillas de informes»: dos zonas para arrastrar un PDF (general vertical y general apaisada)](img/plataforma-ajustes-plantillas.png)
 
 - **Plantilla PDF general (vertical / apaisada)** — un PDF de una sola página que se usa como fondo
-  (membrete) de los informes que se generen en cada orientación, cuando existan. Ajustable a nivel
+  (membrete) de los informes que se generan en cada orientación. Ajustable a nivel
   de centro, desde **Centro educativo → Ajustes del centro**.
 
 ### Seguridad {#seguridad}
