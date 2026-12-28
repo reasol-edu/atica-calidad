@@ -11,11 +11,10 @@ this file records what the code does and the traps already hit. Phase 1 is imple
 ## How it fits the rest of the application
 
 - A model is a `Document` + `FormModel` (1:1). It has **no revision until the first one is sent to review**. Each revision sent is a
-  normal `DocumentRevision` — pending when the folder has review profiles, approved with the usual screens — whose **file is the
+  normal `DocumentRevision` — pending when the folder has an approval circuit, decided with the usual screens — whose **file is the
   blank PDF** (so the tree, downloads, ZIPs, search and backups keep working) and whose frozen definition is its
   `FormModelRevision` (1:1, immutable). The editor works on `FormModel::draftDefinition`. «Aprobar nueva revisión» (send panel, shown
-  when the folder requires review and `FolderVoter::REVIEW` holds — today every model editor, as admins and quality managers manage any
-  folder) posts `approve=1` to the same send action: `sendToReview(..., notify: false)` then `DocumentRevisionReviewer::approve()`, the
+  when `ApprovalCircuit::decidesAlone()`: the circuit is a single approval that person may decide) posts `approve=1` to the same send action: `sendToReview(..., notify: false)` then `DocumentRevisionReviewer::approve()`, the
   single approval entry point (version in force, blank PDF remade with its date, log, outcome e-mail).
 - A filled document is **not a Document while it is a draft**: `FormSubmission` is one per `ActivitySlot` (see below), holds
   `draftData`, and only **delivering** creates the `Document` (named and owned by the slot, and pointing to the same `ActivitySlot`, so
@@ -32,8 +31,8 @@ this file records what the code does and the traps already hit. Phase 1 is imple
   a `FormSubmissionRevision`. A half-filled draft therefore never counts as delivered and never shows in the tree.
 - `Activity::$submissionMode` (`file`|`form`) + `$formModel`. `Activity::isForm()` is what the templates ask. One mode per activity.
 - Who may fill a slot = who may upload to it (`FormSlotAccess`, which delegates to `SlotResponsibility::canFill()`); the activity's
-  start/end window applies. Models are created and edited by `QualityVoter::MANAGE`; approving a revision is `FolderVoter::REVIEW`
-  on the model's folder.
+  start/end window applies. Models are created and edited by `QualityVoter::MANAGE`; approving a revision is a step of the
+  circuit of the model's folder.
 - **`SlotResponsibility` is the one place that answers «may fill» (`canFill`) and «whose task is it» (`owns`)** — never repeat «the
   slot's teacher, otherwise `holdsProfile()`» (grep `holdsProfile($teacher, $slot->profile` must find only it). With the activity's box
   `teachersDeliver` checked, the teachers associated with the slot's element (own + ancestors, `ListItem::getEffectiveTeachers()`,
@@ -264,25 +263,17 @@ because a script cannot read them: add a new icon in both places; the Spanish la
   when a field loses focus swallows the click on the next button (the mousedown removes the element the mouseup lands on).
 - Not done: rules inside a copy (they see the whole document, aggregating with `[c:…]`), and calculated values deciding how many copies there are.
 
-## Approval chain, comments, comparison, edit lock and history (phase 4)
+## Approval circuit, comments, comparison, edit lock and history (phase 4)
 
-- **Approval chain** (`definition.approval`: ordered `{name, profile}` steps, profile = a `SpecificProfile` id of the centre). Delivering with a
-  chain creates `FormApprovalStep`s (first `pending`, the rest `waiting`) and forces the revision to be pending whatever the folder asks.
-  `FormApprovalChain::decide()` decides the current step (whoever holds its profile, or manages the folder); the last approval approves the
-  revision, a rejection at any step rejects it and cancels the rest — the next delivery starts again from step 1. **`DocumentRevisionReviewer` is
-  the only entry point** (the tree, the review queue and the bulk review all end in it): it routes a chain revision to the chain, so no screen
-  can approve around it. A step without profile (or with a profile that does not exist in the centre) blocks sending the model to review
-  (`FormModelService::problems()`); a chain imported from another centre therefore arrives unassigned.
-- **Step limited to the element** (`step.scope` ∈ `any|element`, default `any`; only offered for a profile of a list). `start()` copies it to
-  `FormApprovalStep::elementScoped` (so editing the model never alters a chain under way). `FormApprovalChain::holdsStepProfile()` is the
-  rule: for a limited step, the element is `ActivitySubmissionSlot::leafOf()` of the submission's slot key, and only whoever holds the step's
-  profile with one of the subprofiles that element is associated with (own or inherited elements of the step profile's list,
-  `ListItemOwners::linkedUnder()`) counts. No
-  such association → `isLimitedWithoutElement()`: anyone with the profile, and the document page says so. `canDecide()` = manages the folder
-  or `holdsStepProfile()`; `pendingFor()` (the review queue) and `FormReviewController::canParticipate()` follow from it.
-- **Steps approved by delivering**: after `start()`, `FormSubmissionService::approveOwnSteps()` approves, through
-  `DocumentRevisionReviewer::approve()` (which approves the revision too if it was the last step), every step from the current one that
-  whoever delivered holds by profile — never by managing the folder — with the note `approval.self_approved`.
+- **Circuit of the model** (`definition.approval`: ordered `{name, type, profiles: [{profile, item}], scope, preparer}`): replaces that of the
+  folder for what is filled in with it. `FormDefinition::approvalSteps()` reads also the old shape (`profile`, no `type`: the earlier steps
+  are reviews). How the steps work, who decides them and who is told is common to every document: [`approval.md`](approval.md). A step
+  without profile (or with one that is not of the centre) blocks sending the model (`FormModelService::problems()`); a model imported from
+  another centre therefore arrives unassigned.
+- **Steps approved by delivering**: `FormSubmissionService::approveOwnSteps()` approves, through `DocumentRevisionReviewer::approve()`, every
+  step from the current one that whoever delivered holds by profile — never by managing the folder, never one open to anyone for lack of an
+  element, never one the preparer may not decide — with the note `approval.self_approved`. Only with the circuit of a model: what goes
+  through the folder's is approved afterwards by whoever has to.
 - The page of a delivered document is `FormReviewController` (`/formularios/revision/{id}`): steps with who decided and their note, the decision
   form (a rejection needs a reason), comments anchored to a section or block (`FormComment`, by key + copy path; whoever reviews or holds a step
   or delivers the slot may comment, anyone who can see the folder reads), and links to compare with earlier revisions (`FormDiff`: value by value
@@ -295,15 +286,6 @@ because a script cannot read them: add a new icon in both places; the Spanish la
   values are not anybody's change); the same person changing the same value within two minutes amends the last change, so typing a sentence is
   one entry. Fields and texts show "Historial" with "Restaurar" (it puts the old value back as a normal edit). Ordering uses the UUID v7 id as a
   tie-break: `changedAt` has one-second resolution.
-- **E-mail to the people of a step** (`FormStepNotifier::notifyCurrentStep()`, event key `approval_step_pending`): sent when a step
-  starts waiting — after delivering (whatever step is left once `approveOwnSteps()` has run; it passes `notifyNextStep: false` to
-  `DocumentRevisionReviewer::approve()` so the steps it approves in a row do not each write) and when a step is approved (`NEXT`). Recipients:
-  holders of the step's profile filtered by `FormApprovalChain::holdsStepProfile()` (so the element limit applies), never folder managers,
-  never whoever just acted. It reuses `notifications.pending_review_notification_mode`: «disabled» sends nothing, «individual» sends at
-  once, «daily_digest» queues one `DocumentReviewNotificationEvent` of kind `ApprovalStep` (kind is a plain VARCHAR: no migration).
-  `SendDocumentReviewDigestHandler` lists it under «new» for whoever still holds the current step that day (`holdsCurrentStep()`), and
-  lists under «still pending» the steps waiting from earlier days (`FormApprovalChain::pendingFor()` filtered by `holdsStepProfile()`).
-  A failure to mail never turns a saved delivery into an error (`notifyStepSafely()`).
 - **Comments on a row or cell of a table**: `FormComment` has nullable `rowKey`/`columnKey` (migration `Version20261224110000`, tested on
   PostgreSQL, MySQL, MariaDB, SQLite); anchor = the table's key, row = the resolver's row `key` (`_key`), column = one of the table's
   `columnKeys`. A column with no row is dropped (it would point nowhere), so it is a comment on the block. `FormReviewController::view()`
@@ -515,9 +497,10 @@ trap: a list-fed field normalized against the raw definition has no options, so 
   = the revision's own date, so both dates match when no review was needed). The blank model PDF is made at *send* time, before any
   approval: with a review pending it is empty there (`FormLayoutResolver::values(..., pendingApproval: true)`). On approval
   `DocumentRevisionReviewer::approve()` calls `FormModelService::refreshBlankPdf()`, which makes it again and swaps the revision's file
-  (no change if the header does not use the token: the file is deduplicated by hash). With an approval chain, only the last step does it.
-- **`{preparado_por}`, `{aprobado_por}`, `{revisado_por}` and `{fecha_revisado}`** come from `FormLayoutResolver::people()`; the last two only
-  mean something in written documents ([`writing.md`](writing.md)). The page itself (header, footer, margins, logos) is drawn by
+  (no change if the header does not use the token: the file is deduplicated by hash). Only the last step of the circuit does it.
+- **`{preparado_por}`, `{aprobado_por}`, `{revisado_por}` and `{fecha_revisado}`** come from `FormLayoutResolver::people()`, which
+  reads the steps of the revision; `{fecha_aprobado}` is the date of `{aprobado_por}`. In a filled document they are the people of the
+  **delivery**, while `{fecha_aprobacion}` stays the model's. The page itself (header, footer, margins, logos) is drawn by
   `Form/Layout/PageFramer`, shared by `FormPdfBuilder` and `WrittenPdfBuilder`.
 - **Margins** (`layout.margins` or the settings `forms.margin_top|bottom|left|right`, mm; top/bottom are the distance from the paper's edge
   to the header/footer). The PDF does not use mPDF's auto-stretch: `PdfRenderer::heightMm()` measures the header, footer and first-page

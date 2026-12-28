@@ -15,7 +15,8 @@ that matches the kind of change you're making:
 | [`testing.md`](testing.md) | Before writing or debugging a test, or before considering a task done |
 | [`frontend.md`](frontend.md) | Before touching a Twig template, a Stimulus controller, a Live Component, or adding/editing an icon |
 | [`forms.md`](forms.md) | Before touching document models (`FormModel*`, `FormSubmission*`, `src/Service/Form/`, `templates/form/`, the `form_*` Stimulus controllers) or an activity delivered by filling a model in |
-| [`writing.md`](writing.md) | Before touching the documents written in the application, their guiones or «Revisado por» (`src/Service/Writing/`, `templates/writing/`, `document_editor.js`), or anything that approves a revision |
+| [`writing.md`](writing.md) | Before touching the documents written in the application, their guiones or «Revisado por» (`src/Service/Writing/`, `templates/writing/`, `document_editor.js`) |
+| [`approval.md`](approval.md) | Before touching the approval circuit of any document: who reviews and approves, what is pending, or a screen that approves or rejects |
 | [`i18n.md`](i18n.md) | Before adding any user-facing text |
 | [`screenshots.md`](screenshots.md) | Before adding or regenerating a manual screenshot, or changing `app:load-demo-data`: the fixture catalogue, accounts, script → image → chapter matrix and the runbook |
 | [`release.md`](release.md) | Before a commit, updating CHANGELOG.md, touching `.github/workflows/build.yml`, or generating the manual/slides |
