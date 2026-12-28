@@ -69,6 +69,7 @@ final class DocumentReviewOutcomeNotifierTest extends RepositoryTestCase
 
         return new DocumentReviewOutcomeNotifier(
             self::getContainer()->get(SpecificProfileAssignmentRepository::class),
+            self::getContainer()->get(\App\Repository\DocumentRevisionCheckRepository::class),
             self::getContainer()->get(AppSettingsInterface::class),
             $notificationMailer,
             self::getContainer()->get(EntityManagerInterface::class),
