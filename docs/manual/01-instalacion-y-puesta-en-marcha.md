@@ -58,7 +58,8 @@ modos:
    registrar la IP real del usuario. Ver
    [Variante: detrás de un proxy inverso](16-ubuntu-instalacion-manual.md#5b-variante-detras-de-un-proxy-inverso).
 3. **[Cloudflare Tunnel](18-cloudflare-tunnel.md)** — exposición sin abrir puertos,
-   para servidores detrás de un NAT o cortafuegos.
+   para servidores detrás de un NAT o cortafuegos. La red tiene que dejar
+   [salir por el puerto 7844](18-cloudflare-tunnel.md#salida-7844).
 
 ### Instalación con un solo comando {#instalacion-remota}
 

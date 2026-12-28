@@ -124,7 +124,8 @@ echo -e "
 
      3) Cloudflare Tunnel — para servidores detrás de un NAT/cortafuegos sin
         puertos abiertos: el servidor abre una conexión saliente hacia
-        Cloudflare. Hace falta un túnel ya creado y su token
+        Cloudflare. Hace falta que la red deje SALIR por el puerto 7844
+        (TCP y UDP), un túnel ya creado y su token
         (ver docs/manual/18-cloudflare-tunnel.md).
 "
 USE_TUNNEL=false

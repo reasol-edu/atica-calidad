@@ -3,8 +3,8 @@
 Guía para publicar ÁTICA Calidad en Internet cuando el servidor está detrás de un **NAT o un
 cortafuegos sobre el que no tienes control** (red de centro sin IP pública, sin posibilidad de
 pedir la apertura de los puertos 80/443). **Cloudflare Tunnel** (`cloudflared`) resuelve esto: un
-proceso instalado en el servidor abre una conexión **saliente** hacia la red de Cloudflare —eso sí
-atraviesa cualquier NAT/cortafuegos sin abrir nada— y Cloudflare enruta el tráfico público hacia
+proceso instalado en el servidor abre una conexión **saliente** hacia la red de Cloudflare, por el
+[puerto 7844](#salida-7844), y Cloudflare enruta el tráfico público hacia
 esa conexión, terminando el certificado TLS en su borde. El servidor nunca necesita un puerto
 entrante abierto.
 
@@ -29,6 +29,8 @@ es la alternativa cuando eso no es posible.
 
 ## 2. Requisitos previos
 
+- **Salida a Internet por el puerto 7844**, en TCP y en UDP: es el que usa el túnel. Compruébalo antes
+  de empezar ([cómo se hace](#salida-7844)).
 - Una cuenta de **Cloudflare** con **Zero Trust** habilitado (gratis hasta 50 usuarios; no hace
   falta ningún plan de pago para lo que necesita ÁTICA Calidad).
 - Un **dominio o subdominio bajo control de Cloudflare DNS**. Hay dos escenarios según de qué
@@ -38,6 +40,30 @@ es la alternativa cuando eso no es posible.
     organización mayor** que no gestiona (Consejería, ayuntamiento, universidad…) — p. ej.
     `atica.instituto-mayor.es` — y no puede ni quiere migrar ese dominio entero a Cloudflare.
     Este es el caso más habitual en centros educativos públicos.
+
+### Salida por el puerto 7844 {#salida-7844}
+
+El servidor tiene que poder abrir conexiones hacia `region1.v2.argotunnel.com` y
+`region2.v2.argotunnel.com`, puerto **7844**, en **UDP** (protocolo QUIC) y en **TCP** (HTTP/2).
+Cloudflare pide permitir los dos.
+
+Es solo **salida**: no hay que abrir ningún puerto de entrada ni tocar el router. Pero muchas redes de
+centro solo dejan salir a la web (80 y 443), y entonces el túnel no conecta. Compruébalo desde el
+servidor:
+
+```bash
+nc -vz region1.v2.argotunnel.com 7844
+nc -vz region2.v2.argotunnel.com 7844
+```
+
+Las dos tienen que responder que la conexión se ha establecido. Esto prueba TCP; si solo está bloqueado
+UDP, el túnel puede funcionar con [HTTP/2](#tunel-no-conecta).
+
+Si no responden, pide a quien administra la red o el cortafuegos del centro que permita esa salida. La
+lista completa de direcciones está en la
+[documentación de Cloudflare](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/tunnel-with-firewall/). La salida
+por el 443 es aparte: `cloudflared` la usa para buscar y descargar sus actualizaciones, y el túnel
+funciona sin ella.
 
 ## 3. Elegir el dominio/subdominio y añadirlo a Cloudflare
 
@@ -219,7 +245,7 @@ ejemplo, desde datos móviles) y que los
 muestran IPs de clientes reales y no `127.0.0.1` — confirma que `SYMFONY_TRUSTED_PROXIES` se está
 aplicando correctamente.
 
-### Si el túnel no llega a conectar: «failed to dial to edge with quic»
+### Si el túnel no llega a conectar: «failed to dial to edge with quic» {#tunel-no-conecta}
 
 Por defecto `cloudflared` habla con Cloudflare por **QUIC** (UDP, puerto 7844), y muchos cortafuegos,
 hostings y operadores bloquean ese tráfico. La alternativa es **HTTP/2** (TCP, mismo puerto), que casi
@@ -238,8 +264,7 @@ nunca da problemas. El valor `auto` prueba QUIC y, si falla varias veces, cae a 
 
 Un túnel creado con token se gestiona desde el panel de Cloudflare e **ignora el `config.yml` local**,
 así que el protocolo se fija con la variable de entorno y no en ese fichero. Si aun así no conecta,
-comprueba que el servidor puede salir por el puerto 7844 (TCP) hacia `region1.v2.argotunnel.com` y
-`region2.v2.argotunnel.com`.
+comprueba la [salida por el puerto 7844](#salida-7844).
 
 ## 9. Opcional: Cloudflare Access
 

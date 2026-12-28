@@ -77,6 +77,7 @@ a [Semantic Versioning](https://semver.org/lang/es/).
   `atica-calidad-webhook` y cerrar el puerto 9000; el temporizador se activa con `dist/setup-update-timer.sh`.
 - **Los capítulos de instalación y plataforma, al día**: extensiones de PHP y remisiones en Plesk, la opción de Cloudflare Tunnel del
   instalador, qué copias se pueden restaurar y varios nombres de menús.
+- **La guía de Cloudflare Tunnel avisa de que la red tiene que dejar salir por el puerto 7844**, y explica cómo comprobarlo antes de empezar.
 - **Capturas del manual que salían en blanco**: siete de los ajustes de la plataforma (curso académico, documentos, plantillas de informes,
   seguridad, registro de actividad, papelera y subida de ficheros).
 - **El PDF del manual ya no deja páginas en blanco** antes de las capturas altas, que ahora caben en su página, ni títulos sueltos antes de las
