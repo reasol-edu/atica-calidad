@@ -146,13 +146,13 @@ final class DocumentCreationService
     }
 
     /**
-     * A new revision of an existing document, with the next version number: pending when the folder requires review, active at
+     * A new revision of an existing document, with the next version number (or $version, already checked): pending when the folder requires review, active at
      * once otherwise (the same rule as an upload in the tree). Persists but never flushes, and does not notify the reviewers.
      */
-    public function addRevision(Document $document, DocumentFile $documentFile, Teacher $uploader, ?string $description = null, bool $forceReview = false): DocumentRevision
+    public function addRevision(Document $document, DocumentFile $documentFile, Teacher $uploader, ?string $description = null, bool $forceReview = false, ?int $version = null): DocumentRevision
     {
         $pendingReview = $forceReview || $document->getFolder()->requiresReview();
-        $revision      = new DocumentRevision($document, $document->getNextVersion(), $documentFile, $pendingReview, $uploader);
+        $revision      = new DocumentRevision($document, $version ?? $document->getNextVersion(), $documentFile, $pendingReview, $uploader);
         $revision->setDescription($description);
         $this->em->persist($revision);
         $document->getRevisions()->add($revision);

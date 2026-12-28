@@ -1,0 +1,33 @@
+{% extends 'pdf/layout.html.twig' %}
+
+{#
+   A document written in the application as a PDF. `content` was cleaned by the "app.written_document" sanitizer when it was saved, and
+   App\Service\Writing\WrittenContent::forPdf() has numbered its titles and put its images in.
+#}
+{% block content %}
+<style>
+    body { font-size: 10.5pt; line-height: 1.45; }
+    h2, h3 { color: #2e2822; page-break-after: avoid; }
+    h2 { font-size: 13pt; margin: 16px 0 6px; }
+    h3 { font-size: 11.5pt; margin: 12px 0 5px; }
+    p { margin: 0 0 7px; }
+    a { color: #46603d; }
+    ul, ol { margin: 0 0 7px; padding-left: 18px; }
+    li p { margin: 0 0 3px; }
+    blockquote { margin: 0 0 7px 10px; padding-left: 10px; border-left: 3px solid #c7d8bc; }
+    .written-image { margin: 6px 0 10px; }
+    .written-table { width: 100%; border-collapse: collapse; margin: 4px 0 12px; }
+    .written-table td, .written-table th { border: 1px solid #8a7f72; padding: 4px 6px; vertical-align: top; text-align: left; }
+    .written-table th { background: #eef2ea; font-weight: bold; }
+    .written-table p { margin: 0; }
+</style>
+
+{% if showTitle %}
+<div class="page-header">
+    <h1>{{ title }}</h1>
+    {% if code %}<div class="meta">{{ code }}</div>{% endif %}
+</div>
+{% endif %}
+
+{{ content|raw }}
+{% endblock %}

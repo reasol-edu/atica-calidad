@@ -83,3 +83,41 @@ framework:
                     span: [style]
                 with_attribute_sanitizers:
                     - App\HtmlSanitizer\DocLayoutStyleAttributeSanitizer
+
+            # The text of a document written in the application, and of an outline (guion): the elements of app.rich_text plus tables and
+            # images. An image is only its id (data-image, one of the document's own: App\Service\Writing\WrittenContent), never an address.
+            # max_input_length cuts what is longer without a word: WrittenContent::MAX_BYTES, which refuses it first, is the same number.
+            app.written_document:
+                allow_safe_elements: false
+                max_input_length: 1000000
+                allow_elements:
+                    p: [style]
+                    br: []
+                    strong: []
+                    b: []
+                    em: []
+                    i: []
+                    u: []
+                    ol: []
+                    ul: []
+                    li: []
+                    h2: [style]
+                    h3: [style]
+                    blockquote: []
+                    a: [href]
+                    table: []
+                    thead: []
+                    tbody: []
+                    tr: []
+                    td: [colspan, rowspan, colwidth]
+                    th: [colspan, rowspan, colwidth]
+                    img: [data-image, data-width, alt]
+                force_attributes:
+                    a:
+                        rel: 'noopener noreferrer'
+                allowed_link_schemes:
+                    - http
+                    - https
+                    - mailto
+                with_attribute_sanitizers:
+                    - App\HtmlSanitizer\WrittenDocumentAttributeSanitizer

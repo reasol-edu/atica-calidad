@@ -11,6 +11,7 @@ use App\Entity\Teacher;
 use App\Service\Form\FormApprovalChain;
 use App\Service\Form\FormModelService;
 use App\Service\Form\FormStepNotifier;
+use App\Service\Writing\WrittenDocumentService;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -29,6 +30,7 @@ final class DocumentRevisionReviewer
         private readonly FormApprovalChain $chain,
         private readonly FormModelService $models,
         private readonly FormStepNotifier $stepNotifier,
+        private readonly WrittenDocumentService $written,
     ) {}
 
     /**
@@ -57,6 +59,7 @@ final class DocumentRevisionReviewer
         $revision->approve($reviewer, $this->normalise($result));
         $document->setActiveRevision($revision);
         $this->models->refreshBlankPdf($revision);
+        $this->written->refreshPdf($revision);
 
         $this->finish($revision, 'document.revision_approve', DocumentReviewNotificationKind::Approved, $centre);
     }
