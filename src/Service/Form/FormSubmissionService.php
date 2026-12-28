@@ -110,7 +110,7 @@ final class FormSubmissionService
      * The draft of a slot, created the first time (from the revision of the model in force) and kept: opening it again returns
      * the same one. Persists and flushes only when it creates.
      *
-     * @throws FormException `error.no_model_in_force` while the model has no approved revision
+     * @throws FormException `error.no_model_in_force` while the model has no approved revision, `error.model_gone` with it in the trash
      */
     public function open(Activity $activity, ActivitySubmissionSlot $slot): FormSubmission
     {
@@ -120,7 +120,7 @@ final class FormSubmissionService
             return $existing;
         }
 
-        $submission = $this->newDraft($activity, $slot, $cycle, $this->revisionInForce($activity) ?? throw new FormException('error.no_model_in_force'));
+        $submission = $this->newDraft($activity, $slot, $cycle, $this->revisionInForce($activity) ?? throw new FormException($this->isModelInTrash($activity) ? 'error.model_gone' : 'error.no_model_in_force'));
         $this->em->flush();
 
         return $submission;
@@ -172,6 +172,13 @@ final class FormSubmissionService
         $model = $activity->getFormModel();
 
         return $model === null ? null : $this->modelRevisions->findInForce($model);
+    }
+
+    private function isModelInTrash(Activity $activity): bool
+    {
+        $model = $activity->getFormModel();
+
+        return $model !== null && $this->modelRevisions->isInTrash($model);
     }
 
     /** A new draft for the slot, pre-filled as every new draft is — persisted, not flushed. */

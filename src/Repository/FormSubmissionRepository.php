@@ -7,7 +7,9 @@ namespace App\Repository;
 use App\Entity\Activity;
 use App\Entity\EducationalCentre;
 use App\Entity\FormModel;
+use App\Entity\FormModelRevision;
 use App\Entity\FormSubmission;
+use App\Entity\FormSubmissionRevision;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use SortDirection;
@@ -22,6 +24,22 @@ class FormSubmissionRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, FormSubmission::class);
+    }
+
+    /** Whether any draft or delivered document was filled in with $revision of its model. */
+    public function isRevisionUsed(FormModelRevision $revision): bool
+    {
+        foreach ([FormSubmission::class, FormSubmissionRevision::class] as $class) {
+            $count = $this->getEntityManager()->createQueryBuilder()
+                ->select('COUNT(x.id)')->from($class, 'x')
+                ->where('x.modelRevision = :revision')->setParameter('revision', $revision->getId(), 'uuid')
+                ->getQuery()->getSingleScalarResult();
+            if ((int) $count > 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return list<FormSubmission> every cycle of a slot (by its key, ActivitySlot::getSlotKey()), the most recent first */

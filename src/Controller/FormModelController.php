@@ -84,7 +84,8 @@ class FormModelController extends AbstractController
 
         // What the list needs of each model (the client filters, sorts and groups with it): where it lives, its status flags and when
         // it last changed (the draft or the latest revision, whichever is newer).
-        $rows = [];
+        $rows    = [];
+        $inForce = $this->modelRevisions->findAllInForceByCentre($centre);
         foreach ($this->models->findByCentre($centre) as $model) {
             $document = $model->getDocument();
             $pending  = $document->getPendingRevision();
@@ -101,13 +102,17 @@ class FormModelController extends AbstractController
             // A draft with changes not yet sent: it is newer than the latest revision (or there is no revision at all).
             $draftAhead = $latest === null || $model->getDraftUpdatedAt() > $latest;
 
+            // In force there is a file uploaded as a version (from before it was refused): nobody can fill the model in.
+            $replaced = $document->getActiveRevision() !== null && !isset($inForce[$model->getId()->toRfc4122()]);
+
             $rows[] = [
                 'model'      => $model,
+                'replaced'   => $replaced,
                 'section'    => $document->getFolder()->getDocumentSection()->getName(),
                 'active'     => $document->getActiveRevision(),
                 'pending'    => $pending,
                 'draftAhead' => $draftAhead,
-                'attention'  => $pending !== null || $draftAhead,
+                'attention'  => $pending !== null || $draftAhead || $replaced,
                 'updated'    => $updated,
                 'activities' => $activitiesByModel[$model->getId()->toRfc4122()] ?? [],
             ];

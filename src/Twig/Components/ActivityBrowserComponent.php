@@ -50,6 +50,7 @@ use App\Twig\Components\Concerns\ActivityRevisions;
 use App\Twig\Components\Concerns\ActivitySearch;
 use App\Twig\Components\Concerns\ActivitySubmissions;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Form\FormModelUse;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -130,6 +131,7 @@ class ActivityBrowserComponent extends AbstractController
         private readonly ActivityChangeRecorder $changeRecorder,
         private readonly DocumentRepository $documents,
         private readonly DocumentRevisionCheckRepository $checks,
+        private readonly FormModelUse $modelUse,
         private readonly DocumentRevisionRepository $revisions,
         private readonly TeacherRepository $teachers,
         private readonly DocumentTreeAccessChecker $access,

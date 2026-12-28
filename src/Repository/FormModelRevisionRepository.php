@@ -8,6 +8,7 @@ use App\Entity\DocumentRevision;
 use App\Entity\FormModel;
 use App\Entity\FormModelRevision;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\EntityNotFoundException;
 use Doctrine\Persistence\ManagerRegistry;
 use SortDirection;
 use Symfony\Component\Uid\Uuid;
@@ -27,6 +28,21 @@ class FormModelRevisionRepository extends ServiceEntityRepository
         return $this->findOneBy(['revision' => $revision]);
     }
 
+    /** The newest approved revision of a model, whatever is in force: what to go back to when it is a file uploaded as a version. */
+    public function findLatestApproved(FormModel $model): ?FormModelRevision
+    {
+        /** @var list<FormModelRevision> $revisions */
+        $revisions = $this->createQueryBuilder('r')
+            ->join('r.revision', 'd')->addSelect('d')
+            ->where('r.model = :model')
+            ->setParameter('model', $model->getId(), 'uuid')
+            ->orderBy('d.version', SortDirection::Descending)
+            ->getQuery()
+            ->getResult();
+
+        return array_find($revisions, static fn (FormModelRevision $r): bool => $r->getRevision()->isApproved());
+    }
+
     /** The last revision sent of a model (pending review or not): what the draft is compared with to know what is still to send. */
     public function findLatest(FormModel $model): ?FormModelRevision
     {
@@ -43,10 +59,25 @@ class FormModelRevisionRepository extends ServiceEntityRepository
         return $found;
     }
 
-    /** The revision in force of a model: the one its document has approved and active. Null while none was approved. */
+    /** Whether the document of the model is in the trash: the filter hides it, and it cannot even be read. */
+    public function isInTrash(FormModel $model): bool
+    {
+        try {
+            $model->getDocument()->getName();
+        } catch (EntityNotFoundException) {
+            return true;
+        }
+
+        return $model->getDocument()->isTrashed();
+    }
+
+    /**
+     * The revision in force of a model: the one its document has approved and active. Null while none was approved — and when what is in
+     * force is a file uploaded as a version, or the model is in the trash (neither is let any more, see FormModelUse).
+     */
     public function findInForce(FormModel $model): ?FormModelRevision
     {
-        $active = $model->getDocument()->getActiveRevision();
+        $active = $this->isInTrash($model) ? null : $model->getDocument()->getActiveRevision();
 
         return $active === null ? null : $this->findByRevision($active);
     }

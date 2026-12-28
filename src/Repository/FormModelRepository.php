@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\Activity;
 use App\Entity\Document;
 use App\Entity\EducationalCentre;
 use App\Entity\FormModel;
+use App\Entity\FormSubmission;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Uid\Uuid;
@@ -16,6 +18,8 @@ use Symfony\Component\Uid\Uuid;
  */
 class FormModelRepository extends ServiceEntityRepository
 {
+    use TrashQueryTrait;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, FormModel::class);
@@ -78,6 +82,50 @@ class FormModelRepository extends ServiceEntityRepository
         }
 
         return $ids;
+    }
+
+    /**
+     * The models of the centre in use, each with the titles of the activities delivered with it or for which something was filled in with
+     * it — hidden and in the trash too, and models in the trash too (FormModelUse).
+     *
+     * @return list<array{document: string, folder: string, section: string, name: string, activities: non-empty-list<string>}>
+     */
+    public function findUses(EducationalCentre $centre): array
+    {
+        $em   = $this->getEntityManager();
+        $rows = $this->withTrash(static function () use ($em, $centre): array {
+            $rows = [];
+            foreach ([
+                $em->createQueryBuilder()->from(Activity::class, 'a')->join('a.formModel', 'm'),
+                $em->createQueryBuilder()->from(FormSubmission::class, 'fs')->join('fs.activity', 'a')->join('fs.modelRevision', 'r')->join('r.model', 'm'),
+            ] as $qb) {
+                /** @var list<array{document: mixed, folder: mixed, section: mixed, name: string, title: string}> $found */
+                $found = $qb->select('DISTINCT d.id AS document', 'f.id AS folder', 's.id AS section', 'd.name AS name', 'a.title AS title')
+                    ->join('m.document', 'd')
+                    ->join('d.folder', 'f')
+                    ->join('f.documentSection', 's')
+                    ->where('s.educationalCentre = :centre')
+                    ->setParameter('centre', $centre->getId(), 'uuid')
+                    ->orderBy('a.title')
+                    ->getQuery()
+                    ->getScalarResult();
+                array_push($rows, ...$found);
+            }
+
+            return $rows;
+        });
+
+        $uses = [];
+        foreach ($rows as $row) {
+            [$document, $folder, $section] = array_map(static fn (mixed $id): string => (string) array_key_first(IdSet::of([$id])), [$row['document'], $row['folder'], $row['section']]);
+            $known           = $uses[$document]['activities'] ?? [];
+            $uses[$document] = [
+                'document' => $document, 'folder' => $folder, 'section' => $section, 'name' => $row['name'],
+                'activities' => \in_array($row['title'], $known, true) ? $known : [...$known, $row['title']],
+            ];
+        }
+
+        return array_values($uses);
     }
 
     /**

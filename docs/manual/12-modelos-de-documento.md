@@ -444,6 +444,18 @@ Al **actualizar** un documento a la revisión vigente, lo ya escrito se conserva
 cada campo, no por su posición ni su título; si algún dato se pierde porque el campo ya no existe, se
 avisa antes. También se puede **empezar de cero**.
 
+Un modelo solo cambia desde su editor: en **Documentos** no se le puede subir un fichero como versión nueva, y en su lugar aparece el enlace
+**Abrir el editor**.
+
+## Eliminar o retirar un modelo {#eliminar-o-retirar-un-modelo}
+
+Un modelo **en uso no se puede eliminar**: lo está mientras una actividad lo pida (también si está oculta o en la papelera) o mientras haya
+algo rellenado con él, aunque sea un borrador. El aviso dice en qué actividades. Tampoco se elimina con su carpeta o su sección, ni se borra
+una revisión con la que ya se ha rellenado algo.
+
+Si el modelo ya no hace falta, elige otro en las actividades que lo piden y, con **Mover a otra carpeta**, llévalo a una carpeta
+[obsoleta](07-arbol-documental.md#carpetas-pestana-ver): deja de verse y lo entregado se conserva completo.
+
 ## Rellenar un documento
 
 Desde la actividad se abre el documento. Se guarda **solo** mientras escribes y ves en todo momento

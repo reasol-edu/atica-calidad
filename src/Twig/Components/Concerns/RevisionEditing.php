@@ -78,6 +78,12 @@ trait RevisionEditing
             return;
         }
 
+        if ($this->modelUse->isLooseFile($revision)) {
+            $this->errors = ['activeRevision' => $this->t('document.error.revision_not_the_model')];
+
+            return;
+        }
+
         $document->setActiveRevision($revision);
         $this->em->flush();
         $this->errors = [];
@@ -168,6 +174,12 @@ trait RevisionEditing
         $revision = $this->requireRevisionOf($document, $this->confirmingDeleteRevisionId);
 
         $this->confirmingDeleteRevisionId = '';
+
+        if ($this->modelUse->isFilledInWith($revision)) {
+            $this->errors = ['activeRevision' => $this->t('document.error.revision_filled_in')];
+
+            return;
+        }
 
         if ($document->getActiveRevision() === $revision) {
             $document->setActiveRevision(null);

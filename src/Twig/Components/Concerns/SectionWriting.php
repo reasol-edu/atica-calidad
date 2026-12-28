@@ -9,6 +9,7 @@ use App\Entity\DocumentDraft;
 use App\Entity\DocumentRevision;
 use App\Entity\DocumentRevisionCheck;
 use App\Entity\Folder;
+use App\Entity\FormModel;
 use App\Service\Writing\WrittenDocumentService;
 
 /**
@@ -88,6 +89,12 @@ trait SectionWriting
     public function isBeingWritten(Document $document): bool
     {
         return $this->draftOf($document) !== null;
+    }
+
+    /** The model that $document is, which is changed in its own editor and not with a file. */
+    public function modelOf(Document $document): ?FormModel
+    {
+        return $this->modelUse->modelOf($document);
     }
 
     /**

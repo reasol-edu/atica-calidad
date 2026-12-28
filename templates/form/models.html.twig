@@ -193,12 +193,12 @@
                     {% set m = r.model %}
                     {% set doc = m.document %}
                     {% set states = [] %}
-                    {% if r.active %}{% set states = states|merge(['inforce']) %}{% else %}{% set states = states|merge(['unapproved']) %}{% endif %}
+                    {% if r.active and not r.replaced %}{% set states = states|merge(['inforce']) %}{% else %}{% set states = states|merge(['unapproved']) %}{% endif %}
                     {% if r.pending %}{% set states = states|merge(['pending']) %}{% endif %}
                     {% if r.draftAhead %}{% set states = states|merge(['draft']) %}{% endif %}
                     {% if r.attention %}{% set states = states|merge(['attention']) %}{% endif %}
                     {# What the status grouping and sorting use: the most pressing state first. #}
-                    {% set primary = r.pending ? 'pending' : (r.draftAhead ? 'draft' : (r.active ? 'inforce' : 'unapproved')) %}
+                    {% set primary = r.pending ? 'pending' : (r.draftAhead ? 'draft' : (r.active and not r.replaced ? 'inforce' : 'unapproved')) %}
                     <li class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-5" data-model-list-target="row"
                         data-name="{{ doc.name }}" data-code="{{ m.code }}" data-section="{{ r.section }}"
                         data-states="{{ states|join(' ') }}" data-primary="{{ primary }}"
@@ -228,8 +228,16 @@
                                 {% endif %}
                             </p>
                         </div>
+                        {% if r.replaced %}
+                            <form method="post" action="{{ path('app_form_model_recover', {id: m.id.toRfc4122}) }}" class="basis-full text-xs text-gray-600" data-testid="recover">
+                                <input type="hidden" name="_token" value="{{ csrf_token('form_model_recover_' ~ m.id.toRfc4122) }}">
+                                {{ 'models.replaced_help'|trans({}, 'forms') }}
+                                <button type="submit" class="font-medium text-forest-700 underline hover:text-forest-900 max-sm:py-2">{{ 'models.recover'|trans({}, 'forms') }}</button>
+                            </form>
+                        {% endif %}
                         <div class="flex flex-wrap items-center gap-2 text-xs">
-                            {% if r.active %}<span class="rounded-full bg-forest-50 px-2.5 py-1 font-medium text-forest-700">{{ 'models.in_force'|trans({'%version%': r.active.version}, 'forms') }}</span>
+                            {% if r.replaced %}<span class="rounded-full bg-red-50 px-2.5 py-1 font-medium text-red-700">{{ 'models.replaced'|trans({}, 'forms') }}</span>
+                            {% elseif r.active %}<span class="rounded-full bg-forest-50 px-2.5 py-1 font-medium text-forest-700">{{ 'models.in_force'|trans({'%version%': r.active.version}, 'forms') }}</span>
                             {% else %}<span class="rounded-full bg-gray-100 px-2.5 py-1 font-medium text-gray-600">{{ 'models.not_approved'|trans({}, 'forms') }}</span>{% endif %}
                             {% if r.pending %}<span class="rounded-full bg-amber-50 px-2.5 py-1 font-medium text-amber-800">{{ 'models.pending'|trans({'%version%': r.pending.version}, 'forms') }}</span>
                             {% elseif r.draftAhead and r.active %}<span class="rounded-full bg-amber-50 px-2.5 py-1 font-medium text-amber-800">{{ 'models.draft_changes'|trans({}, 'forms') }}</span>{% endif %}

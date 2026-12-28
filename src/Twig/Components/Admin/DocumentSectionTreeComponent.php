@@ -17,6 +17,8 @@ use App\Repository\SpecificProfileRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use App\Service\ProfileAssignmentRowBuilder;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Form\FormModelInUseException;
+use App\Service\Form\FormModelUse;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -89,6 +91,7 @@ class DocumentSectionTreeComponent extends AbstractController
         private readonly SpecificProfileRepository $profiles,
         private readonly ListItemRepository $listItems,
         private readonly ProfileAssignmentRowBuilder $rowBuilder,
+        private readonly FormModelUse $modelUse,
     ) {}
 
     protected function authorize(): void
@@ -388,6 +391,15 @@ class DocumentSectionTreeComponent extends AbstractController
 
         if (!$section->isLeaf()) {
             $this->errors = ['delete' => $this->t('document_section.error.delete_has_children')];
+
+            return;
+        }
+
+        try {
+            // Its folders go with it, and what they have.
+            $this->modelUse->refuseIfInUse($section);
+        } catch (FormModelInUseException $e) {
+            $this->errors = ['delete' => $e->trans($this->translator)];
 
             return;
         }

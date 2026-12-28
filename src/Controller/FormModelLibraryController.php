@@ -10,6 +10,7 @@ use App\Entity\Teacher;
 use App\Repository\DocumentRepository;
 use App\Repository\FolderRepository;
 use App\Repository\FormModelRepository;
+use App\Repository\FormModelRevisionRepository;
 use App\Security\Voter\QualityVoter;
 use App\Service\ActivityLogger;
 use App\Service\Form\FormException;
@@ -35,6 +36,7 @@ class FormModelLibraryController extends AbstractController
 
     public function __construct(
         private readonly FormModelRepository $models,
+        private readonly FormModelRevisionRepository $modelRevisions,
         private readonly FolderRepository $folders,
         private readonly FormModelPorter $porter,
         private readonly TranslatorInterface $translator,
@@ -89,6 +91,28 @@ class FormModelLibraryController extends AbstractController
      * revisions keep their history, and from now on the folder it lands in decides the review. Activities keep using it (they point
      * at the model, not at the folder).
      */
+    /** With a file in force instead of the model (uploaded as a version, which is refused now): back to its newest approved revision. */
+    #[Route('/{id}/recuperar', name: 'app_form_model_recover', methods: ['POST'])]
+    public function recover(string $id, Request $request, #[CurrentCentre] EducationalCentre $centre): Response
+    {
+        $this->denyAccessUnlessGranted(QualityVoter::MANAGE, $centre);
+        if (!$this->isCsrfTokenValid('form_model_recover_' . $id, $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $model  = $this->models->findByIdAndCentre($id, $centre) ?? throw $this->createNotFoundException();
+        $latest = $this->modelRevisions->findLatestApproved($model);
+        if ($latest === null) {
+            $this->addFlash('error', $this->translator->trans('models.error.recover', [], 'forms'));
+        } elseif ($this->modelRevisions->findInForce($model) === null) {
+            $model->getDocument()->setActiveRevision($latest->getRevision());
+            $this->em->flush();
+            $this->activityLogger->record('form_model.recover', ['document' => $model->getDocument()->getName(), 'version' => $latest->getRevision()->getVersion()], $centre);
+            $this->addFlash('success', $this->translator->trans('models.recovered', ['%version%' => $latest->getRevision()->getVersion()], 'forms'));
+        }
+
+        return $this->redirectToRoute('app_form_models');
+    }
+
     #[Route('/{id}/mover', name: 'app_form_model_move', methods: ['POST'])]
     public function move(string $id, Request $request, #[CurrentCentre] EducationalCentre $centre): Response
     {

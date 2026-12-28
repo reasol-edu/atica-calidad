@@ -11,6 +11,7 @@ use App\Entity\Teacher;
 use App\Repository\DocumentRevisionCheckRepository;
 use App\Service\Form\FormApprovalChain;
 use App\Service\Form\FormModelService;
+use App\Service\Form\FormModelUse;
 use App\Service\Form\FormStepNotifier;
 use App\Service\Writing\WrittenDocumentService;
 use App\Service\Writing\WritingException;
@@ -35,6 +36,7 @@ final class DocumentRevisionReviewer
         private readonly FormStepNotifier $stepNotifier,
         private readonly WrittenDocumentService $written,
         private readonly DocumentRevisionCheckRepository $checks,
+        private readonly FormModelUse $modelUse,
     ) {}
 
     /**
@@ -42,11 +44,14 @@ final class DocumentRevisionReviewer
      * whoever may) and only the last approval approves the revision. The people of the next step are e-mailed, unless the caller
      * says it will (FormSubmissionService approves the steps of whoever delivers in a row and tells only the last one's people).
      *
-     * @throws WritingException `awaiting_check`
+     * @throws WritingException `awaiting_check` | `not_the_model` (a file uploaded as a version of a model)
      */
     public function approve(DocumentRevision $revision, Teacher $reviewer, ?string $result, EducationalCentre $centre, bool $notifyNextStep = true): void
     {
         $this->refuseIfAwaitingCheck($revision);
+        if ($this->modelUse->isLooseFile($revision)) {
+            throw new WritingException('not_the_model');
+        }
         if ($this->chain->hasOpenChain($revision)
             && $this->chain->decide($revision, $reviewer, true, $this->normalise($result)) === FormApprovalChain::NEXT
         ) {

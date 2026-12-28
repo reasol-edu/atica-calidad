@@ -42,5 +42,5 @@ tiene pasos), la versión entra en vigor al enviarla.
 - **Se creó por error:** elimínalo. Va a la [papelera](07-arbol-documental.md#papelera), de donde se puede recuperar durante un tiempo.
 - **Es una entrega tuya que nadie ha aprobado:** puedes
   [retirarla](08-actividades.md#retirar-o-sustituir-una-entrega-propia) y entregar otra mientras siga abierto el plazo.
-- **Es un modelo:** antes de eliminarlo, cambia las actividades que lo usan (las dice su fila en «Modelos de documento»): sin el modelo no se
-  pueden rellenar.
+- **Es un modelo:** solo se puede eliminar si ninguna actividad lo usa ni se ha rellenado nada con él. Si no,
+  [llévalo a una carpeta obsoleta](12-modelos-de-documento.md#eliminar-o-retirar-un-modelo).

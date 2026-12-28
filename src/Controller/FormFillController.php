@@ -103,7 +103,8 @@ class FormFillController extends AbstractController
         } catch (FormException $e) {
             $this->addFlash('error', $this->translator->trans('fill.' . $e->getMessage(), [], 'forms'));
 
-            return $this->backToActivity($activity);
+            // Not to the activity itself: the page would jump to it and leave the message out of sight.
+            return $this->redirectToRoute('app_activities', ['category' => $activity->getCategory()->getId()->toRfc4122()]);
         }
 
         $last   = $this->service->latestDelivered($submission);

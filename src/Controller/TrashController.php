@@ -10,6 +10,7 @@ use App\Repository\DocumentRepository;
 use App\Repository\EducationalCentreRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use App\Service\ActivityLogger;
+use App\Service\Form\FormModelInUseException;
 use App\Service\TrashService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -67,7 +68,13 @@ class TrashController extends AbstractController
             $this->activityLogger->record('trash.restore', $data, $centre);
             $this->addFlash('success', $this->t('trash.flash.restored'));
         } else {
-            $this->trash->purgeDocument($document);
+            try {
+                $this->trash->purgeDocument($document);
+            } catch (FormModelInUseException $e) {
+                $this->addFlash('error', $e->trans($this->translator));
+
+                return $this->redirectToRoute('app_trash_index', ['centreId' => $centreId]);
+            }
             $this->activityLogger->record('trash.purge', $data, $centre);
             $this->addFlash('success', $this->t('trash.flash.purged'));
         }

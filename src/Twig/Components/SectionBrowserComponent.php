@@ -39,6 +39,7 @@ use App\Twig\Components\Concerns\SectionRevisions;
 use App\Twig\Components\Concerns\SectionSearch;
 use App\Twig\Components\Concerns\SectionWriting;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Form\FormModelUse;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -103,6 +104,7 @@ class SectionBrowserComponent extends AbstractController
         private readonly WrittenRevisionRepository $writtenRevisions,
         private readonly WrittenDocumentAccess $writing,
         private readonly DocumentRevisionCheckRepository $checks,
+        private readonly FormModelUse $modelUse,
         private readonly RevisionCheckService $checking,
     ) {}
 

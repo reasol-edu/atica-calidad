@@ -8,6 +8,7 @@ use App\Entity\AllowedFileFormat;
 use App\Model\SiblingOrder;
 use App\Entity\Folder;
 use App\Security\Voter\EducationalCentreVoter;
+use App\Service\Form\FormModelInUseException;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -226,6 +227,15 @@ trait SectionFolders
         $folder = $this->requireFolder($id);
         if (!$folder->isLeaf()) {
             $this->errors = ['deleteFolder' => $this->t('folder.error.delete_has_documents')];
+
+            return;
+        }
+
+        try {
+            // Of a model in the trash: it would go with its folder.
+            $this->modelUse->refuseIfInUse($folder);
+        } catch (FormModelInUseException $e) {
+            $this->errors = ['deleteFolder' => $e->trans($this->translator)];
 
             return;
         }

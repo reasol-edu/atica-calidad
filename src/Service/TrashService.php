@@ -14,6 +14,8 @@ use App\Repository\DocumentFileRepository;
 use App\Repository\DocumentRepository;
 use App\Repository\EducationalCentreRepository;
 use App\Repository\FolderRepository;
+use App\Service\Form\FormModelInUseException;
+use App\Service\Form\FormModelUse;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
@@ -42,6 +44,7 @@ final class TrashService
         private readonly DocumentFileGarbageCollector $garbageCollector,
         private readonly EducationalCentreRepository $centres,
         private readonly AppSettingsInterface $settings,
+        private readonly FormModelUse $modelUse,
     ) {}
 
     /** Days something stays in $centre's trash before it's purged; 0 = until deleted by hand. */
@@ -52,8 +55,10 @@ final class TrashService
         return \is_int($days) ? max(0, $days) : self::DEFAULT_RETENTION_DAYS;
     }
 
+    /** @throws FormModelInUseException */
     public function trashDocument(Document $document, Teacher $by): void
     {
+        $this->modelUse->refuseIfInUse($document);
         $document->moveToTrash($this->clock->now(), $by);
         $this->em->flush();
     }
@@ -90,8 +95,10 @@ final class TrashService
         return $folderId === null || $folder !== null;
     }
 
+    /** @throws FormModelInUseException */
     public function purgeDocument(Document $document): void
     {
+        $this->modelUse->refuseIfInUse($document);
         $files = array_map(static fn ($revision): DocumentFile => $revision->getFile(), $document->getRevisions()->toArray());
 
         $this->em->remove($document);
@@ -125,7 +132,12 @@ final class TrashService
             }
             $cutoff = $this->clock->now()->modify('-' . $days . ' days');
 
+            // A model in use (thrown away before that was refused) waits for somebody to bring it back.
+            $inUse = $this->modelUse->documentsInUse($centre);
             foreach ($this->documents->findTrashedBefore($centre, $cutoff) as $document) {
+                if (isset($inUse[$document->getId()->toRfc4122()])) {
+                    continue;
+                }
                 $this->em->remove($document);
                 ++$documents;
             }

@@ -118,6 +118,7 @@ error.not_written: 'La versión actual es un fichero subido: para cambiarla, sub
 error.version_invalid: 'El número de versión debe ser un número entero, %min% o mayor.'
 error.version_in_use: 'La versión %version% ya está en uso en este documento.'
 error.checker: 'Elige quién lo revisa: un perfil con alguien que pueda hacerlo ahora, o «Nadie».'
+error.not_the_model: 'No se puede aprobar: es un fichero suelto y este documento es un modelo. Recházalo y cambia el modelo en su editor.'
 error.awaiting_check: 'Todavía no se puede decidir: antes tiene que revisarlo alguien del perfil elegido.'
 error.check_settled: 'Otra persona ya lo ha revisado o ha cambiado quién lo revisa.'
 error.image_upload: 'No se ha recibido la imagen. Vuelve a intentarlo.'

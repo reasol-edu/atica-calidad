@@ -420,6 +420,8 @@ confirmación.
   sola: lo eliminado se queda hasta que alguien lo recupere o lo elimine definitivamente.
 - **Carpetas y categorías:** si se elimina la carpeta o la categoría que contenía algo que está en
   la papelera, eso se borra también.
+- **Modelos de documento en uso:** no se pueden eliminar, ni solos ni con su carpeta o su sección (ver
+  [Eliminar o retirar un modelo](12-modelos-de-documento.md#eliminar-o-retirar-un-modelo)).
 - **Actividades recuperadas:** vuelven enlazadas a su carpeta de entregas si sigue libre. Si otra
   actividad la ha ocupado mientras tanto, vuelven sin carpeta, y se avisa para asignarle una desde
   «Editar».

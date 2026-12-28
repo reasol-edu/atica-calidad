@@ -37,6 +37,10 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Fixed
 
+- **Un modelo de documento en uso ya no se puede eliminar**, ni solo, ni con su carpeta o sección, ni al vaciarse la papelera. El aviso dice qué
+  actividades lo usan. Si un centro ya tenía uno en la papelera, abrir la entrega lo explica en vez de dar un error, sin perder lo escrito.
+- **A un modelo ya no se le puede subir un fichero como versión nueva**: dejaba la actividad sin poder rellenarse. Donde ya hubiera pasado,
+  «Modelos de documento» lo señala y permite volver a la última revisión del modelo.
 - **Los informes largos en PDF ya no fallan** en centros con mucho contenido.
 - **En los Excel, un texto que empieza por «=» se queda como texto** y no como una fórmula.
 - **El editor de texto se lee en el tema oscuro**: el texto salía casi del mismo color que el fondo.

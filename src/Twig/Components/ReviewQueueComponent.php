@@ -126,7 +126,13 @@ class ReviewQueueComponent extends AbstractController
     public function approve(#[LiveArg] string $id): void
     {
         $revision = $this->requireReviewable($id);
-        $this->reviewer->approve($revision, $this->teacher(), null, $this->centre);
+        try {
+            $this->reviewer->approve($revision, $this->teacher(), null, $this->centre);
+        } catch (WritingException $e) {
+            $this->refuse($e);
+
+            return;
+        }
         $this->closeRejection();
         $this->flash('success', 'review.flash.approved');
     }

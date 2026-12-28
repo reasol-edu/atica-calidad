@@ -11,6 +11,7 @@ use App\Model\ProfileAssignmentRow;
 use App\Model\SiblingOrder;
 use App\Security\Voter\FolderVoter;
 use App\Service\ActivityFolderCycleFilter;
+use App\Service\Form\FormModelInUseException;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -250,9 +251,14 @@ trait SectionDocuments
             throw $this->createAccessDeniedException();
         }
 
-        $this->confirmingDeleteDocumentId = '';
+        try {
+            $this->trash->trashDocument($document, $this->teacher());
+        } catch (FormModelInUseException $e) {
+            $this->errors = ['deleteDocument' => $e->trans($this->translator)];
 
-        $this->trash->trashDocument($document, $this->teacher());
+            return;
+        }
+        $this->confirmingDeleteDocumentId = '';
 
         $this->errors = [];
         $this->flashSuccess($this->t('document.flash.deleted'));

@@ -47,6 +47,17 @@ configurados el centro (30 por defecto). Pide a la dirección o a la persona res
 recuperen desde **Papelera**; vuelve tal como estaba, con todas sus versiones o completados. Una
 revisión suelta eliminada, en cambio, no pasa por la papelera.
 
+## Una entrega no se abre porque falta su modelo
+
+Puede pasar en centros que eliminaron un modelo, o le subieron un fichero encima, antes de la versión 2.28.0 (ahora no se puede). Lo ya
+escrito y lo entregado se conservan. Lo arregla quien gestiona la calidad:
+
+- **«El modelo de este documento está en la papelera»:** en **Papelera**, pulsa **Recuperar** en el modelo. Mientras esté en uso, no se
+  borra aunque pasen los días.
+- **«El modelo de esta actividad no tiene ninguna revisión en vigor»:** en **Modelos de documento**, el modelo aparece como **Sustituido
+  por un fichero**. Pulsa **Volver a la última revisión del modelo**; el fichero sigue en su historial.
+- **La actividad ya no tiene modelo**, porque se borró del todo: crea o importa el modelo y elígelo en la actividad.
+
 ## No me llegan los correos de la aplicación
 
 Comprueba primero en [Mi perfil](20-mi-perfil.md#correo) que tu correo está puesto y no espera

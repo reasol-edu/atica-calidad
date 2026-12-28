@@ -17,8 +17,10 @@ use App\Repository\DocumentRepository;
 use App\Repository\DocumentRevisionCheckRepository;
 use App\Repository\DocumentRevisionRepository;
 use App\Repository\FolderRepository;
+use App\Repository\FormModelRepository;
 use App\Security\Voter\DocumentVoter;
 use App\Security\Voter\FolderVoter;
+use App\Security\Voter\QualityVoter;
 use App\Service\ActivityLogger;
 use App\Service\ActivitySubmissionFilenameBuilder;
 use App\Service\AttachmentDownloadResponder;
@@ -69,6 +71,7 @@ class FolderController extends AbstractController
         private readonly DocumentVersioning $versioning,
         private readonly DocumentDraftRepository $drafts,
         private readonly DocumentRevisionCheckRepository $checks,
+        private readonly FormModelRepository $formModels,
     ) {}
 
     /**
@@ -194,6 +197,16 @@ class FolderController extends AbstractController
 
         if (!$this->isCsrfTokenValid('folder_document_revision_' . $documentId, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException();
+        }
+
+        // A model is changed in its editor: a file would be in force instead of it, and nobody could fill it in any more.
+        $model = $this->formModels->findByDocument($document);
+        if ($model !== null) {
+            $this->addFlash('error', $this->t('revision.error.is_model'));
+
+            return $this->isGranted(QualityVoter::MANAGE, $centre)
+                ? $this->redirectToRoute('app_form_model_edit', ['id' => $model->getId()->toRfc4122()])
+                : $this->redirectToFolder($folder, $request);
         }
 
         // Somebody is writing the next version in the application: a file in the middle would leave that draft starting from an old one.
