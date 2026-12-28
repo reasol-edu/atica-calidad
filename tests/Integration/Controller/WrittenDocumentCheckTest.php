@@ -25,6 +25,7 @@ use App\Repository\FolderRepository;
 use App\Repository\TeacherRepository;
 use App\Search\Extractor\PdfExtractor;
 use App\Service\DocumentRevisionReviewer;
+use App\Service\Integrity\RevisionIntegrity;
 use App\Service\PendingReviewFinder;
 use App\Service\Writing\RevisionCheckService;
 use App\Service\Writing\WritingException;
@@ -228,6 +229,23 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         self::assertSame(['Nombre Revisora', 'Nombre Aprobadora'], $this->toldToReview());
     }
 
+    /** The PDF is made again on the way: the chain has to seal the one that stays, or it would report a change nobody made. */
+    public function testTheIntegrityChainSealsTheFinalPdf(): void
+    {
+        $this->persist((new SettingDefinition())->setKey(RevisionIntegrity::SETTING)->setType(SettingType::Boolean)->setDefaultValue('true')->setGlobalScope(true)->setCentreScope(true));
+        $approved = $this->send($this->checker);
+        $this->queueAction($this->checker, 'confirmCheck', $approved);
+        $this->decide($approved, $this->approver, 'aprobar');
+        $this->withoutApproval();
+        $confirmed = $this->send($this->checker);
+        $this->queueAction($this->checker, 'confirmCheck', $confirmed);
+
+        self::assertTrue($this->revision($confirmed)->isApproved());
+        $report = $this->service(RevisionIntegrity::class)->verify($this->centreNow());
+        self::assertSame(2, $report->links);
+        self::assertTrue($report->isIntact());
+    }
+
     public function testTheTreeSaysWhoItIsWaitingFor(): void
     {
         $id = $this->send($this->checker);
@@ -249,8 +267,9 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
 
     private function withoutApproval(): void
     {
-        foreach ($this->folder->getReviewProfiles()->toArray() as $restriction) {
-            $this->folder->getReviewProfiles()->removeElement($restriction);
+        $folder = $this->folderNow();
+        foreach ($folder->getReviewProfiles()->toArray() as $restriction) {
+            $folder->getReviewProfiles()->removeElement($restriction);
             $this->em->remove($restriction);
         }
         $this->em->flush();

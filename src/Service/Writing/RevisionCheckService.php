@@ -137,8 +137,8 @@ final class RevisionCheckService
             $revision->release();
             $document->setActiveRevision($revision);
         }
-        // The names and dates of the header and footer have changed.
-        $this->em->flush();
+        // The names and dates of the header and footer have changed. In the same flush that puts it in force: the integrity chain seals
+        // the file it finds then (RevisionSealListener), and replacing it afterwards would look like tampering.
         $this->written->refreshPdf($revision);
         $this->em->flush();
         if ($waits) {
