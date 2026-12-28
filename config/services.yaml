@@ -9,8 +9,8 @@
 parameters:
     # Application version
     app.name:                   "ÁTICA Calidad"
-    app.version:                "2.26.0"
-    app.pub_date:               "2026-12-27"
+    app.version:                "2.27.0"
+    app.pub_date:               "2026-12-28"
     # The project's repository: footer links and the check for the latest published version (GitHub releases).
     app.repository:             "https://github.com/reasol-edu/atica-calidad"
     # Manual de usuario al que lleva el enlace «Ayuda» de cada pantalla (App\Service\ManualLocator). Por defecto, la web pública, que publica

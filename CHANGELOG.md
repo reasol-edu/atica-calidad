@@ -7,8 +7,17 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.27.0] - 2026-12-28
+
 Revisión de la interfaz para todos los perfiles: lo habitual, con menos pasos.
-Incluye una migración (un ajuste nuevo, sin cambios en las tablas): se aplica sola al actualizar.
+
+- **Para todo el profesorado**, el Inicio reúne en una sola lista lo que cada persona tiene pendiente.
+- **Para quien organiza el centro**, Actividades, Documentos y «Quién hace qué» tienen menos pestañas, nombres más claros y formularios
+  más cortos.
+- **Para quien llega por primera vez**, hay una bienvenida en el Inicio, pantallas vacías que explican qué hacer y un enlace «Ayuda» al
+  manual en cada pantalla.
+
+Los enlaces guardados siguen funcionando. Incluye una migración (un ajuste nuevo, sin cambios en las tablas): se aplica sola al actualizar.
 
 ### Added
 
