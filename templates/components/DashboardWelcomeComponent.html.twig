@@ -1,0 +1,42 @@
+{% set profile = this.profile %}
+{% if profile is not null %}
+{% set lines = [
+    {key: 'pending',   icon: 'heroicons:check-circle', url: {
+        teacher:    path('app_activities'),
+        quality:    path('app_activity_tracking'),
+        auditor:    path('app_quality_audits'),
+        management: path('app_activity_tracking'),
+    }[profile]},
+    {key: 'documents', icon: 'heroicons:folder-open',  url: path('app_document_tree')},
+    {key: 'incident',  icon: 'heroicons:megaphone',    url: path(profile == 'quality' ? 'app_quality_index' : 'app_quality_report')},
+] %}
+<section {{ attributes }} aria-labelledby="welcome-title" data-testid="welcome" class="rounded-2xl border border-forest-200 bg-forest-50/50 shadow-xs">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-6 py-5 border-b border-forest-100">
+        <h2 id="welcome-title" class="flex items-center gap-2 text-lg font-semibold text-gray-900">
+            {{ ux_icon('heroicons:hand-raised', {class: 'h-5 w-5 text-forest-600'}) }}
+            {{ 'welcome.title'|trans({}, 'dashboard') }}
+        </h2>
+        <form method="post" action="{{ path('app_dashboard_welcome_dismiss') }}" class="w-full sm:w-auto">
+            <input type="hidden" name="_token" value="{{ csrf_token('dismiss_welcome') }}">
+            <button type="submit" class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors sm:w-auto">
+                {{ ux_icon('heroicons:check', {class: 'h-4 w-4'}) }}
+                {{ 'welcome.dismiss'|trans({}, 'dashboard') }}
+            </button>
+        </form>
+    </div>
+    <ul class="divide-y divide-forest-100">
+        {% for line in lines %}
+            <li>
+                <a href="{{ line.url }}" class="flex items-start gap-3 px-6 py-3 transition-colors hover:bg-white/70">
+                    <span class="mt-0.5 shrink-0 text-forest-600">{{ ux_icon(line.icon, {class: 'h-5 w-5'}) }}</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-sm font-medium text-gray-900">{{ ('welcome.' ~ line.key ~ '.title')|trans({}, 'dashboard') }}</span>
+                        <span class="mt-0.5 block text-sm text-gray-600">{{ ('welcome.' ~ line.key ~ '.' ~ profile)|trans({}, 'dashboard') }}</span>
+                    </span>
+                    <span class="mt-0.5 shrink-0 text-gray-400">{{ ux_icon('heroicons:chevron-right', {class: 'h-5 w-5'}) }}</span>
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}

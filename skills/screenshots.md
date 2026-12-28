@@ -75,6 +75,7 @@ The second centre is «CEIP Miguel Hernández» (`18700123`), empty, only so `mu
 |---|---|
 | 16 non-working days (holidays + Christmas break, all **outside October**, the month the plain calendar image shows) | Días no lectivos; `calendario-no-lectivos` (December) and `calendario-dia-no-lectivo` (8 Dec) |
 | Folders «Política de Calidad» (responsible: *Responsable de calidad*) and «Actas del ETCP» (*Secretario/a*); the ETCP document's next review **10 days ago**, the policy's **in 20 days** | Listado maestro and Revisiones de documentos reports (red = past, amber = soon), the «Revisar antes del…» chip in the tree |
+| The welcome card of the Inicio («Lo básico para empezar», setting `display.welcome`) closed by everyone but **`g.ortiz`** (`closeWelcomeCards()`) | `actividades-bienvenida`; every other picture of the Inicio is that of someone who already closed it |
 | 8 rows in the e-mail log, 6 event types, **one failed** with its error message | Registro de avisos por correo |
 | Only 2 teachers are offered for removal in the teacher import (everyone else holds a profile) | "Retirar del curso" never offers someone with a responsibility |
 

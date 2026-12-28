@@ -76,6 +76,9 @@ settings.key.display_theme.choice.system: 'Según el dispositivo'
 settings.key.display_theme.choice.light: 'Claro'
 settings.key.display_theme.choice.dark: 'Oscuro'
 
+settings.key.display_welcome.label: 'Mostrar la bienvenida en el Inicio'
+settings.key.display_welcome.description: 'Tarjeta del Inicio que explica dónde está lo pendiente, dónde están los documentos y cómo comunicar una incidencia. Se cierra con «Entendido»; actívala aquí si quieres volver a verla.'
+
 settings.key.notifications_email_log_enabled.label: 'Registrar los avisos por correo'
 settings.key.notifications_email_log_enabled.description: 'Guarda un registro de cada aviso por correo enviado (destinatario, tipo de evento, asunto y resultado), visible en el hub de centro educativo.'
 

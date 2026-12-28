@@ -7,10 +7,14 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
-Revisión de la interfaz para todos los perfiles: lo habitual, con menos pasos. Sin migraciones.
+Revisión de la interfaz para todos los perfiles: lo habitual, con menos pasos.
+Incluye una migración (un ajuste nuevo, sin cambios en las tablas): se aplica sola al actualizar.
 
 ### Added
 
+- **«Lo básico para empezar», en el Inicio**: una tarjeta con tres líneas que explican dónde está lo pendiente, dónde están los documentos y
+  cómo comunicar una incidencia, según lo que cada persona hace en el centro. Se cierra con «Entendido» y no vuelve a salir en ningún
+  dispositivo. **Quien ya usa la aplicación también la verá una vez.** Se puede recuperar en «Mi perfil → Ajustes». **Con migración.**
 - **Botón «Nueva actividad»**, visible desde cualquier pestaña de Actividades para quien puede editarlas: pregunta en qué categoría va y
   abre el formulario. Antes había que entrar primero en la categoría.
 

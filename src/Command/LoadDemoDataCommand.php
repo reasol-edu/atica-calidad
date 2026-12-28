@@ -29,6 +29,7 @@ use App\Entity\PersonName;
 use App\Entity\SchoolEvent;
 use App\Entity\SpecificProfile;
 use App\Entity\Teacher;
+use App\Entity\TeacherSettingValue;
 use App\Entity\AuditResult;
 use App\Repository\AcademicYearRepository;
 use App\Repository\AuditChecklistTemplateRepository;
@@ -37,6 +38,7 @@ use App\Repository\EducationalCentreRepository;
 use App\Repository\FindingRepository;
 use App\Repository\ImprovementActionRepository;
 use App\Repository\ListItemRepository;
+use App\Repository\SettingDefinitionRepository;
 use App\Repository\TeacherRepository;
 use App\Service\AuditChecklistLibrary;
 use App\Service\AuditService;
@@ -47,6 +49,7 @@ use App\Service\FindingService;
 use App\Service\IndicatorService;
 use App\Service\ManagementReviewBuilder;
 use App\Service\ManagementReviewService;
+use App\Twig\Components\DashboardWelcomeComponent;
 use Doctrine\ORM\EntityManagerInterface;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
@@ -98,6 +101,9 @@ class LoadDemoDataCommand extends Command
      */
     private const FORMER_TEACHER = ['r.fuentes', 'prueba', 'Ricardo', 'Fuentes Mora'];
 
+    /** The one teacher who has not closed the welcome card yet (Guillermo Ortiz Roldán). */
+    private const string NEWCOMER = 'g.ortiz';
+
     /** @var list<string> "Nombre Apellidos", password is always "prueba", username derived from the name */
     private const RANK_AND_FILE = [
         'Ana Ruiz Molina', 'Pablo Sánchez Vidal', 'Elena Torres Navarro', 'Javier Ramos Ortega',
@@ -137,6 +143,7 @@ class LoadDemoDataCommand extends Command
         private readonly ImprovementActionRepository $actionRepository,
         private readonly \App\Service\ActivitySubmissionSlotBuilder $slotBuilder,
         private readonly \App\Service\ActivitySlots $activitySlots,
+        private readonly SettingDefinitionRepository $settingDefinitions,
     ) {
         parent::__construct();
     }
@@ -289,7 +296,27 @@ class LoadDemoDataCommand extends Command
             $this->addTeacher($username, 'prueba', $first, $last, $centre, $academicYear);
         }
 
+        $this->closeWelcomeCards();
+
         $io->text(\sprintf('%d docentes creados (admin, calidad, dirección, multicentro, un docente que ya no está en el curso + 30 docentes de plantilla).', count($this->teachers)));
+    }
+
+    /**
+     * The welcome card of the Inicio, already closed by everyone but one teacher: the manual shows it once, and the other pictures of the
+     * Inicio show what someone who already knows the application sees.
+     */
+    private function closeWelcomeCards(): void
+    {
+        $definition = $this->settingDefinitions->findAllIndexedByKey()[DashboardWelcomeComponent::SETTING] ?? null;
+        if ($definition === null) {
+            return;
+        }
+
+        foreach ($this->teachers as $username => $teacher) {
+            if ($username !== self::NEWCOMER) {
+                $this->em->persist((new TeacherSettingValue())->setDefinition($definition)->setTeacher($teacher)->setValue('false'));
+            }
+        }
     }
 
     private function addTeacher(

@@ -179,5 +179,16 @@ await page.waitForSelector('text=modificó la actividad');
 await hideToolbar();
 await page.screenshot({ path: `${outDir}/actividades-historial.png` });
 
+// ── The welcome card: the one teacher of the demo who has not closed it yet ──
+const newcomer = await browser.newPage({ viewport: { width: 1360, height: 900 }, locale: 'es-ES' });
+await newcomer.goto(`${baseUrl}/login`);
+await newcomer.fill('#username', 'g.ortiz');
+await newcomer.fill('#password', 'prueba');
+await newcomer.click('button[type="submit"]');
+await newcomer.waitForLoadState('networkidle');
+await newcomer.locator('[data-testid="welcome"]').waitFor();
+await newcomer.addStyleTag({ content: 'div[id^="sfwdt"] { display: none !important; }' });
+await newcomer.screenshot({ path: `${outDir}/actividades-bienvenida.png` });
+
 await browser.close();
 console.log('Capturas guardadas en', outDir);

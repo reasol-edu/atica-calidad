@@ -62,6 +62,19 @@ sola línea** —p. ej. «Programación didáctica · 6 entregas por revisar · 
 02/10/2025»—, que abre la actividad con todas sus entregas a la vista, en lugar de una línea por
 documento. Los documentos de carpetas que no son de ninguna actividad siguen apareciendo uno a uno.
 
+### Lo básico para empezar {#lo-basico-para-empezar}
+
+![Tarjeta «Lo básico para empezar» en el Inicio de un docente, con tres líneas (lo que está pendiente, los documentos y si algo no funciona como debería) y el botón «Entendido»](img/actividades-bienvenida.png)
+
+La primera vez, el Inicio muestra arriba una tarjeta con tres líneas: dónde está lo pendiente, dónde están
+los documentos y cómo comunicar una incidencia. Cada línea abre su pantalla, y el texto cambia según lo que
+haces en el centro (docente, responsable de calidad, auditoría interna o equipo directivo).
+
+Al pulsar **Entendido** desaparece, también en tus otros dispositivos. Si quieres volver a verla, activa
+**Mostrar la bienvenida en el Inicio** en **Mi perfil → Ajustes → Visualización**. En un centro nuevo, el
+equipo directivo ve primero [Primeros pasos](02-preparar-el-curso-academico.md#primeros-pasos), y esta
+tarjeta cuando ha terminado con ellos.
+
 ## Mis actividades
 
 ![Pestaña «Mis actividades»: el resumen personal y la lista, con una actividad de cada estado y su color de fondo](img/actividades-mias.png)
