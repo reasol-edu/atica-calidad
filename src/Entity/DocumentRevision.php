@@ -168,6 +168,15 @@ class DocumentRevision
         return $this;
     }
 
+    /** Lets it go into force without anybody approving it: its folder asks for no approval, but somebody had to look at it first (DocumentRevisionCheck). */
+    public function release(): static
+    {
+        $this->pendingReview = false;
+        $this->approvedAt    = now();
+
+        return $this;
+    }
+
     /**
      * When this revision was approved: the moment of the approval when it was reviewed, the revision's own date when it needed no review
      * (so both dates are the same); null while it is pending or if it was rejected.
