@@ -96,6 +96,7 @@ final class SendDocumentReviewDigestHandlerTest extends RepositoryTestCase
                 self::getContainer()->get(FolderRepository::class),
                 self::getContainer()->get(\App\Repository\FormModelRepository::class),
                 self::getContainer()->get(\App\Repository\DocumentRevisionCheckRepository::class),
+                self::getContainer()->get(\App\Service\Writing\RevisionCheckers::class),
             ),
             self::getContainer()->get(DocumentReviewNotifier::class),
             self::getContainer()->get(DocumentReviewOutcomeNotifier::class),

@@ -11,6 +11,7 @@ use App\Entity\EducationalCentre;
 use App\Entity\Folder;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Uid\Uuid;
 use SortDirection;
 
 /**
@@ -121,5 +122,27 @@ class DocumentRevisionRepository extends ServiceEntityRepository
             ->orderBy('r.revisedAt')
             ->getQuery()
             ->getResult();
+    }
+
+    /** The revision with $id when it belongs to $centre and its document is not in the trash. */
+    public function findByIdAndCentre(string $id, EducationalCentre $centre): ?DocumentRevision
+    {
+        if (!Uuid::isValid($id)) {
+            return null;
+        }
+        /** @var ?DocumentRevision $revision */
+        $revision = $this->createQueryBuilder('r')
+            ->addSelect('d', 'f')
+            ->join('r.document', 'd')
+            ->join('d.folder', 'f')
+            ->join('f.documentSection', 's')
+            ->where('r.id = :id')
+            ->andWhere('s.educationalCentre = :centre')
+            ->setParameter('id', Uuid::fromString($id), 'uuid')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $revision;
     }
 }

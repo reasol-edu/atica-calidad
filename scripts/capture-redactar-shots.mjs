@@ -73,7 +73,10 @@ await author.evaluate(() => window.scrollTo(0, 0));
 await shot(author, 'redactar-editor');
 
 await author.locator('#publish-description').fill('Edición inicial');
-await author.locator('#publish-checker').selectOption({ label: 'Ruiz Molina, Ana' });
+await author.evaluate(() => {
+    const select = document.querySelector('#publish-checker');
+    select.tomselect.setValue([...select.options].find((o) => o.text === 'Tutor/a (todos)').value);
+});
 await author.locator('#publicar').screenshot({ path: `${outDir}/redactar-terminar.png` });
 
 // ── A version sent back: what it starts from, and why ────────────────────────

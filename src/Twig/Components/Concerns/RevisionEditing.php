@@ -131,6 +131,13 @@ trait RevisionEditing
                 return;
             }
 
+            // Whoever sent it cannot be the one who checks it («Revisado por»): it does not change hands meanwhile.
+            if ($teacher !== $revision->getUploadedBy() && $this->checks->findByRevision($revision)?->isOpen() === true) {
+                $this->errors = ['editRevision' => $this->t('document.error.uploaded_by_checking')];
+
+                return;
+            }
+
             $revision->setUploadedBy($teacher);
             $revision->setRevisedAt($revisedAt);
         }

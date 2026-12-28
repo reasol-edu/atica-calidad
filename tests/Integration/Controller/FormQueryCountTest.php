@@ -167,7 +167,7 @@ final class FormQueryCountTest extends ControllerTestCase
         $centre = fn (): EducationalCentre => $this->em->getRepository(EducationalCentre::class)->find($this->centre->getId());
         $found  = $centre();
         $few    = $this->queriesOf(static fn () => $usage->keptByImports($found));
-        self::assertSame(9, $few, 'profiles, assignments, the three ways activities are configured with items, the slots, documents, completions and forms: one query each');
+        self::assertSame(10, $few, 'profiles, assignments, the three ways activities are configured with items, the slots, documents, completions, forms and what waits to be checked: one query each');
 
         for ($i = 0; $i < 30; ++$i) {
             $this->list(5, 'Lista ' . $i);

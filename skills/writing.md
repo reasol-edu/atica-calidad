@@ -18,7 +18,7 @@ is free text that ends up as a normal `DocumentRevision` with a PDF. A **guion**
 | `WrittenRevision` | The frozen text of a published revision, 1:1. The PDF is made again from it, and the next edit starts from it |
 | `WrittenImage` | An image of a document; its bytes are a `DocumentFile` (so the garbage collector and `deleteOrphans` count it) |
 | `DocumentOutline` | A guion of a centre |
-| `DocumentRevisionCheck` | «Revisado por»: who has to look at a revision before it goes on, and when they confirmed |
+| `DocumentRevisionCheck` | «Revisado por»: the profile (or node of its list) that has to look at a revision before it goes on, who answered (`checkedBy`) and when it was confirmed |
 
 - `WrittenDocumentAccess` says who may; **every route and every row asks it**. A document one may not edit answers 404, not 403.
 - `WrittenContent` cleans the HTML (sanitizer `app.written_document`), and prepares it for mPDF: numbers of the titles, table widths, images.
@@ -38,9 +38,16 @@ is free text that ends up as a normal `DocumentRevision` with a PDF. A **guion**
 - **Nobody decides before the check is settled.** `DocumentRevisionReviewer::approve()` and `reject()` refuse with `awaiting_check`, whatever
   the screen; a new screen that approves must go through it and hide its buttons (`isAwaitingCheck()`). Sent back, the check stays
   unconfirmed, so that revision can never be approved. Everything done to a check goes through `RevisionCheckService`.
+- **Who can check is never stored**: `RevisionCheckers` reads it each time (holds the profile, as in a folder's permissions; in the current
+  course; sees the folder; did not send it). Ask it, not the entity. With nobody left, `check_state()` says so on the screens.
+- **The first answer counts.** `DocumentRevisionCheckRepository::claim()`, `redirect()` and `withdraw()` are updates conditioned on nobody having
+  answered, inside the transaction that does the rest: two people of the profile can press at once.
+- `DeletionBlockers` keeps a profile or element with something to check from being deleted. A document in the trash does not count, so a check
+  can come back without it (`isLost()`): it waits for another profile, never widened to the whole one (`limited`).
+- The «Nadie» of the picker has the value `none`: Tom Select does not list an option with an empty one.
 - With a check, a revision is **pending even in a folder without review**; confirming it calls `DocumentRevision::release()`, which leaves
   `reviewedBy` empty: nobody approved it.
-- `DocumentReviewNotifier::recipientsOf()` answers whose turn it is (the checker, or the folder's reviewers); use it for the e-mails
+- `DocumentReviewNotifier::recipientsOf()` answers whose turn it is (the people of the profile that checks, or the folder's reviewers); use it for the e-mails
   and the digest. `PendingReviewFinder` does the same for the bell and the queue.
 - **Editing starts from the latest version when it was sent back**, even with an earlier one in force (`WrittenDocumentService::startingPoints()`),
   so that whoever corrects it keeps their work; `DocumentDraft::$source` remembers which, and `restartFromInForce()` changes it.

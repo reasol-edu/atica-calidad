@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\DocumentRevisionCheck;
 use App\Entity\EducationalCentre;
 use App\Entity\SpecificProfile;
 use App\Service\Form\FormDefinition;
@@ -11,6 +12,7 @@ use App\Repository\ActivityCompletionRepository;
 use App\Repository\ActivityRepository;
 use App\Repository\ActivitySlotRepository;
 use App\Repository\DocumentRepository;
+use App\Repository\DocumentRevisionCheckRepository;
 use App\Repository\FormApprovalStepRepository;
 use App\Repository\FormModelRepository;
 use App\Repository\FormModelRevisionRepository;
@@ -57,12 +59,13 @@ final class DeletionBlockers
         private readonly FormModelRevisionRepository $modelRevisions,
         private readonly IndicatorRepository $indicators,
         private readonly ImprovementActionRepository $actions,
+        private readonly DocumentRevisionCheckRepository $checks,
         private readonly UrlGeneratorInterface $urls,
     ) {}
 
     /**
-     * The list items of the centre its activities are configured with or its deliveries were made for (see the class): what
-     * ListItemUsage::blocking() adds to the profiles and the teachers.
+     * The list items of the centre its activities are configured with, its deliveries were made for (see the class) or a version waits to be
+     * checked by («Revisado por»): what ListItemUsage::blocking() adds to the profiles and the teachers.
      *
      * @return array<string, true> RFC4122 ids
      */
@@ -72,6 +75,11 @@ final class DeletionBlockers
         foreach ($this->activityUses($centre) as $use) {
             foreach ($use['items'] as $id) {
                 $ids[$id] = true;
+            }
+        }
+        foreach ($this->checks->findOpenByCentre($centre) as $check) {
+            if ($check->getListItem() !== null) {
+                $ids[$check->getListItem()->getId()->toRfc4122()] = true;
             }
         }
 
@@ -119,12 +127,14 @@ final class DeletionBlockers
             }
         }
 
-        return [...$blockers, ...$this->activityEntries($hits, $centreId), ...$this->documentEntries($documents)];
+        return [...$blockers, ...$this->activityEntries($hits, $centreId), ...$this->documentEntries($documents),
+            ...$this->checkEntries($centre, static fn (DocumentRevisionCheck $c): bool => isset($ids[$c->getListItem()?->getId()->toRfc4122() ?? '']))];
     }
 
     /**
      * What stands in the way of deleting a profile: the teachers who hold it, the history recorded under it — the documents
-     * delivered under it, its «marcadas como hechas», the forms owed by it (drafts too) and the steps of approval chains it decides —
+     * delivered under it, its «marcadas como hechas», the forms owed by it (drafts too), the steps of approval chains it decides, the versions
+     * waiting for it to check them —
      * and what would be left without it (ownedBy(): the approval chains of the models, the indicators and improvement actions it
      * answers for). Not what it is merely given permission for (folders, activities, events…): those rows go with it by design.
      *
@@ -179,7 +189,8 @@ final class DeletionBlockers
             $hits[] = ['group' => 'deliveries', 'activity' => $activity];
         }
 
-        return [...$blockers, ...$this->activityEntries($hits, $centreId), ...$this->documentEntries($documents), ...$this->ownedBy($profile)];
+        return [...$blockers, ...$this->activityEntries($hits, $centreId), ...$this->documentEntries($documents),
+            ...$this->checkEntries($centre, static fn (DocumentRevisionCheck $c): bool => $c->getProfile() === $profile), ...$this->ownedBy($profile)];
     }
 
     /**
@@ -358,6 +369,27 @@ final class DeletionBlockers
         foreach ($documents as $document) {
             $url       = $this->urls->generate('app_document_tree', ['section' => $document['section'], 'folder' => $document['folder'], 'document' => $document['id']]);
             $entries[] = $this->entry('documents', $document['name'], $url);
+        }
+
+        return $entries;
+    }
+
+    /**
+     * The documents with a version that waits for somebody of what is deleted to check it («Revisado por»): it would be left with nobody.
+     *
+     * @param \Closure(DocumentRevisionCheck): bool $asked
+     *
+     * @return list<Blocker>
+     */
+    private function checkEntries(EducationalCentre $centre, \Closure $asked): array
+    {
+        $entries = [];
+        foreach (array_filter($this->checks->findOpenByCentre($centre), $asked) as $check) {
+            $document  = $check->getRevision()->getDocument();
+            $folder    = $document->getFolder();
+            $entries[] = $this->entry('checks', $document->getName(), $this->urls->generate('app_document_tree', [
+                'section' => $folder->getDocumentSection()->getId()->toRfc4122(), 'folder' => $folder->getId()->toRfc4122(), 'document' => $document->getId()->toRfc4122(),
+            ]));
         }
 
         return $entries;

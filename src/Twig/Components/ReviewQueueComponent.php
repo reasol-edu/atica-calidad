@@ -16,7 +16,9 @@ use App\Security\Voter\FolderVoter;
 use App\Service\DocumentRevisionReviewer;
 use App\Service\RejectionReasonProvider;
 use App\Service\ReviewQueueBuilder;
+use App\Service\Writing\RevisionCheckers;
 use App\Service\Writing\RevisionCheckService;
+use App\Service\Writing\WritingException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -64,6 +66,7 @@ class ReviewQueueComponent extends AbstractController
         private readonly DocumentRevisionReviewer $reviewer,
         private readonly DocumentRevisionCheckRepository $checks,
         private readonly RevisionCheckService $checking,
+        private readonly RevisionCheckers $checkers,
         private readonly TranslatorInterface $translator,
         private readonly RejectionReasonProvider $reasonProvider,
         private readonly WrittenRevisionRepository $written,
@@ -128,12 +131,21 @@ class ReviewQueueComponent extends AbstractController
         $this->flash('success', 'review.flash.approved');
     }
 
-    /** «Revisado por»: whoever was asked to check it says it is right. */
+    /** «Revisado por»: one of the people of the profile that was asked says it is right. */
     #[LiveAction]
     public function confirmCheck(#[LiveArg] string $id): void
     {
+        if ($this->isAnswered($id, false)) {
+            return;
+        }
         $check = $this->checkOf($this->requirePending($id)) ?? throw $this->createNotFoundException();
-        $this->checking->confirm($check);
+        try {
+            $this->checking->confirm($check, $this->teacher());
+        } catch (WritingException $e) {
+            $this->refuse($e);
+
+            return;
+        }
         $this->closeRejection();
         $this->flash('success', 'review.flash.checked');
     }
@@ -141,6 +153,9 @@ class ReviewQueueComponent extends AbstractController
     #[LiveAction]
     public function startReject(#[LiveArg] string $id): void
     {
+        if ($this->isAnswered($id)) {
+            return;
+        }
         if ($this->checkOf($this->requirePending($id)) === null) {
             $this->requireReviewable($id);
         }
@@ -163,7 +178,7 @@ class ReviewQueueComponent extends AbstractController
      */
     public function getReasons(): array
     {
-        $revision = $this->rejectingId === '' ? null : $this->revisions->find($this->rejectingId);
+        $revision = $this->revisions->findByIdAndCentre($this->rejectingId, $this->centre);
 
         return $this->reasonProvider->forCentre($this->centre, $revision !== null && $this->written->findByRevision($revision) !== null);
     }
@@ -183,6 +198,9 @@ class ReviewQueueComponent extends AbstractController
     #[LiveAction]
     public function confirmReject(): void
     {
+        if ($this->isAnswered($this->rejectingId)) {
+            return;
+        }
         $check    = $this->checkOf($this->requirePending($this->rejectingId));
         $revision = $check?->getRevision() ?? $this->requireReviewable($this->rejectingId);
 
@@ -194,12 +212,45 @@ class ReviewQueueComponent extends AbstractController
         }
 
         if ($check !== null) {
-            $this->checking->sendBack($check, trim($this->rejectReason));
+            try {
+                $this->checking->sendBack($check, $this->teacher(), trim($this->rejectReason));
+            } catch (WritingException $e) {
+                $this->refuse($e);
+
+                return;
+            }
         } else {
             $this->reviewer->reject($revision, $this->teacher(), $this->rejectReason, $this->centre);
         }
         $this->closeRejection();
         $this->flash('success', $check !== null ? 'review.flash.returned' : 'review.flash.rejected');
+    }
+
+    /**
+     * Whether somebody else of the same profile answered while this person had the queue open: says so instead of failing. Anybody
+     * else asking about it gets the usual «not found».
+     *
+     * @param bool $mayReject whether, once checked, it may be this same person's turn to reject it
+     */
+    private function isAnswered(string $id, bool $mayReject = true): bool
+    {
+        $revision = $this->revisions->findByIdAndCentre($id, $this->centre);
+        $check    = $revision === null ? null : $this->checks->findByRevision($revision);
+        if ($check?->getCheckedBy() === null || !$this->checkers->includes($check, $this->teacher())) {
+            return false;
+        }
+        if ($mayReject && $check->getRevision()->isPendingReview() && $this->isGranted(FolderVoter::REVIEW, $check->getRevision()->getDocument()->getFolder())) {
+            return false;
+        }
+        $this->refuse(new WritingException('check_settled'));
+
+        return true;
+    }
+
+    private function refuse(WritingException $e): void
+    {
+        $this->closeRejection();
+        $this->dispatchBrowserEvent('flash:show', ['type' => 'error', 'message' => $e->trans($this->translator)]);
     }
 
     private function closeRejection(): void
@@ -232,10 +283,8 @@ class ReviewQueueComponent extends AbstractController
     /** The revision, if it is still waiting and belongs to this centre — the id is client-supplied. */
     private function requirePending(string $id): DocumentRevision
     {
-        $revision = $id === '' ? null : $this->revisions->find($id);
-        if ($revision === null
-            || !$revision->isPendingReview()
-            || !$revision->getDocument()->getFolder()->getEducationalCentre()->isSameAs($this->centre)) {
+        $revision = $this->revisions->findByIdAndCentre($id, $this->centre);
+        if ($revision === null || !$revision->isPendingReview()) {
             throw $this->createNotFoundException();
         }
 

@@ -111,7 +111,7 @@ final class DocumentReviewOutcomeNotifier
     {
         // Whoever took the decision is not told about it (the head who delivers and approves her own document, among others).
         $check      = $this->checks->findByRevision($revision);
-        $decidedBy  = $revision->getReviewedBy() ?? $check?->getTeacher();
+        $decidedBy  = $revision->getReviewedBy() ?? $check?->getCheckedBy();
         $candidates = $this->candidatesFor($folder, $revision);
         // Whoever asked somebody to check it is waiting for the answer, even when they hold no upload profile (a folder's manager).
         if ($check !== null && !\in_array($revision->getUploadedBy(), $candidates, true)) {

@@ -211,12 +211,12 @@ la carpeta. No sale en las búsquedas ni en los informes. **Descartar** lo enví
 Al terminar, en **Cuando esté terminado**:
 
 - **Qué cambia en esta versión** (opcional) queda como descripción de la revisión.
-- **Quién lo revisa antes** (opcional) pide a otra persona que lo mire: ver [Revisado por](#revisado-por).
+- **Quién lo revisa antes** (opcional) pide a alguien de un perfil que lo mire: ver [Revisado por](#revisado-por).
 - **Enviar a revisión**, o **Publicar** si la carpeta no exige visto bueno, lo guarda como una revisión más, en PDF y con el
   [encabezado y el pie](12-modelos-de-documento.md#encabezado-y-pie) del centro. Cuando se aprueba, el PDF se genera de nuevo
   con la fecha y el nombre de quien lo aprueba, si el encabezado o el pie los incluyen.
 
-![Recuadro «Cuando esté terminado»: qué cambia en esta versión, quién lo revisa antes, con Ana Ruiz Molina elegida, y los botones «Descartar» y «Enviar a revisión»](img/redactar-terminar.png)
+![Recuadro «Cuando esté terminado»: qué cambia en esta versión, quién lo revisa antes, con «Tutor/a (todos)» elegido, y los botones «Descartar» y «Enviar a revisión»](img/redactar-terminar.png)
 
 ![El PDF de un documento aprobado: el encabezado del centro con el código y la revisión, los apartados numerados, la tabla del desarrollo y un pie con quién lo preparó, lo revisó y lo aprobó](img/redactar-pdf.png)
 
@@ -232,26 +232,32 @@ versión…, en vigor**: sustituye lo que haya en el borrador. La versión en vi
 ![Edición tras una devolución: el aviso «Partes de la versión 2, que devolvió Ana Ruiz Molina», el motivo y el botón «Empezar desde la versión 1, en vigor»](img/redactar-devuelta.png)
 
 - Si hay una versión pendiente de visto bueno, hay que esperar a que se resuelva para volver a editar.
-- Mientras alguien escribe, o mientras una versión espera a la persona que la [revisa antes](#revisado-por), no se puede subir un fichero
+- Mientras alguien escribe, o mientras una versión espera a que alguien la [revise antes](#revisado-por), no se puede subir un fichero
   como nueva revisión.
 - Si se subió un fichero como última versión, el documento ya no se edita aquí: la siguiente también se sube.
 
-#### Revisado por: que lo mire otra persona antes {#revisado-por}
+#### Revisado por: que alguien lo mire antes {#revisado-por}
 
-Al enviar una versión puedes elegir en **Quién lo revisa antes** a cualquier docente del curso activo que vea la carpeta, menos a ti. Esa persona
-recibe un aviso y encuentra el documento en su [cola de revisión](08-actividades.md#cola-de-revision), donde pulsa **Está bien** o
-**Devolver**, con un motivo.
+Al enviar una versión puedes elegir en **Quién lo revisa antes** el perfil que tiene que mirarla. Se elige igual que en los
+[permisos de una carpeta](#permisos-sobre-una-carpeta): un perfil entero («Tutor/a (todos)»), un elemento intermedio de su lista, que vale por
+todo lo que cuelga de él, o un subperfil concreto. Solo salen los que tienen a alguien del curso activo, aparte de ti, que ve la carpeta.
 
-![Cola de revisión de la persona que revisa antes: el documento con los botones «Abrir», «Está bien» y «Devolver», y el recuadro para escribir el motivo de la devolución](img/redactar-revisado-por.png)
+Todas las personas de ese perfil reciben un aviso y encuentran el documento en su [cola de revisión](08-actividades.md#cola-de-revision).
+**Basta con que responda una**: pulsa **Está bien** o **Devolver**, con un motivo, y desaparece de la cola de las demás. Quien la envió no
+puede revisarla, aunque tenga el perfil.
 
-- Hasta que responde, el documento lleva la etiqueta **«Por revisar»** y **nadie puede aprobarlo ni rechazarlo**.
-- Si lo confirma, pasa a quien da el visto bueno en la carpeta; si la carpeta no lo exige, entra en vigor.
-- Si lo devuelve, la versión queda rechazada y su autor o autora recibe el motivo. Con **Editar** puede [corregirla](#preparar-la-version-siguiente).
-- Quien la envió, y quien gestiona el documento, puede **cambiar o quitar** a esa persona mientras no haya respondido, con el icono de
+![Cola de revisión de una de las personas que pueden revisarlo antes: el documento con los botones «Abrir», «Está bien» y «Devolver», y el recuadro para escribir el motivo de la devolución](img/redactar-revisado-por.png)
+
+- Hasta que alguien responde, el documento lleva la etiqueta **«Por revisar»** y **nadie puede aprobarlo ni rechazarlo**.
+- Si se confirma, pasa a quien da el visto bueno en la carpeta; si la carpeta no lo exige, entra en vigor.
+- Si se devuelve, la versión queda rechazada y su autor o autora recibe el motivo. Con **Editar** puede [corregirla](#preparar-la-version-siguiente).
+- Quien la envió, y quien gestiona el documento, puede **cambiar o quitar** el perfil mientras nadie haya respondido, con el icono de
   persona de la fila.
+- Cuenta quien tiene el perfil en cada momento. Si se queda sin nadie, la etiqueta dice **«Sin quien lo revise»**: elige otro perfil o quítalo.
+- Al enviar la versión siguiente se propone el mismo perfil.
 
-El historial de versiones guarda quién lo revisó y cuándo. Los campos `{revisado_por}` y `{fecha_revisado}` lo ponen en el encabezado o
-el pie.
+El historial de versiones guarda qué persona lo revisó y cuándo. Los campos `{revisado_por}` y `{fecha_revisado}` ponen su nombre y la
+fecha en el encabezado o el pie.
 
 ### Guiones {#guiones}
 
@@ -307,8 +313,8 @@ convierte automáticamente en la **revisión activa** del documento — a menos 
 con permiso de gestión la cambie manualmente por otra ya aprobada. Una revisión rechazada no puede
 elegirse como activa, pero queda en el historial.
 
-Si a una versión redactada en la aplicación le falta la revisión previa de otra persona, en lugar de los botones se lee a quién se
-espera: ver [Revisado por](#revisado-por).
+Si a una versión redactada en la aplicación le falta la revisión previa, en lugar de los botones se lee qué perfil tiene que
+hacerla: ver [Revisado por](#revisado-por).
 
 ### Revisión activa, historial y descarga
 
@@ -523,7 +529,7 @@ encuentra «Educación»).
 | Subir un documento nuevo | — | ✅ (con su propio perfil) | — | ✅ (con cualquier perfil) | ✅ |
 | [Redactar un documento](#redactar-un-documento) nuevo | — | ✅ (con su propio perfil) | — | ✅ (responsable) | ✅ |
 | Editar un documento redactado en la aplicación | — | — | ✅ | ✅ (responsable) | ✅ |
-| Confirmar o devolver una versión como [persona que la revisa](#revisado-por) | ✅ (si se lo piden) | ✅ (si se lo piden) | ✅ (si se lo piden) | ✅ (si se lo piden) | ✅ (si se lo piden) |
+| Confirmar o devolver una versión que tu perfil tiene que [revisar antes](#revisado-por) | ✅ (con ese perfil) | ✅ (con ese perfil) | ✅ (con ese perfil) | ✅ (con ese perfil) | ✅ (con ese perfil) |
 | Gestionar los [guiones](#guiones) | — | — | — | — | ✅ |
 | Subir una nueva revisión de un documento existente | — | — | ✅ | ✅ | ✅ |
 | Eliminar el documento completo | — | — | ✅ | ✅ | ✅ |

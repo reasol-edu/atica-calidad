@@ -14,6 +14,7 @@ use App\Entity\ListItem;
 use App\Entity\SpecificProfile;
 use App\Entity\Teacher;
 use App\Entity\WrittenRevision;
+use App\Model\ProfileAssignmentRow;
 use App\Repository\DocumentDraftRepository;
 use App\Repository\DocumentRepository;
 use App\Repository\DocumentRevisionCheckRepository;
@@ -173,11 +174,11 @@ final class WrittenDocumentService
      * Turns the draft into the next revision of its document and deletes it.
      *
      * @param ?int $version the number of the revision, for whoever may choose it (already checked); by default, the next one
-     * @param ?Teacher $checker who has to confirm it before it goes on (RevisionCheckService::candidate()); null for nobody
+     * @param ?ProfileAssignmentRow $checker the profile that has to confirm it before it goes on (RevisionCheckers::chosen()); null for nobody
      *
      * @throws WritingException `stale`, `empty`, `folder` (it no longer takes written documents), `pending_revision`
      */
-    public function publish(DocumentDraft $draft, int $baseVersion, ?string $description, Teacher $by, ?int $version = null, ?Teacher $checker = null): DocumentRevision
+    public function publish(DocumentDraft $draft, int $baseVersion, ?string $description, Teacher $by, ?int $version = null, ?ProfileAssignmentRow $checker = null): DocumentRevision
     {
         $document = $draft->getDocument();
         $folder   = $document->getFolder();
@@ -199,7 +200,7 @@ final class WrittenDocumentService
         $pdf      = $this->build($document, $draft->getContent(), $draft->getCode(), $version, $this->clock->now(), null, $checker !== null || $folder->requiresReview(), FormLayoutResolver::people($by));
         $revision = $this->creation->addRevision($document, $this->creation->storeFile($pdf, 'application/pdf', $document->getName() . '.pdf'), $by, $description, $checker !== null, $version);
         if ($checker !== null) {
-            $this->em->persist(new DocumentRevisionCheck($revision, $checker));
+            $this->em->persist(new DocumentRevisionCheck($revision, $checker->profile, $checker->listItem));
         }
         $this->em->persist(new WrittenRevision($revision, $draft->getContent(), $draft->getCode()));
         $this->em->remove($draft);

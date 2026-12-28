@@ -1,7 +1,14 @@
-{# Who checks a version before it goes on. checkers: list<Teacher>; selected: Teacher or null; id, field (classes). #}
-<select id="{{ id }}" name="checker" class="{{ field }}">
-    <option value="">{{ 'publish.checker_none'|trans({}, 'writing') }}</option>
-    {% for teacher in checkers %}
-        <option value="{{ teacher.id.toRfc4122 }}" {{ selected and selected.id.toRfc4122 == teacher.id.toRfc4122 ? 'selected' : '' }}>{{ teacher.name.lastName }}, {{ teacher.name.firstName }}</option>
+{# The profile that checks a version before it goes on, picked as in a folder's permissions.
+   checkers: list<ProfileAssignmentRow>; selected: key of a row, `none`, or '' when it is gone; id.
+   When the one there was cannot be asked now, nothing is chosen and saving asks to choose: «Nadie» has to be somebody's decision. #}
+<select id="{{ id }}" name="checker" data-controller="tom-select"
+        data-tom-select-placeholder-value="{{ 'publish.checker_placeholder'|trans({}, 'writing') }}"
+        data-tom-select-no-results-value="{{ 'folder.profiles.picker_no_results'|trans({}, 'admin') }}"
+        class="mt-1 w-full text-sm ts-local">
+    {% if selected != 'none' and selected not in checkers|map(row => row.key) %}<option value="" selected></option>{% endif %}
+    <option value="none" data-always-visible="1">{{ 'publish.checker_none'|trans({}, 'writing') }}</option>
+    {% for row in checkers %}
+        <option value="{{ row.key }}" {{ row.key == selected ? 'selected' : '' }}
+                data-always-visible="{{ row.listItem is null and row.profile.listItem is not null ? '1' : '' }}">{{ row.displayName }}</option>
     {% endfor %}
 </select>

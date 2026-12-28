@@ -11,6 +11,7 @@ use App\Entity\Folder;
 use App\Entity\Teacher;
 use App\Repository\DocumentRevisionCheckRepository;
 use App\Repository\SpecificProfileAssignmentRepository;
+use App\Service\Writing\RevisionCheckers;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -23,7 +24,7 @@ use Twig\Environment;
  * acting on the folder without holding one of those profiles themselves (that broader "can review"
  * right is about what they're allowed to do if asked, not who's expected to be notified).
  *
- * While somebody still has to check the revision («Revisado por», DocumentRevisionCheck) it is that person who is told, and the
+ * While somebody still has to check the revision («Revisado por», DocumentRevisionCheck) it is the people of that profile who are told, and the
  * folder's reviewers only afterwards.
  *
  * Each reviewer's notifications.pending_review_notification_mode decides what happens: 'individual'
@@ -37,6 +38,7 @@ final class DocumentReviewNotifier
     public function __construct(
         private readonly SpecificProfileAssignmentRepository $assignments,
         private readonly DocumentRevisionCheckRepository $checks,
+        private readonly RevisionCheckers $checkers,
         private readonly AppSettingsInterface $settings,
         private readonly NotificationMailer $mailer,
         private readonly EntityManagerInterface $em,
@@ -102,7 +104,7 @@ final class DocumentReviewNotifier
     }
 
     /**
-     * Whose turn it is with a pending revision: whoever has to check it, or else the folder's reviewers.
+     * Whose turn it is with a pending revision: everybody who can check it, or else the folder's reviewers.
      *
      * @return list<Teacher> public so SendDocumentReviewDigestHandler can re-resolve which teacher(s) a queued PendingReview event
      *                       applies to
@@ -111,7 +113,7 @@ final class DocumentReviewNotifier
     {
         $check = $this->checks->findByRevision($revision);
 
-        return $check?->isOpen() === true ? [$check->getTeacher()] : $this->reviewersFor($revision->getDocument()->getFolder());
+        return $check?->isOpen() === true ? $this->checkers->people($check) : $this->reviewersFor($revision->getDocument()->getFolder());
     }
 
     /**

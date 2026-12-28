@@ -54,7 +54,7 @@
                             <p class="mt-1 text-xs text-gray-500">
                                 {{ 'reviews.uploaded_by'|trans({'%name%': revision.uploadedBy.name.firstName ~ ' ' ~ revision.uploadedBy.name.lastName, '%date%': revision.revisedAt|date('d/m/Y')}, 'dashboard') }}
                                 · {{ 'review_queue.waiting'|trans({'%count%': item.waitingDays}, 'dashboard') }}
-                                {% if item.check and not checking %}· {{ 'review_queue.awaiting_check'|trans({'%name%': item.check.teacher.name.full}, 'dashboard') }}{% endif %}
+                                {% if item.check and not checking %}· {{ ('checker.state.' ~ check_state(item.check))|trans({'%profile%': item.check.profileName}, 'writing') }}{% endif %}
                                 {% if item.deadline %}
                                     · <span class="{{ item.daysToDeadline < 0 ? 'text-red-600 font-medium' : '' }}">{{ (item.daysToDeadline < 0 ? 'review_queue.deadline_past' : 'review_queue.deadline')|trans({'%date%': item.deadline|date('d/m/Y')}, 'dashboard') }}</span>
                                 {% endif %}

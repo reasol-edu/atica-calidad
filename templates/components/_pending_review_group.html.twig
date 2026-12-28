@@ -26,7 +26,7 @@
                 {% if activity and group.count > 1 %}
                     {{ 'reviews.group.submissions'|trans({'%count%': group.count, '%date%': group.oldestAt|date('format.date'|trans)}, 'dashboard') }}
                 {% else %}
-                    {%- if group.check %}{{ 'reviews.kind_check'|trans({'%name%': group.check.teacher.name.full}, 'dashboard') }} · {% endif -%}
+                    {%- if group.check %}{{ (group.check.lost ? 'reviews.kind_check_lost' : 'reviews.kind_check')|trans({'%profile%': group.check.profileName}, 'dashboard') }} · {% endif -%}
                     {%- if group.model %}{{ 'reviews.kind_model'|trans({}, 'dashboard') }} · {% endif -%}
                     {{ activity ? document.name : folder.name }} ·
                     {{ 'reviews.uploaded_by'|trans({

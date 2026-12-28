@@ -13,6 +13,7 @@ use App\Entity\Folder;
 use App\Entity\SettingDefinition;
 use App\Entity\SpecificProfile;
 use App\Entity\Teacher;
+use App\Model\ProfileAssignmentRow;
 use App\Repository\DocumentOutlineRepository;
 use App\Repository\DocumentRevisionCheckRepository;
 use App\Repository\DocumentSectionRepository;
@@ -23,6 +24,7 @@ use App\Repository\TeacherRepository;
 use App\Service\DocumentRevisionReviewer;
 use App\Service\Form\FormLayoutResolver;
 use App\Service\Writing\OutlineLibrary;
+use App\Service\Writing\RevisionCheckers;
 use App\Service\Writing\RevisionCheckService;
 use App\Service\Writing\WrittenDocumentService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -56,6 +58,7 @@ final class LoadDemoWritingCommand extends Command
         private readonly OutlineLibrary $library,
         private readonly WrittenDocumentService $writing,
         private readonly RevisionCheckService $checking,
+        private readonly RevisionCheckers $checkers,
         private readonly DocumentRevisionReviewer $reviewer,
     ) {
         parent::__construct();
@@ -83,18 +86,21 @@ final class LoadDemoWritingCommand extends Command
         $this->library->save(new DocumentOutline($centre, 'Instrucción de trabajo'), 'Instrucción de trabajo', 'Para explicar paso a paso una tarea concreta.', '<h2>Finalidad</h2><p><em>Qué se consigue con esta tarea.</em></p><h2>Antes de empezar</h2><p><em>Lo que hace falta tener a mano.</em></p><h2>Pasos</h2><ol><li><p></p></li></ol>');
         $process = $this->outlines->findByCentre($centre)[0];
 
+        // The tutors, any of them: a.ruiz answers.
+        $tutors = array_find($this->checkers->offered($folder, $author), static fn (ProfileAssignmentRow $r): bool => $r->profile->getName() === 'Tutor/a' && $r->listItem === null);
+
         // In force, checked by somebody and approved; and its second version, sent back.
         $draft    = $this->writing->create($folder, 'Acogida del alumnado de nuevo ingreso', 'PR0101', $process, null, null, $author);
         $this->writing->save($draft, self::welcome('Tutoría'), 'PR0101', null, 1, $author);
-        $revision = $this->writing->publish($draft, 2, 'Edición inicial', $author, checker: $checker);
-        $this->checking->confirm($this->checks->findByRevision($revision) ?? throw new \LogicException('No check.'));
+        $revision = $this->writing->publish($draft, 2, 'Edición inicial', $author, checker: $tutors);
+        $this->checking->confirm($this->checks->findByRevision($revision) ?? throw new \LogicException('No check.'), $checker);
         $this->reviewer->approve($revision, $approver, null, $centre);
-        $this->sendAgain($revision, $author, $checker);
+        $this->sendAgain($revision, $author, $checker, $tutors);
 
         // Waiting for whoever has to check it.
         $rules = $this->writing->create($folder, 'Normas de codificación de documentos', 'PR0001', null, null, null, $author);
         $this->writing->save($rules, '<h2>Objeto</h2><p>Dar a cada documento del centro un código único y fácil de reconocer.</p><h2>Composición del código</h2><table><tbody><tr><th><p>Parte</p></th><th><p>Significado</p></th><th><p>Ejemplo</p></th></tr><tr><td><p>Dos letras</p></td><td><p>Tipo de documento</p></td><td><p>PR, procedimiento</p></td></tr><tr><td><p>Cuatro cifras</p></td><td><p>Apartado y número de orden</p></td><td><p>0101</p></td></tr></tbody></table>', 'PR0001', null, 1, $author);
-        $this->writing->publish($rules, 2, 'Edición inicial', $author, checker: $checker);
+        $this->writing->publish($rules, 2, 'Edición inicial', $author, checker: $tutors);
 
         // Only a draft.
         $this->writing->create($folder, 'Evaluación del alumnado', 'PR0102', $process, null, null, $author);
@@ -119,12 +125,12 @@ final class LoadDemoWritingCommand extends Command
         return $folder;
     }
 
-    private function sendAgain(DocumentRevision $revision, Teacher $author, Teacher $checker): void
+    private function sendAgain(DocumentRevision $revision, Teacher $author, Teacher $checker, ?ProfileAssignmentRow $tutors): void
     {
         $draft = $this->writing->startEdit($revision->getDocument(), $author);
         $this->writing->save($draft, self::welcome('Equipo docente'), 'PR0101', null, $draft->getVersion(), $author);
-        $second = $this->writing->publish($draft, $draft->getVersion(), 'La acogida pasa a ser de todo el equipo docente', $author, checker: $checker);
-        $this->checking->sendBack($this->checks->findByRevision($second) ?? throw new \LogicException('No check.'), 'Falta decir en el apartado 4 en qué fecha se avisa a las familias.');
+        $second = $this->writing->publish($draft, $draft->getVersion(), 'La acogida pasa a ser de todo el equipo docente', $author, checker: $tutors);
+        $this->checking->sendBack($this->checks->findByRevision($second) ?? throw new \LogicException('No check.'), $checker, 'Falta decir en el apartado 4 en qué fecha se avisa a las familias.');
     }
 
     private static function welcome(string $who): string

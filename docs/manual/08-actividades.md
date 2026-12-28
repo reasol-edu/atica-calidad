@@ -444,7 +444,7 @@ se quiere, añadiendo un texto libre. Los motivos los define cada centro en
 [Motivos de rechazo](05-administrar-el-centro.md#motivos-de-rechazo). Quien revisa ve «Las mías»; responsabilidad de calidad y
 administración pueden alternar a «Todas del centro».
 
-Aquí llegan también los documentos redactados en la aplicación que alguien te ha pedido que mires antes de que sigan adelante: en lugar de
+Aquí llegan también los documentos redactados en la aplicación que tu perfil tiene que mirar antes de que sigan adelante: en lugar de
 aprobar o rechazar, pulsa **Está bien** o **Devolver** — ver [Revisado por](07-arbol-documental.md#revisado-por).
 
 ### Revisar varias entregas a la vez {#revisar-varias-entregas}

@@ -5,6 +5,7 @@
 {% set pending = document.pendingRevision %}
 {# Who has to check it before it can be approved, while they have not («Revisado por»). #}
 {% set check = pending ? this.getOpenCheck(document) : null %}
+{% set checkState = check ? check_state(check) : '' %}
 {% set can_upload_revision = this.canManageDocumentAsUploader(document) %}
 {% set can_review = this.canReviewFolder(folder) %}
 {% set can_edit_metadata = this.canEditRevisionMetadata %}
@@ -90,7 +91,7 @@
                     {% if writing == 'unpublished' %}
                         <span class="shrink-0 rounded-full bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-700" title="{{ 'status.unpublished_help'|trans({}, 'writing') }}">{{ 'status.unpublished'|trans({}, 'writing') }}</span>
                     {% elseif pending and check %}
-                        <span class="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-700" title="{{ 'checker.waiting_help'|trans({'%name%': check.teacher.name.full}, 'writing') }}">{{ 'checker.waiting'|trans({}, 'writing') }}</span>
+                        <span class="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-700" title="{{ ('checker.state.' ~ checkState)|trans({'%profile%': check.profileName}, 'writing') }}">{{ ('checker.badge.' ~ checkState)|trans({}, 'writing') }}</span>
                     {% elseif pending %}
                         <span class="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-700">{{ 'status.pending'|trans({}, 'document_content') }}</span>
                     {% elseif not active %}
@@ -144,7 +145,7 @@
 
         {% if check and this.canChangeChecker(check) %}
             <a href="{{ path('app_document_tree_write_checker', {documentId: did}) }}" class="shrink-0 text-gray-400 hover:text-forest-600"
-               aria-label="{{ 'checker.button'|trans({}, 'writing') }}" title="{{ 'checker.waiting_help'|trans({'%name%': check.teacher.name.full}, 'writing') }} {{ 'checker.button'|trans({}, 'writing') }}">
+               aria-label="{{ 'checker.button'|trans({}, 'writing') }}" title="{{ ('checker.state.' ~ checkState)|trans({'%profile%': check.profileName}, 'writing') }} {{ 'checker.button'|trans({}, 'writing') }}">
                 {{ ux_icon('heroicons:user-circle', {class: 'h-4 w-4'}) }}
             </a>
         {% endif %}
@@ -335,7 +336,7 @@
                         <span class="shrink-0 rounded-full bg-forest-50 px-1.5 py-0.5 text-[11px] text-forest-700">{{ 'status.approved'|trans({}, 'document_content') }}</span>
                     {% endif %}
                     {% set revision_check = this.getRevisionCheck(revision) %}
-                    {% if revision_check and revision_check.confirmedAt %}<span class="text-xs text-gray-500">{{ 'checker.done'|trans({'%name%': revision_check.teacher.name.full, '%date%': revision_check.confirmedAt|date('d/m/Y')}, 'writing') }}</span>{% endif %}
+                    {% if revision_check and revision_check.confirmedAt %}<span class="text-xs text-gray-500">{{ 'checker.done'|trans({'%name%': revision_check.checkedBy.name.full, '%date%': revision_check.confirmedAt|date('d/m/Y')}, 'writing') }}</span>{% endif %}
                     {% if revision.reviewResult %}<span class="text-xs italic text-gray-400 truncate">{{ revision.reviewResult }}</span>{% endif %}
 
                     <span class="flex-1"></span>
@@ -371,7 +372,7 @@
 
                 {% if revision_check and revision_check.open %}
                     <p class="ml-2 rounded-md border border-amber-100 bg-amber-50/50 px-2.5 py-2 text-xs text-amber-800">
-                        {{ 'checker.waiting_help'|trans({'%name%': revision_check.teacher.name.full}, 'writing') }}
+                        {{ ('checker.state.' ~ checkState)|trans({'%profile%': revision_check.profileName}, 'writing') }}
                         {% if this.canChangeChecker(revision_check) %}<a href="{{ path('app_document_tree_write_checker', {documentId: did}) }}" class="font-medium underline">{{ 'checker.button'|trans({}, 'writing') }}</a>{% endif %}
                     </p>
                 {% elseif can_review and revision.pendingReview %}

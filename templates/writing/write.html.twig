@@ -94,10 +94,12 @@
                         <input id="publish-version" type="number" name="version" min="{{ minVersion }}" value="{{ nextVersion }}" class="{{ field }}">
                     </div>
                 {% endif %}
-                {% if checkers is not empty %}
+                {% set gone = lastChecker != 'none' and lastChecker not in checkers|map(row => row.key) %}
+                {% if checkers is not empty or gone %}
                     <div class="{{ canNumber ? 'sm:col-span-2' : '' }}">
                         <label for="publish-checker" class="block text-sm font-medium text-gray-700">{{ 'publish.checker'|trans({}, 'writing') }}</label>
-                        {% include 'writing/_checker_select.html.twig' with {id: 'publish-checker', checkers: checkers, selected: null, field: field} only %}
+                        {% include 'writing/_checker_select.html.twig' with {id: 'publish-checker', checkers: checkers, selected: lastChecker} only %}
+                        {% if gone %}<p class="mt-1 text-xs text-amber-700">{{ 'publish.checker_gone'|trans({}, 'writing') }}</p>{% endif %}
                         <p class="mt-1 text-xs text-gray-500">{{ (folder.requiresReview ? 'publish.checker_help_review' : 'publish.checker_help_direct')|trans({}, 'writing') }}</p>
                     </div>
                 {% endif %}

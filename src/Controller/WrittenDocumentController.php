@@ -21,6 +21,7 @@ use App\Security\Voter\DocumentVoter;
 use App\Service\AttachmentDownloadResponder;
 use App\Service\DocumentTreeAccessChecker;
 use App\Service\DocumentVersioning;
+use App\Service\Writing\RevisionCheckers;
 use App\Service\Writing\RevisionCheckService;
 use App\Service\Writing\WrittenContent;
 use App\Service\Writing\WrittenDocumentAccess;
@@ -53,6 +54,7 @@ final class WrittenDocumentController extends AbstractController
         private readonly WrittenDocumentService $service,
         private readonly WrittenDocumentAccess $writing,
         private readonly RevisionCheckService $checking,
+        private readonly RevisionCheckers $checkers,
         private readonly DocumentRevisionCheckRepository $checks,
         private readonly DocumentTreeAccessChecker $access,
         private readonly DocumentVersioning $versioning,
@@ -147,7 +149,8 @@ final class WrittenDocumentController extends AbstractController
             'canNumber'    => $this->access->canManageFolder($this->teacher(), $folder),
             'offered'      => WrittenDocumentAccess::isOfferedIn($folder),
             'maxImage'     => $this->images->maxBytes(),
-            'checkers'     => $this->checking->candidates($folder, $this->teacher()),
+            'checkers'     => $this->checkers->offered($folder, $this->teacher()),
+            'lastChecker'  => $this->lastChecker($document),
         ]);
     }
 
@@ -241,7 +244,7 @@ final class WrittenDocumentController extends AbstractController
                 $description === '' ? null : mb_substr($description, 0, 2000),
                 $this->teacher(),
                 $this->chosenVersion($request, $document, $centre),
-                $this->checking->candidate($request->request->getString('checker'), $document->getFolder(), $this->teacher()),
+                $this->checkers->chosen($request->request->getString('checker', RevisionCheckers::NONE), $document->getFolder(), $this->teacher()),
             );
         } catch (WritingException $e) {
             $this->addFlash('error', $e->trans($this->translator));
@@ -253,7 +256,7 @@ final class WrittenDocumentController extends AbstractController
         return $this->redirectToFolder($document->getFolder(), $document);
     }
 
-    /** «Revisado por»: changes who has to check the version that is waiting, or takes them away. */
+    /** «Revisado por»: changes the profile that has to check the version that is waiting, or takes it away. */
     #[Route('/redactar/{documentId}/revisor', name: 'app_document_tree_write_checker', methods: ['GET', 'POST'])]
     public function checker(string $documentId, Request $request, #[CurrentCentre] EducationalCentre $centre): Response
     {
@@ -267,7 +270,7 @@ final class WrittenDocumentController extends AbstractController
         if ($request->isMethod('POST')) {
             $this->checkToken($request, 'write_checker_' . $documentId);
             try {
-                $this->checking->change($check, $this->checking->candidate($request->request->getString('checker'), $folder, $sender));
+                $this->checking->change($check, $this->checkers->chosen($request->request->getString('checker'), $folder, $sender));
                 $this->addFlash('success', $this->translator->trans('flash.checker', [], 'writing'));
             } catch (WritingException $e) {
                 $this->addFlash('error', $e->trans($this->translator));
@@ -281,8 +284,21 @@ final class WrittenDocumentController extends AbstractController
             'document' => $document,
             'folder'   => $folder,
             'check'    => $check,
-            'checkers' => $this->checking->candidates($folder, $sender),
+            'checkers' => $this->checkers->offered($folder, $sender),
+            'selected' => RevisionCheckers::keyOf($check),
         ]);
+    }
+
+    /** The profile that was asked to check the latest version, as the picker calls it (`none`, or '' when it is gone): the one proposed for the next. */
+    private function lastChecker(Document $document): string
+    {
+        $latest = null;
+        foreach ($document->getRevisions() as $revision) {
+            $latest = $latest === null || $revision->getVersion() > $latest->getVersion() ? $revision : $latest;
+        }
+        $check = $latest === null ? null : $this->checks->findByRevision($latest);
+
+        return $check === null ? RevisionCheckers::NONE : RevisionCheckers::keyOf($check);
     }
 
     /** Starts the draft again from the version in force, instead of the one that was sent back. */

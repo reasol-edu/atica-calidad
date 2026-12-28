@@ -14,6 +14,7 @@ use App\Repository\DocumentRevisionCheckRepository;
 use App\Repository\DocumentRevisionRepository;
 use App\Repository\FolderRepository;
 use App\Repository\FormModelRepository;
+use App\Service\Writing\RevisionCheckers;
 
 /**
  * Document revisions awaiting review that are *personally* a given teacher's own responsibility —
@@ -23,8 +24,8 @@ use App\Repository\FormModelRepository;
  * review profile themselves is entitled to review anything, but forTeacher()/hasReviewAccess() only
  * count what a review profile actually assigns them — the bell and the dashboard's personal widget
  * would otherwise flood an admin with every pending revision in the centre regardless of whether
- * it's theirs to act on. A revision somebody has to check first («Revisado por», DocumentRevisionCheck) is
- * that person's alone until they do. See allPendingForCentre() for the separate, admin-only "everything" view.
+ * it's theirs to act on. A revision that has to be checked first («Revisado por», DocumentRevisionCheck) is
+ * only of the people of that profile until one of them does. See allPendingForCentre() for the separate, admin-only "everything" view.
  */
 final class PendingReviewFinder
 {
@@ -34,6 +35,7 @@ final class PendingReviewFinder
         private readonly FolderRepository $folders,
         private readonly FormModelRepository $models,
         private readonly DocumentRevisionCheckRepository $checks,
+        private readonly RevisionCheckers $checkers,
     ) {}
 
     /** @return list<DocumentRevision> oldest pending first, personally the teacher's own to review */
@@ -66,8 +68,7 @@ final class PendingReviewFinder
 
     private function isTheirs(Teacher $teacher, DocumentRevisionCheck $check): bool
     {
-        return $check->getTeacher()->getId()->equals($teacher->getId())
-            && $this->access->canReachFolder($teacher, $check->getRevision()->getDocument()->getFolder());
+        return $check->isOpen() && $this->checkers->includes($check, $teacher);
     }
 
     /**

@@ -14,8 +14,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
   del centro. «Editar» prepara la versión siguiente mientras la actual sigue en vigor; si la última se devolvió, parte de ella y muestra el motivo.
 - **Guiones para empezar a escribir**: en Documentos, quien gestiona la calidad prepara textos de partida que se copian al redactar. Incluye uno
   de ejemplo, «Definición de proceso». No son modelos de documento: no tienen campos ni reúnen datos.
-- **Revisado por**: al enviar un documento redactado se puede pedir a otra persona que lo mire antes. Hasta que lo confirma o lo devuelve, nadie
-  puede aprobarlo.
+- **Revisado por**: al enviar un documento redactado se puede elegir el perfil o subperfil que tiene que mirarlo antes. Basta con que
+  responda una de sus personas, y su nombre queda en el documento. Hasta entonces nadie puede aprobarlo.
 - **Motivos propios al devolver un documento redactado**: hablan del texto («Falta un apartado»), no de un fichero. Si el centro tiene su
   propia lista de motivos, se sigue usando esa.
 - **Campos nuevos para el encabezado y el pie**: `{preparado_por}`, `{revisado_por}`, `{fecha_revisado}` y `{aprobado_por}`. Los encabezados

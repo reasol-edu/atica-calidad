@@ -13,6 +13,7 @@ use App\Repository\ActivityCategoryRepository;
 use App\Repository\ActivityChangeRepository;
 use App\Repository\ActivityRepository;
 use App\Repository\DocumentRepository;
+use App\Repository\DocumentRevisionCheckRepository;
 use App\Repository\DocumentRevisionRepository;
 use App\Repository\DocumentSectionRepository;
 use App\Repository\FolderRepository;
@@ -128,6 +129,7 @@ class ActivityBrowserComponent extends AbstractController
         private readonly ActivityChangeRepository $activityChanges,
         private readonly ActivityChangeRecorder $changeRecorder,
         private readonly DocumentRepository $documents,
+        private readonly DocumentRevisionCheckRepository $checks,
         private readonly DocumentRevisionRepository $revisions,
         private readonly TeacherRepository $teachers,
         private readonly DocumentTreeAccessChecker $access,

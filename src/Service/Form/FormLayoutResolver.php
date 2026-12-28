@@ -110,7 +110,7 @@ final class FormLayoutResolver
 
         return [
             'preparado_por'  => $preparedBy?->getName()->full() ?? '',
-            'revisado_por'   => $checkedAt === null ? '' : $check->getTeacher()->getName()->full(),
+            'revisado_por'   => $checkedAt === null ? '' : ($check->getCheckedBy()?->getName()->full() ?? ''),
             'fecha_revisado' => $checkedAt?->format('d/m/Y') ?? '',
             'aprobado_por'   => $approvedBy?->getName()->full() ?? '',
         ];
