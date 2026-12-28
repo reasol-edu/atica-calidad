@@ -22,20 +22,31 @@ if (page.url().includes('/seleccion/centro')) {
     await page.waitForLoadState('networkidle');
 }
 
+/** Moves the calendar to a month of 2026-2027 («Octubre 2026»), whatever today is. */
+async function goToMonth(name, year, month) {
+    const now   = new Date();
+    const steps = (year - now.getFullYear()) * 12 + month - (now.getMonth() + 1);
+    await page.waitForTimeout(1000);   // let the Live Component connect, or the clicks do nothing
+    for (let i = 0; i < Math.abs(steps); i += 1) {
+        await page.click(`button[data-live-action-param="${steps > 0 ? 'nextMonth' : 'previousMonth'}"]`);
+        await page.waitForLoadState('networkidle');
+        await page.waitForTimeout(500);
+    }
+    await page.getByText(name).first().waitFor();
+    await page.mouse.move(0, 0);
+    await hideToolbar();
+}
+
 await page.goto(`${baseUrl}/calendario`);
 await page.waitForLoadState('networkidle');
-await hideToolbar();
+await goToMonth('Octubre 2026', 2026, 10);
 await page.screenshot({ path: `${outDir}/calendario.png` });
 
 // A month with non-working days (demo data: Constitución bridge, Inmaculada and the Christmas
-// break, all in December — October, the month above, has none). Two clicks forward from October.
-await page.waitForTimeout(1000);   // let the Live Component connect, or the clicks do nothing
-for (let i = 0; i < 2; i += 1) {
-    await page.click('button[data-live-action-param="nextMonth"]');
-    await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(500);
-}
-await hideToolbar();
+// break, all in December — October, the month above, has none).
+await page.goto(`${baseUrl}/calendario`);
+await page.waitForLoadState('networkidle');
+await goToMonth('Diciembre 2026', 2026, 12);
 await page.screenshot({ path: `${outDir}/calendario-no-lectivos.png` });
 
 // The detail of one of those days: it says why it is not a school day.

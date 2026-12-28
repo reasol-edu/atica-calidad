@@ -16,7 +16,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 
 <div class="step">
   <span class="num">1</span>
-  <div class="text"><p>Crear una carpeta dentro de una sección (pestaña Ver).</p></div>
+  <div class="text"><p>Crear una carpeta dentro de una sección (pestaña Todos).</p></div>
 </div>
 
 <div class="step">
@@ -37,7 +37,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 </div>
 
 <div class="nota">
-  <p>La estructura de secciones se crea aparte, en la pestaña «Editar árbol» — ver el capítulo
+  <p>La estructura de secciones se crea aparte, en la pestaña «Editar secciones» — ver el capítulo
   «Documentos» del manual.</p>
 </div>
 
@@ -56,7 +56,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
     organizar el nuevo documento y toca <strong>Añadir carpeta</strong>.</p>
     <p>Solo lo ves si eres responsable de calidad, equipo directivo/administración del centro, o
     administración de la plataforma.</p>
-    <img class="captura-escritorio" src="img/ficha-arbol-1-carpeta.png" alt="Documentos, pestaña Ver: una carpeta con sus documentos">
+    <img class="captura-escritorio" src="img/ficha-arbol-1-carpeta.png" alt="Documentos, pestaña Todos: una carpeta con sus documentos">
   </div>
 </div>
 

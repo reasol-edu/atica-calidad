@@ -158,6 +158,8 @@ No screenshot exists, on purpose, for first start, backups and updates: they are
    picker can be left behind); use a wider viewport for wide tables (the e-mail log needs 1700px).
 8. Each caption must name what is visible in the fixture («Coordinador/a de Nivel 2º DAW», «1 de
    ...») — if you change a fixture, grep `docs/manual/` for its name.
+8b. On Linux, export `LANGUAGE=es` before running a script: the native date fields take their format from it, and without it they come
+   out as `mm/dd/yyyy`.
 9. Two more traps already hit: the Stimulus dropdown closes on **any scroll**, so scroll the card
    into view *before* clicking its menu (`capture-gestion`), and a click right after load can hit a
    Live Component/Stimulus controller that has not connected yet — wait a moment first. The

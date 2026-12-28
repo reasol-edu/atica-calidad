@@ -154,7 +154,7 @@ await login('direccion');
 await page.goto(`${baseUrl}/`);
 await page.waitForLoadState('networkidle');
 const centreHref = await page.locator('a[href^="/centro/"]').first().getAttribute('href');
-await page.goto(`${baseUrl}${centreHref}/motivos-de-rechazo`);
+await page.goto(`${baseUrl}${centreHref.match(/^\/centro\/[0-9a-f-]{36}/)[0]}/motivos-de-rechazo`);
 await page.waitForLoadState('networkidle');
 await hideToolbar();
 await page.screenshot({ path: `${outDir}/centro-motivos-rechazo.png` });

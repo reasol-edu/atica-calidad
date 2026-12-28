@@ -124,6 +124,7 @@ await page.locator('button:has-text("Seleccionar varios"):visible').first().clic
 await settle();
 await page.locator('input[type="checkbox"][data-model="bulkSelectedIds"]:visible').first().check();
 await settle();
+await page.waitForTimeout(1500); // the re-render after ticking would close the list again
 await page.locator('[id^="bulk-move-picker"] .ts-control').last().click();
 await page.waitForTimeout(300);
 await shot('responsabilidades-lista-mover');
@@ -239,15 +240,15 @@ await shot('responsabilidades-asignar-perfiles');
 
 await page.getByRole('button', { name: /Mostrar inactivos/ }).click();
 await settle();
-await page.fill('input[type="search"], input[placeholder*="Buscar"]', 'ALDEA');
+await page.fill('input[data-model$="profileSearch"]', 'ALDEA');
 await settle();
-await shot('responsabilidades-asignar-inactivos', { fullPage: false });
+await shot('responsabilidades-asignar-inactivos');
 
 await page.goto(assignments);
 await settle();
 await page.getByRole('tab', { name: 'Docentes' }).or(page.getByRole('button', { name: 'Docentes', exact: true })).first().click();
 await settle();
-await page.fill('input[type="search"], input[placeholder*="Buscar"]', 'Bravo');
+await page.fill('input[data-model$="teacherSearch"]', 'Bravo');
 await settle();
 await page.getByText('Bravo Escudero, Noelia').first().click();
 await settle();

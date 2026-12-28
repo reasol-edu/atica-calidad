@@ -172,7 +172,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 <div class="step">
   <span class="num">1</span>
   <div class="text">
-    <p>Desde <strong>Centro educativo › Perfiles</strong>, busca y asigna a los docentes que
+    <p>Desde <strong>Centro educativo › Quién hace qué</strong>, busca y asigna a los docentes que
     ejercerán como <strong>responsable de calidad</strong> y <strong>auditor/a interno/a</strong>
     del centro. La asignación es permanente: no hace falta repetirla cada curso.</p>
     <img class="captura-escritorio" src="img/ficha-curso-5-perfiles.png" alt="Perfiles del centro: responsable de calidad y auditor/a interno/a">

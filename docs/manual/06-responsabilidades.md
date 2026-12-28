@@ -621,13 +621,13 @@ docentes ya no están. Tiene dos pestañas:
 
 Ambas pestañas incluyen buscador (por nombre de perfil/subperfil o de docente) y paginación.
 
-![Pestaña «Perfiles» de Quién hace qué: «Coordinador/a TIC» con «Fuentes Mora, Ricardo» resaltado en rojo, subperfiles con «Sin docentes asignados», buscador, los botones «Mostrar inactivos» y «Quitar docentes fuera de curso (1)», y paginación (45 en total)](img/responsabilidades-asignar-perfiles.png)
+![Pestaña «Perfiles» de Quién hace qué: «Coordinador/a TIC» con «Fuentes Mora, Ricardo» resaltado en rojo, subperfiles con «Sin docentes asignados», buscador, los botones «Mostrar inactivos» y «Quitar docentes fuera de curso (1)», y paginación (46 en total)](img/responsabilidades-asignar-perfiles.png)
 
 En la captura, la primera fila ya enseña el aviso más útil: **«Fuentes Mora, Ricardo»**, en rojo y
 con un triángulo, es un docente que **ya no pertenece al curso activo** pero sigue asignado a
 «Coordinador/a TIC». Debajo hay subperfiles con *«Sin docentes asignados»* (una responsabilidad sin
 cubrir). El botón **Quitar docentes fuera de curso** lleva un contador —aquí, 1— con las personas a
-las que afectaría. En total hay 45 perfiles y subperfiles activos en tres páginas.
+las que afectaría. En total hay 46 perfiles y subperfiles activos en tres páginas.
 
 Los perfiles y subperfiles **inactivos** no salen por defecto. **Mostrar inactivos** los incorpora a
 la lista, atenuados y con la marca *(Perfil inactivo.)*; en la captura se ha buscado «ALDEA» para
