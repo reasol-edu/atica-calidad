@@ -2,7 +2,7 @@
 
 Presentación de ÁTICA Calidad, escrita en [Marp](https://marp.app) (Markdown → diapositivas), en dos partes:
 
-- **La presentación** (15 diapositivas), para contar la aplicación a un claustro o a un equipo directivo: el problema, qué ve
+- **La presentación** (16 diapositivas), para contar la aplicación a un claustro o a un equipo directivo: el problema, qué ve
   cada persona al entrar, una historia de principio a fin (se pide una programación, se rellena, se aprueba y alimenta el
   informe), la mejora continua y por dónde empezar.
 - **El anexo técnico**, para quien la configura o mantiene el servidor.

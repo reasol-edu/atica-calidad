@@ -20,6 +20,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
   propia lista de motivos, se sigue usando esa.
 - **Campos nuevos para el encabezado y el pie**: `{preparado_por}`, `{revisado_por}`, `{fecha_revisado}` y `{aprobado_por}`. Los encabezados
   que ya tenga cada centro no cambian.
+- **Capítulo «El ciclo de vida de un documento»**: qué tipo de documento conviene en cada caso, y una comparación de cómo nace, quién lo aprueba y
+  cómo se retira.
 - **Guías rápidas por perfil**: una página para docente, responsable de calidad, equipo directivo y auditoría interna, al principio del
   manual, con lo que cada uno hace habitualmente y enlaces al detalle.
 - **Capítulo «Mi perfil»**: correo, contraseña, avisos, tema, verificación en dos pasos y cómo poner la aplicación en el móvil. El botón
@@ -27,7 +29,7 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Changed
 
-- **Presentación nueva, más corta**: 15 diapositivas que cuentan un caso de principio a fin, con capturas que se leen proyectadas, y un anexo
+- **Presentación nueva, más corta**: 16 diapositivas que cuentan un caso de principio a fin, con capturas que se leen proyectadas, y un anexo
   técnico para quien configura la aplicación o mantiene el servidor.
 - **El PDF del manual sigue el mismo orden que la web**: el tutorial de modelos va detrás de «Modelos de documento».
 

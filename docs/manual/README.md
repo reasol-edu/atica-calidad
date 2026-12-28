@@ -6,7 +6,7 @@ del repositorio con `make`, no directamente desde esta carpeta.
 
 ## Ficheros
 
-- `index.md` y `01-*.md` a `24-*.md` — los capítulos del manual. El orden, en la web y en el PDF, es el
+- `index.md` y `01-*.md` a `25-*.md` — los capítulos del manual. El orden, en la web y en el PDF, es el
   de `nav` en `mkdocs.yml`; el número del fichero no cuenta, y no se cambia porque el botón «Ayuda» y los
   enlaces lo usan. Un capítulo nuevo que no esté en `nav` no sale en el PDF.
   Los capítulos 21 a 24 son las guías rápidas por perfil: **cada una cabe en una página del PDF**

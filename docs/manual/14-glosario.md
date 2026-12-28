@@ -195,6 +195,10 @@ diferencia de un modelo de documento — ver [Guiones](07-arbol-documental.md#gu
 : Documento que se escribe en «Documentos» en lugar de subir un fichero. Cada versión publicada es una revisión en PDF — ver
 [Redactar un documento](07-arbol-documental.md#redactar-un-documento).
 
+**Ciclo de vida de un documento**
+: El camino desde que nace hasta que se retira, distinto según sea un fichero subido, un texto escrito en la aplicación, un modelo o una
+entrega — ver [El ciclo de vida de un documento](25-ciclo-de-vida.md).
+
 **Tabla de entregas**
 : Tabla de un modelo con una fila por cada entrega de otra actividad, que trae datos de esas entregas
 (el cumplimiento de cada materia en el informe del departamento) junto a columnas propias. Se lee al

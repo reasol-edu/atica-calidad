@@ -93,6 +93,10 @@ h2, h3, h4 { break-after: avoid; }
 table, pre, blockquote, figure { break-inside: avoid; }
 img { break-inside: avoid; }
 
+/* Una tabla que no cabe en lo que queda de página se parte entre filas, para no dejar su título solo. */
+h2.tabla-larga + table { break-inside: auto; font-size: 0.88em; }
+h2.tabla-larga + table tr { break-inside: avoid; }
+
 /* Guías rápidas por perfil: apartados más compactos, para que cada una quepa en una página. */
 h2.tarea {
   font-size: 1.15em;

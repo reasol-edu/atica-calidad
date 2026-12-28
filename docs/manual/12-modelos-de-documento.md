@@ -11,7 +11,8 @@ define los modelos en **Gestión → Modelos de documento**; el resto del profes
 
 !!! info "Para un texto sin campos no hace falta un modelo"
     La definición de un proceso o unas normas se escriben con **Redactar documento**, en la propia carpeta, a partir de un
-    **guion** si lo hay — ver [Redactar un documento](07-arbol-documental.md#redactar-un-documento).
+    **guion** si lo hay — ver [Redactar un documento](07-arbol-documental.md#redactar-un-documento). Los cuatro tipos de documento se comparan en
+    [El ciclo de vida de un documento](25-ciclo-de-vida.md).
 
 ## Cómo encaja con lo demás
 

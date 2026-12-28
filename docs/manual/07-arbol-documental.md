@@ -6,6 +6,9 @@ carpeta física) que contienen **carpetas**, y estas a su vez **documentos** con
 **revisiones**. Aparece en el menú lateral para todo el profesorado — lo que cada docente ve dentro
 depende de los permisos que se describen en este capítulo.
 
+No todos los documentos siguen el mismo camino: [El ciclo de vida de un documento](25-ciclo-de-vida.md) ayuda a elegir el tipo y los
+compara.
+
 La sección tiene dos pestañas:
 
 - **Todos** — navegar por el árbol, y también donde se crean y configuran las carpetas y se gestionan

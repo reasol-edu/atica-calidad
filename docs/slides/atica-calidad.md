@@ -151,6 +151,16 @@ Cada documento, subido o escrito aquí mismo, con sus versiones y su aprobación
 
 <!-- _class: captura -->
 
+## De dónde sale cada versión en vigor
+
+Se sube, se escribe aquí o se rellena; siempre se sabe quién la aprueba.
+
+![](../manual/img/ciclo-de-vida.svg)
+
+---
+
+<!-- _class: captura -->
+
 ## Cuando algo no funciona
 
 Cualquiera comunica una incidencia. Se sigue hasta comprobar que la solución ha servido.
