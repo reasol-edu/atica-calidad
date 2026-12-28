@@ -42,6 +42,7 @@ Todas tienen que pasar. Si algo falla, para y enseña el error; no publiques con
 
 ```bash
 composer audit
+php scripts/audit-importmap.php
 php vendor/bin/phpstan analyse --memory-limit=1G
 php bin/phpunit
 php bin/console lint:twig templates
@@ -49,6 +50,9 @@ php bin/console lint:yaml config translations
 php bin/console lint:container
 for f in dist/*.sh docker/*.sh; do bash -n "$f"; done
 ```
+
+Los dos primeros buscan avisos de seguridad en las dependencias de PHP y de JavaScript. No poder comprobarlo (sin red, por ejemplo)
+cuenta como fallo, no como que no haya avisos. Repítelos justo antes de subir la etiqueta si ha pasado tiempo: se publican avisos a diario.
 
 Si hay migraciones nuevas, tienen que estar probadas en todos los motores (skill `nueva-migracion`).
 

@@ -80,27 +80,40 @@ jobs:
           restore-keys: composer-
 
       - name: Instalar dependencias
+        id: dependencias
         run: composer install --prefer-dist --no-interaction
 
-      - name: Avisos de seguridad de las dependencias
+      # From here on each check runs even if another has failed, so that one advisory does not hide the rest: the job ends in red anyway.
+      - name: Avisos de seguridad de las dependencias de PHP
         run: composer audit
+
+      # importmap:audit with retries, and telling an advisory (exit code 1) from not having been able to check (2). Both fail.
+      - name: Avisos de seguridad de las dependencias de JavaScript
+        if: ${{ !cancelled() && steps.dependencias.outcome == 'success' }}
+        run: php scripts/audit-importmap.php
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
       # PHPStan reads the compiled container of the dev environment (phpstan.dist.neon).
       - name: Compilar el contenedor de dev
+        if: ${{ !cancelled() && steps.dependencias.outcome == 'success' }}
         run: php bin/console cache:warmup
         env:
           APP_ENV: dev
 
       - name: PHPStan
+        if: ${{ !cancelled() && steps.dependencias.outcome == 'success' }}
         run: php vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 
       - name: Plantillas, YAML y contenedor
+        if: ${{ !cancelled() && steps.dependencias.outcome == 'success' }}
         run: |
           php bin/console lint:twig templates
           php bin/console lint:yaml config translations
           php bin/console lint:container
 
       - name: Sintaxis de los scripts de despliegue
+        if: ${{ !cancelled() && steps.dependencias.outcome == 'success' }}
         run: for f in dist/*.sh docker/*.sh; do bash -n "$f"; done
 
   # The application supports PostgreSQL and MySQL besides SQLite: each platform's migrations and the whole suite are also
