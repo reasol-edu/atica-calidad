@@ -114,6 +114,7 @@ await openEditor(pdModel);
 await shot('editor-estructura', async () => {
     await page.screenshot({ path: png('editor-estructura') });
 });
+await page.addStyleTag({ content: '.sticky { position: static !important; }' });   // or the sticky bars cover part of a tall element
 await shot('editor-campo', async () => {
     await (await blockOf('Curso')).screenshot({ path: png('editor-campo') });
 });

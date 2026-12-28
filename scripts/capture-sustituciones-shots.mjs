@@ -85,8 +85,9 @@ await page.locator('button[type="submit"]', { hasText: 'Registrar y añadir' }).
 await page.waitForLoadState('networkidle');
 
 // 3. The list, searching the shared surname so both teachers are in view; the flash stays.
+// (Only the rows inside `main`: the profiler's toolbar has tables too.)
 await page.locator('input[type="search"]').fill('Escudero');
-await page.waitForFunction(() => document.querySelectorAll('[data-testid="replaced-by"]').length > 0 && document.querySelectorAll('tbody tr').length <= 3);
+await page.waitForFunction(() => document.querySelectorAll('[data-testid="replaced-by"]').length > 0 && document.querySelectorAll('main tbody tr').length <= 3);
 await page.waitForTimeout(400);
 await hideToolbar();
 await page.screenshot({ path: `${outDir}/centro-docentes-sustitucion.png`, fullPage: true });

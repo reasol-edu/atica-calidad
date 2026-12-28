@@ -6,7 +6,7 @@ básicos del curso académico.
 
 ## Primeros pasos en un centro nuevo {#primeros-pasos}
 
-Mientras el centro esté a medio montar, la **portada** de quien lo gestiona (equipo directivo y
+Mientras el centro esté a medio montar, el **Inicio** de quien lo gestiona (equipo directivo y
 administración) muestra una tarjeta **«Primeros pasos»** con lo que falta, en el orden en que conviene
 hacerlo, y cada línea lleva al sitio donde se resuelve:
 

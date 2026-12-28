@@ -36,7 +36,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 
 <div class="step">
   <span class="num">5</span>
-  <div class="text"><p>Asignar los perfiles de responsable de calidad y auditor/a interno/a.</p></div>
+  <div class="text"><p>Asignar los cargos de responsable de calidad y auditor/a interno/a.</p></div>
 </div>
 
 </div>
@@ -165,7 +165,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 
 <p class="kicker">ÁTICA Calidad · Ficha rápida · Equipo directivo</p>
 
-# 5. Asignar los perfiles de calidad
+# 5. Asignar los cargos de calidad
 
 <div class="steps sin-capturas">
 
@@ -175,7 +175,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
     <p>Desde <strong>Centro educativo › Quién hace qué</strong>, busca y asigna a los docentes que
     ejercerán como <strong>responsable de calidad</strong> y <strong>auditor/a interno/a</strong>
     del centro. La asignación es permanente: no hace falta repetirla cada curso.</p>
-    <img class="captura-escritorio" src="img/ficha-curso-5-perfiles.png" alt="Perfiles del centro: responsable de calidad y auditor/a interno/a">
+    <img class="captura-escritorio" src="img/ficha-curso-5-perfiles.png" alt="Quién hace qué, cargos que dan permisos: responsable de calidad y auditor/a interno/a">
   </div>
 </div>
 
@@ -193,7 +193,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
   <span class="num">✓</span>
   <div class="text">
     <p>Con los pasos anteriores, el curso <strong>2026-2027</strong> queda activo, con su
-    profesorado, las materias con sus docentes, días no lectivos y perfiles de calidad asignados.</p>
+    profesorado, las materias con sus docentes, días no lectivos y cargos de calidad asignados.</p>
   </div>
 </div>
 

@@ -52,7 +52,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 <div class="step">
   <span class="num">1</span>
   <div class="text">
-    <p>Desde <strong>Documentos › Ver</strong>, navega hasta la sección donde quieras
+    <p>Desde <strong>Documentos › Todos</strong>, navega hasta la sección donde quieras
     organizar el nuevo documento y toca <strong>Añadir carpeta</strong>.</p>
     <p>Solo lo ves si eres responsable de calidad, equipo directivo/administración del centro, o
     administración de la plataforma.</p>

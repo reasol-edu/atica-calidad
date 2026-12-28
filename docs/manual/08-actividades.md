@@ -25,9 +25,9 @@ quien puede verlo. El equipo directivo, la administración y la persona responsa
 papel que edita «Documentos»— crean y editan las categorías y las actividades en la propia pestaña
 **Todas**, y tienen además, junto a las pestañas, el botón [**Nueva actividad**](#nueva-actividad).
 
-## Panel principal
+## Inicio {#panel-principal}
 
-![Panel principal con el resumen personal de actividades y las revisiones pendientes](img/actividades-dashboard.png)
+![Inicio con el resumen personal de actividades y las revisiones pendientes](img/actividades-dashboard.png)
 
 Al entrar, el **Inicio** de la aplicación resume lo que hay pendiente:
 
@@ -98,7 +98,7 @@ mostrando por separado, porque agrupan precisamente por eso.
 
 ### Estado de cada actividad {#estado-de-cada-actividad}
 
-Todas las pantallas —el panel principal, esta lista, las tarjetas de la pestaña **Todas** y la
+Todas las pantallas —el Inicio, esta lista, las tarjetas de la pestaña **Todas** y la
 campana— muestran el mismo estado para cada actividad, con la misma etiqueta y el mismo color, y
 los recordatorios por correo se basan en él:
 
@@ -130,7 +130,8 @@ Navegación por migas de pan, igual que en «Documentos», con un **índice** la
 pantallas anchas) que lista todas las categorías y subcategorías para saltar directamente a
 cualquiera de ellas. Por defecto se ven todas las categorías y actividades del centro; el botón
 **Solo mis perfiles** las restringe a las que le corresponden al docente por sus propios perfiles,
-tanto en el índice como en las tarjetas.
+tanto en el índice como en las tarjetas. Si con ese filtro no queda nada, la pantalla lo dice y ofrece
+**Ver todas las del centro**.
 
 Las tarjetas de una categoría salen **plegadas**: título, plazo, estado y avance. Se despliegan
 pulsando su título o **Ver detalles y entregas**, y entonces muestran la descripción, los documentos
@@ -166,6 +167,7 @@ El botón lo ven la dirección, la persona responsable de calidad y quien gestio
 actividad. Pide confirmación antes de enviar, y cada actividad admite **un recordatorio por hora**,
 aunque lo pulsen varias personas. El envío queda anotado en el
 [registro de actividad](10-administrar-la-plataforma.md#registro-de-actividad).
+
 ### Nueva actividad {#nueva-actividad}
 
 El botón **Nueva actividad**, a la derecha de las pestañas, pregunta **en qué categoría** va y abre su
@@ -578,9 +580,9 @@ La [campana de notificaciones](10-administrar-la-plataforma.md#ajustes-disponibl
 cabecera, avisa solo de lo que el docente puede hacer ahora mismo —actividades pendientes,
 rechazadas, fuera de plazo o vencidas—, de sus tareas de Mejora continua, de los documentos que tiene
 por leer y de sus revisiones pendientes personales (nunca de «Todas
-las revisiones pendientes», que solo se muestra en el panel principal). Lo que está en revisión, lo
+las revisiones pendientes», que solo se muestra en el Inicio). Lo que está en revisión, lo
 que aún no se ha abierto y lo cerrado no aparece. Las revisiones pendientes se agrupan por
-actividad, igual que en el panel principal, y se separan según lo que sean: **entregas** de
+actividad, igual que en el Inicio, y se separan según lo que sean: **entregas** de
 actividades, **modelos** de documento (una revisión nueva de un modelo, que no es una entrega) y
 otros **documentos** del árbol. El recordatorio diario por correo sigue el mismo
 criterio: incluye las vencidas o fuera de plazo y las pendientes o rechazadas que vencen pronto. La frecuencia de los
@@ -593,7 +595,7 @@ avisos por correo —al instante o en un resumen diario— se configura en
 | Puede... | Docente sin el perfil de la actividad | Docente con el perfil de la actividad | Perfil responsable/de revisión de la carpeta vinculada | Responsable de calidad / equipo directivo / admin. |
 | --- | :-: | :-: | :-: | :-: |
 | Ver la actividad en «Todas» (visible por defecto a todo el profesorado) | ✅ | ✅ | ✅ | ✅ |
-| Verla en «Mis actividades», el panel principal y el calendario | — | ✅ | según corresponda | ✅ |
+| Verla en «Mis actividades», el Inicio y el calendario | — | ✅ | según corresponda | ✅ |
 | Entregar (con carpeta) / marcar como completada (sin carpeta) | — | ✅ | ✅ | ✅ |
 | Retirar o sustituir su propia entrega, mientras esté pendiente o rechazada | — | ✅ (la propia) | ✅ | ✅ |
 | Deshacer un completado manual | — | ✅ (la propia) | ✅ | ✅ |

@@ -9,7 +9,8 @@ Este manual describe la aplicación en su estado actual y crecerá a la vez que 
 
 ## Quién es quién
 
-- **Docente** — accede a la aplicación con su usuario y consulta el calendario del centro.
+- **Docente** — consulta los documentos y el calendario del centro, entrega lo que se le pide y comunica
+  incidencias. Lo que tiene pendiente está en el **Inicio**.
 - **Responsable de calidad** — coordina el sistema de gestión de la calidad del centro.
 - **Auditor/a interno/a** — realiza las auditorías internas del sistema de gestión de la calidad.
 - **Administración del centro** — configura el centro educativo y tiene acceso completo a sus

@@ -53,12 +53,13 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 <div class="step">
   <span class="num">1</span>
   <div class="text">
-    <p>Desde <strong>Responsabilidades › Catálogo del centro</strong>, añade un elemento raíz (por ejemplo,
-    <strong>Grupo</strong>) con el formulario de la parte inferior de la lista.</p>
-    <p>Toca la flecha del elemento para entrar en él y seguir añadiendo hijos dentro (por ejemplo,
+    <p>Desde <strong>Responsabilidades › Catálogo del centro</strong>, escribe el nombre de la nueva lista
+    (por ejemplo, <strong>Grupo</strong>) y pulsa <strong>Añadir lista</strong>.</p>
+    <p>Toca <strong>Gestionar elementos</strong> para entrar en ella y pulsa <strong>Añadir
+    elemento</strong>; cada elemento puede tener otros dentro (por ejemplo,
     <strong>1º ESO</strong>, y dentro de él, <strong>1º ESO-A</strong> y <strong>1º ESO-B</strong>).
     No hay límite de niveles.</p>
-    <img class="captura-escritorio" src="img/ficha-resp-1-lista.png" alt="Catálogo del centro: lista de listas con el formulario para añadir una raíz">
+    <img class="captura-escritorio" src="img/ficha-resp-1-lista.png" alt="Catálogo del centro: las listas del centro, con el cuadro para añadir otra encima">
   </div>
 </div>
 

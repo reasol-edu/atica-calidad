@@ -78,7 +78,7 @@ que las actividades (ámbar si vence en los próximos 7 días, rojo si ya ha ven
 
 - en **Tus próximos pasos** del Inicio y en **Mis actividades**, junto a las actividades;
 
-![«Tus próximos pasos» del panel principal, con dos tareas de Mejora continua](img/mejora-proximos-pasos.png)
+![«Tus próximos pasos» del Inicio, con dos tareas de Mejora continua](img/mejora-proximos-pasos.png)
 
 - en la **campana** de la cabecera, en su propio apartado;
 
@@ -140,7 +140,7 @@ Si no requiere actuaciones del sistema de calidad (no depende del centro, ya est
 
 ![Análisis de causas con los 5 porqués](img/mejora-analisis.png)
 
-La persona responsable del análisis ve la tarea en su panel principal y en la portada. En la ficha:
+La persona responsable del análisis ve la tarea en su Inicio y en la portada. En la ficha:
 
 1. **Los 5 porqués** (opcional) — preguntarse «¿por qué?» a partir de lo que ha pasado, y otra vez
    sobre cada respuesta, hasta llegar a la causa de fondo. No hace falta llegar a cinco.
@@ -317,8 +317,7 @@ medirlo, desmarca **Se sigue midiendo**.
 
 ![Página de un indicador, con el valor de la evaluación inicial por registrar](img/mejora-indicador-registrar.png)
 
-Cuando termina un periodo, quien registra el indicador tiene la tarea **Registrar** (en el panel
-principal, la campana, el calendario y el recordatorio diario) hasta 15 días después (ajustable en
+Cuando termina un periodo, quien registra el indicador tiene la tarea **Registrar** (en el Inicio, la campana, el calendario y el recordatorio diario) hasta 15 días después (ajustable en
 [Ajustes](#ajustes)); pasado ese plazo, el periodo consta como **Sin dato**. Desde la tarea llega a
 la página del indicador, escribe el **valor** —con coma o con punto— y, si quiere, unas
 **observaciones** sobre de dónde sale el dato. Un valor ya registrado se puede **corregir**.
@@ -413,7 +412,7 @@ después y con el mismo equipo.
 
 ### Preparar la auditoría
 
-Un mes antes de su fecha, el equipo auditor tiene la tarea **Auditoría** en el panel principal, la
+Un mes antes de su fecha, el equipo auditor tiene la tarea **Auditoría** en el Inicio, la
 campana, el calendario y el recordatorio diario. En **Preparar la auditoría** fija la **fecha y la
 hora** —que aparecen en el calendario del equipo y de las personas auditadas— y la **lista de
 comprobación**:

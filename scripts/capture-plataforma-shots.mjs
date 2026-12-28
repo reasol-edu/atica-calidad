@@ -61,6 +61,7 @@ await page.screenshot({ path: `${outDir}/plataforma-docente-editar.png`, fullPag
 
 // ── Global settings: one image per category, as the chapter explains them ───
 await open('/admin/ajustes');
+await page.addStyleTag({ content: '.sticky { position: static !important; }' });   // or the sticky bars cover part of a tall element
 for (const [heading, name] of [
     ['Mantenimiento', 'mantenimiento'],
     ['Curso académico', 'curso'],
@@ -84,7 +85,7 @@ await page.waitForLoadState('networkidle');
 await page.waitForTimeout(300);
 await hideToolbar();
 await page.screenshot({ path: `${outDir}/plataforma-suplantacion.png` });
-await page.locator('form[action="/acceder-como"] button').click();   // leave the impersonation, with the banner's button
+await page.locator('aside form[action="/acceder-como"] button').click();   // leave the impersonation, with the banner's button
 await page.waitForLoadState('networkidle');
 
 // ── Maintenance mode: turned on, seen by an administrator, by a teacher and by a visitor, then off ──

@@ -45,6 +45,7 @@ Una aplicación web para organizar la documentación, los plazos y los responsab
 - **Multi-centro**: un mismo servidor puede alojar varios centros con datos separados.
 - Acceso con usuario y contraseña propios, o mediante autenticación externa (iSéneca), y, si se activa, un segundo paso con un código del móvil.
 - **Instalable como app** en el móvil y con búsqueda desde cualquier pantalla (**⌘K**).
+- **Fácil de empezar**: el Inicio reúne en una lista todo lo pendiente, y **Ayuda** abre el capítulo del manual de cada pantalla.
 - **Accesible y a tu gusto**: tema claro, oscuro o el del dispositivo, con colores que cumplen el nivel **AA de WCAG 2.1**.
 
 ---
@@ -98,7 +99,7 @@ El calendario muestra los días lectivos del curso académico, con los festivos 
 - **Cursos académicos** — crear y activar el curso, y **preparar el nuevo** siguiendo una guía de pasos.
 - **Docentes del centro** — altas manuales o importación desde Séneca.
 - **Días no lectivos** — importables desde el calendario escolar oficial o desde Séneca.
-- **Perfiles** — responsable de calidad y auditor/a interno/a del centro.
+- **Quién hace qué** — los cargos (responsable de calidad y auditor/a interno/a) y los docentes de cada perfil, en una pantalla.
 - **Registro de avisos por correo**, **motivos de rechazo** y **ajustes del centro**.
 
 ---
@@ -175,7 +176,7 @@ Tres formas de buscar según el contexto —global sobre todo el árbol, local d
 - Fecha límite (día y mes, se repite cada curso) y, opcionalmente, una **carpeta** vinculada: entonces se completa **entregando un documento** (mismo flujo de aprobar/rechazar); sin carpeta, se completa a mano. Puede entregarse **rellenando un modelo de documento** en línea.
 - **Una entrega por** materia y evaluación (o departamento y trimestre…): una sola actividad para todo el curso, con las fechas de cada evaluación.
 - **Cola de revisión**, revisión de varias entregas a la vez, **seguimiento** y **recordatorios** a quien no ha entregado, **edición en bloque** e **historial de cambios**.
-- **Mis actividades** resume lo pendiente y lo vencido; el panel principal y el calendario avisan también de los próximos plazos.
+- **Mis actividades** resume lo pendiente y lo vencido; el Inicio y el calendario avisan también de los próximos plazos.
 
 ---
 

@@ -42,8 +42,8 @@ administradores globales pueden gestionar todos los centros desde la sección **
   paleta de comandos **⌘K**). Exportación e importación completa del árbol en JSON.
 - **Responsabilidades** — listas jerárquicas de nombres propias del centro (grupos, departamentos,
   materias…) asociables a perfiles; **perfiles específicos** (tutorías, jefaturas…) que generan
-  un **subperfil** automático por cada elemento de una lista; y una vista transversal para asignar
-  docentes a perfiles. Importación de grupos y materias desde **Séneca** (CSV) con previsualización
+  un **subperfil** automático por cada elemento de una lista; y **Quién hace qué**, que reúne
+  en una pantalla los cargos que dan permisos y los docentes de cada perfil. Importación de grupos y materias desde **Séneca** (CSV) con previsualización
   de altas, bajas y reactivaciones.
 - **Actividades** — plazos y tareas periódicas del sistema de calidad, agrupados en categorías del
   centro, con lista personal (progreso, filtros y buscador), ámbito por perfil o individual, y
@@ -54,13 +54,19 @@ administradores globales pueden gestionar todos los centros desde la sección **
 - **Avisos por correo electrónico** — configurables a nivel global, de centro y personal (documento
   pendiente de revisar, aceptado o rechazado, actividad pendiente), en modo individual o resumen
   diario, con campana de notificaciones en la cabecera.
-- **Panel principal** — resumen de las revisiones y actividades pendientes de cada docente y, para
-  responsable de calidad y administración, de todo el centro.
-- **Administración** — cursos académicos, docentes, perfiles de responsable de calidad y auditor/a
+- **Modelos de documento** — formularios que se rellenan en línea (campos, tablas, cálculos) y se
+  entregan como PDF, con revisiones, aprobación y datos que alimentan los indicadores.
+- **Mejora continua** — incidencias, no conformidades y sus acciones, plan de mejora, indicadores,
+  auditoría interna y revisión por la dirección.
+- **Inicio** — una sola lista con todo lo que cada docente tiene pendiente (actividades, tareas de
+  Mejora continua y documentos por leer) y las revisiones que le tocan; para responsable de calidad y
+  administración, también las de todo el centro.
+- **Ayuda en cada pantalla** — un enlace al capítulo del manual que la explica.
+- **Administración** — cursos académicos, docentes, cargos de responsable de calidad y auditor/a
   interno/a, motor de ajustes (global/centro/personal), registro de avisos y copias de seguridad.
-
-- **Informes** — listado maestro de documentos, revisiones de documentos pendientes y estado de las
-  actividades del curso, en PDF (con el membrete del centro) o en Excel.
+- **Informes** — diez, en PDF (con el membrete del centro) o en Excel: listado maestro, revisiones y
+  acuses de lectura de los documentos, estado y cumplimiento de las actividades, no conformidades, plan
+  de mejora, indicadores, perfiles asignados y datos de los modelos.
 
 Ver [CHANGELOG.md](CHANGELOG.md) para el detalle de cada versión.
 
@@ -98,7 +104,7 @@ Capítulos:
 | Instalación y puesta en marcha | Modos de despliegue y requisitos |
 | Preparar el curso académico | Configurar el centro y el curso académico |
 | Calendario | Navegación, eventos de centro y días no lectivos |
-| Informes | Listado maestro de documentos, revisiones de documentos y estado de las actividades |
+| Informes | Documentos, actividades, mejora continua, perfiles y datos de modelos, en PDF y Excel |
 | Administrar el centro educativo | Referencia de cada sección del hub de centro |
 | Responsabilidades | Catálogo del centro (listas jerárquicas), perfiles específicos con subperfiles e importación desde Séneca |
 | Documentos | Secciones, carpetas, documentos, revisiones y flujo de visto bueno |
@@ -107,6 +113,7 @@ Capítulos:
 | Administrar la plataforma | Administración global, ajustes, correo, copias de seguridad |
 | Permisos de un vistazo | Perfiles y tabla de permisos |
 | Modelos de documento | Documentos con estructura que se rellenan en línea: editor, fórmulas, revisiones y entregas |
+| Anexo: Tutorial de modelos de documento | Crear desde cero una programación, su revisión y el informe del departamento |
 | Anexo: Resolución de problemas | Soluciones a las dudas más habituales |
 | Anexo: Glosario | Términos del manual y de la aplicación |
 | Anexo: Despliegue en Plesk | Instalación en un servidor gestionado con Plesk |
