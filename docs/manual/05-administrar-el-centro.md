@@ -3,8 +3,9 @@
 Todas las secciones de administración de un centro concreto se agrupan bajo **Centro educativo**,
 visible en el menú lateral para el equipo directivo y la administración del centro. Su
 configuración inicial se describe en
-[Preparar el curso académico](02-preparar-el-curso-academico.md); este capítulo recoge lo que falta
-por documentar del resto del hub.
+[Preparar el curso académico](02-preparar-el-curso-academico.md); este capítulo explica el
+registro de avisos por correo, los motivos de rechazo, la integridad de los documentos y cómo
+conviven varios centros en un mismo servidor.
 
 ![Portada de Centro educativo: una tarjeta por cada herramienta (cursos, docentes, días no lectivos, quién hace qué, registro de avisos, motivos de rechazo y ajustes), con un resumen de cada una](img/centro-inicio.png)
 

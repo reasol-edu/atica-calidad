@@ -63,8 +63,9 @@ calendario aparecen, como eventos de día completo:
   todavía no se han abierto), en la fecha de su plazo, con enlace a la actividad;
 - sus **tareas de Mejora continua** que tienen fecha límite.
 
-Es el mismo contenido que «Tus próximos pasos»: lo que se completa o entra en revisión desaparece en
-la siguiente actualización. Un calendario es **por centro**.
+Incluye lo que tienes pendiente en «Tus próximos pasos» y también las actividades cuyo plazo aún no se
+ha abierto, para que puedas verlas venir. Lo que se completa o entra en revisión desaparece en la
+siguiente actualización. Un calendario es **por centro**.
 
 ![Página de suscripción al calendario, con la dirección generada y las instrucciones por aplicación](img/calendario-suscripcion.png)
 

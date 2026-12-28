@@ -108,7 +108,7 @@ El calendario muestra los días lectivos del curso académico, con los festivos 
 
 - **Integridad de los documentos** — cada revisión que entra en vigor queda sellada y encadenada a la anterior: se puede demostrar ante una auditoría que lo aprobado no se ha alterado después. Con un sello de tiempo RFC 3161 opcional.
 - **Verificación en dos pasos** — un código del móvil además de la contraseña: opcional para todos u obligatoria para los administradores.
-- Las dos vienen **desactivadas**: cada centro decide si las usa.
+- Las dos vienen **desactivadas**: la integridad se activa en toda la plataforma o centro a centro; la verificación en dos pasos, en toda la plataforma.
 
 ---
 
@@ -244,7 +244,7 @@ La jefatura ve una fila por módulo, con el **estado de su revisión** (entregad
 
 ## Para auditar y para decidir
 
-Diez informes en **PDF** (con la plantilla de membrete del centro) y en **Excel**:
+Nueve informes en **PDF** (con la plantilla de membrete del centro) y **Excel**, y los **datos de modelos** en **CSV** y Excel:
 
 - **Listado maestro de documentos**, **revisiones de documentos** y **acuses de lectura**.
 - **Estado** y **cumplimiento** de las actividades.
@@ -268,7 +268,7 @@ Diez informes en **PDF** (con la plantilla de membrete del centro) y en **Excel*
 ## Del problema a la eficacia
 
 - **Fichas de incidencia y no conformidad** — cualquier docente comunica una incidencia; el equipo la clasifica, analiza las causas, define **acciones** y verifica su eficacia antes de cerrarla.
-- **Plan de mejora** — todas las acciones, con responsable, plazo y estado.
+- **Plan de mejora** — las acciones preventivas y de mejora del curso, con responsable, plazo y estado; las de cada incidencia están en su ficha.
 - **Indicadores** — con meta, umbral de alerta y **calendarios de medición**; pueden calcularse solos desde los **documentos rellenados**, y un valor fuera de meta propone una acción.
 - **Auditoría interna** — programa del curso, preparación con listas de comprobación, informe y cierre.
 - **Revisión por la dirección** — reúne los datos del curso, se anota la reunión y se registran las decisiones.

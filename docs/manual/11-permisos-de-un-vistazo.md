@@ -6,7 +6,7 @@
 | Acceder a «Documentos» (contenido según perfiles y restricciones — ver [Documentos](07-arbol-documental.md#permisos-de-un-vistazo)) | ✅¹ | ✅ | ✅ | ✅ | ✅ |
 | Ver y completar/entregar sus propias actividades (ver [Actividades](08-actividades.md#permisos-de-un-vistazo)) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Crear o editar categorías y actividades | — | — | ✅ | ✅ | ✅ |
-| Crear y editar [modelos de documento](12-modelos-de-documento.md), y ver «Datos de modelos» | — | — | ✅ | ✅ | ✅ |
+| Crear y editar [modelos de documento](12-modelos-de-documento.md) | — | — | ✅ | ✅ | ✅ |
 | Gestionar Responsabilidades (listas y perfiles específicos) | — | — | ✅ | ✅ | ✅ |
 | Confirmar la lectura de los documentos con [acuse de lectura](07-arbol-documental.md#acuse-de-lectura) de las carpetas que ve | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Ver quién ha leído cada documento (en la carpeta, si la gestiona; o en el informe) | — | ✅ (informe) | ✅ | ✅ | ✅ |
@@ -33,7 +33,7 @@
 | Restablecer la verificación en dos pasos de otro usuario | — | — | — | — | ✅ |
 | Gestionar todos los centros del servidor y el profesorado global | — | — | — | — | ✅ |
 | Bloquear ajustes a nivel global | — | — | — | — | ✅ |
-| Consultar y descargar los [informes](04-informes.md) | — | ✅ | ✅ | ✅ | ✅ |
+| Consultar y descargar los [informes](04-informes.md), incluidos los «Datos de modelos» | — | ✅ | ✅ | ✅ | ✅ |
 | Consultar y exportar el [registro de actividad](10-administrar-la-plataforma.md#registro-de-actividad) (auditoría) | — | — | — | — | ✅ |
 
 ¹ Cualquier docente ve «Documentos», pero solo el contenido no restringido más el que le

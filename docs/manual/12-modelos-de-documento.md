@@ -9,9 +9,6 @@ anterior ya puestos y la entrega guardada como PDF en «Documentos».
 Quien gestiona la calidad (responsable de calidad, equipo directivo o administración del centro)
 define los modelos en **Gestión → Modelos de documento**; el resto del profesorado solo los rellena.
 
-> Este capítulo no lleva capturas de pantalla todavía: se añadirán con el resto del manual en cuanto
-> se regeneren con los datos de demostración.
-
 ## Cómo encaja con lo demás
 
 - Un modelo **es un documento más de los de «Documentos»**: vive en una carpeta, tiene versiones
@@ -684,4 +681,5 @@ pantalla y **exportación completa a CSV y Excel**. Lo ve quien puede ver los de
 | Descargar sus entregas en PDF, Word y OpenDocument | ✅ | ✅ |
 | Crear, editar, duplicar, importar y exportar modelos | — | ✅ |
 | Decidir un paso de aprobación | quien tenga el perfil del paso | ✅ (si gestiona la carpeta) |
-| Consultar «Datos de modelos» y crear indicadores calculados | — | ✅ |
+| Crear indicadores calculados | — | ✅ |
+| Consultar y exportar «Datos de modelos» (también puede el auditor/a interno/a) | — | ✅ |

@@ -101,7 +101,7 @@ correos quedan pendientes de entrega hasta que se arranque.
 ## Sistema de ajustes
 
 Los ajustes de la aplicación tienen hasta tres niveles: **global** (todo el servidor, en
-**Administración → Ajustes**), **de centro** (**Centro educativo → Ajustes del centro**) y, si
+**Administración → Ajustes globales**), **de centro** (**Centro educativo → Ajustes del centro**) y, si
 aplica, **personal** (**Mi perfil → Ajustes**, accesible a cualquier docente desde el menú
 lateral). Un valor de un nivel más específico sobrescribe al de un nivel más general, salvo que
 este último esté **bloqueado**.
@@ -111,7 +111,7 @@ con un botón por categoría que lleva directo a ella, sin recorrer toda la pág
 
 ### Bloqueo de ajustes {#bloqueo-de-ajustes}
 
-Un administrador global puede bloquear un ajuste en **Administración → Ajustes**: el valor
+Un administrador global puede bloquear un ajuste en **Administración → Ajustes globales**: el valor
 bloqueado se aplica entonces a todos los centros (y docentes) sin que puedan sobrescribirlo. Un
 equipo directivo puede, del mismo modo, bloquear un ajuste de su centro para que no lo sobrescriba
 el profesorado, si el ajuste lo permite a nivel de centro.
@@ -310,7 +310,7 @@ seguidos.
 - **Tema de la aplicación** — la combinación de colores de la aplicación:
   **Según el dispositivo** (por defecto: usa la preferencia clara u oscura que tengas en el sistema
   operativo o el navegador y la sigue si la cambias), **Claro** u **Oscuro**. Cada docente elige el suyo
-  en **Mi perfil → Ajustes → Visualización**. El valor **global** (en **Administración → Ajustes**) es el
+  en **Mi perfil → Ajustes → Visualización**. El valor **global** (en **Administración → Ajustes globales**) es el
   que ven quienes no han elegido uno y las pantallas de acceso, que se muestran antes de saber quién
   eres; si se **bloquea**, se aplica a todo el mundo. El tema solo cambia los colores: las capturas del
   manual están en el claro, y los PDF, los correos y las pantallas de error y mantenimiento (que ya

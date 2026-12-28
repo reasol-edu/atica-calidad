@@ -11,6 +11,9 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 - **Dos textos de ayuda usaban nombres antiguos**: la introducción de Mejora continua dice ahora «Inicio», no «panel principal», y la ayuda
   de los plazos de una actividad, «Mis actividades», no «Mis tareas».
+- **El manual y la presentación, corregidos donde no coincidían con la aplicación**: nombres de botones y menús, quién ve «Datos de
+  modelos», qué incluye la suscripción al calendario, las listas de los datos de demostración, los formatos de los informes y dónde se
+  activa la verificación en dos pasos.
 
 ## [2.27.0] - 2026-12-28
 

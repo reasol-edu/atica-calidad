@@ -431,7 +431,7 @@ el selector de ficheros; el navegador no permite abrirlo solo).
 ### Entregas rechazadas {#entregas-rechazadas}
 
 Bajo la fila de una entrega rechazada y aún no sustituida se muestra **quién la rechazó y el
-motivo**, y un formulario **«Subir nueva versión»**. Puede usarlo quien gestiona la entrega y
+motivo**, y un formulario **«Subir nueva revisión»**. Puede usarlo quien gestiona la entrega y
 también la persona que subió la versión rechazada, aunque no tenga permiso de gestión.
 
 ### Cola de revisión {#cola-de-revision}

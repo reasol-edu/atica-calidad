@@ -16,11 +16,11 @@ Eso es lo que gestiona la sección **Responsabilidades**, con dos herramientas:
 
 ## Acceso
 
-**Responsabilidades** aparece en el menú lateral, entre **Centro educativo** y **Administración**,
-para quien tenga alguno de estos papeles en el centro activo: **responsable de calidad**, **equipo
-directivo / administración del centro** o **administración de la plataforma**. El **auditor/a
-interno/a** y el resto del profesorado no la ven — a diferencia de los perfiles fijos (ver
-[Permisos de un vistazo](11-permisos-de-un-vistazo.md)), esta sección sí requiere uno de esos
+**Responsabilidades** aparece en el menú lateral, dentro de **Gestión**, entre **Modelos de
+documento** y **Papelera**, para quien tenga alguno de estos papeles en el centro activo:
+**responsable de calidad**, **equipo directivo / administración del centro** o **administración de la
+plataforma**. El **auditor/a interno/a** y el resto del profesorado no la ven — a diferencia de los
+perfiles fijos (ver [Permisos de un vistazo](11-permisos-de-un-vistazo.md)), esta sección sí requiere uno de esos
 papeles para acceder, no solo para ser gestionada.
 
 ## Catálogo del centro {#catalogo-del-centro}
@@ -29,7 +29,9 @@ El catálogo del centro reúne las **listas** del centro, y cada lista es una je
 profundidad que necesites — no hay límite de niveles. Al hablar de ellas en conjunto, la aplicación
 dice «el catálogo»: «selecciona un elemento del catálogo», «selecciona una lista del catálogo».
 Los ejemplos de este capítulo usan los datos de demostración (el centro «IES Ada Lovelace»), que
-traen cuatro listas. Tres son **planas** —sus elementos cuelgan directamente de la raíz—:
+traen cinco listas. Cuatro son **planas** —sus elementos cuelgan directamente de la raíz—. Estas son
+tres de ellas; la cuarta, «Evaluación», reúne las evaluaciones del curso (1ª, 2ª, Ord., Extr., Final 1
+y Final 2):
 
 ```
 Grupo                 Departamento              Materia
@@ -64,7 +66,7 @@ Enseñanza
 ```
 
 No hay una entidad "Lista" separada de sus elementos: cada elemento raíz (aquí, «Grupo»,
-«Departamento», «Materia» y «Enseñanza») es simplemente un elemento sin padre, y toda la jerarquía
+«Departamento», «Materia», «Evaluación» y «Enseñanza») es simplemente un elemento sin padre, y toda la jerarquía
 que cuelga de él se gestiona igual que el resto. Estas listas son permanentes por centro, igual que
 los perfiles fijos: no se repiten cada curso académico.
 

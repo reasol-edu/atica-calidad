@@ -195,7 +195,7 @@ guardan con el mismo almacén deduplicado que «Documentos».
 
 ![Tablero de fichas por estado](img/mejora-tablero.png)
 
-**Ver todas las fichas**, para quien ve todas, abre el listado con buscador (código, título o
+La pestaña **Fichas**, para quien ve todas, abre el listado con buscador (código, título o
 texto) y filtros por tipo, origen, proceso, año y estado. Se puede ver como **Tabla** o como
 **Tablero**, con una columna por estado. Los filtros quedan en la dirección de la página, así que
 un listado filtrado se puede guardar o compartir como enlace.
@@ -286,9 +286,10 @@ empieza desde una plantilla —**por evaluación** (1.ª, 2.ª, 3.ª, Final 1 y 
 - al quitar un periodo se borran también los valores que tuviera;
 - un calendario que usa algún indicador no se puede eliminar.
 
-Al empezar un curso nuevo sin calendarios, la página ofrece **Copiar del curso anterior**: copia sus
-calendarios con las fechas un año después y da a cada indicador la misma meta, el mismo umbral y el
-calendario copiado. Después solo queda revisar las fechas.
+Al empezar un curso nuevo sin calendarios, la página ofrece copiar los del anterior con un botón que
+lleva su nombre (por ejemplo, **Copiar de 2025-2026**): copia sus calendarios con las
+fechas un año después y da a cada indicador la misma meta, el mismo umbral y el calendario copiado.
+Después solo queda revisar las fechas.
 
 ### Definir un indicador
 
