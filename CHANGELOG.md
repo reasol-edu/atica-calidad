@@ -31,8 +31,6 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Fixed
 
-- **Seguridad de los PDF**: lo que alguien escribe en un documento ya no puede hacer que el servidor abra ficheros propios ni direcciones de red
-  al generar el PDF.
 - **El editor de texto se lee en el tema oscuro**: el texto salía casi del mismo color que el fondo.
 - **Dos textos de ayuda usaban nombres antiguos**: la introducción de Mejora continua dice ahora «Inicio», no «panel principal», y la ayuda
   de los plazos de una actividad, «Mis actividades», no «Mis tareas».
@@ -45,6 +43,15 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 - **Los capítulos de instalación y plataforma, al día**: extensiones de PHP y remisiones en Plesk, la opción de Cloudflare Tunnel del
   instalador, qué copias se pueden restaurar y varios nombres de menús.
 - **Los enlaces de la web del manual se distinguen del texto**: van subrayados, y el de la cabecera se lee sobre la barra verde.
+
+## [2.27.1] - 2026-12-28
+
+Actualización de seguridad: conviene instalarla cuanto antes. No incluye migraciones ni cambios en las pantallas.
+
+### Fixed
+
+- **Seguridad de los PDF**: lo que alguien escribe en la aplicación ya no puede hacer que el servidor abra ficheros propios ni direcciones de
+  red al generar un PDF. Afecta a las versiones anteriores; no hace falta ningún paso manual, solo actualizar.
 
 ## [2.27.0] - 2026-12-28
 
