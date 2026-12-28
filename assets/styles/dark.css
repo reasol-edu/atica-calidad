@@ -123,7 +123,7 @@ html:root[data-theme-applied="dark"] body {
     /* Brand green: tints and text. */
     :where(:root[data-theme-applied="dark"]) :is(.bg-forest-50, .bg-forest-50\/30, .bg-forest-50\/40, .bg-forest-50\/50, .bg-forest-50\/60) { background-color: var(--dk-forest-soft); }
     :where(:root[data-theme-applied="dark"]) :is(.bg-forest-100, .bg-forest-200) { background-color: var(--dk-forest-soft2); }
-    :where(:root[data-theme-applied="dark"]) :is(.border-forest-100, .border-forest-200, .border-forest-300, .ring-forest-100, .ring-forest-200, .divide-forest-100) { border-color: var(--dk-forest-line); }
+    :where(:root[data-theme-applied="dark"]) :is(.border-forest-100, .border-forest-200, .border-forest-300, .ring-forest-100, .ring-forest-200, .divide-forest-100 > *) { border-color: var(--dk-forest-line); }
     :where(:root[data-theme-applied="dark"]) :is(.text-forest-500, .text-forest-600, .text-forest-700) { color: var(--dk-forest-ink); }
     :where(:root[data-theme-applied="dark"]) :is(.text-forest-800, .text-forest-900, .text-forest-950) { color: var(--dk-forest-strong); }
 
@@ -136,7 +136,7 @@ html:root[data-theme-applied="dark"] body {
 
     :where(:root[data-theme-applied="dark"]) :is(.bg-amber-50, .bg-amber-50\/40, .bg-amber-50\/50, .bg-amber-50\/60) { background-color: var(--dk-amber-soft); }
     :where(:root[data-theme-applied="dark"]) :is(.bg-amber-100, .bg-amber-200) { background-color: var(--dk-amber-soft2); }
-    :where(:root[data-theme-applied="dark"]) :is(.border-amber-100, .border-amber-200, .border-amber-300, .divide-amber-100) { border-color: var(--dk-amber-line); }
+    :where(:root[data-theme-applied="dark"]) :is(.border-amber-100, .border-amber-200, .border-amber-300, .divide-amber-100 > *) { border-color: var(--dk-amber-line); }
     :where(:root[data-theme-applied="dark"]) :is(.text-amber-500, .text-amber-600, .text-amber-700) { color: var(--dk-amber-ink); }
     :where(:root[data-theme-applied="dark"]) :is(.text-amber-800, .text-amber-900) { color: var(--dk-amber-strong); }
 

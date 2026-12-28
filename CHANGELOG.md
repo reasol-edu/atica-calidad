@@ -54,6 +54,7 @@ Incluye una migración (un ajuste nuevo, sin cambios en las tablas): se aplica s
 
 ### Fixed
 
+- **En el tema oscuro, las líneas entre los pasos de «Primeros pasos» ya no salen casi blancas.**
 - **Un centro cuyos cursos tienen días no lectivos o eventos ya se puede eliminar.** Fallaba con un mensaje genérico.
 
 ## [2.26.0] - 2026-12-27
