@@ -31,6 +31,7 @@ use App\Model\ProfileAssignmentRow;
 use App\Model\ProfileDuty;
 use App\Service\ActivityDeadlineChecker;
 use App\Service\ActivityObligationFinder;
+use App\Service\DayDetailBuilder;
 use App\Service\ProfileDutyReportBuilder;
 use App\Tests\Integration\RepositoryTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -370,6 +371,59 @@ final class ProfileDutyReportBuilderTest extends RepositoryTestCase
             'Julio 2027'      => 'E',
             'Septiembre 2027' => 'A B C',
         ]];
+    }
+
+    /**
+     * Which end of the year an activity around its start is at is ActivityDeadlineChecker's to say, for the report as for «Mis
+     * actividades» and the calendar: at the end what is over before the day the year starts, at the beginning what is not.
+     *
+     * From January the two lists of the teacher give the next time of what runs across that day, already of the next year: the report stays
+     * in the one it is of, on the date the calendar has it.
+     */
+    #[DataProvider('aroundTheStart')]
+    public function testItIsAtTheSameEndOfTheYearAsInMisActividadesAndTheCalendar(int $day, int $month, int $endDay, int $endMonth, string $expected, bool $across): void
+    {
+        $this->persist($this->activity('Tarea')->setGeneral(true)->setStart($day, $month)->setEnd($endDay, $endMonth));
+        $side = static fn (\DateTimeImmutable $end): string => $end->format('m-d') < '09-15' ? 'end' : 'beginning';
+
+        foreach (['2026-09-15 09:00', '2026-11-10 10:00', '2027-01-10 10:00', '2027-06-10 10:00'] as $now) {
+            self::mockTime($now);
+            self::getContainer()->get('services_resetter')->reset();
+            $this->em->clear();
+            $centre  = $this->em->getRepository(EducationalCentre::class)->find($this->centre->getId());
+            $teacher = $this->em->getRepository(Teacher::class)->find($this->teacher->getId());
+            $year    = $this->em->getRepository(AcademicYear::class)->find($this->year->getId());
+            self::assertNotNull($centre);
+            self::assertNotNull($teacher);
+            self::assertNotNull($year);
+
+            $section = $this->builder()->build($centre, [])[0];
+            self::assertSame([$expected === 'end' ? '2027-09' : '2026-09-15'], array_keys($section->months), $now);
+            $duty = array_values($section->months)[0][0];
+            self::assertNotNull($duty->deadline);
+
+            $mine = self::getContainer()->get(ActivityObligationFinder::class)->forTeacher($teacher, $centre);
+            self::assertCount(1, $mine);
+            self::assertSame([$expected, $expected], [$side($duty->deadline), $side($mine[0]->deadline)], $now);
+            $next = $across && $now > '2027' ? '+1 year' : '+0 days';
+            self::assertEquals([$duty->from?->modify($next), $duty->deadline->modify($next)], [$mine[0]->startsAt, $mine[0]->deadline], $now);
+
+            $calendar = self::getContainer()->get(DayDetailBuilder::class)->build($year, $centre, $teacher, false, $duty->deadline)->activityDeadlines;
+            self::assertCount(1, $calendar);
+            self::assertEquals($duty->deadline, $calendar[0]->endDate, $now);
+        }
+    }
+
+    /** @return iterable<string, array{int, int, int, int, string, bool}> */
+    public static function aroundTheStart(): iterable
+    {
+        yield '1–10 September'          => [1, 9, 10, 9, 'end', false];
+        yield 'on the 14th'             => [14, 9, 14, 9, 'end', false];
+        yield '25 August–5 September'   => [25, 8, 5, 9, 'end', false];
+        yield 'on the 15th'             => [15, 9, 15, 9, 'beginning', false];
+        yield '20–30 September'         => [20, 9, 30, 9, 'beginning', false];
+        yield '1–30 September'          => [1, 9, 30, 9, 'beginning', true];
+        yield '25 August–20 September'  => [25, 8, 20, 9, 'beginning', true];
     }
 
     /** What the centre holds in the first days of September, before its year starts, is not told with what comes after: nor lost. */
