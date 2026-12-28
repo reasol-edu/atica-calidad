@@ -91,6 +91,7 @@ final class WrittenContent
             if ($size !== false && $size[0] > 0 && $size[1] > 0) {
                 $width = min($width, $size[0] * 2.54 / 96, 18 * $size[0] / $size[1]);
             }
+            $image->removeAttribute('alt');
             $image->setAttribute('src', 'data:' . $file['mime'] . ';base64,' . base64_encode($file['content']));
             $image->setAttribute('style', 'width: ' . round($width * 10, 1) . 'mm;');
             $wrapper = $body->ownerDocument?->createElement('div');
@@ -108,6 +109,14 @@ final class WrittenContent
         foreach ($body->querySelectorAll('p') as $paragraph) {
             if (trim($paragraph->textContent ?? '') === '' && $paragraph->querySelector('br') === null) {
                 $paragraph->textContent = "\u{a0}";
+            }
+        }
+
+        // The library splits the HTML at every «<…>», also inside an attribute, where innerHTML leaves them as they are: what a person
+        // wrote in one (a description, an address) must not become a tag.
+        foreach ($body->querySelectorAll('*') as $element) {
+            foreach ($element->attributes as $attribute) {
+                $attribute->value = str_replace(['<', '>'], ['%3C', '%3E'], $attribute->value);
             }
         }
 

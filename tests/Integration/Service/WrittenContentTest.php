@@ -102,6 +102,9 @@ final class WrittenContentTest extends KernelTestCase
         $html = $this->content->forPdf('<img data-image="' . self::IMAGE . '" data-width="50" alt="">', [self::IMAGE => ['mime' => 'image/png', 'content' => $png]], 18.0);
         self::assertStringContainsString('src="data:image/png;base64,', $html);
         self::assertStringContainsString('width: 90mm', $html);
+        $html = $this->content->forPdf('<img data-image="' . self::IMAGE . '" alt="x&gt;&lt;img src=\'http://10.0.0.1/x.png\'&gt;"><p><a href="https://example.test/?a=&lt;b&gt;">x</a></p>', [self::IMAGE => ['mime' => 'image/png', 'content' => $png]], 18.0);
+        self::assertStringNotContainsString('10.0.0.1', $html, 'the library reads tags inside an attribute as tags');
+        self::assertStringNotContainsString('<b>', $html);
         self::assertStringNotContainsString('<img', $this->content->forPdf('<img data-image="' . self::IMAGE . '">', [], 18.0));
     }
 }

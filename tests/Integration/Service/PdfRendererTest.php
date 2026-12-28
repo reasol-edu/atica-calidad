@@ -42,6 +42,27 @@ final class PdfRendererTest extends RepositoryTestCase
         return (new EducationalCentre())->setCode('12345678')->setName('Centro')->setCity('Sevilla');
     }
 
+    /** What somebody types may end up in a PDF: whatever it says, the library reads no file of the server and asks no address for anything. */
+    public function testNothingInTheHtmlMakesItReadAFileOrAnAddress(): void
+    {
+        $css = sys_get_temp_dir() . '/pdf_probe_' . bin2hex(random_bytes(4)) . '.css';
+        $png = substr($css, 0, -4) . '.png';
+        file_put_contents($css, 'p { padding-top: 90mm; }');
+        $picture = imagecreatetruecolor(400, 400);
+        self::assertNotFalse($picture);
+        imagepng($picture, $png);
+        try {
+            foreach (["<p>@import url({$css})</p>", "<link rel='stylesheet' href='{$css}'><p>x</p>", "<img src='{$png}' style='width: 90mm'>", "<img src='file://{$png}' style='width: 90mm'>"] as $html) {
+                self::assertLessThan(40, $this->renderer->heightMm($html, 'P', 15, 15), $html);
+            }
+            $inline = 'data:image/png;base64,' . base64_encode((string) file_get_contents($png));
+            self::assertGreaterThan(80, $this->renderer->heightMm("<img src='{$inline}' style='width: 90mm'>", 'P', 15, 15), 'the pictures inside the HTML are drawn');
+        } finally {
+            unlink($css);
+            unlink($png);
+        }
+    }
+
     public function testRendersAValidPdfWithTheExpectedContentTypeAndFilename(): void
     {
         $centre = $this->centre();
