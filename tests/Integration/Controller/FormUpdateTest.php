@@ -374,4 +374,28 @@ final class FormUpdateTest extends ControllerTestCase
         self::assertSame(0, $service->createMissingDrafts($activity), 'a second run creates nothing');
         self::assertTrue($this->submission()->hasDraft());
     }
+
+    /** The command that creates them (app:create-form-drafts) goes by the dates of each delivery: its element's own, if it has them. */
+    public function testOnlyWhatHasOpenedByItsOwnDatesGetsItsDraft(): void
+    {
+        $activity = $this->em->getRepository(Activity::class)->find($this->activity->getId());
+        $authors  = $this->em->getRepository(SpecificProfile::class)->find($this->authors->getId());
+        self::assertNotNull($activity);
+        self::assertNotNull($authors);
+        $centre = $activity->getCategory()->getEducationalCentre();
+        $list   = (new \App\Entity\ListItem())->setEducationalCentre($centre)->setName('Materia');
+        $opened = (new \App\Entity\ListItem())->setEducationalCentre($centre)->setName('Óptica')->setParent($list)->addProfileAssociation($authors);
+        $later  = (new \App\Entity\ListItem())->setEducationalCentre($centre)->setName('Ondas')->setParent($list)->addProfileAssociation($authors);
+        $today  = new \DateTimeImmutable();
+        $day    = static fn (string $offset): array => [(int) $today->modify($offset)->format('j'), (int) $today->modify($offset)->format('n')];
+        $activity->setListItem($list)->setStart(...$day('+3 days'))->setEnd(...$day('+4 days'))->setFormDraftsForAll(true)
+            ->setDeadlineOverride($opened, ...$day('-1 day'), ...$day('+1 day'));
+        $this->persist($list, $opened, $later);
+
+        (new \Symfony\Component\Console\Tester\CommandTester(self::getContainer()->get(\App\Command\CreateFormDraftsCommand::class)))->execute([]);
+        $found = $this->em->getRepository(\App\Entity\FormSubmission::class)->findBy(['activity' => $activity->getId()]);
+        $keys  = array_map(static fn (\App\Entity\FormSubmission $s): ?string => \App\Model\ActivitySubmissionSlot::leafOf($s->getSlotKey()), $found);
+        self::assertContains($opened->getId()->toRfc4122(), $keys);
+        self::assertNotContains($later->getId()->toRfc4122(), $keys);
+    }
 }

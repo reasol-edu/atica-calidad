@@ -13,7 +13,7 @@
 {% set all_expanded = aid in expandedAllSubmissions or my_slots is empty %}
 {% set slot_to_highlight = this.getSlotToHighlight(activity) %}
 {% set managed_expanded = all_expanded or (slot_to_highlight != '' and (managed_slots|filter(s => s.key == slot_to_highlight)|length) > 0) %}{% set upload_form_id = 'activity-submission-upload-' ~ aid %}
-{% set window = this.getActivityWindow(activity) %}
+{% set window = this.getSubmissionsWindow(activity) %}
 
 <div class="border-t border-gray-100 pt-3 space-y-3">
     {% if window.blocked %}
@@ -104,7 +104,11 @@
        ("N de M entregadas") — so no line per owner saying so. #}
     {% if activity.autoComplete %}
     {% elseif this.hasIndividualCompletionOwner(activity) %}
-        {% include 'components/_activity_completion.html.twig' with {activity: activity, profile: null, list_item: null, teacher_owned: true} %}
+        <div class="flex flex-wrap items-center gap-3">
+            {% for own in this.getMyIndividualCompletions(activity) %}
+                {% include 'components/_activity_completion.html.twig' with {activity: activity, profile: null, list_item: null, leaf: own.leaf, leaf_label: own.label, combination: own.combination, deadline_item: own.deadlineItem, teacher_owned: true} %}
+            {% endfor %}
+        </div>
     {% else %}
         <div class="flex flex-wrap items-center gap-3">
             {% for owner in this.getMyCompletionOwners(activity) %}

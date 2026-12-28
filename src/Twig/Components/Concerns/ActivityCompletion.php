@@ -9,6 +9,7 @@ use App\Entity\ListItem;
 use App\Entity\SpecificProfile;
 use App\Entity\Teacher;
 use App\Model\ActivityDashboardItem;
+use App\Model\ActivitySubmissionSlot;
 use App\Model\ActivityWindow;
 use App\Model\OwnCompletionOutcome;
 use App\Service\ActivityObligationFinder;
@@ -36,6 +37,24 @@ trait ActivityCompletion
         return $this->completion->getMyCompletionOwners($this->teacher(), $activity);
     }
 
+    /**
+     * What the current teacher marks as done on their own: usually one thing (with everything null), one per element or evaluation
+     * when they have dates of their own (ActivityCompletionChecker::getMyOwnedObligations()).
+     *
+     * @return non-empty-list<array{leaf: ?ListItem, label: ?string, combination: string, deadlineItem: ?ListItem}>
+     */
+    public function getMyIndividualCompletions(Activity $activity): array
+    {
+        $own = array_map(static fn (array $o): array => [
+            'leaf'         => $o['leaf'],
+            'label'        => $o['label'],
+            'combination'  => $o['combination'] ?? '',
+            'deadlineItem' => $o['deadlineItem'],
+        ], $this->completion->getMyOwnedObligations($this->teacher(), $activity));
+
+        return $own === [] ? [['leaf' => null, 'label' => null, 'combination' => '', 'deadlineItem' => null]] : $own;
+    }
+
     public function isCompletedFor(Activity $activity, ?SpecificProfile $profile, ?ListItem $listItem, ?Teacher $teacher, ?ListItem $leaf = null, string $combination = ''): bool
     {
         return $this->completion->isCompletedFor($activity, $profile, $listItem, $teacher, $leaf, null, $combination === '' ? null : $combination);
@@ -45,6 +64,50 @@ trait ActivityCompletion
     public function getActivityWindow(Activity $activity, ?ListItem $leaf = null): ActivityWindow
     {
         return $this->windowChecker->for($activity, $this->teacher(), $leaf);
+    }
+
+    /**
+     * The window of the submissions the current teacher sees as theirs, for the notice over them and the button that sends them: the
+     * most open of all, as each row has its own (the dates of its element or evaluation). The activity's when there is none.
+     */
+    public function getSubmissionsWindow(Activity $activity): ActivityWindow
+    {
+        $best = null;
+        $seen = [];
+        foreach ($activity->getListItemDeadlines()->isEmpty() ? [] : $this->getMySlots($activity) as $slot) {
+            $item = $slot->deadlineItem($activity);
+            $id   = $item?->getId()->toRfc4122() ?? '';
+            if (isset($seen[$id])) {
+                continue;
+            }
+            $seen[$id] = true;
+            $window    = $this->getActivityWindow($activity, $item);
+            if ($best === null || [$window->blocked, $window->late] < [$best->blocked, $best->late]) {
+                $best = $window;
+            }
+        }
+
+        return $best ?? $this->getActivityWindow($activity);
+    }
+
+    /** The day the activity opens for somebody — the first of its dates and those of its elements —, while it has not come; else null. */
+    public function getOpeningDate(Activity $activity): ?\DateTimeImmutable
+    {
+        $summary = $this->getDeadlineSummary($activity);
+        $dates   = array_filter([$summary->coversAll ? null : $this->deadline->currentCycleStartDate($activity), $summary->firstStart]);
+        $first   = $dates === [] ? $this->deadline->currentCycleStartDate($activity) : min($dates);
+
+        return \Symfony\Component\Clock\now() < $first ? $first : null;
+    }
+
+    /** The own dates of $slot's element, to say on its row; null when it follows the activity's, or they are said by its period. */
+    public function getSlotDates(Activity $activity, ActivitySubmissionSlot $slot): ?ActivityWindow
+    {
+        $element = $slot->nameListItem;
+
+        return $element !== null && $slot->deadlineItem($activity) === $element && $activity->getDeadlineOverride($element) !== null
+            ? $this->getActivityWindow($activity, $element)
+            : null;
     }
 
     /**

@@ -164,15 +164,12 @@ final class ProfileDutyReportBuilder
         $id    = $activity->getId()->toRfc4122();
         $seen  = [];
         $slots = $this->slots->buildSlotsByRow($activity);
-        // «Mis actividades» gives whoever delivers on their own one task with the dates of the activity, whatever its elements' are
-        // (ActivityCompletionChecker::getMyOwnedObligations()) — unless it has dimensions.
         $individual = $activity->getSubmissionScope() === ActivitySubmissionScope::Individual;
-        $datesOf    = static fn (ActivitySubmissionSlot $slot): ?ListItem => $individual && !$activity->hasDimensions() ? null : $slot->deadlineItem($activity);
         // With dates of their own, each review says which elements or evaluation it is of.
-        $ownDates = \count(array_unique(array_map(fn (ActivitySubmissionSlot $s): string => $this->activityDuty('deliver', $activity, $datesOf($s))->when(), $slots))) > 1;
+        $ownDates = \count(array_unique(array_map(fn (ActivitySubmissionSlot $s): string => $this->activityDuty('deliver', $activity, $s->deadlineItem($activity))->when(), $slots))) > 1;
 
         foreach ($slots as $slot) {
-            $dated  = $datesOf($slot);
+            $dated  = $slot->deadlineItem($activity);
             $detail = $slot->nameListItem !== null
                 ? $slot->displayName
                 : implode(' · ', array_map(static fn (ListItem $value): string => $value->getName(), $slot->combination));

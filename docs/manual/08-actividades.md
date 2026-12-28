@@ -240,7 +240,7 @@ error en una, el bloque sale desplegado.
 | Carpeta | Opcional. Si se elige una, la actividad pasa a tener entregas (ver [Entregas y revisión](#entregas-y-revision)); si se deja vacía, se completa a mano. |
 | Una entrega por cada… | Solo con carpeta. Opcional. Un elemento del [Catálogo del centro](06-responsabilidades.md#catalogo-del-centro) (p. ej. «Materia», o una rama concreta): **cada hoja que cuelga de él** —a cualquier profundidad— es una entrega esperada, con nombre igual a su **ruta bajo el elemento elegido** (p. ej. «Ciencias › Física»; ver *Nombre del documento* abajo para dejar solo «Física»). Si la carpeta tiene un único perfil de subida, todas las hojas cuentan; si tiene varios, solo cuentan las hojas [asociadas](06-responsabilidades.md#asociar-un-elemento-con-un-perfil) (directamente o por heredarlo de su elemento padre) a un elemento de la lista de alguno de ellos —o a ese perfil, si no tiene lista—, que además determina a quién le corresponde. Una hoja con varias asociaciones, o asociada a un elemento intermedio de esa lista, se pide **una vez por cada subperfil** que abarca (p. ej. «FP» abarca «Informática» y «Sanidad»: cada jefatura entrega la suya), siempre que la carpeta acepte subidas de ese subperfil. Si dos perfiles de la carpeta usan la misma lista, los dos la deben. |
 | Y además, por cada… | Solo con carpeta. Hasta tres listas del catálogo por las que se multiplican las entregas (una por materia y evaluación, una por departamento y trimestre…), cuál marca los plazos y si se pide una por cada elemento o una por responsable con todos sus elementos — ver [Una entrega por…](#una-entrega-por). |
-| Plazos por elemento | Aparece al rellenar «Una entrega por cada…»: un plazo propio opcional para cada elemento hoja. Con una lista que marca los plazos en «Y además, por cada…», son las fechas de cada uno de sus elementos (cada evaluación). |
+| Plazos por elemento | Aparece al rellenar «Una entrega por cada…»: un plazo propio opcional para cada elemento hoja (ver [Plazos propios de cada elemento](#plazos-propios-de-cada-elemento)). Con una lista que marca los plazos en «Y además, por cada…», son las fechas de cada uno de sus elementos (cada evaluación). |
 | Nombre del documento de cada entrega | Aparece al rellenar «Una entrega por cada…» y se elige con dos opciones: **La ruta completa** («Ciencias › Física») o **Solo el último nombre** («Física»), más corto. Con la segunda, cada hoja necesita un nombre distinto: si dos se llaman igual (por ejemplo, «Física» en «Ciencias» y en «Letras»), el formulario no deja guardar y dice cuáles. Si la actividad ya tiene entregas, al cambiar la opción se **renombran** con el nuevo criterio para que cada una siga en su fila. Si todas las hojas cuelgan directamente del elemento, las dos opciones dan el mismo nombre y el formulario lo indica. |
 | Los docentes asociados a cada elemento también lo entregan | Casilla que aparece solo con un elemento del catálogo, desmarcada por defecto. Con entrega **Individual**, cada docente asociado entrega su propio documento (ver abajo). Marcada, cada docente [asociado al elemento](06-responsabilidades.md#docentes-asociados) ve su entrega en «Mis actividades» y puede rellenarla y entregarla; quien tenga el perfil asociado al elemento (por ejemplo, la jefatura del departamento) también puede. Ver [Docentes asociados a cada elemento](#docentes-asociados-a-cada-elemento). El resumen del formulario añade, con la casilla marcada, cuántos elementos están «sin docente asociado» («· 3 sin docente asociado»). Duplicar la actividad copia la casilla; la edición en bloque no la toca. |
 | Datos de otras entregas | Solo cuando se entrega rellenando un modelo con [tablas de una fila por entrega de otra actividad](12-modelos-de-documento.md#tablas-de-entregas): de qué actividad salen los datos de cada una (de las que se rellenan con el modelo que pide la tabla). Es obligatorio, y avisa si esa actividad vence después que esta, porque al rellenar puede que todavía falten entregas (con [Una entrega por…](#una-entrega-por), evaluación por evaluación). |
@@ -335,6 +335,17 @@ del departamento de esa materia, y después, si se quiere, jefatura de estudios 
 espera en la cola de revisión de Claudia Núñez y no en la de Pablo Sánchez (Matemáticas), y
 «Sistemas Informáticos», que entregó la propia Claudia, tiene su paso aprobado y espera a jefatura de
 estudios.
+
+### Plazos propios de cada elemento {#plazos-propios-de-cada-elemento}
+
+Si un elemento (una materia, un grupo) tiene su propio plazo, **ese es el que manda** en su entrega: en «Mis actividades», el Inicio, el
+calendario, los recordatorios, la cola de revisión y los informes, y también para saber si se puede entregar o va con retraso. Un elemento
+sin plazo propio sigue el general de la actividad.
+
+Con ámbito **Individual**, quien entrega varios elementos ve una tarea por cada uno, con su plazo. Si ninguno tiene plazo propio, ve una sola
+tarea. En la lista de entregas, el plazo propio aparece debajo del nombre.
+
+Una sola entrega para varios elementos (**Cada elemento**, desmarcada) no sigue el plazo de ninguno, sino el general.
 
 ### Una entrega por… (evaluación, trimestre…) {#una-entrega-por}
 

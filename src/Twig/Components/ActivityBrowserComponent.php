@@ -182,7 +182,7 @@ class ActivityBrowserComponent extends AbstractController
         $this->centre = $centre;
         $this->authorize();
         // Only a well-formed key (or "next"): it ends up compared, never trusted as an id.
-        $this->highlightedSlotKey = $initialSlotKey === 'next' || preg_match('/^[0-9a-f-]{36}(:[0-9a-f-]{0,36}){3}$/', $initialSlotKey) === 1 ? $initialSlotKey : '';
+        $this->highlightedSlotKey = $initialSlotKey === 'next' || preg_match('/^[0-9a-f-]{36}(:[0-9a-f-]{0,36}){3}(:[0-9a-f+-]+)?$/D', $initialSlotKey) === 1 ? $initialSlotKey : '';
 
         if ($initialActivityId !== '') {
             $activity = $this->findActivity($initialActivityId);

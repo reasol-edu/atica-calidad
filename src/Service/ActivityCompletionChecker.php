@@ -232,7 +232,10 @@ final class ActivityCompletionChecker implements ResetInterface
      * With dimensions, one per combination too (`combination`: its ids; `deadlineItem`: the value whose dates it follows). Without,
      * `combination` is null and `deadlineItem` the element, as always.
      *
-     * @return list<array{profile: ?SpecificProfile, listItem: ?ListItem, leaf: ?ListItem, teacher: ?Teacher, label: ?string, key: string, combination: ?string, deadlineItem: ?ListItem}>
+     * Individual is one for everything the teacher delivers, unless an element of theirs has dates of its own: then one per element,
+     * each with its dates (byElementWithDates()). A delivery that gathers several elements belongs to none: it has the general ones.
+     *
+     * @return list<array{profile: ?SpecificProfile, listItem: ?ListItem, leaf: ?ListItem, teacher: ?Teacher, label: ?string, key: string, combination: ?string, deadlineItem: ?ListItem, slotKey?: string}>
      */
     public function getMyOwnedObligations(Teacher $teacher, Activity $activity): array
     {
@@ -250,7 +253,7 @@ final class ActivityCompletionChecker implements ResetInterface
                 return [];
             }
             if ($activity->getDimensions() === []) {
-                return [['profile' => null, 'listItem' => null, 'leaf' => null, 'teacher' => $teacher, 'label' => null, 'key' => '', 'combination' => null, 'deadlineItem' => null]];
+                return $this->byElementWithDates($teacher, $activity, $slots) ?? [['profile' => null, 'listItem' => null, 'leaf' => null, 'teacher' => $teacher, 'label' => null, 'key' => '', 'combination' => null, 'deadlineItem' => null]];
             }
 
             // With «Una entrega por», each combination (the 1ª, the 2ª…) is an obligation of its own, with its own dates.
@@ -289,6 +292,40 @@ final class ActivityCompletionChecker implements ResetInterface
     }
 
     /**
+     * What $teacher delivers on their own, one obligation per element, when any of those elements has dates of its own; null when none
+     * has, and all of it is due on the activity's.
+     *
+     * @param  non-empty-array<ActivitySubmissionSlot> $slots theirs
+     * @return non-empty-list<array{profile: null, listItem: null, leaf: ListItem, teacher: Teacher, label: string, key: string, combination: null, deadlineItem: ListItem, slotKey: string}>|null
+     */
+    private function byElementWithDates(Teacher $teacher, Activity $activity, array $slots): ?array
+    {
+        $hasDates  = false;
+        $byElement = [];
+        foreach ($slots as $slot) {
+            $element = $slot->nameListItem;
+            if ($element === null) {
+                return null;
+            }
+            $hasDates = $hasDates || $activity->getDeadlineOverride($element) !== null;
+            $id       = $element->getId()->toRfc4122();
+            $byElement[$id] ??= [
+                'profile'      => null,
+                'listItem'     => null,
+                'leaf'         => $element,
+                'teacher'      => $teacher,
+                'label'        => $slot->displayName,
+                'key'          => $id,
+                'combination'  => null,
+                'deadlineItem' => $element,
+                'slotKey'      => $slot->key(),
+            ];
+        }
+
+        return $hasDates ? array_values($byElement) : null;
+    }
+
+    /**
      * Whether the owner has completed the occurrence of $activity that $reference belongs to
      * ("now" if null — the calendar passes the day it's showing, which may be in another
      * academic year). $leaf narrows a ByProfile owner down to one specific leaf of a list-backed
@@ -310,7 +347,32 @@ final class ActivityCompletionChecker implements ResetInterface
             return true;
         }
 
-        return $this->findCompletion($activity, $teacher, $profile, $listItem, $leaf, $this->cycleKey($activity, $this->deadlineItemOf($activity, $leaf, $combination), $reference), $combination) !== null;
+        $cycleYear = $this->cycleKey($activity, $this->deadlineItemOf($activity, $leaf, $combination), $reference);
+
+        return $this->findCompletion($activity, $teacher, $profile, $listItem, $leaf, $cycleYear, $combination) !== null
+            || ($teacher !== null && $leaf === null && $combination === null && $this->completionsOfEveryElement($teacher, $activity, $cycleYear) !== []);
+    }
+
+    /**
+     * What $teacher marked element by element, while these had dates of their own (byElementWithDates()), when it covers all they
+     * deliver: without those dates any more it is a single obligation, and it is done. Empty when something is missing.
+     *
+     * @return list<ActivityCompletion>
+     */
+    private function completionsOfEveryElement(Teacher $teacher, Activity $activity, int $cycleYear): array
+    {
+        $done = array_values(array_filter(
+            $this->completionsOf($activity, $cycleYear),
+            static fn (ActivityCompletion $c): bool => $c->getLeafListItem() !== null && $c->getProfile() === null && $c->combinationKey() === ''
+                && $c->getTeacher()?->getId()->equals($teacher->getId()) === true,
+        ));
+        if ($done === []) {
+            return [];
+        }
+        $elements = array_map(static fn (ActivityCompletion $c): ?string => $c->getLeafListItem()?->getId()->toRfc4122(), $done);
+        $slots    = $this->getMyOwnedSlots($teacher, $activity);
+
+        return $slots !== [] && array_all($slots, static fn (ActivitySubmissionSlot $s): bool => in_array($s->nameListItem?->getId()->toRfc4122(), $elements, true)) ? $done : [];
     }
 
     /**
@@ -371,12 +433,7 @@ final class ActivityCompletionChecker implements ResetInterface
      */
     private function findCompletion(Activity $activity, ?Teacher $teacher, ?SpecificProfile $profile, ?ListItem $listItem, ?ListItem $leaf, int $cycleYear, ?string $combination = null): ?ActivityCompletion
     {
-        $key = self::occurrenceKey($activity, $cycleYear);
-        if (!isset($this->occurrenceMemo[$key])) {
-            $this->loadOccurrences([[$activity, $cycleYear]]);
-        }
-
-        foreach ($this->occurrenceMemo[$key] as $completion) {
+        foreach ($this->completionsOf($activity, $cycleYear) as $completion) {
             $completionLeaf = $completion->getLeafListItem();
             if (
                 $completion->getTeacher()?->getId()->toRfc4122() === $teacher?->getId()->toRfc4122()
@@ -393,6 +450,17 @@ final class ActivityCompletionChecker implements ResetInterface
         }
 
         return null;
+    }
+
+    /** @return list<ActivityCompletion> everybody's in one occurrence */
+    private function completionsOf(Activity $activity, int $cycleYear): array
+    {
+        $key = self::occurrenceKey($activity, $cycleYear);
+        if (!isset($this->occurrenceMemo[$key])) {
+            $this->loadOccurrences([[$activity, $cycleYear]]);
+        }
+
+        return $this->occurrenceMemo[$key];
     }
 
     private function cycleKey(Activity $activity, ?ListItem $leaf = null, ?\DateTimeImmutable $reference = null): int
@@ -436,14 +504,18 @@ final class ActivityCompletionChecker implements ResetInterface
             return false;
         }
 
-        $completion = $this->findCompletion($activity, $targetTeacher, $profile, $listItem, $leaf, $this->cycleKey($activity, $this->deadlineItemOf($activity, $leaf, $combination)), $combination);
-        if ($completion === null) {
-            return false;
+        $cycleYear  = $this->cycleKey($activity, $this->deadlineItemOf($activity, $leaf, $combination));
+        $completion = $this->findCompletion($activity, $targetTeacher, $profile, $listItem, $leaf, $cycleYear, $combination);
+        $removed    = match (true) {
+            $completion !== null                                                  => [$completion],
+            $targetTeacher !== null && $leaf === null && $combination === null => $this->completionsOfEveryElement($targetTeacher, $activity, $cycleYear),
+            default                                                               => [],
+        };
+        foreach ($removed as $one) {
+            $this->em->remove($one);
         }
 
-        $this->em->remove($completion);
-
-        return true;
+        return $removed !== [];
     }
 
     /**

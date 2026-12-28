@@ -391,12 +391,12 @@ trait ActivitySubmissions
             return ['current' => [], 'older' => []];
         }
 
-        $cycle   = $this->deadline->currentCycleKey($activity);
         $current = [];
         $older   = [];
         foreach ($this->revisions->findPendingReviewByFolder($folder) as $revision) {
             $year = $revision->getDocument()->getActivityCycleYear();
-            if ($year === $cycle) {
+            $item = $activity->getListItemDeadlines()->isEmpty() ? null : $this->submissionSlots->findDeadlineItemForDocument($activity, $revision->getDocument());
+            if ($year === $this->deadline->currentCycleKey($activity, $item)) {
                 $current[] = $revision;
             } else {
                 $older[] = ['revision' => $revision, 'year' => $year === null ? null : ActivityDeadlineChecker::academicYearLabel($year)];

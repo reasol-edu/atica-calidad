@@ -31,6 +31,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Changed
 
+- **En las entregas individuales manda el plazo propio de cada elemento**: hasta ahora se podía entregar en esas fechas, pero «Mis actividades»,
+  el calendario y los recordatorios mostraban el plazo general. Ahora cada elemento es una tarea con su plazo. **Al actualizar pueden cambiar
+  algunos plazos visibles y aparecer varias tareas donde había una.** Lo ya entregado o completado no cambia.
+- **La cola de revisión, el informe de cumplimiento y los borradores automáticos usan el plazo de cada entrega**, también en las entregas por
+  perfil y con listas que marcan los plazos. El porcentaje «en plazo» de otros cursos puede cambiar.
 - **Presentación nueva, más corta**: 16 diapositivas que cuentan un caso de principio a fin, con capturas que se leen proyectadas, y un anexo
   técnico para quien configura la aplicación o mantiene el servidor.
 - **El PDF del manual sigue el mismo orden que la web**: el tutorial de modelos va detrás de «Modelos de documento».

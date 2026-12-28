@@ -232,7 +232,7 @@ final class ProfileDutyReportBuilderTest extends RepositoryTestCase
         self::assertSame(['2027-02' => ['deliver|Memoria||01/02/2027 – 28/02/2027']], $this->report()['Orientación']);
     }
 
-    /** With the dates «Mis actividades» gives: the activity's, though an element has its own. */
+    /** With the dates «Mis actividades» gives: the element's own. */
     public function testAnIndividualDeliveryHasTheDatesOfMisActividades(): void
     {
         $subjects = (new ListItem())->setEducationalCentre($this->centre)->setName('Materia');
@@ -242,14 +242,14 @@ final class ProfileDutyReportBuilderTest extends RepositoryTestCase
         $activity->setDeadlineOverride($optics, 1, 2, 15, 2);
         $this->persist($subjects, $optics, $folder, $activity, new SpecificProfileAssignment($this->head, $this->physics, $this->teacher));
 
-        self::assertSame(['2027-02' => ['deliver|Memoria|Óptica|01/02/2027 – 28/02/2027']], $this->report()['Jefatura Física']);
+        self::assertSame(['2027-02' => ['deliver|Memoria|Óptica|01/02/2027 – 15/02/2027']], $this->report()['Jefatura Física']);
 
         $teacher = $this->em->getRepository(Teacher::class)->find($this->teacher->getId());
         $centre  = $this->em->getRepository(EducationalCentre::class)->find($this->centre->getId());
         self::assertNotNull($teacher);
         self::assertNotNull($centre);
         $own = self::getContainer()->get(ActivityObligationFinder::class)->forTeacher($teacher, $centre);
-        self::assertSame(['28/02/2027'], array_map(static fn (\App\Model\ActivityDashboardItem $i): string => $i->deadline->format('d/m/Y'), $own));
+        self::assertSame(['15/02/2027'], array_map(static fn (\App\Model\ActivityDashboardItem $i): string => $i->deadline->format('d/m/Y'), $own));
     }
 
     public function testFoldersDocumentsActionsAndEvents(): void

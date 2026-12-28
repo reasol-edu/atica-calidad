@@ -63,6 +63,7 @@ final class FormSubmissionService
         private readonly LoggerInterface $errors,
         private readonly FormDeliveredRows $deliveredRows,
         private readonly \App\Service\ActivitySlots $activitySlots,
+        private readonly \App\Service\ActivityDeadlineChecker $deadlines,
     ) {}
 
     /**
@@ -131,9 +132,11 @@ final class FormSubmissionService
      * waiting when the period opens. In one go: the model in force and what each cycle already has are read once (not per slot), and
      * the drafts are written in batches.
      *
+     * @param bool $onlyOpened leave out what has not opened yet, by the dates of each delivery (its element's or evaluation's own)
+     *
      * @return int how many drafts were created
      */
-    public function createMissingDrafts(Activity $activity): int
+    public function createMissingDrafts(Activity $activity, bool $onlyOpened = false): int
     {
         $force = $this->revisionInForce($activity);
         if ($force === null) {
@@ -143,6 +146,9 @@ final class FormSubmissionService
         $existing = []; // slot keys that already have a form, by cycle
         $created  = 0;
         foreach ($this->slots->buildSlots($activity) as $slot) {
+            if ($onlyOpened && !$this->deadlines->hasStarted($activity, $slot->deadlineItem($activity))) {
+                continue;
+            }
             $cycle = $this->slots->cycleKeyFor($activity, $slot);
             if (!isset($existing[$cycle])) {
                 $existing[$cycle] = [];

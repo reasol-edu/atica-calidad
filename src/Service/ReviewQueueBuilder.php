@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\Activity;
+use App\Entity\Document;
 use App\Entity\DocumentRevision;
 use App\Entity\DocumentRevisionCheck;
 use App\Entity\EducationalCentre;
+use App\Entity\ListItem;
 use App\Entity\Teacher;
 use App\Model\ReviewQueueItem;
 use Symfony\Component\Clock\ClockInterface;
@@ -29,6 +32,7 @@ class ReviewQueueBuilder
         private readonly PendingReviewFinder $pending,
         private readonly DocumentTreeAccessChecker $access,
         private readonly ActivityDeadlineChecker $deadline,
+        private readonly ActivityLeafResolver $leaves,
         private readonly ClockInterface $clock,
     ) {}
 
@@ -58,7 +62,7 @@ class ReviewQueueBuilder
     private function item(DocumentRevision $revision, \DateTimeImmutable $today, ?DocumentRevisionCheck $check): ReviewQueueItem
     {
         $activity    = $revision->getDocument()->getFolder()->getActivity();
-        $deadline    = $activity === null ? null : $this->deadline->currentCycleEndDate($activity);
+        $deadline    = $activity === null ? null : $this->deadline->currentCycleEndDate($activity, $this->datesOf($activity, $revision->getDocument()));
         $daysTo      = $deadline === null ? null : (int) $today->diff($deadline->setTime(0, 0))->format('%r%a');
         $waitingDays = max(0, (int) $revision->getRevisedAt()->setTime(0, 0)->diff($today)->format('%r%a'));
 
@@ -75,5 +79,11 @@ class ReviewQueueBuilder
             $daysTo,
             $check,
         );
+    }
+
+    /** The element whose dates the delivery follows; not looked for when the activity only has its own. */
+    private function datesOf(Activity $activity, Document $document): ?ListItem
+    {
+        return $activity->getListItemDeadlines()->isEmpty() ? null : $this->leaves->findDeadlineItemForDocument($activity, $document);
     }
 }

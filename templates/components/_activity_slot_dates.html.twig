@@ -1,0 +1,5 @@
+{# The dates of a delivery whose element has its own («Plazos por elemento»): the activity's, above, are not its. Expects: activity, slot. #}
+{% set own_dates = this.getSlotDates(activity, slot) %}
+{% if own_dates %}
+    <span class="block text-xs text-gray-500" data-testid="slot-dates">{{ 'submission.own_dates'|trans({'%start%': own_dates.startDate|date('d/m'), '%end%': own_dates.endDate|date('d/m')}, 'activity_content') }}</span>
+{% endif %}

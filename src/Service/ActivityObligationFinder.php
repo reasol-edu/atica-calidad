@@ -170,9 +170,9 @@ final class ActivityObligationFinder implements ResetInterface
     /**
      * The submission row to land on for an obligation still to do with files: its own slot key for
      * a by-profile owner (profile : subprofile : element : nobody [: combination]), "next" for an individual one,
-     * who may have several rows. '' for anything that needs no file from them.
+     * who may have several rows (its own when it is of one element). '' for anything that needs no file from them.
      *
-     * @param array{profile: ?\App\Entity\SpecificProfile, listItem: ?\App\Entity\ListItem, leaf: ?\App\Entity\ListItem, teacher: ?Teacher, label: ?string, key: string, combination?: ?string, deadlineItem?: ?\App\Entity\ListItem} $owner
+     * @param array{profile: ?\App\Entity\SpecificProfile, listItem: ?\App\Entity\ListItem, leaf: ?\App\Entity\ListItem, teacher: ?Teacher, label: ?string, key: string, combination?: ?string, deadlineItem?: ?\App\Entity\ListItem, slotKey?: string} $owner
      * @param bool $toDo whether the obligation still needs something from the teacher (the calendar passes "not completed")
      */
     public static function slotKeyFor(Activity $activity, array $owner, bool $toDo): string
@@ -181,7 +181,7 @@ final class ActivityObligationFinder implements ResetInterface
             return '';
         }
         if ($owner['profile'] === null) {
-            return 'next';
+            return $owner['slotKey'] ?? 'next';
         }
 
         $parts = [

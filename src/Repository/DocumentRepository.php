@@ -64,19 +64,22 @@ class DocumentRepository extends ServiceEntityRepository
     /**
      * Every submission (document stamped with a cycle) of the centre's activities in the given
      * cycles, as light rows: its activity, cycle, when it was first uploaded and whether it has an
-     * accepted revision — what the compliance report counts, without loading entities (or blobs).
+     * accepted revision, with the slot it was delivered for and its element (whose dates it follows) — what the compliance report
+     * counts, without loading entities (or blobs).
      *
      * @param list<int> $cycleYears
      *
-     * @return list<array{activityId: string, cycleYear: int, uploadedAt: \DateTimeImmutable, accepted: bool}>
+     * @return list<array{activityId: string, cycleYear: int, uploadedAt: \DateTimeImmutable, accepted: bool, element: ?string, slot: ?string}>
      */
     public function findSubmissionFiguresByCentreAndCycles(EducationalCentre $centre, array $cycleYears): array
     {
-        /** @var list<array{activityId: \Symfony\Component\Uid\Uuid, cycleYear: int, uploadedAt: \DateTimeImmutable, accepted: mixed}> $rows */
+        /** @var list<array{activityId: \Symfony\Component\Uid\Uuid, cycleYear: int, uploadedAt: \DateTimeImmutable, accepted: mixed, element: ?\Symfony\Component\Uid\Uuid, slot: ?\Symfony\Component\Uid\Uuid}> $rows */
         $rows = $this->createQueryBuilder('d')
-            ->select('a.id AS activityId', 'd.activityCycleYear AS cycleYear', 'd.uploadedAt AS uploadedAt', 'CASE WHEN d.activeRevision IS NULL THEN 0 ELSE 1 END AS accepted')
+            ->select('a.id AS activityId', 'd.activityCycleYear AS cycleYear', 'd.uploadedAt AS uploadedAt', 'CASE WHEN d.activeRevision IS NULL THEN 0 ELSE 1 END AS accepted', 'e.id AS element', 's.id AS slot')
             ->join('d.folder', 'f')
             ->join('f.activity', 'a')
+            ->leftJoin('d.activitySlot', 's')
+            ->leftJoin('s.element', 'e')
             ->join('a.category', 'cat')
             ->where('cat.educationalCentre = :centre')
             ->andWhere('d.activityCycleYear IN (:cycles)')
@@ -90,6 +93,8 @@ class DocumentRepository extends ServiceEntityRepository
             'cycleYear'  => (int) $r['cycleYear'],
             'uploadedAt' => $r['uploadedAt'],
             'accepted'   => (bool) $r['accepted'],
+            'element'    => $r['element']?->toRfc4122(),
+            'slot'       => $r['slot']?->toRfc4122(),
         ], $rows);
     }
 

@@ -14,6 +14,8 @@
 <div class="flex items-center gap-2">
     {% if not teacher_owned %}
         <span class="text-xs text-gray-500">{{ profile.name }}{{ list_item ? ' ' ~ list_item.name : '' }}{{ leaf or combination != '' ? ' · ' ~ leaf_label : '' }}:</span>
+    {% elseif leaf or combination != '' %}
+        <span class="text-xs text-gray-500">{{ leaf_label }}:</span>
     {% endif %}
     {% if not completed and not activity.autoComplete and window.blocked %}
         <span class="inline-flex items-center gap-1 text-xs italic text-gray-400">

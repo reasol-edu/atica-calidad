@@ -118,7 +118,7 @@ Cómo se han cumplido las [actividades](08-actividades.md) en un curso, con posi
 **compararlo con otro curso**: entregas esperadas, aceptadas y entregadas en plazo, por actividad.
 Se puede ver en pantalla y descargar en **PDF** o **Excel**. Para cursos pasados, lo «esperado» es
 una aproximación (las entregas de hoy si la actividad tiene carpeta, o los docentes del curso de
-ese año si es manual) y «en plazo» se mide frente al plazo general de la actividad.
+ese año si es manual) y «en plazo» se mide frente al plazo de cada entrega: el de su elemento o evaluación, si lo tiene, o el general.
 
 ![Informe «Cumplimiento de las actividades» en pantalla: selectores de curso y de curso con el que comparar, resumen del curso («se ha hecho 6 de 201») y una fila por actividad con lo esperado, lo hecho y los porcentajes](img/informes-cumplimiento.png)
 

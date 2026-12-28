@@ -59,11 +59,11 @@
                             {% if own.status.value != 'completed' %}<span>{{ activity_status.detail(own) }}</span>{% endif %}
                         </p>
                     {% endif %}
-                    {% set activity_window = this.getActivityWindow(activity) %}
-                    {% if activity_window.notStarted and (own is null or own.status.value != 'upcoming') %}
+                    {% set opening = this.getOpeningDate(activity) %}
+                    {% if opening and (own is null or own.status.value != 'upcoming') %}
                         <p class="flex items-center gap-1 text-xs text-amber-600">
                             {{ ux_icon('heroicons:calendar-days', {class: 'h-3.5 w-3.5 shrink-0'}) }}
-                            {{ 'activity.opens_on'|trans({'%date%': activity_window.startDate|date('d/m/Y')}, 'activity_content') }}
+                            {{ 'activity.opens_on'|trans({'%date%': opening|date('d/m/Y')}, 'activity_content') }}
                         </p>
                     {% endif %}
                     {% set progress = has_submissions ? this.getSubmissionProgress(activity) : null %}
@@ -86,7 +86,7 @@
                         </div>
                     {% endif %}
                     {% if expanded %}
-                    {% if this.canRemindPending(activity) and not activity_window.notStarted %}
+                    {% if this.canRemindPending(activity) and not opening %}
                         <form method="post" action="{{ path('app_activity_remind_pending', {activityId: aid}) }}"
                               class="js-confirm-form"
                               data-confirm="{{ 'remind_pending.hint'|trans({}, 'activity_content')|e('html_attr') }}"

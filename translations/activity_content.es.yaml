@@ -148,6 +148,7 @@ submission.error.before_start: 'Todavía no se pueden hacer entregas: el plazo a
 submission.error.after_end: 'El plazo para hacer entregas ha terminado.'
 submission.window.before_start: 'Esta actividad no admite entregas hasta el %date%.'
 submission.window.after_end: 'El plazo para hacer entregas terminó el %date%.'
+submission.own_dates: 'Plazo: del %start% al %end%'
 submission.window.late: 'Fuera de plazo: las entregas hasta el %date% se registran con retraso.'
 submission.window.bypass_note: 'Tu perfil te permite entregar aunque esté fuera de plazo.'
 

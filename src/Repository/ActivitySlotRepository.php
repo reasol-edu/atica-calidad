@@ -74,4 +74,37 @@ class ActivitySlotRepository extends ServiceEntityRepository
             ->getQuery()
             ->getScalarResult());
     }
+
+    /**
+     * Of the slots of the centre's activities with a dimension with dates in the given cycles, the value of it each one names («1ª»):
+     * whose dates it follows, by slot id.
+     *
+     * @param list<int> $cycleYears
+     *
+     * @return array<string, string>
+     */
+    public function findDatedValues(\App\Entity\EducationalCentre $centre, array $cycleYears): array
+    {
+        /** @var list<array{slot: \Symfony\Component\Uid\Uuid, value: \Symfony\Component\Uid\Uuid}> $rows */
+        $rows = $this->createQueryBuilder('s')
+            ->select('s.id AS slot', 'i.id AS value')
+            ->join('s.activity', 'a')
+            ->join('a.category', 'cat')
+            ->join('s.values', 'v')
+            ->join('v.listItem', 'i')
+            ->join('a.dimensions', 'd', 'WITH', 'd.position = v.position AND d.dated = true')
+            ->where('cat.educationalCentre = :centre')
+            ->andWhere('s.cycleYear IN (:cycles)')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->setParameter('cycles', $cycleYears)
+            ->getQuery()
+            ->getArrayResult();
+
+        $values = [];
+        foreach ($rows as $row) {
+            $values[$row['slot']->toRfc4122()] = $row['value']->toRfc4122();
+        }
+
+        return $values;
+    }
 }

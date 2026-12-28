@@ -12,6 +12,7 @@ use App\Model\ActivityCycleFigures;
 use App\Repository\AcademicYearRepository;
 use App\Repository\ActivityCompletionRepository;
 use App\Repository\ActivityRepository;
+use App\Repository\ActivitySlotRepository;
 use App\Repository\DocumentRepository;
 use Symfony\Component\Clock\ClockInterface;
 
@@ -33,6 +34,7 @@ final class ActivityComplianceReportBuilder
         private readonly ActivityRepository $activities,
         private readonly ActivityCompletionRepository $completions,
         private readonly DocumentRepository $documents,
+        private readonly ActivitySlotRepository $slots,
         private readonly AcademicYearRepository $academicYears,
         private readonly ActivitySubmissionProgressCalculator $progress,
         private readonly ActivityDeadlineChecker $deadline,
@@ -80,7 +82,8 @@ final class ActivityComplianceReportBuilder
         foreach ($this->documents->findSubmissionFiguresByCentreAndCycles($centre, $cycles) as $d) {
             $docsBy[$d['activityId']][$d['cycleYear']][] = $d;
         }
-        $doneBy = [];
+        $datedValues = $this->slots->findDatedValues($centre, $cycles);
+        $doneBy      = [];
         foreach ($this->completions->findDatesByCentreAndCycles($centre, $cycles) as $c) {
             $doneBy[$c['activityId']][$c['cycleYear']][] = $c['completedAt'];
         }
@@ -100,6 +103,7 @@ final class ActivityComplianceReportBuilder
                 $expected ?? $teachersByCycle[$key],
                 $docsBy[$id][$key] ?? [],
                 $doneBy[$id][$key] ?? [],
+                $datedValues,
             );
 
             $rows[] = new ActivityComplianceRow(
@@ -115,13 +119,20 @@ final class ActivityComplianceReportBuilder
     }
 
     /**
-     * @param list<array{activityId: string, cycleYear: int, uploadedAt: \DateTimeImmutable, accepted: bool}> $documents
-     * @param list<\DateTimeImmutable>                                                                         $completions
+     * @param list<array{activityId: string, cycleYear: int, uploadedAt: \DateTimeImmutable, accepted: bool, element: ?string, slot: ?string}> $documents
+     * @param list<\DateTimeImmutable> $completions
+     * @param array<string, string>    $datedValues the value with dates each slot names, by slot id
      */
-    private function figures(Activity $activity, int $cycle, int $expected, array $documents, array $completions): ActivityCycleFigures
+    private function figures(Activity $activity, int $cycle, int $expected, array $documents, array $completions, array $datedValues): ActivityCycleFigures
     {
         // Any date inside the academic year does to find that year's occurrence of the activity.
-        $deadline = $this->deadline->cycleEndDateNear($activity, new \DateTimeImmutable($cycle . '-12-01'))->setTime(23, 59, 59);
+        $within   = new \DateTimeImmutable($cycle . '-12-01');
+        $deadline = $this->deadline->cycleEndDateNear($activity, $within);
+        // The elements (or evaluations) with dates of their own: what was delivered for them is on time by those.
+        $own = [];
+        foreach ($documents === [] ? [] : $activity->getListItemDeadlines() as $override) {
+            $own[$override->getListItem()->getId()->toRfc4122()] = $this->deadline->cycleEndDateNear($activity, $within, $override->getListItem());
+        }
 
         if ($activity->requiresSubmissions()) {
             $accepted = array_filter($documents, static fn (array $d): bool => $d['accepted']);
@@ -130,7 +141,7 @@ final class ActivityComplianceReportBuilder
                 $expected,
                 \count($documents),
                 \count($accepted),
-                \count(array_filter($documents, static fn (array $d): bool => $d['uploadedAt'] <= $deadline)),
+                \count(array_filter($documents, static fn (array $d): bool => $d['uploadedAt'] <= ($own[$datedValues[$d['slot'] ?? ''] ?? $d['element'] ?? ''] ?? $deadline))),
             );
         }
 

@@ -51,23 +51,20 @@ class OwnCompletionManager
         }
 
         if ($profile === null) {
-            if ($listItem !== null || $leaf !== null || !$this->completion->hasIndividualCompletionOwner($activity)
+            if ($listItem !== null || !$this->completion->hasIndividualCompletionOwner($activity)
                 || !$this->completion->isApplicableToTeacher($teacher, $activity)) {
                 throw new AccessDeniedException();
             }
-            if ($combination === '') {
-                // With «Una entrega por» every obligation has its combination: a completion without one would be read by nobody.
-                if ($activity->getDimensions() !== []) {
-                    throw new AccessDeniedException();
+            // With «Una entrega por», or elements with dates of their own, there is one for each: one of those the teacher really owes.
+            $wanted = $combination === '' ? null : $combination;
+            $owed   = $this->completion->getMyOwnedObligations($teacher, $activity);
+            foreach ($owed as $obligation) {
+                if ($obligation['combination'] === $wanted && $obligation['leaf'] === $leaf) {
+                    return [null, null, $leaf, $wanted];
                 }
-
-                return [null, null, null, null];
             }
-            // Individual, with «Una entrega por»: one of the combinations the teacher really owes.
-            foreach ($this->completion->getMyOwnedObligations($teacher, $activity) as $obligation) {
-                if ($obligation['combination'] === $combination) {
-                    return [null, null, null, $combination];
-                }
+            if ($owed === [] && $leaf === null && $wanted === null && $activity->getDimensions() === []) {
+                return [null, null, null, null];
             }
 
             throw new AccessDeniedException();

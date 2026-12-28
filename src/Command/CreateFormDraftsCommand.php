@@ -6,7 +6,6 @@ namespace App\Command;
 
 use App\Repository\ActivityRepository;
 use App\Repository\EducationalCentreRepository;
-use App\Service\ActivityDeadlineChecker;
 use App\Service\Form\FormSubmissionService;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -25,7 +24,6 @@ class CreateFormDraftsCommand extends Command
     public function __construct(
         private readonly EducationalCentreRepository $centres,
         private readonly ActivityRepository $activities,
-        private readonly ActivityDeadlineChecker $deadlines,
         private readonly FormSubmissionService $forms,
         private readonly TranslatorInterface $translator,
     ) {
@@ -43,8 +41,8 @@ class CreateFormDraftsCommand extends Command
         $created = 0;
         foreach ($this->centres->findAll() as $centre) {
             foreach ($this->activities->findAllByCentre($centre, true) as $activity) {
-                if ($activity->isForm() && $activity->isFormDraftsForAll() && $this->deadlines->hasStarted($activity)) {
-                    $created += $this->forms->createMissingDrafts($activity);
+                if ($activity->isForm() && $activity->isFormDraftsForAll()) {
+                    $created += $this->forms->createMissingDrafts($activity, true);
                 }
             }
         }
