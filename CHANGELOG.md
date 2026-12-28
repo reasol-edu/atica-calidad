@@ -16,6 +16,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Changed
 
+- **Presentación nueva, más corta**: 15 diapositivas que cuentan un caso de principio a fin, con capturas que se leen proyectadas, y un anexo
+  técnico para quien configura la aplicación o mantiene el servidor.
 - **El PDF del manual sigue el mismo orden que la web**: el tutorial de modelos va detrás de «Modelos de documento».
 
 ### Fixed

@@ -1,27 +1,21 @@
 # Presentación de ÁTICA Calidad
 
-Presentación de ÁTICA Calidad, escrita en [Marp](https://marp.app) (Markdown → diapositivas): qué es,
-quién es quién y un recorrido por lo que hace (centro, Responsabilidades, Documentos,
-actividades, modelos de documento, informes, mejora continua y administración de la plataforma).
+Presentación de ÁTICA Calidad, escrita en [Marp](https://marp.app) (Markdown → diapositivas), en dos partes:
+
+- **La presentación** (15 diapositivas), para contar la aplicación a un claustro o a un equipo directivo: el problema, qué ve
+  cada persona al entrar, una historia de principio a fin (se pide una programación, se rellena, se aprueba y alimenta el
+  informe), la mejora continua y por dónde empezar.
+- **El anexo técnico**, para quien la configura o mantiene el servidor.
+
+Una idea por diapositiva; lo que solo interese a quien administra va al anexo, y el detalle, al manual.
 Se actualiza cuando cambian las funciones o las pantallas (ver `skills/release.md`).
 
 ## Ficheros
 
 - `atica-calidad.md` — fuente de las diapositivas (Marp).
-- `img/` — capturas incrustadas en la presentación, cada una en su propia diapositiva (clase
-  `captura`). Son copias de capturas del manual (`docs/manual/img/`), así que se actualizan al
-  [regenerar las del manual](../manual/README.md#regenerar-las-capturas):
-
-  | Imagen | Es la del manual |
-  |---|---|
-  | `arbol-documental.png` | `arbol-carpeta-contenido.png` |
-  | `actividades.png` | `actividades-mias.png` |
-  | `informes.png` | `informes-indice.png`, recortada a 1360×900 (`magick … -crop 1360x900+0+0`) |
-  | `modelos.png` | `tutorial-revision-rellenar.png` |
-  | `informe-departamento.png` | `tutorial-informe-rellenar.png` |
-  | `mejora-continua.png` | `mejora-tablero.png` |
-  | `plataforma.png` | `plataforma-panel.png` |
-  | `tema-oscuro.png` | `tema-oscuro.png` |
+- `img/` — capturas, cada una en una diapositiva de clase `captura`. No son las del manual: muestran solo la parte de la
+  pantalla de la que se habla, para que se lea proyectada. Las genera `scripts/capture-slides-shots.mjs` (su cabecera dice qué
+  datos de demostración necesita).
 
 ## Generar el PDF
 
