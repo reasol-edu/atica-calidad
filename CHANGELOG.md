@@ -16,6 +16,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
   de ejemplo, «Definición de proceso». No son modelos de documento: no tienen campos ni reúnen datos.
 - **Revisado por**: al enviar un documento redactado se puede pedir a otra persona que lo mire antes. Hasta que lo confirma o lo devuelve, nadie
   puede aprobarlo.
+- **Motivos propios al devolver un documento redactado**: hablan del texto («Falta un apartado»), no de un fichero. Si el centro tiene su
+  propia lista de motivos, se sigue usando esa.
 - **Campos nuevos para el encabezado y el pie**: `{preparado_por}`, `{revisado_por}`, `{fecha_revisado}` y `{aprobado_por}`. Los encabezados
   que ya tenga cada centro no cambian.
 - **Guías rápidas por perfil**: una página para docente, responsable de calidad, equipo directivo y auditoría interna, al principio del

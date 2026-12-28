@@ -11,6 +11,7 @@ use App\Entity\Teacher;
 use App\Model\ReviewQueueItem;
 use App\Repository\DocumentRevisionCheckRepository;
 use App\Repository\DocumentRevisionRepository;
+use App\Repository\WrittenRevisionRepository;
 use App\Security\Voter\FolderVoter;
 use App\Service\DocumentRevisionReviewer;
 use App\Service\RejectionReasonProvider;
@@ -65,6 +66,7 @@ class ReviewQueueComponent extends AbstractController
         private readonly RevisionCheckService $checking,
         private readonly TranslatorInterface $translator,
         private readonly RejectionReasonProvider $reasonProvider,
+        private readonly WrittenRevisionRepository $written,
     ) {}
 
     /**
@@ -154,13 +156,16 @@ class ReviewQueueComponent extends AbstractController
     }
 
     /**
-     * The centre's ready-made rejection reasons (its own, or the standard set), picked with one click.
+     * The ready-made reasons for the revision being rejected: the centre's own, or the standard set for a file or for a document
+     * written in the application. Picked with one click.
      *
      * @return list<string>
      */
     public function getReasons(): array
     {
-        return $this->reasonProvider->forCentre($this->centre);
+        $revision = $this->rejectingId === '' ? null : $this->revisions->find($this->rejectingId);
+
+        return $this->reasonProvider->forCentre($this->centre, $revision !== null && $this->written->findByRevision($revision) !== null);
     }
 
     /** Fills the rejection comment with one of the ready-made reasons, by its place in the list (added after what's typed already). */

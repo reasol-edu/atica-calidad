@@ -50,6 +50,10 @@ documento incompleto, versión incorrecta, falta la firma, fichero ilegible, no 
 actividad). Dejar el cuadro vacío o pulsar **Restablecer los estándar** vuelve a ellos. El cambio solo
 afecta a los motivos que se ofrecen: los rechazos ya hechos conservan el texto con el que se hicieron.
 
+Los documentos [redactados en la aplicación](07-arbol-documental.md#redactar-un-documento) tienen otros motivos estándar, pensados para un
+texto: falta un apartado, datos sin actualizar, necesita más detalle, errores de redacción, código o nombre incorrectos, no coincide con lo
+que se hace en el centro. Si el centro guarda su propia lista, esa se ofrece en todos los casos.
+
 ## Integridad de los documentos {#integridad-de-los-documentos}
 
 > **Es opcional.** Sirve para demostrar ante una auditoría externa que lo aprobado no se ha tocado

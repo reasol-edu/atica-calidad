@@ -154,6 +154,9 @@ final class ReviewQueueComponentTest extends ControllerTestCase
         $this->em->clear();
         self::assertTrue($this->em->find(DocumentRevision::class, $revisions['Reciente']->getId())?->isPendingReview(), 'no reason, no rejection');
 
+        /** @var \App\Twig\Components\ReviewQueueComponent $instance */
+        $instance = $component->component();
+        self::assertSame('El formato del fichero no es válido', $instance->getReasons()[0], 'an uploaded file keeps the usual ones');
         $component->call('useReason', ['index' => 1]);
         $component->call('confirmReject');
 

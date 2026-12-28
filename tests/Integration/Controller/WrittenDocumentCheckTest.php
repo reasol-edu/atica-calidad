@@ -13,6 +13,7 @@ use App\Entity\DocumentSection;
 use App\Entity\EducationalCentre;
 use App\Entity\Folder;
 use App\Entity\PersonName;
+use App\Entity\RejectionReason;
 use App\Entity\SettingDefinition;
 use App\Entity\SettingType;
 use App\Entity\SpecificProfile;
@@ -31,6 +32,7 @@ use App\Service\PendingReviewFinder;
 use App\Service\Writing\RevisionCheckService;
 use App\Service\Writing\WritingException;
 use App\Tests\Integration\ControllerTestCase;
+use App\Twig\Components\ReviewQueueComponent;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
@@ -148,6 +150,33 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         $this->loginAs($this->now($this->author), $this->centreNow());
         $this->client->request('POST', "/arbol-documental/redactar/{$id}/editar", ['_token' => $this->csrfToken('write_edit_' . $id)]);
         self::assertResponseRedirects("/arbol-documental/redactar/{$id}");
+    }
+
+    public function testTheReadyMadeReasonsSpeakOfATextNotOfAFileUnlessTheCentreHasItsOwn(): void
+    {
+        $id = $this->send($this->checker);
+        self::assertSame('Falta un apartado', $this->reasonsFor($this->checker, $id)[0]);
+
+        $this->queueAction($this->checker, 'confirmCheck', $id);
+        $reasons = $this->reasonsFor($this->approver, $id);
+        self::assertCount(6, $reasons);
+        self::assertSame('Falta un apartado', $reasons[0], 'whoever approves it gets them too');
+
+        $this->persist(new RejectionReason($this->centreNow(), 'Falta el sello del centro', 0));
+        self::assertSame(['Falta el sello del centro'], $this->reasonsFor($this->approver, $id));
+    }
+
+    /** @return list<string> the reasons offered to $person when they open the rejection of the document's last revision */
+    private function reasonsFor(Teacher $person, string $id): array
+    {
+        $this->loginAs($this->now($person), $this->centreNow());
+        $component = $this->createLiveComponent('ReviewQueueComponent', ['centre' => $this->centreNow()], $this->client);
+        $component->call('startReject', ['id' => $this->revision($id)->getId()->toRfc4122()]);
+        $instance = $component->component();
+        self::assertInstanceOf(ReviewQueueComponent::class, $instance);
+        self::assertStringContainsString($instance->getReasons()[0], (string) $component->render());
+
+        return $instance->getReasons();
     }
 
     public function testOnlyThePersonAskedMayConfirm(): void
