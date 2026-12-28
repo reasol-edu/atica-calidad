@@ -38,12 +38,13 @@ Reusable accounts: `admin` (platform), `direccion` (management), `calidad` (qual
 
 ## Project stage
 
-This is an early, deliberately minimal scaffold, reused and adapted from a
-sibling project (GestConv+) rather than built from scratch. Most sections are
-thin skeletons today — expect to build actual QMS features on top of this base,
-not to find them already implemented. If something seems unfinished or empty
-(e.g. `Informes`), that's expected, not a bug to silently "fix" by inventing
-content.
+This is a **mature application**, released often (see `CHANGELOG.md`): documents and their
+approval flow, activities and deliveries, responsibilities, fillable document models, calendar, audits,
+nonconformities and improvement, indicators, reports, search and backups are all built and covered by tests.
+It started as a scaffold adapted from a sibling project (GestConv+); some comments still mention it.
+
+Before building something, look for what already does it. Don't assume that a section is empty or that a test is
+missing without checking.
 
 Other reference files in the repo root: `CONTRIBUTING.md` (commits, issues),
 `CHANGELOG.md` (change history), `docs/manual/` (end-user documentation, not

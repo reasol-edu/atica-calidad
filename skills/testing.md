@@ -40,13 +40,12 @@ free function `Symfony\Component\Clock\now()`.
 - `tests/Integration/` — tests that boot the kernel (`ControllerTestCase`,
   `WebTestCase`), hit the real database via Doctrine, and cover
   Controller/Command/Component/EventSubscriber/MessageHandler/Repository/Security.
-- `tests/Unit/` — pure tests without a kernel, with manual stubs/mocks. Doesn't
-  exist yet in this repo — create it under `tests/Unit/` the same way, mirroring
-  `src/`, when the first pure unit test is needed.
+- `tests/Unit/` — pure tests without a kernel, with manual stubs/mocks, mirroring
+  `src/`. It also holds the guards that read the source (`HardcodedTextTest`,
+  `TranslationFilesTest`, `TranslatableReasonsTest`…).
 
-There are no actual test cases in the repository yet, only the shared harness
-(`ControllerTestCase`, `RepositoryTestCase`) inherited from the base scaffold —
-this project is at an early stage.
+Both have broad coverage: look for the existing test of the class you are changing
+and extend it before creating a new one.
 
 ### `ControllerTestCase` (`tests/Integration/ControllerTestCase.php`)
 

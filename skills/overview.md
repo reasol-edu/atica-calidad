@@ -10,12 +10,10 @@ responsible roles, at secondary school, high school, and vocational training
 centres. It is **multi-tenant**: a single server hosts several centres with
 completely separate data.
 
-The project is at an early, deliberately minimal stage: it was scaffolded from a
-sibling project (GestConv+, a school coexistence-management app) reusing its
-generic infrastructure (auth, multi-tenant model, settings engine, PDF rendering)
-while stripping everything specific to that other domain. Most sections are thin
-skeletons today (e.g. **Informes** is an empty placeholder) — expect to build
-actual QMS features on top of this base rather than finding them already done.
+The application is mature. It was scaffolded from a sibling project (GestConv+, a school
+coexistence-management app), whose generic infrastructure it still shares (auth, multi-tenant model, settings
+engine, PDF rendering); the quality management features were built on top. Look for what already exists before
+adding something new.
 
 Depending on the area you're touching, also consult:
 
@@ -31,8 +29,8 @@ Depending on the area you're touching, also consult:
   Symfony Messenger (async queues), Symfony Clock, Symfony Security (voters).
 - **Frontend**: Symfony UX (Live Components, Autocomplete, Icons) + Stimulus, Tailwind CSS
   via `symfonycasts/tailwind-bundle`, native Asset Mapper (no external bundler).
-- **PDF**: mPDF, with per-centre configurable header/footer templates — infrastructure
-  is in place, but no report actually renders one yet (see `Informes`).
+- **PDF**: mPDF, with per-centre configurable header/footer templates (`PdfRenderer`): the reports of
+  **Informes**, the audits, the management review and the document models use it.
 - **Deployment**: FrankenPHP (Docker or self-contained native binary).
 - PSR-4 autoload: `App\` → `src/`, `App\Tests\` → `tests/`.
 
