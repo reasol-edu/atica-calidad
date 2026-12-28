@@ -14,6 +14,7 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 - **El manual y la presentación, corregidos donde no coincidían con la aplicación**: nombres de botones y menús, quién ve «Datos de
   modelos», qué incluye la suscripción al calendario, las listas de los datos de demostración, los formatos de los informes y dónde se
   activa la verificación en dos pasos.
+- **Los enlaces de la web del manual se distinguen del texto**: van subrayados, y el de la cabecera se lee sobre la barra verde.
 
 ## [2.27.0] - 2026-12-28
 

@@ -51,6 +51,20 @@ strong { color: var(--nx-accent); }
 
 a { color: var(--nx-accent-dark); }
 
+/* Web: los enlaces del texto van subrayados (el color solo no los distingue) y los de la cabecera y el
+   pie heredan el blanco de su barra. El PDF no usa estas clases. */
+.md-typeset a:not(.headerlink):not(.md-button) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+
+.md-typeset a:not(.headerlink):not(.md-button):hover { text-decoration-thickness: 2px; }
+
+.md-header a,
+.md-footer a,
+.md-nav__source a { color: inherit; }
+
 /* ----- Tablas ----- */
 table {
   border-collapse: collapse;
