@@ -23,7 +23,7 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 - **Campos nuevos para el encabezado y el pie**: `{preparado_por}`, `{revisado_por}`, `{fecha_revisado}`, `{aprobado_por}` y
   `{fecha_aprobacion_entrega}`. En una entrega, esta última es la fecha en que se aprobó la entrega; `{fecha_aprobacion}` sigue siendo la del modelo.
   Los encabezados que ya tenga cada centro no cambian.
-- **Informe «Responsabilidades por perfil»**: qué le toca a cada perfil durante el curso, mes a mes, en pantalla, PDF y Excel. Los meses
+- **Informe «Responsabilidades por perfil»**: qué le toca a cada perfil durante el curso activo, mes a mes, en pantalla, PDF y Excel. Los meses
   empiezan en el inicio del curso de los ajustes. Se eligen los perfiles y, si se quiere, se indica quién tiene cada uno.
 - **Capítulo «El ciclo de vida de un documento»**: qué tipo de documento conviene en cada caso, y una comparación de cómo nace, quién lo aprueba y
   cómo se retira.

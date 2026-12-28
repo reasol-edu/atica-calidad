@@ -67,8 +67,9 @@ final class MeasurementCalendarTemplates
     /** The calendar year the academic year starts in: the first four-digit number in its name, or else this one's. */
     public static function firstYear(AcademicYear $year, \DateTimeImmutable $today): int
     {
-        if (preg_match('/\b(\d{4})\b/', $year->getName(), $m) === 1) {
-            return (int) $m[1];
+        $named = $year->getFirstYear();
+        if ($named !== null) {
+            return $named;
         }
 
         $current = (int) $today->format('Y');

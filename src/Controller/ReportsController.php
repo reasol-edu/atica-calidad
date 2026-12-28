@@ -334,6 +334,7 @@ class ReportsController extends AbstractController
             'all'      => $keys === null,
             'people'   => $people,
             'sections' => $sections,
+            'course'   => $this->profileDuties->courseName($centre),
         ]);
     }
 
@@ -347,15 +348,16 @@ class ReportsController extends AbstractController
             // Nothing picked (or nothing of this centre): back to where it is picked.
             return $this->redirectToRoute('app_reports_profile_duties', ['centreId' => $centreId]);
         }
+        $course = $this->profileDuties->courseName($centre);
 
         if ($_format === 'pdf') {
             // Printed on the letterhead of the other report of profiles: the templates are configured per report type.
-            return $this->pdfResponse('reports/pdf/profile_duties.html.twig', 'profile_assignments', 'profile_duties', $centre, ['sections' => $sections, 'people' => $people]);
+            return $this->pdfResponse('reports/pdf/profile_duties.html.twig', 'profile_assignments', 'profile_duties', $centre, ['sections' => $sections, 'people' => $people, 'course' => $course]);
         }
 
-        $headers = array_map(fn (string $key): string => $this->t('profile_duties.col.' . $key), ['profile', 'subprofile', 'month', 'kind', 'what', 'detail', 'when', 'place', ...($people ? ['people'] : [])]);
+        $headers = array_map(fn (string $key): string => $this->t('profile_duties.col.' . $key), ['course', 'profile', 'subprofile', 'month', 'kind', 'what', 'detail', 'when', 'place', ...($people ? ['people'] : [])]);
 
-        return $this->xlsx->createResponse($this->filename('profile_duties', 'xlsx'), $headers, $this->profileDutyCells($sections, $people));
+        return $this->xlsx->createResponse($this->filename('profile_duties', 'xlsx'), $headers, $this->profileDutyCells($sections, $people, $course));
     }
 
     /** @return array{0: list<string>|null, 1: bool} the picked keys (null for all) and whether to say who has each profile */
@@ -383,12 +385,12 @@ class ReportsController extends AbstractController
      *
      * @return \Generator<list<string|null>>
      */
-    private function profileDutyCells(array $sections, bool $people): \Generator
+    private function profileDutyCells(array $sections, bool $people, string $course): \Generator
     {
         foreach ($sections as $section) {
             $row    = $section->row;
             $who    = $people ? [$row === null ? null : ($row->teachers === [] ? $this->t('profile_duties.nobody') : implode('; ', array_map(static fn (Teacher $t): string => $t->getName()->getLastName() . ', ' . $t->getName()->getFirstName(), $row->teachers)))] : [];
-            $whose  = [$row === null ? $this->t('profile_duties.everybody') : $row->profile->getName(), $row?->listItem?->getName()];
+            $whose  = [$course, $row === null ? $this->t('profile_duties.everybody') : $row->profile->getName(), $row?->listItem?->getName()];
             $cells  = fn (ProfileDuty $duty, string $month): array => [...$whose, $month, $this->t('profile_duties.kind.' . $duty->kind), $duty->title, $duty->detail, $duty->when(), $duty->place, ...$who];
             foreach ($section->months as $month => $duties) {
                 foreach ($duties as $duty) {

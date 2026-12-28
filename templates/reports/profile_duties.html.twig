@@ -30,6 +30,7 @@
                 {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4'}) }}
             </div>
             <h1 class="text-2xl font-bold text-gray-900">{{ 'profile_duties.title'|trans({}, 'reports') }}</h1>
+            <p class="mt-1 text-sm font-medium text-gray-700">{{ 'profile_duties.course'|trans({'%course%': course}, 'reports') }}</p>
             <p class="mt-1 max-w-3xl text-sm text-gray-500">{{ 'profile_duties.intro'|trans({}, 'reports') }}</p>
         </div>
         {% if sections is not empty %}

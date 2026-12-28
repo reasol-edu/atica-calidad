@@ -58,6 +58,12 @@ class AcademicYear
         return $this->name;
     }
 
+    /** The calendar year it starts in, by its name: the first number of four digits («2026-2027» → 2026). Null when it has none. */
+    public function getFirstYear(): ?int
+    {
+        return preg_match('/\b(\d{4})\b/', $this->name, $m) === 1 ? (int) $m[1] : null;
+    }
+
     public function setName(string $name): static
     {
         $this->name = $name;

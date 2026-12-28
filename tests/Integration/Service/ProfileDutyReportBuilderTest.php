@@ -320,6 +320,7 @@ final class ProfileDutyReportBuilderTest extends RepositoryTestCase
     #[DataProvider('courseStarts')]
     public function testTheMonthsStartWithTheYearOfTheCentre(string $start, array $days, array $months): void
     {
+        $this->year->setName($start === '01-01' ? '2027' : '2026-2027');
         // The setting of the platform is another: the centre's own rules.
         $definition = (new SettingDefinition())->setKey(ActivityDeadlineChecker::START_DATE_SETTING)->setType(SettingType::DayMonth)->setDefaultValue('03-01')->setGlobalScope(true)->setCentreScope(true);
         $this->persist($definition, (new CentreSettingValue())->setDefinition($definition)->setCentre($this->centre)->setValue($start));
@@ -424,6 +425,61 @@ final class ProfileDutyReportBuilderTest extends RepositoryTestCase
         yield '20–30 September'         => [20, 9, 30, 9, 'beginning', false];
         yield '1–30 September'          => [1, 9, 30, 9, 'beginning', true];
         yield '25 August–20 September'  => [25, 8, 20, 9, 'beginning', true];
+    }
+
+    /**
+     * The report is of the active year, whatever the day: the new one before it starts, the old one until another is active. With no
+     * year in its name, or none active, of the one the day falls in.
+     *
+     * @param list<string> $expected
+     */
+    #[DataProvider('activeYears')]
+    public function testItIsOfTheActiveYear(?string $active, string $now, string $name, array $expected): void
+    {
+        $this->persist($this->activity('Tarea')->setGeneral(true));
+        $folder = $this->folder('Actas');
+        $folder->addResponsibleProfile($this->plain);
+        $this->persist($folder);
+        $this->document($folder, 'Plan')->setNextReviewAt(new \DateTimeImmutable('2027-06-10'));
+        $this->persist((new SchoolEvent())->setAcademicYear($this->year)->setDate(new \DateTimeImmutable('2027-05-05'))->setStartTime(new \DateTimeImmutable('10:00'))->setEndTime(new \DateTimeImmutable('11:00'))->setName('Evento')->setGeneral(true));
+        // The other year of the centre, with an event of its own that is only told when that year is the active one.
+        $other = (new AcademicYear())->setEducationalCentre($this->centre)->setName('2025-2026');
+        $this->persist($other, (new SchoolEvent())->setAcademicYear($other)->setDate(new \DateTimeImmutable('2026-05-05'))->setStartTime(new \DateTimeImmutable('10:00'))->setEndTime(new \DateTimeImmutable('11:00'))->setName('Evento')->setGeneral(true));
+        if ($active !== null && $active !== '2025-2026') {
+            $this->year->setName($active);
+        }
+        $this->centre->setActiveAcademicYear($active === null ? null : ($active === '2025-2026' ? $other : $this->year));
+        $this->em->flush();
+        self::mockTime($now);
+        self::getContainer()->get('services_resetter')->reset();
+        $this->em->clear();
+        $centre = $this->em->getRepository(EducationalCentre::class)->find($this->centre->getId());
+        self::assertNotNull($centre);
+
+        $found = [];
+        foreach ($this->builder()->build($centre, $this->builder()->rowsFor($centre, null)) as $section) {
+            foreach ($section->months as $month => $duties) {
+                foreach ($duties as $duty) {
+                    $found[] = $month . ' ' . $duty->title;
+                }
+            }
+        }
+        sort($found);
+        self::assertSame($expected, $found);
+        self::assertSame($name, $this->builder()->courseName($centre));
+    }
+
+    /** @return iterable<string, array{?string, string, string, list<string>}> */
+    public static function activeYears(): iterable
+    {
+        $new = ['2027-02 Tarea', '2027-05 Evento', '2027-06 Plan'];
+        yield 'the new one, before it starts'      => ['2026-2027', '2026-09-05 10:00', '2026-2027', $new];
+        yield 'the old one, still active after it' => ['2025-2026', '2026-09-20 10:00', '2025-2026', ['2026-02 Tarea', '2026-05 Evento']];
+        yield 'the year inside another text'       => ['Curso 2026/27', '2026-09-05 10:00', 'Curso 2026/27', $new];
+        yield 'no year in the name, after'         => ['Curso actual', '2026-09-20 10:00', 'Curso actual', $new];
+        yield 'no year in the name, before'        => ['Curso actual', '2026-09-05 10:00', 'Curso actual', ['2026-02 Tarea', '2027-05 Evento']];
+        yield 'none active, before'                => [null, '2026-09-05 10:00', '2025-2026', ['2026-02 Tarea']];
+        yield 'none active, after'                 => [null, '2026-09-20 10:00', '2026-2027', ['2027-02 Tarea', '2027-06 Plan']];
     }
 
     /** What the centre holds in the first days of September, before its year starts, is not told with what comes after: nor lost. */

@@ -31,6 +31,10 @@ el pie con la fecha y la paginación.
 Qué le toca a cada perfil durante el curso. Sirve para dar a cada persona, al empezar, la hoja de lo que tendrá que hacer. Dice qué hay
 que hacer y cuándo, no si está hecho.
 
+Es siempre del **curso activo** del centro, cuyo nombre aparece bajo el título. Para sacarlo antes del primer claustro, basta con activar
+el curso nuevo. Hasta el día de [inicio del curso académico](10-administrar-la-plataforma.md#curso-academico), **Mis actividades** muestra
+todavía el curso que acaba, así que esos días puede no coincidir con el informe.
+
 ![Pantalla del informe con «Secretario/a» y «Tutor/a 1º ESO A» elegidos: por cada uno, quién lo tiene y sus responsabilidades por meses](img/informes-responsabilidades-perfil.png)
 
 1. En la tarjeta del informe, pulsa **Elegir perfiles**.
@@ -43,8 +47,7 @@ De cada perfil aparecen:
 
 - **Mes a mes**, según cuándo vence: las actividades y entregas; la revisión y la aprobación de entregas, con el plazo de la entrega; los documentos con
   [próxima revisión](07-arbol-documental.md#renombrar-mover-y-eliminar-documentos) en sus carpetas; las acciones de mejora; los indicadores
-  que debe registrar, y los eventos del calendario. Los meses empiezan en el
-  [inicio del curso académico](10-administrar-la-plataforma.md#curso-academico) que tenga el centro. Si el curso no empieza el día 1, ese mes
+  que debe registrar, y los eventos del calendario. Los meses empiezan en el inicio del curso académico que tenga el centro. Si el curso no empieza el día 1, ese mes
   sale en dos partes: con el inicio el 15 de septiembre, «Septiembre 2026, desde el día 15» abre la lista y «Septiembre 2027, hasta el
   día 14» la cierra.
 - **Durante todo el curso**: las carpetas de las que es responsable, donde sube documentos o que aprueba, y los documentos con

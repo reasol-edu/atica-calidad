@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\AcademicYear;
 use App\Entity\Activity;
 use App\Entity\EducationalCentre;
 use App\Entity\ListItem;
@@ -125,6 +126,24 @@ final class ActivityDeadlineChecker implements ResetInterface
     {
         $start = $this->academicYearStart($centre);
         [$from] = self::cycleOf($start->month, $start->day, $start->month, $start->day, $start, $this->clock->now());
+
+        return [$from, $from->modify('+1 year -1 day')];
+    }
+
+    /**
+     * First and last day of an academic year of the centre: the calendar year in its name, from the day of the centre's setting. The one
+     * today falls in (currentCourse()) for a name with no year in it, or no academic year at all.
+     *
+     * @return array{\DateTimeImmutable, \DateTimeImmutable}
+     */
+    public function courseOf(EducationalCentre $centre, ?AcademicYear $year): array
+    {
+        $first = $year?->getFirstYear();
+        if ($first === null) {
+            return $this->currentCourse($centre);
+        }
+        $start = $this->academicYearStart($centre);
+        $from  = self::startOf($start->month, $start->day, $first);
 
         return [$from, $from->modify('+1 year -1 day')];
     }

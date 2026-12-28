@@ -36,6 +36,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * indicators, events); then what lasts the whole year (folders, documents to read). What everybody has to do comes once, in a section of
  * its own.
  *
+ * The academic year is the active one of the centre, whatever the day: a new one, once active, is told before it starts. Until then the
+ * teachers' own lists, which go by the date, are still in the one that ends.
+ *
  * A section is always of what a person can hold: a plain profile or a subprofile. A whole profile or an intermediate element stands for
  * the subprofiles under it, and what is asked of them is asked of each (DocumentTreeAccessChecker::coversRow()).
  *
@@ -54,7 +57,7 @@ final class ProfileDutyReportBuilder
     /** @var list<ProfileAssignmentRow> the rows of the report being built */
     private array $rows = [];
 
-    /** First day of the academic year reported (ActivityDeadlineChecker::currentCourse()). */
+    /** First day of the academic year reported (ActivityDeadlineChecker::courseOf()). */
     private \DateTimeImmutable $courseStart;
 
     public function __construct(
@@ -103,6 +106,13 @@ final class ProfileDutyReportBuilder
         return $rows;
     }
 
+    /** The name of the academic year the report is of: the active one, or else the one today falls in. */
+    public function courseName(EducationalCentre $centre): string
+    {
+        return $centre->getActiveAcademicYear()?->getName()
+            ?? ActivityDeadlineChecker::academicYearLabel((int) $this->deadline->currentCourse($centre)[0]->format('Y'));
+    }
+
     /**
      * @param list<ProfileAssignmentRow> $rows see rowsFor()
      *
@@ -115,7 +125,7 @@ final class ProfileDutyReportBuilder
         try {
             // The whole tree of sections at once: the paths and restrictions of each folder walk up it.
             $this->sections->findAllByCentre($centre);
-            [$from, $to] = $this->deadline->currentCourse($centre);
+            [$from, $to] = $this->deadline->courseOf($centre, $centre->getActiveAcademicYear());
             $this->courseStart = $from;
 
             $this->addActivities($centre);
