@@ -25,6 +25,14 @@ class DocumentRepository extends ServiceEntityRepository
 {
     use TrashQueryTrait;
 
+    /**
+     * Leaves out a document being written that nobody has published yet (a DocumentDraft and no revision): it does not exist for anyone but
+     * whoever may edit it, so no search, list or report may name it. The folder's own listing filters it per person instead
+     * (App\Service\Writing\WrittenDocumentAccess).
+     */
+    private const string PUBLISHED = '(NOT EXISTS (SELECT 1 FROM App\Entity\DocumentDraft unpublished WHERE unpublished.document = d)'
+        . ' OR EXISTS (SELECT 1 FROM App\Entity\DocumentRevision published WHERE published.document = d))';
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Document::class);
@@ -143,6 +151,7 @@ class DocumentRepository extends ServiceEntityRepository
             ->leftJoin('d.activeRevision', 'ar')->addSelect('ar')
             ->leftJoin('ar.uploadedBy', 'ub')->addSelect('ub')
             ->where('s.educationalCentre = :centre')
+            ->andWhere(self::PUBLISHED)
             ->setParameter('centre', $centre->getId(), 'uuid')
             ->orderBy('d.position')
             ->addOrderBy('d.uploadedAt')
@@ -226,6 +235,7 @@ class DocumentRepository extends ServiceEntityRepository
             ->leftJoin('d.activeRevision', 'rev')
             ->leftJoin('rev.uploadedBy', 'u')
             ->where('s.educationalCentre = :centre')
+            ->andWhere(self::PUBLISHED)
             ->andWhere(
                 'UNACCENT(LOWER(d.name)) LIKE UNACCENT(LOWER(:query))'
                 . ' OR UNACCENT(LOWER(p.name)) LIKE UNACCENT(LOWER(:query))'
@@ -319,6 +329,7 @@ class DocumentRepository extends ServiceEntityRepository
             ->join('d.folder', 'f')
             ->join('f.documentSection', 's')
             ->where('s.educationalCentre = :centre')
+            ->andWhere(self::PUBLISHED)
             ->andWhere('UNACCENT(LOWER(d.name)) LIKE UNACCENT(LOWER(:query)) OR UNACCENT(LOWER(f.name)) LIKE UNACCENT(LOWER(:query))')
             ->setParameter('centre', $centre->getId(), 'uuid')
             ->setParameter('query', '%' . $query . '%')
@@ -422,6 +433,7 @@ class DocumentRepository extends ServiceEntityRepository
             ->join('f.documentSection', 's')
             ->leftJoin('f.activity', 'a')
             ->where('s.educationalCentre = :centre')
+            ->andWhere(self::PUBLISHED)
             ->andWhere('d.nextReviewAt IS NOT NULL')
             ->andWhere('d.nextReviewAt <= :until')
             ->andWhere('f.obsolete = false')
@@ -569,6 +581,7 @@ class DocumentRepository extends ServiceEntityRepository
             ->set('d.activityCycleYear', ':cycleYear')
             ->where('d.folder = :folder')
             ->andWhere('d.activityCycleYear IS NULL')
+            ->andWhere(self::PUBLISHED)
             ->setParameter('cycleYear', $activityCycleYear)
             ->setParameter('folder', $folder->getId(), 'uuid')
             ->getQuery()
@@ -589,6 +602,7 @@ class DocumentRepository extends ServiceEntityRepository
             ->join('f.activity', 'a')
             ->join('f.documentSection', 's')
             ->where('s.educationalCentre = :centre')
+            ->andWhere(self::PUBLISHED)
             ->andWhere('UNACCENT(LOWER(d.name)) LIKE UNACCENT(LOWER(:query))')
             ->setParameter('centre', $centre->getId(), 'uuid')
             ->setParameter('query', '%' . $query . '%')
