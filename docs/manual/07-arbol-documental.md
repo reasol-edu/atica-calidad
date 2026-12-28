@@ -181,6 +181,74 @@ revisión configurados, esa primera revisión queda **pendiente de visto bueno**
 o se rechace (ver [Revisar una versión pendiente](#revisar-una-version-pendiente)); si no, se
 activa directamente.
 
+### Redactar un documento en la aplicación {#redactar-un-documento}
+
+Un documento que no necesita un fichero —la definición de un proceso, unas normas de codificación— se puede escribir directamente
+aquí. En las carpetas donde puedes subir documentos aparece el botón **Redactar documento**, encima de la zona de subida. No aparece en
+la carpeta de una actividad ni en las que no aceptan ficheros PDF.
+
+1. Escribe el **nombre** y, si tu centro codifica los documentos, el **código**.
+2. En **Empezar con**, elige *En blanco* o uno de los [guiones](#guiones) del centro.
+3. Pulsa **Empezar a escribir**.
+
+La barra del editor da títulos de dos niveles, listas, citas, enlaces, alineación, **tablas** e **imágenes** (PNG o JPEG). Los títulos se
+numeran solos (1., 1.1…): no escribas tú el número. Dentro de una tabla aparecen los botones para añadir o quitar filas y columnas y para
+combinar celdas. Al pulsar una imagen se puede cambiar su ancho y escribir una descripción para quien no puede verla. También se puede
+pegar texto desde Word o LibreOffice: se conservan los títulos, las listas y las tablas.
+
+Lo que escribes **se guarda solo**. Si otra persona guarda a la vez, un aviso te lo dice en lugar de pisar sus cambios. **Vista previa en
+PDF** enseña cómo quedará, con la marca «BORRADOR».
+
+Mientras no se publica, el documento lleva la etiqueta **«Borrador»** y solo lo ve quien puede editarlo: quien lo empezó y quien gestiona
+la carpeta. No sale en las búsquedas ni en los informes. **Descartar** lo envía a la [papelera](#papelera).
+
+Al terminar, en **Cuando esté terminado**:
+
+- **Qué cambia en esta versión** (opcional) queda como descripción de la revisión.
+- **Quién lo revisa antes** (opcional) pide a otra persona que lo mire: ver [Revisado por](#revisado-por).
+- **Enviar a revisión**, o **Publicar** si la carpeta no exige visto bueno, lo guarda como una revisión más, en PDF y con el
+  [encabezado y el pie](12-modelos-de-documento.md#encabezado-y-pie) del centro. Cuando se aprueba, el PDF se genera de nuevo
+  con la fecha y el nombre de quien lo aprueba, si el encabezado o el pie los incluyen.
+
+#### Preparar la versión siguiente
+
+Un documento redactado aquí tiene el botón **Editar**, que parte del texto de la versión en vigor. Mientras se escribe, los demás siguen
+viendo esa versión y en la fila aparece **«Cambios sin publicar»**. Descartar los cambios deja todo como estaba.
+
+- Si hay una versión pendiente de visto bueno, hay que esperar a que se resuelva para volver a editar.
+- Mientras alguien escribe no se puede subir un fichero como nueva revisión.
+- Si se subió un fichero como última versión, el documento ya no se edita aquí: la siguiente también se sube.
+
+#### Revisado por: que lo mire otra persona antes {#revisado-por}
+
+Al enviar una versión puedes elegir en **Quién lo revisa antes** a cualquier docente del curso activo que vea la carpeta, menos a ti. Esa persona
+recibe un aviso y encuentra el documento en su [cola de revisión](08-actividades.md#cola-de-revision), donde pulsa **Está bien** o
+**Devolver**, con un motivo.
+
+- Hasta que responde, el documento lleva la etiqueta **«Por revisar»** y **nadie puede aprobarlo ni rechazarlo**.
+- Si lo confirma, pasa a quien da el visto bueno en la carpeta; si la carpeta no lo exige, entra en vigor.
+- Si lo devuelve, la versión queda rechazada y su autor o autora recibe el motivo. Con **Editar** puede corregirla.
+- Quien la envió, y quien gestiona el documento, puede **cambiar o quitar** a esa persona mientras no haya respondido, con el icono de
+  persona de la fila.
+
+El historial de versiones guarda quién lo revisó y cuándo. Los campos `{revisado_por}` y `{fecha_revisado}` lo ponen en el encabezado o
+el pie.
+
+### Guiones {#guiones}
+
+Un **guion** es un texto de partida: los apartados que se repiten en un tipo de documento, con una frase que orienta en cada uno. Se
+**copia** al empezar a escribir y ahí termina su papel: cambiar o eliminar un guion no afecta a lo que ya está escrito.
+
+Responsable de calidad, equipo directivo y administración los preparan en **Documentos → Gestionar guiones**: crear, editar, duplicar,
+ordenar, desactivar (deja de ofrecerse) y eliminar. **Cargar los de ejemplo** añade «Definición de proceso», que sirve para procesos y
+subprocesos. Los guiones no llevan imágenes.
+
+!!! info "¿Guion o modelo de documento?"
+    Un **guion** solo ayuda a empezar a escribir un documento, que después es libre. Un
+    [**modelo de documento**](12-modelos-de-documento.md) es un formulario: tiene campos que otras personas rellenan en la entrega de una
+    actividad, y sus datos se pueden reunir y comparar. Para la definición de un proceso, un guion; para la memoria que
+    entrega cada departamento, un modelo.
+
 ### Subir una nueva revisión
 
 Desde el documento, quien puede gestionarlo (responsable de la carpeta, o el docente que subió la
@@ -217,6 +285,9 @@ revisión) ve, en el panel de versiones, las revisiones **pendientes de visto bu
 convierte automáticamente en la **revisión activa** del documento — a menos que, después, alguien
 con permiso de gestión la cambie manualmente por otra ya aprobada. Una revisión rechazada no puede
 elegirse como activa, pero queda en el historial.
+
+Si a una versión redactada en la aplicación le falta la revisión previa de otra persona, en lugar de los botones se lee a quién se
+espera: ver [Revisado por](#revisado-por).
 
 ### Revisión activa, historial y descarga
 
@@ -429,6 +500,10 @@ encuentra «Educación»).
 | Descargar la revisión activa | ✅¹ | ✅¹ | ✅¹ | ✅ | ✅ |
 | Descargar la carpeta entera en ZIP | ✅¹ | ✅¹ | ✅¹ | ✅ | ✅ |
 | Subir un documento nuevo | — | ✅ (con su propio perfil) | — | ✅ (con cualquier perfil) | ✅ |
+| [Redactar un documento](#redactar-un-documento) nuevo | — | ✅ (con su propio perfil) | — | ✅ (responsable) | ✅ |
+| Editar un documento redactado en la aplicación | — | — | ✅ | ✅ (responsable) | ✅ |
+| Confirmar o devolver una versión como [persona que la revisa](#revisado-por) | ✅ (si se lo piden) | ✅ (si se lo piden) | ✅ (si se lo piden) | ✅ (si se lo piden) | ✅ (si se lo piden) |
+| Gestionar los [guiones](#guiones) | — | — | — | — | ✅ |
 | Subir una nueva revisión de un documento existente | — | — | ✅ | ✅ | ✅ |
 | Eliminar el documento completo | — | — | ✅ | ✅ | ✅ |
 | Ver el historial completo de revisiones | — | — | — | ✅ | ✅ |

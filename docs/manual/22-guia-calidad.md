@@ -23,6 +23,7 @@ quien tiene que corregir.
 ## Mantener los documentos {.tarea}
 
 En **Documentos** creas las secciones y las carpetas, y decides quién gestiona, sube, ve y revisa cada una.
+Las definiciones de proceso y las normas se pueden [redactar ahí mismo](07-arbol-documental.md#redactar-un-documento), a partir de los guiones que prepares.
 [Permisos sobre una carpeta](07-arbol-documental.md#permisos-sobre-una-carpeta). Si algo deben leerlo todos,
 activa en la carpeta el [acuse de lectura](07-arbol-documental.md#acuse-de-lectura).
 

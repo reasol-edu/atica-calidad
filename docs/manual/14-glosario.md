@@ -187,6 +187,14 @@ funciona — ver [Acciones](09-mejora-continua.md#acciones).
 de «Documentos» con versiones propias; una actividad puede pedir que se entregue rellenándolo —
 ver [Modelos de documento](12-modelos-de-documento.md).
 
+**Guion**
+: Texto de partida para redactar un documento en la aplicación. Se copia al empezar a escribir; no tiene campos ni reúne datos, a
+diferencia de un modelo de documento — ver [Guiones](07-arbol-documental.md#guiones).
+
+**Documento redactado en la aplicación**
+: Documento que se escribe en «Documentos» en lugar de subir un fichero. Cada versión publicada es una revisión en PDF — ver
+[Redactar un documento](07-arbol-documental.md#redactar-un-documento).
+
 **Tabla de entregas**
 : Tabla de un modelo con una fila por cada entrega de otra actividad, que trae datos de esas entregas
 (el cumplimiento de cada materia en el informe del departamento) junto a columnas propias. Se lee al

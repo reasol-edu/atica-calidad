@@ -9,6 +9,15 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Added
 
+- **Redactar documentos en la aplicación**: en las carpetas donde puedes subir documentos, «Redactar documento» abre un editor con tablas,
+  imágenes y títulos que se numeran solos. Se guarda solo, y al publicarlo se convierte en una revisión más, en PDF y con el encabezado
+  del centro. «Editar» prepara la versión siguiente mientras la actual sigue en vigor.
+- **Guiones para empezar a escribir**: en Documentos, quien gestiona la calidad prepara textos de partida que se copian al redactar. Incluye uno
+  de ejemplo, «Definición de proceso». No son modelos de documento: no tienen campos ni reúnen datos.
+- **Revisado por**: al enviar un documento redactado se puede pedir a otra persona que lo mire antes. Hasta que lo confirma o lo devuelve, nadie
+  puede aprobarlo.
+- **Campos nuevos para el encabezado y el pie**: `{preparado_por}`, `{revisado_por}`, `{fecha_revisado}` y `{aprobado_por}`. Los encabezados
+  que ya tenga cada centro no cambian.
 - **Guías rápidas por perfil**: una página para docente, responsable de calidad, equipo directivo y auditoría interna, al principio del
   manual, con lo que cada uno hace habitualmente y enlaces al detalle.
 - **Capítulo «Mi perfil»**: correo, contraseña, avisos, tema, verificación en dos pasos y cómo poner la aplicación en el móvil. El botón
@@ -22,6 +31,7 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Fixed
 
+- **El editor de texto se lee en el tema oscuro**: el texto salía casi del mismo color que el fondo.
 - **Dos textos de ayuda usaban nombres antiguos**: la introducción de Mejora continua dice ahora «Inicio», no «panel principal», y la ayuda
   de los plazos de una actividad, «Mis actividades», no «Mis tareas».
 - **El manual y la presentación, corregidos donde no coincidían con la aplicación**: nombres de botones y menús, quién ve «Datos de

@@ -9,6 +9,10 @@ anterior ya puestos y la entrega guardada como PDF en «Documentos».
 Quien gestiona la calidad (responsable de calidad, equipo directivo o administración del centro)
 define los modelos en **Gestión → Modelos de documento**; el resto del profesorado solo los rellena.
 
+!!! info "Para un texto sin campos no hace falta un modelo"
+    La definición de un proceso o unas normas se escriben con **Redactar documento**, en la propia carpeta, a partir de un
+    **guion** si lo hay — ver [Redactar un documento](07-arbol-documental.md#redactar-un-documento).
+
 ## Cómo encaja con lo demás
 
 - Un modelo **es un documento más de los de «Documentos»**: vive en una carpeta, tiene versiones
@@ -564,6 +568,9 @@ campo» del editor, o escribiéndolos entre llaves:
 | `{revision}` | El número de la revisión del modelo |
 | `{fecha_revision}` | La fecha en que se hizo esa revisión (en un borrador, la de hoy) |
 | `{fecha_aprobacion}` | La fecha en que se aprobó. Si el modelo no necesita revisión, es la misma que `{fecha_revision}` |
+| `{preparado_por}` | Quien envió la revisión |
+| `{revisado_por}` y `{fecha_revisado}` | Quién la [revisó antes](07-arbol-documental.md#revisado-por) y cuándo. Solo en los documentos redactados en la aplicación; vacíos si no se pidió a nadie |
+| `{aprobado_por}` | Quien la aprobó. Vacío mientras está pendiente o si la carpeta no exige visto bueno |
 
 Los logotipos se suben en **Ajustes → Documentos: logotipos, encabezado, pie y márgenes**, como imágenes PNG
 o JPEG de hasta 2 MB: la plataforma puede poner los suyos y cada centro sustituirlos por los propios. Se

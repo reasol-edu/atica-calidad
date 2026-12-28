@@ -38,6 +38,9 @@ final class ManualLocator
         'app_document_tree'                             => '07-arbol-documental',
         'app_document_tree?tab=edit'                    => '07-arbol-documental#secciones-pestana-editar-arbol',
         'app_document_tree_import'                      => '07-arbol-documental#exportar-e-importar',
+        'app_document_tree_write'                       => '07-arbol-documental#redactar-un-documento',
+        'app_document_tree_write_checker'               => '07-arbol-documental#revisado-por',
+        'app_document_tree_outline'                     => '07-arbol-documental#guiones',
         'app_trash_'                                    => '07-arbol-documental#papelera',
 
         'app_quality_'                                  => '09-mejora-continua',

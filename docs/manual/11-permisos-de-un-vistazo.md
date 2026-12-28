@@ -7,6 +7,7 @@
 | Ver y completar/entregar sus propias actividades (ver [Actividades](08-actividades.md#permisos-de-un-vistazo)) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Crear o editar categorías y actividades | — | — | ✅ | ✅ | ✅ |
 | Crear y editar [modelos de documento](12-modelos-de-documento.md) | — | — | ✅ | ✅ | ✅ |
+| Preparar los [guiones](07-arbol-documental.md#guiones) para redactar documentos | — | — | ✅ | ✅ | ✅ |
 | Gestionar Responsabilidades (listas y perfiles específicos) | — | — | ✅ | ✅ | ✅ |
 | Confirmar la lectura de los documentos con [acuse de lectura](07-arbol-documental.md#acuse-de-lectura) de las carpetas que ve | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Ver quién ha leído cada documento (en la carpeta, si la gestiona; o en el informe) | — | ✅ (informe) | ✅ | ✅ | ✅ |
