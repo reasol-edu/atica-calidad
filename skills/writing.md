@@ -42,6 +42,8 @@ is free text that ends up as a normal `DocumentRevision` with a PDF. A **guion**
   `reviewedBy` empty: nobody approved it.
 - `DocumentReviewNotifier::recipientsOf()` answers whose turn it is (the checker, or the folder's reviewers); use it for the e-mails
   and the digest. `PendingReviewFinder` does the same for the bell and the queue.
+- **Editing starts from the latest version when it was sent back**, even with an earlier one in force (`WrittenDocumentService::startingPoints()`),
+  so that whoever corrects it keeps their work; `DocumentDraft::$source` remembers which, and `restartFromInForce()` changes it.
 - While there is a draft, `FolderController::uploadRevision()` refuses a file; while a revision is pending, `startEdit()` refuses.
 
 ## The editor

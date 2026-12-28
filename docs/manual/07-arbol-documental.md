@@ -210,10 +210,14 @@ Al terminar, en **Cuando esté terminado**:
   [encabezado y el pie](12-modelos-de-documento.md#encabezado-y-pie) del centro. Cuando se aprueba, el PDF se genera de nuevo
   con la fecha y el nombre de quien lo aprueba, si el encabezado o el pie los incluyen.
 
-#### Preparar la versión siguiente
+#### Preparar la versión siguiente {#preparar-la-version-siguiente}
 
 Un documento redactado aquí tiene el botón **Editar**, que parte del texto de la versión en vigor. Mientras se escribe, los demás siguen
 viendo esa versión y en la fila aparece **«Cambios sin publicar»**. Descartar los cambios deja todo como estaba.
+
+Si la última versión se rechazó, o la devolvió quien la revisaba, **Editar** parte del texto de **esa** versión, para corregirla sin perder
+el trabajo. La pantalla dice de qué versión partes, quién la devolvió y el motivo. Si prefieres dejarla de lado, pulsa **Empezar desde la
+versión…, en vigor**: sustituye lo que haya en el borrador. La versión en vigor sigue publicada mientras tanto.
 
 - Si hay una versión pendiente de visto bueno, hay que esperar a que se resuelva para volver a editar.
 - Mientras alguien escribe, o mientras una versión espera a la persona que la [revisa antes](#revisado-por), no se puede subir un fichero
@@ -228,7 +232,7 @@ recibe un aviso y encuentra el documento en su [cola de revisión](08-actividade
 
 - Hasta que responde, el documento lleva la etiqueta **«Por revisar»** y **nadie puede aprobarlo ni rechazarlo**.
 - Si lo confirma, pasa a quien da el visto bueno en la carpeta; si la carpeta no lo exige, entra en vigor.
-- Si lo devuelve, la versión queda rechazada y su autor o autora recibe el motivo. Con **Editar** puede corregirla.
+- Si lo devuelve, la versión queda rechazada y su autor o autora recibe el motivo. Con **Editar** puede [corregirla](#preparar-la-version-siguiente).
 - Quien la envió, y quien gestiona el documento, puede **cambiar o quitar** a esa persona mientras no haya respondido, con el icono de
   persona de la fila.
 

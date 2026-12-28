@@ -9,6 +9,7 @@ use App\Entity\DocumentDraft;
 use App\Entity\DocumentRevision;
 use App\Entity\DocumentRevisionCheck;
 use App\Entity\Folder;
+use App\Service\Writing\WrittenDocumentService;
 
 /**
  * The documents written in the application, in the folders' listings: which ones are only a draft (shown to nobody but whoever may edit
@@ -76,9 +77,9 @@ trait SectionWriting
         if ($draft !== null) {
             return $document->getRevisions()->isEmpty() ? self::WRITING_UNPUBLISHED : self::WRITING_CHANGED;
         }
-        $source = $document->getActiveRevision() ?? $document->getLastRejectedRevision();
 
-        return $source !== null && !$document->isPendingApproval() && isset($this->writtenRevisionIds[$source->getId()->toRfc4122()])
+        return !$document->isPendingApproval()
+            && array_any(WrittenDocumentService::startingPoints($document), fn (DocumentRevision $r): bool => isset($this->writtenRevisionIds[$r->getId()->toRfc4122()]))
             ? self::WRITING_EDITABLE
             : null;
     }

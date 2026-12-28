@@ -11,7 +11,7 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 - **Redactar documentos en la aplicación**: en las carpetas donde puedes subir documentos, «Redactar documento» abre un editor con tablas,
   imágenes y títulos que se numeran solos. Se guarda solo, y al publicarlo se convierte en una revisión más, en PDF y con el encabezado
-  del centro. «Editar» prepara la versión siguiente mientras la actual sigue en vigor.
+  del centro. «Editar» prepara la versión siguiente mientras la actual sigue en vigor; si la última se devolvió, parte de ella y muestra el motivo.
 - **Guiones para empezar a escribir**: en Documentos, quien gestiona la calidad prepara textos de partida que se copian al redactar. Incluye uno
   de ejemplo, «Definición de proceso». No son modelos de documento: no tienen campos ni reúnen datos.
 - **Revisado por**: al enviar un documento redactado se puede pedir a otra persona que lo mire antes. Hasta que lo confirma o lo devuelve, nadie

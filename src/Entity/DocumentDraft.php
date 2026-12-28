@@ -55,8 +55,14 @@ class DocumentDraft
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $updatedAt;
 
-    public function __construct(Document $document, string $content, ?string $code, Teacher $by)
+    /** The revision whose text it was started from; null for a new document, or if that revision was deleted since. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?DocumentRevision $source;
+
+    public function __construct(Document $document, string $content, ?string $code, Teacher $by, ?DocumentRevision $source = null)
     {
+        $this->source    = $source;
         $this->document  = $document;
         $this->content   = $content;
         $this->createdBy = $by;
@@ -100,6 +106,19 @@ class DocumentDraft
         ++$this->version;
 
         return $this;
+    }
+
+    /** Throws away what is written and starts again from $source. */
+    public function restart(WrittenRevision $source, Teacher $by): static
+    {
+        $this->source = $source->getRevision();
+
+        return $this->save($source->getContent(), $source->getCode(), $by);
+    }
+
+    public function getSource(): ?DocumentRevision
+    {
+        return $this->source;
     }
 
     public function getVersion(): int

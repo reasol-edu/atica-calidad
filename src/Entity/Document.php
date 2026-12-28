@@ -261,7 +261,16 @@ class Document implements Trashable, Positioned
      */
     public function getLastRejectedRevision(): ?DocumentRevision
     {
-        if ($this->activeRevision !== null || $this->isPendingApproval()) {
+        return $this->activeRevision === null ? $this->getReturnedRevision() : null;
+    }
+
+    /**
+     * The latest revision, when it was turned down and nothing waits for approval — also with an earlier one still in force, unlike
+     * getLastRejectedRevision(): the work somebody has to correct.
+     */
+    public function getReturnedRevision(): ?DocumentRevision
+    {
+        if ($this->isPendingApproval()) {
             return null;
         }
 

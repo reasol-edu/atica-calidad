@@ -71,14 +71,50 @@ final class WrittenDocumentService
     }
 
     /**
-     * What editing $document starts from: the text of the version in force, or of the rejected one when there is no other. Null when that
-     * version is not one written in the application (an uploaded file) — it is not edited here — or there is none.
+     * The revisions editing $document may start from, the preferred one first: the latest when it was rejected or sent back — whoever
+     * corrects it does not lose their work —, then the one in force.
+     *
+     * @return list<DocumentRevision>
+     */
+    public static function startingPoints(Document $document): array
+    {
+        return array_values(array_filter([$document->getReturnedRevision(), $document->getActiveRevision()]));
+    }
+
+    /**
+     * What editing $document starts from: the first of startingPoints() written in the application. Null when there is none: an uploaded
+     * file is not edited here.
      */
     public function source(Document $document): ?WrittenRevision
     {
-        $revision = $document->getActiveRevision() ?? $document->getLastRejectedRevision();
+        foreach (self::startingPoints($document) as $revision) {
+            $written = $this->writtenRevisions->findByRevision($revision);
+            if ($written !== null) {
+                return $written;
+            }
+        }
 
-        return $revision === null ? null : $this->writtenRevisions->findByRevision($revision);
+        return null;
+    }
+
+    /** The text in force, when $draft was started from another version and can start again from it; null otherwise. */
+    public function inForceInstead(DocumentDraft $draft): ?WrittenRevision
+    {
+        $active = $draft->getDocument()->getActiveRevision();
+
+        return $active === null || $draft->getSource() === null || $draft->getSource() === $active ? null : $this->writtenRevisions->findByRevision($active);
+    }
+
+    /**
+     * Starts $draft again from the version in force: what was written, and the text of the version sent back, are left aside.
+     *
+     * @throws WritingException `not_written`
+     */
+    public function restartFromInForce(DocumentDraft $draft, Teacher $by): void
+    {
+        $draft->restart($this->inForceInstead($draft) ?? throw new WritingException('not_written'), $by);
+        $this->em->flush();
+        $this->images->prune($draft->getDocument());
     }
 
     /**
@@ -97,7 +133,7 @@ final class WrittenDocumentService
         }
         $source = $this->source($document) ?? throw new WritingException('not_written');
 
-        $draft = new DocumentDraft($document, $source->getContent(), $source->getCode(), $by);
+        $draft = new DocumentDraft($document, $source->getContent(), $source->getCode(), $by, $source->getRevision());
         $this->em->persist($draft);
         $this->em->flush();
 

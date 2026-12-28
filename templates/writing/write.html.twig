@@ -27,6 +27,7 @@
             <h1 class="break-words text-2xl font-bold text-gray-900">{{ document.name }}</h1>
             <p class="mt-1 text-sm text-gray-500">
                 {{ unpublished ? 'write.unpublished_note'|trans({}, 'writing') : 'write.changed_note'|trans({'%version%': nextVersion}, 'writing') }}
+                {% if document.activeRevision %}{{ 'write.in_force_note'|trans({'%version%': document.activeRevision.version}, 'writing') }}{% endif %}
                 · <span role="status" aria-live="polite" data-document-writer-target="status">{{ 'write.saved'|trans({}, 'writing') }}</span>
             </p>
         </div>
@@ -38,6 +39,23 @@
             <a href="#publicar" class="inline-flex items-center gap-1.5 rounded-xl bg-forest-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-forest-700">{{ 'write.go_publish'|trans({}, 'writing') }}</a>
         </div>
     </div>
+
+    {% if returned %}
+        <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800" data-testid="returned">
+            <p class="font-medium">{{ 'returned.from'|trans({'%version%': returned.version, '%name%': returned.reviewedBy ? returned.reviewedBy.name.full : '—'}, 'writing') }}</p>
+            <p class="mt-1 whitespace-pre-line break-words">{{ returned.reviewResult ? 'returned.reason'|trans({'%reason%': returned.reviewResult}, 'writing') : 'returned.no_reason'|trans({}, 'writing') }}</p>
+            {% if inForce %}
+                <form method="post" action="{{ path('app_document_tree_write_restart', {documentId: did}) }}" class="js-confirm-form mt-3" data-action="submit->document-writer#discard"
+                      data-confirm-label="{{ 'returned.restart_yes'|trans({}, 'writing')|e('html_attr') }}"
+                      data-confirm="{{ 'returned.restart_confirm'|trans({'%version%': inForce.version}, 'writing')|e('html_attr') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('write_restart_' ~ did) }}">
+                    <button type="submit" class="js-confirm-trigger rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-sm font-medium text-amber-800 hover:bg-amber-50">{{ 'returned.restart'|trans({'%version%': inForce.version}, 'writing') }}</button>
+                </form>
+            {% endif %}
+        </div>
+    {% elseif draft.source %}
+        <p class="mt-1 text-sm text-gray-500">{{ 'write.from_note'|trans({'%version%': draft.source.version}, 'writing') }}</p>
+    {% endif %}
 
     <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-[1fr_12rem]">
         {% if unpublished %}
@@ -87,6 +105,7 @@
         {% endif %}
         <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <form method="post" action="{{ path('app_document_tree_write_discard', {documentId: did}) }}" class="js-confirm-form" data-action="submit->document-writer#discard"
+                  data-confirm-label="{{ 'discard.button'|trans({}, 'writing')|e('html_attr') }}"
                   data-confirm="{{ (unpublished ? 'discard.confirm_unpublished' : 'discard.confirm_changes')|trans({}, 'writing')|e('html_attr') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('write_discard_' ~ did) }}">
                 <button type="submit" class="js-confirm-trigger w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:w-auto">{{ 'discard.button'|trans({}, 'writing') }}</button>

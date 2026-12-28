@@ -139,6 +139,50 @@ final class WrittenDocumentTest extends ControllerTestCase
         self::assertSame('<p>Primera versión</p>', $this->draftOf($id)?->getContent());
     }
 
+    public function testAReturnedVersionIsCorrectedWithoutLosingItWhileTheOldOneStaysInForce(): void
+    {
+        $id = $this->published('Normas', '<p>Texto en vigor</p>');
+        $this->client->request('POST', "/arbol-documental/redactar/{$id}/editar", ['_token' => $this->csrfToken('write_edit_' . $id)]);
+        self::assertSame(1, $this->draftOf($id)?->getSource()?->getVersion());
+        $this->save($id, 1, '<p>Texto devuelto</p>');
+        $this->publish($id, 2);
+        $second = $this->document($id)->getPendingRevision();
+        self::assertNotNull($second);
+        $this->service(DocumentRevisionReviewer::class)->reject($second, $this->em->getReference(Teacher::class, $this->manager->getId()) ?? $this->manager, 'Falta el <b>ámbito</b>', $this->centreNow());
+
+        self::assertStringContainsString('Editar', $this->tree());
+        $this->client->request('POST', "/arbol-documental/redactar/{$id}/editar", ['_token' => $this->csrfToken('write_edit_' . $id)]);
+        self::assertSame('<p>Texto devuelto</p>', $this->draftOf($id)?->getContent());
+        self::assertSame(1, $this->document($id)->getActiveRevision()?->getVersion(), 'still in force');
+
+        $crawler = $this->client->request('GET', "/arbol-documental/redactar/{$id}");
+        $notice  = $crawler->filter('[data-testid=returned]')->text();
+        self::assertStringContainsString('Partes de la versión 2, que devolvió Nombre gestora.', $notice);
+        self::assertStringContainsString('Motivo: Falta el <b>ámbito</b>', $notice, 'as text, not as HTML');
+        self::assertStringContainsString('Empezar desde la versión 1, en vigor', $notice);
+
+        // Nobody else, and not without its token.
+        $restart = "/arbol-documental/redactar/{$id}/desde-la-vigente";
+        $this->client->request('POST', $restart, ['_token' => 'x']);
+        self::assertResponseStatusCodeSame(403);
+        $this->loginAs($this->reader, $this->centre);
+        $this->client->request('POST', $restart, ['_token' => 'x']);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame('<p>Texto devuelto</p>', $this->draftOf($id)?->getContent());
+
+        $this->loginAs($this->author, $this->centre);
+        $this->client->request('GET', "/arbol-documental/redactar/{$id}");
+        $this->client->request('POST', $restart, ['_token' => $this->csrfToken('write_restart_' . $id)]);
+        self::assertResponseRedirects("/arbol-documental/redactar/{$id}");
+        $draft = $this->draftOf($id);
+        self::assertSame('<p>Texto en vigor</p>', $draft?->getContent());
+        self::assertSame(1, $draft->getSource()?->getVersion());
+        self::assertSame(409, $this->save($id, 1, '<p>otra pestaña</p>'), 'a page opened before does not bring the old text back');
+        self::assertCount(0, $this->client->request('GET', "/arbol-documental/redactar/{$id}")->filter('[data-testid=returned]'));
+        $this->client->request('POST', $restart, ['_token' => $this->csrfToken('write_restart_' . $id)]);
+        self::assertSame(2, $this->draftOf($id)?->getVersion(), 'nothing left to start again from');
+    }
+
     public function testWithoutReviewItIsInForceAtOnce(): void
     {
         $folder = (new Folder())->setDocumentSection($this->folder->getDocumentSection())->setName('Sin revisión');

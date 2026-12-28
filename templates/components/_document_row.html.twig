@@ -326,7 +326,7 @@
                             {{ ux_icon('heroicons:eye', {class: 'h-3.5 w-3.5'}) }}
                         </a>
                     {% endif %}
-                    <span class="shrink-0 text-xs text-gray-400">{{ revision.revisedAt|date('d/m/Y H:i') }} · {{ revision.uploadedBy.name.lastName }}, {{ revision.uploadedBy.name.firstName }}</span>
+                    <span class="min-w-0 break-words text-xs text-gray-400">{{ revision.revisedAt|date('d/m/Y H:i') }} · {{ revision.uploadedBy.name.lastName }}, {{ revision.uploadedBy.name.firstName }}</span>
                     {% if revision.pendingReview %}
                         <span class="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-700">{{ 'status.pending'|trans({}, 'document_content') }}</span>
                     {% elseif revision.rejected %}

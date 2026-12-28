@@ -138,6 +138,8 @@ final class WrittenDocumentController extends AbstractController
             'draft'        => $draft,
             'document'     => $document,
             'folder'       => $folder,
+            'returned'     => $draft->getSource()?->isRejected() === true ? $draft->getSource() : null,
+            'inForce'      => $this->service->inForceInstead($draft)?->getRevision(),
             'unpublished'  => $document->getRevisions()->isEmpty(),
             'nextVersion'  => $this->service->nextVersion($document),
             'minVersion'   => $this->versioning->minimum($centre),
@@ -281,6 +283,22 @@ final class WrittenDocumentController extends AbstractController
             'check'    => $check,
             'checkers' => $this->checking->candidates($folder, $sender),
         ]);
+    }
+
+    /** Starts the draft again from the version in force, instead of the one that was sent back. */
+    #[Route('/redactar/{documentId}/desde-la-vigente', name: 'app_document_tree_write_restart', methods: ['POST'])]
+    public function restart(string $documentId, Request $request, #[CurrentCentre] EducationalCentre $centre): Response
+    {
+        $draft = $this->requireDraft($documentId, $centre);
+        $this->checkToken($request, 'write_restart_' . $documentId);
+        try {
+            $this->service->restartFromInForce($draft, $this->teacher());
+            $this->addFlash('success', $this->translator->trans('flash.restarted', ['%version%' => $draft->getSource()?->getVersion()], 'writing'));
+        } catch (WritingException $e) {
+            $this->addFlash('error', $e->trans($this->translator));
+        }
+
+        return $this->redirectToEditor($draft->getDocument());
     }
 
     #[Route('/redactar/{documentId}/descartar', name: 'app_document_tree_write_discard', methods: ['POST'])]
