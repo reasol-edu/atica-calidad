@@ -355,7 +355,7 @@ final class FormChainTest extends ControllerTestCase
     {
         $footer = (new SettingDefinition())->setKey('forms.document_footer')->setType(SettingType::Layout)->setDefaultValue('')->setCentreScope(true)->setGlobalScope(true);
         $this->persist($footer, (new CentreSettingValue())->setDefinition($footer)->setCentre($this->em->getReference(EducationalCentre::class, $this->centre->getId()))
-            ->setValue('<p>Prepara {preparado_por}; revisa {revisado_por} ({fecha_revisado}); aprueba {aprobado_por} ({fecha_aprobado}); impreso de {fecha_aprobacion}.</p>'));
+            ->setValue('<p>Prepara {preparado_por}; revisa {revisado_por} ({fecha_revisado}); aprueba {aprobado_por} ({fecha_aprobacion_entrega}); impreso de {fecha_aprobacion}.</p>'));
         $this->em->getConnection()->executeStatement("UPDATE document_revision SET revised_at = '2026-01-15 10:00:00', approved_at = NULL");
         $pdf = function (string $revision): string {
             $path = (string) tempnam(sys_get_temp_dir(), 'form_pdf_');

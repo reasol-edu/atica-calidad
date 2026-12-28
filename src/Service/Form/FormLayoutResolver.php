@@ -101,7 +101,7 @@ final class FormLayoutResolver
      * its circuit that review —; and who approved it: nobody while it is pending, if it was rejected, or when its folder asks for no
      * approval.
      *
-     * @return array{preparado_por: string, revisado_por: string, fecha_revisado: string, aprobado_por: string, fecha_aprobado: string}
+     * @return array{preparado_por: string, revisado_por: string, fecha_revisado: string, aprobado_por: string, fecha_aprobacion_entrega: string}
      */
     public static function people(?Teacher $preparedBy, ?DocumentRevision $revision = null): array
     {
@@ -115,11 +115,11 @@ final class FormLayoutResolver
             'fecha_revisado' => $last?->format('d/m/Y') ?? '',
             'aprobado_por'   => $approvedBy?->getName()->full() ?? '',
             // When that person did: of the delivery in a delivery, where {fecha_aprobacion} is still the date of the model.
-            'fecha_aprobado' => $approvedBy === null ? '' : ($revision->getApprovedAt()?->format('d/m/Y') ?? ''),
+            'fecha_aprobacion_entrega' => $approvedBy === null ? '' : ($revision->getApprovedAt()?->format('d/m/Y') ?? ''),
         ];
     }
 
-    /** @return array{preparado_por: string, revisado_por: string, fecha_revisado: string, aprobado_por: string, fecha_aprobado: string} */
+    /** @return array{preparado_por: string, revisado_por: string, fecha_revisado: string, aprobado_por: string, fecha_aprobacion_entrega: string} */
     public static function peopleOf(DocumentRevision $revision): array
     {
         return self::people($revision->getUploadedBy(), $revision);
@@ -135,7 +135,7 @@ final class FormLayoutResolver
         $layout    = FormLayout::clean($definition['layout'] ?? null, $this->sanitizer);
         $inherited = $this->inherited($centre);
 
-        return preg_match('/\{(revisado_por|fecha_revisado|aprobado_por|fecha_aprobado)\}/', ($layout['header'] ?? $inherited['header']) . ($layout['footer'] ?? $inherited['footer']) . $layout['firstHeader']) === 1;
+        return preg_match('/\{(revisado_por|fecha_revisado|aprobado_por|fecha_aprobacion_entrega)\}/', ($layout['header'] ?? $inherited['header']) . ($layout['footer'] ?? $inherited['footer']) . $layout['firstHeader']) === 1;
     }
 
     /** @return array<string, Image> */

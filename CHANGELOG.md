@@ -21,7 +21,7 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 - **Motivos propios al devolver un documento redactado**: hablan del texto («Falta un apartado»), no de un fichero. Si el centro tiene su
   propia lista de motivos, se sigue usando esa.
 - **Campos nuevos para el encabezado y el pie**: `{preparado_por}`, `{revisado_por}`, `{fecha_revisado}`, `{aprobado_por}` y
-  `{fecha_aprobado}`. En una entrega, esta última es la fecha en que se aprobó la entrega; `{fecha_aprobacion}` sigue siendo la del modelo.
+  `{fecha_aprobacion_entrega}`. En una entrega, esta última es la fecha en que se aprobó la entrega; `{fecha_aprobacion}` sigue siendo la del modelo.
   Los encabezados que ya tenga cada centro no cambian.
 - **Informe «Responsabilidades por perfil»**: qué le toca a cada perfil durante el curso, mes a mes, en pantalla, PDF y Excel. Se eligen los
   perfiles y, si se quiere, se indica quién tiene cada uno.

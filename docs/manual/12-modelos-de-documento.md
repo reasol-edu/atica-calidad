@@ -590,15 +590,15 @@ campo» del editor, o escribiéndolos entre llaves:
 | `{titulo}` | El título del modelo |
 | `{revision}` | El número de la revisión del modelo |
 | `{fecha_revision}` | La fecha en que se hizo esa revisión (en un borrador, la de hoy) |
-| `{fecha_aprobacion}` | La fecha en que se aprobó. En una entrega rellenada, la del **modelo**, no la de la entrega. Si nadie tiene que aprobarlo, es la misma que `{fecha_revision}` |
+| `{fecha_aprobacion}` | La fecha en que se aprobó el **modelo** (en un documento redactado en la aplicación, la del documento). Si nadie tiene que aprobarlo, es la misma que `{fecha_revision}` |
 | `{preparado_por}` | Quien envió la versión; en una entrega rellenada, quien la entregó |
 | `{revisado_por}` y `{fecha_revisado}` | Quién hizo las [revisiones previas](07-arbol-documental.md#circuito-de-aprobacion) y cuándo. Si hubo varias, los nombres de todas y la última fecha. Vacíos si no hubo ninguna |
 | `{aprobado_por}` | Quien la aprobó; en una entrega rellenada, quien aprobó la entrega. Vacío mientras está pendiente o si nadie tiene que aprobarla |
-| `{fecha_aprobado}` | Cuándo la aprobó «Aprobado por». En una entrega rellenada es la fecha en que se aprobó **la entrega** |
+| `{fecha_aprobacion_entrega}` | La fecha en que se aprobó **la entrega**. Vacía mientras está pendiente |
 
-!!! info "¿`{fecha_aprobacion}` o `{fecha_aprobado}`?"
+!!! info "¿`{fecha_aprobacion}` o `{fecha_aprobacion_entrega}`?"
     En un documento o en un modelo son la misma fecha. En una **entrega rellenada** no: `{fecha_aprobacion}` es la del modelo (qué edición
-    del impreso se usó) y `{fecha_aprobado}`, la de esa entrega (cuándo la aprobó la persona de `{aprobado_por}`). El encabezado y el pie que
+    del impreso se usó) y `{fecha_aprobacion_entrega}`, la de esa entrega (cuándo la aprobó la persona de `{aprobado_por}`). El encabezado y el pie que
     ya tengas no cambian.
 
 Los PDF de los documentos ya aprobados no se vuelven a generar al cambiar el encabezado o el pie, ni al actualizar la aplicación.

@@ -499,7 +499,7 @@ trap: a list-fed field normalized against the raw definition has no options, so 
   `DocumentRevisionReviewer::approve()` calls `FormModelService::refreshBlankPdf()`, which makes it again and swaps the revision's file
   (no change if the header does not use the token: the file is deduplicated by hash). Only the last step of the circuit does it.
 - **`{preparado_por}`, `{aprobado_por}`, `{revisado_por}` and `{fecha_revisado}`** come from `FormLayoutResolver::people()`, which
-  reads the steps of the revision; `{fecha_aprobado}` is the date of `{aprobado_por}`. In a filled document they are the people of the
+  reads the steps of the revision; `{fecha_aprobacion_entrega}` is the date of `{aprobado_por}`. In a filled document they are the people of the
   **delivery**, while `{fecha_aprobacion}` stays the model's. The page itself (header, footer, margins, logos) is drawn by
   `Form/Layout/PageFramer`, shared by `FormPdfBuilder` and `WrittenPdfBuilder`.
 - **Margins** (`layout.margins` or the settings `forms.margin_top|bottom|left|right`, mm; top/bottom are the distance from the paper's edge
