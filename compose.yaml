@@ -23,6 +23,7 @@ x-app-environment: &app-environment
   DEFAULT_URI:                  "${DEFAULT_URI:-http://localhost}"
   MIGRATIONS_PATH:              migrations/postgresql
   APP_TIMEZONE:                 "${APP_TIMEZONE:-Europe/Madrid}"
+  APP_MANUAL_URL:               "${APP_MANUAL_URL-https://reasol-edu.github.io/atica-calidad/}"
   APP_LOG:                      "${APP_LOG:-true}"
   # Mail: without a real transport (null://null) the automatic e-mails are discarded. Before, these two did not reach the
   # containers at all, so mail could not be set up in Docker.

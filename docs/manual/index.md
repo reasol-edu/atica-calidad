@@ -46,6 +46,12 @@ los filtros y el orden se añaden a la dirección de la página. Así:
 
 La dirección solo lleva los filtros que estás usando; al quitarlos, desaparecen de ella.
 
+## Ayuda en cada pantalla {#ayuda}
+
+El botón **Ayuda** (en el móvil, el signo de interrogación), arriba a la derecha, abre en otra pestaña el
+capítulo de este manual que explica la pantalla en la que estás. Necesita conexión a Internet, salvo que tu
+centro tenga su [propia copia del manual](01-instalacion-y-puesta-en-marcha.md).
+
 ## Cómo usar este manual
 
 No hace falta leerlo de principio a fin; cada persona puede ir directamente a lo que necesita:

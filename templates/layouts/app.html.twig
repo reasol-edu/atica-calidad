@@ -359,6 +359,16 @@ document.addEventListener('click', function (event) {
             <a href="{{ path('app_dashboard') }}" class="text-sm font-semibold text-forest-900 lg:hidden">{{ app_name }}</a>
 
             <div class="ml-auto flex items-center gap-2">
+                {% set help_url = manual_url() %}
+                {% if help_url %}
+                    <a href="{{ help_url }}" target="_blank" rel="noopener" data-testid="help-link"
+                       title="{{ 'help.hint'|trans({}, 'navigation') }}"
+                       aria-label="{{ 'help.hint'|trans({}, 'navigation') }}"
+                       class="flex h-11 w-11 items-center justify-center gap-1.5 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-forest-700 transition-colors sm:h-auto sm:w-auto sm:px-2.5 sm:py-1.5 sm:text-xs">
+                        {{ ux_icon('heroicons:question-mark-circle', {class: 'h-5 w-5 sm:h-4 sm:w-4'}) }}
+                        <span class="hidden sm:inline">{{ 'help.label'|trans({}, 'navigation') }}</span>
+                    </a>
+                {% endif %}
                 {% if active_centre %}
                     <button type="button"
                             data-action="command-palette#open"

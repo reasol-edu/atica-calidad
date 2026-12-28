@@ -180,6 +180,13 @@ the hint for who is looking: whoever can create the content gets the way to do i
 will appear there and that they have nothing to do. Tell «nothing yet» from «your filter hides it» (and offer to clear the filter).
 `tests/Integration/Controller/EmptyScreensTest.php` walks them for each profile, and opens the links they offer.
 
+## «Ayuda»: every screen has its chapter
+
+The header's help link opens the chapter of the manual that explains the current route. The map is `App\Service\ManualLocator::CHAPTERS`
+(route or prefix → `chapter#anchor`), the only place to touch: a new screen under an existing prefix inherits its chapter; anything else
+needs an entry. `ManualLocatorTest` fails for a screen without a chapter and for a heading renamed in `docs/manual/`. The address is
+`APP_MANUAL_URL` (by default the website each release publishes; empty hides the link).
+
 ## Dark theme and contrast
 
 `assets/styles/dark.css` (imported from `app.css`) implements the dark theme **without touching the templates**: it inverts the warm

@@ -186,6 +186,7 @@ raíz del repositorio. Las más habituales:
 | `DATABASE_URL` | Cadena de conexión a la base de datos. |
 | `MAILER_DSN` | Transporte de correo saliente (por defecto, descarta los correos). |
 | `APP_TIMEZONE` | Zona horaria de la aplicación: la hora que ve cada persona y la de «hoy», los plazos y los avisos. PHP ignora la zona del servidor, así que se indica aquí. Las fechas con hora se guardan siempre en UTC. Por defecto, `Europe/Madrid` (Canarias: `Atlantic/Canary`). |
+| `APP_MANUAL_URL` | Dirección del manual que abre el enlace [Ayuda](index.md#ayuda) de cada pantalla. Por defecto, la web pública del manual. Si los equipos del centro no tienen salida a Internet, publica una copia en un servidor de la red (el fichero `atica-calidad-manual-web-*.zip` de cada versión) y pon aquí su dirección. Vacía (`APP_MANUAL_URL=`), el enlace no se muestra. |
 | `APP_BACKUP_DIR` | Carpeta de las [copias de seguridad](10-administrar-la-plataforma.md#copias-de-seguridad) guardadas en el servidor. Por defecto, `var/backups` (en Docker, dentro del volumen `data/var`; en el ejecutable nativo, `data/backups`). |
 | `APP_OCR_TESSERACT` / `APP_OCR_PDFTOPPM` / `APP_OCR_PDFINFO` | Ruta completa de las herramientas del [OCR opcional](10-administrar-la-plataforma.md#ocr-documentos-escaneados), solo si no están en el `PATH` (típico en Windows). |
 | `APP_EXTERNAL_ENABLED` / `APP_EXTERNAL_URL` | Autenticación externa del profesorado (iSéneca). |

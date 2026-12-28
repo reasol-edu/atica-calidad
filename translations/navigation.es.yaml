@@ -28,3 +28,6 @@ year_selection:
   historical: 'No es el curso activo'
   no_years: 'No hay cursos académicos disponibles'
   cancel: 'Volver'
+
+help.label: 'Ayuda'
+help.hint: 'Ayuda sobre esta pantalla: abre el manual en otra pestaña'

@@ -13,6 +13,10 @@ parameters:
     app.pub_date:               "2026-12-27"
     # The project's repository: footer links and the check for the latest published version (GitHub releases).
     app.repository:             "https://github.com/reasol-edu/atica-calidad"
+    # Manual de usuario al que lleva el enlace «Ayuda» de cada pantalla (App\Service\ManualLocator). Por defecto, la web pública, que publica
+    # cada versión. Con APP_MANUAL_URL se usa una copia propia (centros sin salida a Internet) o, vacía, no se muestra el enlace.
+    env(APP_MANUAL_URL):        "https://reasol-edu.github.io/atica-calidad/"
+    app.manual_url:             "%env(APP_MANUAL_URL)%"
     # Zona horaria de la aplicación (la que ven las personas y la de «hoy», los plazos y los avisos). Las fechas con hora
     # siguen guardándose en UTC; ver App\Doctrine\Type\UtcDateTimeImmutableType. Se cambia con APP_TIMEZONE.
     env(APP_TIMEZONE):          "Europe/Madrid"

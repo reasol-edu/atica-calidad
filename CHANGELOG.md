@@ -12,6 +12,9 @@ Incluye una migración (un ajuste nuevo, sin cambios en las tablas): se aplica s
 
 ### Added
 
+- **Enlace «Ayuda» en todas las pantallas**, arriba a la derecha: abre en otra pestaña el capítulo del manual que explica la pantalla en la que
+  estás. Usa la web pública del manual; un centro cuyos equipos no salgan a Internet puede indicar su propia copia, o quitar el enlace, con
+  `APP_MANUAL_URL`.
 - **«Lo básico para empezar», en el Inicio**: una tarjeta con tres líneas que explican dónde está lo pendiente, dónde están los documentos y
   cómo comunicar una incidencia, según lo que cada persona hace en el centro. Se cierra con «Entendido» y no vuelve a salir en ningún
   dispositivo. **Quien ya usa la aplicación también la verá una vez.** Se puede recuperar en «Mi perfil → Ajustes». **Con migración.**
