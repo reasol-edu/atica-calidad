@@ -7,6 +7,11 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Dos textos de ayuda usaban nombres antiguos**: la introducción de Mejora continua dice ahora «Inicio», no «panel principal», y la ayuda
+  de los plazos de una actividad, «Mis actividades», no «Mis tareas».
+
 ## [2.27.0] - 2026-12-28
 
 Revisión de la interfaz para todos los perfiles: lo habitual, con menos pasos.

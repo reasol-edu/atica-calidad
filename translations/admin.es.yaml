@@ -1485,7 +1485,7 @@ activity.field.prefill_previous_help: 'El borrador de la 2ª se rellena con lo q
 activity.field.dimensions_locked: 'Ya hay entregas o borradores este curso: para cambiar cómo se reparten, duplica la actividad.'
 activity.field.dimensions_without_values: '{1}1 elemento sin «%list%» no pide entrega.|]1,Inf[%count% elementos sin «%list%» no piden entrega.'
 activity.field.dated_deadlines: 'Fechas de cada «%list%»'
-activity.field.dated_deadlines_help: 'Cada elemento de «%list%» tiene sus propias fechas, y cada uno es una tarea aparte en el calendario y en «Mis tareas». Deja los cuatro campos en blanco para usar el plazo general.'
+activity.field.dated_deadlines_help: 'Cada elemento de «%list%» tiene sus propias fechas, y cada uno es una tarea aparte en el calendario y en «Mis actividades». Deja los cuatro campos en blanco para usar el plazo general.'
 activity.error.dimensions_too_many: 'Como mucho tres listas en «Y además, por cada…».'
 activity.error.dimension_is_the_list: '«%list%» no puede estar en «Y además, por cada…»: es la lista de «Una entrega por cada…» (o está dentro de ella).'
 activity.error.scope_locked: 'Ya hay entregas o borradores este curso: no se puede cambiar el ámbito de entrega (por perfil o individual), porque lo ya entregado dejaría de encontrarse. Duplica la actividad para pedirlo de la otra forma.'

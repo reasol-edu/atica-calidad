@@ -13,7 +13,7 @@ nav.label: 'Secciones de Mejora continua'
 nav.summary: 'Resumen'
 
 # ── Portada ──────────────────────────────────────────────────────────────────
-hub.intro: 'Comunica lo que no funciona como debería y sigue qué se hace para resolverlo. Las tareas pendientes también aparecen en el panel principal.'
+hub.intro: 'Comunica lo que no funciona como debería y sigue qué se hace para resolverlo. Las tareas pendientes también aparecen en el Inicio.'
 hub.inbox: 'Bandeja: por clasificar'
 hub.inbox_empty: 'No hay nada pendiente de clasificar. Las incidencias que se comuniquen llegarán aquí.'
 hub.classify: 'Clasificar'
