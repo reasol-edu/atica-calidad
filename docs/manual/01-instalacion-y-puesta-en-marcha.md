@@ -1,4 +1,4 @@
-# Instalación y puesta en marcha
+# Anexo: Instalación y puesta en marcha
 
 Este capítulo es para quien va a instalar ÁTICA Calidad o mantener el servidor donde se ejecuta. Si
 tu centro ya tiene la aplicación en marcha, puedes saltártelo por completo.

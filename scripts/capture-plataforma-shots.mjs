@@ -62,6 +62,8 @@ await page.screenshot({ path: `${outDir}/plataforma-docente-editar.png`, fullPag
 // ── Global settings: one image per category, as the chapter explains them ───
 await open('/admin/ajustes');
 await page.addStyleTag({ content: '.sticky { position: static !important; }' });   // or the sticky bars cover part of a tall element
+// The whole page at once: a section below the window came out blank, captured before the page had finished scrolling to it.
+await page.setViewportSize({ width: 1360, height: 9000 });
 for (const [heading, name] of [
     ['Mantenimiento', 'mantenimiento'],
     ['Curso académico', 'curso'],
@@ -77,6 +79,7 @@ for (const [heading, name] of [
         .locator('section', { has: page.getByRole('heading', { name: heading, exact: true }) })
         .screenshot({ path: `${outDir}/plataforma-ajustes-${name}.png` });
 }
+await page.setViewportSize({ width: 1360, height: 900 });
 
 // ── "Acceder como": the administrator sees the application as another teacher ──
 await open('/admin/docentes');

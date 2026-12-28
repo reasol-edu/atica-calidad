@@ -67,7 +67,7 @@ Lo normal es no tocar nada: recibes los recordatorios de lo que vence pronto y, 
 Aunque desactives los correos, lo pendiente sigue saliendo en el **Inicio** y en la **campana**. Si no te
 llega ninguno, comprueba antes que [tienes correo en tu perfil](#correo).
 
-## Verificación en dos pasos {#verificacion-en-dos-pasos}
+## Verificación en dos pasos
 
 Es opcional, y el apartado solo aparece, al final de **Datos personales**, si la plataforma lo ofrece. Al
 activarla, para entrar hace falta, además de la contraseña, un código de seis cifras que da una aplicación del

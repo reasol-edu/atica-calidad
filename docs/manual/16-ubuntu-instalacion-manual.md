@@ -169,6 +169,8 @@ primer plano el servidor o el worker respectivamente.
 
 ## 7. Instalar los servicios systemd
 
+El de la aplicación:
+
 ```bash
 sudo tee /etc/systemd/system/atica-calidad.service > /dev/null << 'UNIT'
 [Unit]
@@ -193,7 +195,11 @@ CapabilityBoundingSet=CAP_NET_BIND_SERVICE
 [Install]
 WantedBy=multi-user.target
 UNIT
+```
 
+El del proceso de segundo plano (correos y tareas programadas):
+
+```bash
 sudo tee /etc/systemd/system/atica-calidad-worker.service > /dev/null << 'UNIT'
 [Unit]
 Description=ÁTICA Calidad Worker (Messenger + Scheduler)
@@ -215,7 +221,11 @@ TimeoutStopSec=60
 [Install]
 WantedBy=multi-user.target
 UNIT
+```
 
+Y se activan los dos:
+
+```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now atica-calidad atica-calidad-worker
 ```

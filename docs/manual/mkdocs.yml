@@ -58,7 +58,6 @@ nav:
   - 'Guía rápida: equipo directivo': 23-guia-direccion.md
   - 'Guía rápida: auditoría interna': 24-guia-auditoria.md
   - Mi perfil: 20-mi-perfil.md
-  - Instalación y puesta en marcha: 01-instalacion-y-puesta-en-marcha.md
   - Preparar el curso académico: 02-preparar-el-curso-academico.md
   - Calendario: 03-calendario.md
   - Informes: 04-informes.md
@@ -68,12 +67,13 @@ nav:
   - El ciclo de vida de un documento: 25-ciclo-de-vida.md
   - Actividades: 08-actividades.md
   - Mejora continua: 09-mejora-continua.md
-  - Administrar la plataforma: 10-administrar-la-plataforma.md
   - Permisos de un vistazo: 11-permisos-de-un-vistazo.md
   - Modelos de documento: 12-modelos-de-documento.md
   - 'Anexo: Tutorial de modelos de documento': 19-tutorial-modelos.md
   - 'Anexo: Resolución de problemas': 13-resolucion-de-problemas.md
   - 'Anexo: Glosario': 14-glosario.md
+  - 'Anexo: Administrar la plataforma': 10-administrar-la-plataforma.md
+  - 'Anexo: Instalación y puesta en marcha': 01-instalacion-y-puesta-en-marcha.md
   - 'Anexo: Despliegue en Plesk': 15-despliegue-en-plesk.md
   - 'Anexo: Instalación manual en Ubuntu Server': 16-ubuntu-instalacion-manual.md
   - 'Anexo: Despliegue continuo en Ubuntu Server': 17-despliegue-continuo.md

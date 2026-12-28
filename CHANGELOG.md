@@ -50,6 +50,10 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 - **Presentación nueva, más corta**: 16 diapositivas que cuentan un caso de principio a fin, con capturas que se leen proyectadas, y un anexo
   técnico para quien configura la aplicación o mantiene el servidor.
 - **El PDF del manual sigue el mismo orden que la web**: el tutorial de modelos va detrás de «Modelos de documento».
+- **Lo técnico, al final del manual**: «Administrar la plataforma» e «Instalación y puesta en marcha» pasan a los últimos anexos, junto a las guías
+  de despliegue. Los enlaces a esas páginas no cambian.
+- **Ejemplos más parecidos a un IES andaluz**: los datos de demostración y el manual usan «Coordinador/a TDE», las cuatro áreas del ETCP con su
+  «Coordinador/a de Área» en vez de coordinaciones de nivel, y dos IES en lugar de un IES y un CEIP.
 
 ### Fixed
 
@@ -73,6 +77,10 @@ a [Semantic Versioning](https://semver.org/lang/es/).
   `atica-calidad-webhook` y cerrar el puerto 9000; el temporizador se activa con `dist/setup-update-timer.sh`.
 - **Los capítulos de instalación y plataforma, al día**: extensiones de PHP y remisiones en Plesk, la opción de Cloudflare Tunnel del
   instalador, qué copias se pueden restaurar y varios nombres de menús.
+- **Capturas del manual que salían en blanco**: siete de los ajustes de la plataforma (curso académico, documentos, plantillas de informes,
+  seguridad, registro de actividad, papelera y subida de ficheros).
+- **El PDF del manual ya no deja páginas en blanco** antes de las capturas altas, que ahora caben en su página, ni títulos sueltos antes de las
+  tablas largas. Las capturas de móvil salen a un tamaño de móvil.
 - **Los enlaces de la web del manual se distinguen del texto**: van subrayados, y el de la cabecera se lee sobre la barra verde.
 
 ## [2.27.1] - 2026-12-28

@@ -29,9 +29,9 @@ passwords equal to the username unless noted:
 | `calidad` | `calidad` | Quality manager (Laura Jiménez Soto) |
 | `multicentro` | `multicentro` | Belongs to **two centres**: the only account shown the centre selection screen |
 | `a.ruiz`, `p.sánchez`... | `prueba` | The 30 rank-and-file teachers (username = initial + first surname) |
-| `r.fuentes` | `prueba` | **Former** teacher: exists, is *not* in the 2026-2027 course, and still holds the profile «Coordinador/a TIC» and teaches FFEOE (so «Preparar el nuevo curso» shows steps 4 «Materias y sus docentes» and 6 «Asignación de perfiles» to do) |
+| `r.fuentes` | `prueba` | **Former** teacher: exists, is *not* in the 2026-2027 course, and still holds the profile «Coordinador/a TDE» and teaches FFEOE (so «Preparar el nuevo curso» shows steps 4 «Materias y sus docentes» and 6 «Asignación de perfiles» to do) |
 
-The second centre is «CEIP Miguel Hernández» (`18700123`), empty, only so `multicentro` has to choose.
+The second centre is «IES Miguel Hernández» (`18700123`), empty, only so `multicentro` has to choose.
 
 ## Fixture catalogue (what each piece of the demo data is for)
 
@@ -39,9 +39,9 @@ The second centre is «CEIP Miguel Hernández» (`18700123`), empty, only so `mu
 
 | Fixture | Shows |
 |---|---|
-| `Departamento` (9), `Grupo` (15), `Materia` (14) | Flat lists, one subprofile per element |
+| `Departamento` (9), `Grupo` (15), `Materia` (14), `Área` (4) | Flat lists, one subprofile per element |
 | **`Enseñanza`** — ESO / Bachillerato / Formación Profesional → DAM, DAW → courses (16 elements, 3 levels) | The only nested list: intermediate nodes, profile on a non-root element, inheritance |
-| `Enseñanza › ESO › Programa de Mejora (extinguido)` | An **inactive** element (eye-slash; its subprofile is inactive too) |
+| `Enseñanza › ESO › Programa de Mejora (extinguido)` | An **inactive** element (eye-slash) |
 | `Enseñanza › Formación Profesional` associated to *Departamento › Informática* | An association **inherited** by the whole branch (pale link icon); `Enseñanza` is associated with the lists «Departamento» and «Grupo» |
 | `Enseñanza › 2º DAW` associated to *Grupo › 2º DAW* | An **own** association that **adds to** the inherited one (it has both: own in the selector and as a chip in the tree, inherited in grey below) |
 | `Materia › Tecnología` associated to two departments (Tecnología + Informática) | **Several** associations on one element |
@@ -63,11 +63,11 @@ The second centre is «CEIP Miguel Hernández» (`18700123`), empty, only so `mu
 | Fixture | Shows |
 |---|---|
 | `Tutor/a` (list Grupo), `Jefe/a de Departamento` (list Departamento) | Subprofiles from a flat list |
-| **`Coordinador/a de Nivel`** (list Enseñanza root) | 11 subprofiles; «2º DAW» has **no teacher**; «Programa de Mejora» is inactive; the "(todos)" intermediate options in the permission picker |
-| **`Coordinador/a de FFEOE`** (list element *Formación Profesional*, a non-root) | Only the leaves of that branch become subprofiles |
-| `Coordinador/a TIC` (no list; Adrián Gil + the former teacher) | Direct assignment; a teacher outside the course (red in Quién hace qué; counter on «Quitar docentes fuera de curso») |
+| `Coordinador/a de Área` (list Área) | One subprofile per area of the ETCP (Sociolingüística, Científico-tecnológica, Cultural-artística, Formación Profesional), each with its teacher |
+| **`Coordinador/a de FFEOE`** (list element *Formación Profesional*, a non-root) | Only the leaves of that branch become subprofiles; «1º DAM» and «1º DAW» have **no teacher**; the "(todos)" intermediate options («DAM», «DAW») in the permission picker |
+| `Coordinador/a TDE` (no list; Adrián Gil + the former teacher) | Direct assignment; a teacher outside the course (red in Quién hace qué; counter on «Quitar docentes fuera de curso») |
 | `Coordinador/a del Programa ALDEA` (inactive, one teacher) | An inactive profile that keeps its teacher («Mostrar inactivos») |
-| Noelia Bravo Escudero (Nivel 2º DAM + FFEOE 2º DAM + Tutor/a 2º DAM) | One teacher with several profiles (Quién hace qué › Docentes) |
+| Noelia Bravo Escudero (Área Formación Profesional + FFEOE 2º DAM + Tutor/a 2º DAM) | One teacher with several profiles (Quién hace qué › Docentes) |
 
 **Centre** (`02-preparar-el-curso-academico.md`, `05-administrar-el-centro.md`)
 
@@ -160,7 +160,7 @@ No screenshot exists, on purpose, for first start, backups and updates: they are
    Live Component, wait for the new state (`waitFor`/`waitForSelector` on *visible* elements), not
    just `networkidle`; reload instead of switching between items in place (a second Tom Select
    picker can be left behind); use a wider viewport for wide tables (the e-mail log needs 1700px).
-8. Each caption must name what is visible in the fixture («Coordinador/a de Nivel 2º DAW», «1 de
+8. Each caption must name what is visible in the fixture («Coordinador/a de FFEOE 1º DAW», «1 de
    ...») — if you change a fixture, grep `docs/manual/` for its name.
 8b. On Linux, export `LANGUAGE=es` before running a script: the native date fields take their format from it, and without it they come
    out as `mm/dd/yyyy`.
@@ -169,6 +169,9 @@ No screenshot exists, on purpose, for first start, backups and updates: they are
    Live Component/Stimulus controller that has not connected yet — wait a moment first. The
    cheat-sheet images (`capture-cheatsheet-shots.mjs`) and the two slide images are copies/outputs of
    the same data: regenerate them with the rest (README of the manual, "Regenerar las capturas").
+9a. **An element below the window can come out blank** (one flat color): it is captured before the page has finished scrolling to it. Make the
+   window as tall as the page first (`setViewportSize`, as `capture-plataforma` does) or use `fullPage` with a `clip`. `ManualLocatorTest` fails on
+   a blank picture.
 9b. A capture of an element taller than the window (`locator.screenshot()`) shows the sticky bars in the middle of it: add
    `.sticky { position: static !important; }` first (`capture-plataforma`, `capture-tutorial`). And count or search only inside `main`:
    the profiler's toolbar has tables, buttons and a form of its own.

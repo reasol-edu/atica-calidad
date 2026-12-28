@@ -172,7 +172,10 @@ await shot('mejora-revisiones');
 
 await page.click('li a:has-text("inicio de curso") >> visible=true');
 await page.waitForLoadState('networkidle');
-await shot('mejora-revision', { fullPage: true });
+// In two parts: the whole page is too tall to be read when printed.
+const conformity = await page.locator('main section, main .rounded-2xl').filter({ hasText: 'No conformidades y acciones correctivas' }).last().boundingBox();
+await shot('mejora-revision', { fullPage: true, clip: { x: 0, y: 0, width: 1360, height: conformity.y - 12 } });
+await shot('mejora-revision-resto', { fullPage: true, clip: { x: 256, y: conformity.y - 12, width: 1104, height: await page.evaluate(() => document.documentElement.scrollHeight) - conformity.y + 12 } });
 
 await page.goto(page.url() + '/editar');
 await page.waitForSelector('.rich-toolbar'); // the six rich-text editors mount asynchronously

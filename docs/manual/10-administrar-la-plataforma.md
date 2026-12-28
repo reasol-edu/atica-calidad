@@ -1,4 +1,4 @@
-# Administrar la plataforma
+# Anexo: Administrar la plataforma
 
 Este capítulo es para quien tiene el rol de **administrador global** (`ROLE_ADMIN`): acceso a la
 sección **Administración**, con gestión de todos los centros alojados en el servidor.
@@ -341,7 +341,7 @@ seguidos.
   **Obligatoria para administradores**. Es **opcional**. Ver
   [Verificación en dos pasos](#verificacion-en-dos-pasos).
 
-### Verificación en dos pasos (opcional) {#verificacion-en-dos-pasos}
+### Verificación en dos pasos
 
 > **Es opcional y viene desactivada.** Mientras el ajuste esté en «Desactivada», nadie ve nada
 > distinto y se entra solo con la contraseña.
@@ -394,7 +394,7 @@ php bin/console app:two-factor:reset <usuario>
 - **Retención del registro de actividad** — días que se conservan las entradas antes de eliminarse
   automáticamente en la limpieza semanal (0 desactiva esa eliminación). Solo a nivel global.
 
-### Papelera {#papelera}
+### Papelera
 
 ![Ajuste «Días en la papelera», con 30 días por defecto](img/plataforma-ajustes-papelera.png)
 

@@ -93,9 +93,13 @@ h2, h3, h4 { break-after: avoid; }
 table, pre, blockquote, figure { break-inside: avoid; }
 img { break-inside: avoid; }
 
+/* Una captura más alta que la página dejaba una en blanco delante: así cabe siempre, con su pie y el título que la precede. */
+figure img { width: auto; max-width: 100%; max-height: 200mm; }
+figure img.movil { width: 62mm; }
+
 /* Una tabla que no cabe en lo que queda de página se parte entre filas, para no dejar su título solo. */
-h2.tabla-larga + table { break-inside: auto; font-size: 0.88em; }
-h2.tabla-larga + table tr { break-inside: avoid; }
+.tabla-larga + table { break-inside: auto; font-size: 0.88em; }
+.tabla-larga + table tr { break-inside: avoid; }
 
 /* Guías rápidas por perfil: apartados más compactos, para que cada una quepa en una página. */
 h2.tarea {

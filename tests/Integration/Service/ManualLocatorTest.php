@@ -91,6 +91,35 @@ final class ManualLocatorTest extends KernelTestCase
         self::assertSame($m[1] . '03-calendario.html', self::getContainer()->get(ManualLocator::class)->urlFor('app_calendar'));
     }
 
+    /** The PDF joins every chapter in one document: an explicit {#id} written in two of them makes pandoc complain of a duplicate. */
+    public function testNoTwoChaptersWriteTheSameId(): void
+    {
+        $files = [];
+        foreach (glob(\dirname(__DIR__, 3) . '/docs/manual/*.md') ?: [] as $file) {
+            preg_match_all('/^#{1,6} .*\{#([\w-]+)[^}]*\}\s*$/m', (string) file_get_contents($file), $m);
+            foreach ($m[1] as $id) {
+                $files[$id][] = basename($file);
+            }
+        }
+
+        self::assertNotSame([], $files);
+        self::assertSame([], array_filter($files, static fn (array $in): bool => \count($in) > 1), 'Leave out the {#id} where it is the text of the heading.');
+    }
+
+    /** A capture taken before the page was drawn is a rectangle of one color, which weighs next to nothing for its size. */
+    public function testNoPictureOfTheManualIsBlank(): void
+    {
+        $blank = [];
+        foreach (glob(\dirname(__DIR__, 3) . '/docs/manual/img/*.png') ?: [] as $file) {
+            [$width, $height] = getimagesize($file) ?: [0, 0];
+            if (filesize($file) < $width * $height / 200) {
+                $blank[] = basename($file);
+            }
+        }
+
+        self::assertSame([], $blank);
+    }
+
     /** @return array<string, list<string>> name => methods */
     private static function routes(): array
     {

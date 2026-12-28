@@ -604,10 +604,10 @@ avisos por correo —al instante o en un resumen diario— se configura en
 **Ajustes → Avisos por correo**, a nivel global, de centro o personal — ver
 [Ajustes disponibles](10-administrar-la-plataforma.md#ajustes-disponibles).
 
-## Permisos, de un vistazo
+## Permisos, de un vistazo {.tabla-larga}
 
 | Puede... | Docente sin el perfil de la actividad | Docente con el perfil de la actividad | Perfil responsable de la carpeta vinculada, o que aprueba en ella | Responsable de calidad / equipo directivo / admin. |
-| --- | :-: | :-: | :-: | :-: |
+| ------------ | :-: | :-: | :-: | :-: |
 | Ver la actividad en «Todas» (visible por defecto a todo el profesorado) | ✅ | ✅ | ✅ | ✅ |
 | Verla en «Mis actividades», el Inicio y el calendario | — | ✅ | según corresponda | ✅ |
 | Entregar (con carpeta) / marcar como completada (sin carpeta) | — | ✅ | ✅ | ✅ |

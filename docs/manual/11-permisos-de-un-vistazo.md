@@ -1,7 +1,7 @@
-# Permisos de un vistazo
+# Permisos de un vistazo {.tabla-larga}
 
 | Puede... | Docente | Auditor/a interno/a | Responsable de calidad | Equipo directivo / Admin. del centro | Admin. de la plataforma |
-| --- | :-: | :-: | :-: | :-: | :-: |
+| ------------ | :-: | :-: | :-: | :-: | :-: |
 | Iniciar sesión y consultar el calendario del centro | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Acceder a «Documentos» (contenido según perfiles y restricciones — ver [Documentos](07-arbol-documental.md#permisos-de-un-vistazo)) | ✅¹ | ✅ | ✅ | ✅ | ✅ |
 | Ver y completar/entregar sus propias actividades (ver [Actividades](08-actividades.md#permisos-de-un-vistazo)) | ✅ | ✅ | ✅ | ✅ | ✅ |

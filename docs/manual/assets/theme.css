@@ -122,3 +122,6 @@ img {
   border: 1px solid var(--nx-border);
   border-radius: 6px;
 }
+
+/* Captura de un móvil: al tamaño de un móvil, no al ancho de la página. */
+img.movil { width: 260px; }

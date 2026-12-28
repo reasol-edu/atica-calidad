@@ -426,7 +426,7 @@ En la captura, junto al nombre del documento aparece también la etiqueta ámbar
 13/11/2026»**: es su [fecha de próxima revisión](#renombrar-mover-y-eliminar-documentos), a menos de 30
 días.
 
-## Papelera {#papelera}
+## Papelera
 
 Los documentos (con todas sus versiones) y las actividades (con sus completados) que se eliminan
 pasan a **Papelera**, en el menú lateral. Allí se ve qué se eliminó, dónde estaba, quién lo eliminó
@@ -548,10 +548,10 @@ encuentra «Educación»).
   minutos. El administrador puede ver el avance en
   [Estado del sistema](10-administrar-la-plataforma.md#estado-del-sistema).
 
-## Permisos, de un vistazo
+## Permisos, de un vistazo {.tabla-larga}
 
 | Puede... | Docente sin perfil sobre la carpeta | Docente con perfil de subida | Docente que subió la última revisión, o comparte su perfil de subida² | Perfil responsable de la carpeta / perfil que aprueba | Responsable de calidad / equipo directivo / admin. |
-| --- | :-: | :-: | :-: | :-: | :-: |
+| ------------ | :-: | :-: | :-: | :-: | :-: |
 | Ver la sección/carpeta (si no está restringida) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Ver la sección/carpeta (si está restringida a otros perfiles) | — | — | — | según corresponda | ✅ |
 | Descargar la revisión activa | ✅¹ | ✅¹ | ✅¹ | ✅ | ✅ |

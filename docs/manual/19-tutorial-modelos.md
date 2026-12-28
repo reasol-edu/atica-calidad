@@ -246,7 +246,11 @@ programación. Es el mismo dato, copiado a mano.
 Aquí aparece la herramienta más potente del sistema: una **tabla que lee las filas de otra tabla**. En el
 modelo de la revisión añade una tabla y en **Filas** elige **Una por entrega de otra actividad**:
 
-![Bloque de tabla de la revisión: Modelo de las entregas «Programación didáctica (FP)», Filas «Organización, secuenciación y temporalización · Relación de unidades didácticas», Columnas de la entrega marcadas «Unidad didáctica» y «Horas», Qué entregas «La del mismo elemento», y debajo las columnas propias «Horas impartidas» y «Temporalización»](img/tutorial-revision-editor.png)
+![Bloque de tabla de la revisión: Modelo de las entregas «Programación didáctica (FP)», Filas «Organización, secuenciación y temporalización · Relación de unidades didácticas», Columnas de la entrega marcadas «Unidad didáctica» y «Horas», Qué entregas «La del mismo elemento», y debajo las columnas que llegan de la entrega](img/tutorial-revision-editor.png)
+
+Más abajo, en el mismo bloque, están las columnas propias:
+
+![Las columnas propias de la misma tabla: «Horas impartidas», un número con su suma al pie, y «Temporalización», con las opciones Excesiva, Suficiente e Insuficiente](img/tutorial-revision-editor-columnas.png)
 
 - **Modelo de las entregas**: el que rellenan los documentos de los que se leen datos (la programación).
   Tiene que estar en vigor.
@@ -307,7 +311,11 @@ Cada trimestre la jefatura de departamento entrega un **informe** (`IN850403`) c
 todos sus módulos y, debajo, sus conclusiones. Los números del resumen son los de las revisiones: ya están
 en el sistema. El informe los **lee**, esta vez con la otra forma de tabla («una fila por entrega»):
 
-![Bloque de tabla del informe: modelo de las entregas «Revisión de la programación didáctica (FP)», Filas una por entrega, columnas de la entrega Desarrollo programación, Horas impartidas, Alumnado evaluado, Alumnado aprobado y Aprobados con el total al pie de cada una (media o suma) y un total personalizado en el porcentaje de aprobados](img/tutorial-informe-editor.png)
+![Bloque de tabla del informe: modelo de las entregas «Revisión de la programación didáctica (FP)», Filas una por entrega, columnas de la entrega Desarrollo programación, Horas impartidas, Alumnado evaluado, Alumnado aprobado y Aprobados, y la primera de ellas con su total al pie, la media](img/tutorial-informe-editor.png)
+
+Las demás columnas se configuran igual, salvo la última, que lleva un total personalizado:
+
+![Última columna de la tabla, «Aprobados (%)»: el total al pie es «Personalizado (fórmula)», la suma de aprobados entre la suma de evaluados por cien](img/tutorial-informe-editor-total.png)
 
 - Cada columna lee un **campo con nombre interno** de la revisión (`pct_desarrollo`, `pct_horas`,
   `alumnado_evaluado`…), con sus decimales y su **total al pie**: la media de los porcentajes y la suma de

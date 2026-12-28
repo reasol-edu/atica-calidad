@@ -81,10 +81,10 @@ El resto no hace falta leerlo de principio a fin; ve directamente a lo que neces
   un ejemplo real, sigue el [tutorial](19-tutorial-modelos.md).
 - **¿Algo no funciona como debería, o te han asignado un análisis o una acción?** Consulta
   [Mejora continua](09-mejora-continua.md).
-- **¿Vas a instalar la aplicación o mantener el servidor?** Los capítulos
-  [Instalación y puesta en marcha](01-instalacion-y-puesta-en-marcha.md) y
-  [Administrar la plataforma](10-administrar-la-plataforma.md) son los únicos con contenido
-  técnico. Si tu centro ya tiene ÁTICA Calidad en marcha, puedes saltártelos por completo. Los anexos
+- **¿Vas a instalar la aplicación o mantener el servidor?** Todo lo técnico está en los
+  últimos anexos, a partir de [Administrar la plataforma](10-administrar-la-plataforma.md) y de
+  [Instalación y puesta en marcha](01-instalacion-y-puesta-en-marcha.md). Si tu centro ya tiene ÁTICA
+  Calidad en marcha y no la administras, puedes saltártelos por completo. Los demás anexos
   de despliegue detallan cada forma de instalar: [Plesk](15-despliegue-en-plesk.md),
   [Ubuntu Server paso a paso](16-ubuntu-instalacion-manual.md),
   [despliegue continuo](17-despliegue-continuo.md) y

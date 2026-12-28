@@ -203,7 +203,7 @@ un listado filtrado se puede guardar o compartir como enlace.
 El registro completo se descarga en PDF o Excel desde [Informes → No
 conformidades](04-informes.md#no-conformidades).
 
-## Plan de mejora {#plan-de-mejora}
+## Plan de mejora
 
 ![Plan de mejora del curso, con una acción de cada estado](img/mejora-plan.png)
 
@@ -490,7 +490,9 @@ de la revisión anterior (o desde el 1 de septiembre, si es la primera) hasta ho
 
 ### Lo que reúne la aplicación
 
-![Revisión abierta, con los datos del periodo](img/mejora-revision.png)
+![Revisión abierta, con los datos del periodo, hasta los indicadores, las actividades y los documentos](img/mejora-revision.png)
+
+![El resto de la misma revisión: no conformidades, auditorías internas, plan de mejora, conclusiones y decisiones](img/mejora-revision-resto.png)
 
 La página de la revisión sigue el orden de la norma (cada bloque lleva su apartado en gris) y
 reúne, para el periodo:
@@ -564,7 +566,7 @@ En **Ajustes**, a nivel global o de centro:
 ## Permisos de un vistazo {#permisos-de-un-vistazo}
 
 | Puede... | Docente | Auditor/a interno/a | Responsable de calidad | Equipo directivo / Admin. del centro | Admin. de la plataforma |
-| --- | :-: | :-: | :-: | :-: | :-: |
+| ------------ | :-: | :-: | :-: | :-: | :-: |
 | Comunicar incidencias y seguir las propias | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Analizar las causas y hacer las acciones que se le asignen | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Registrar los valores de los indicadores de los que es responsable | ✅ | ✅ | ✅ | ✅ | ✅ |

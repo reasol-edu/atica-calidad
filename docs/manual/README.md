@@ -11,12 +11,15 @@ del repositorio con `make`, no directamente desde esta carpeta.
   enlaces lo usan. Un capítulo nuevo que no esté en `nav` no sale en el PDF.
   Los capítulos 21 a 24 son las guías rápidas por perfil: **cada una cabe en una página del PDF**
   (sus apartados llevan la clase `{.tarea}`, que los hace más compactos al imprimir).
+  Lo técnico va al final: `10-administrar-la-plataforma.md`, `01-instalacion-y-puesta-en-marcha.md` y los capítulos 15 a 18.
   Los capítulos 15 a 18 son las guías de despliegue (Plesk, Ubuntu a mano, despliegue continuo y
   Cloudflare Tunnel), que antes vivían aparte en `docs/despliegue/`. Los enlaces a ficheros del
   repositorio (scripts de `dist/`, `compose.cloudflare.yaml`…) van como URL de GitHub, no relativos.
 - `mkdocs.yml` — configuración de MkDocs Material para la versión web (navegación, tema, exclusiones).
 - `requirements.txt` — dependencias de Python para generar la web (MkDocs Material y sus plugins).
 - `assets/` — hojas de estilo (`theme.css`, `print.css`) compartidas por el PDF y la web.
+  En el PDF una captura nunca pasa de 200 mm de alto: si es más larga que ancha (más de 2 a 1), divídela en dos para que se lea. Las de
+  un móvil llevan la clase `{.movil}`, y el título de una tabla que ocupe más de una página, `{.tabla-larga}`.
 - `img/` — capturas de pantalla y otras imágenes referenciadas desde los capítulos (ver
   [Regenerar las capturas](#regenerar-las-capturas)).
 - `atica-calidad-manual.pdf` y `_build.html` — salidas generadas por `make docs-pdf` (ver abajo); no

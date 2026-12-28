@@ -73,6 +73,18 @@ async function login(username, password = username) {
 
 /** The block of the editor whose first input (its label) has this value. */
 // (The inputs' values are properties, not attributes: found with a script.)
+// Part of a block too tall to be read when printed on one page: from the top of the block, or of one of its columns («Columna 3»), to just
+// above another one, or to the bottom of the last one given.
+async function partOf(block, name, { from = null, before = null, upTo = null }) {
+    await page.addStyleTag({ content: '.sticky { position: static !important; } div[id^="sfwdt"] { display: none !important; }' });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    const column = (label) => block.getByText(label, { exact: true }).first().locator('xpath=ancestor::*[contains(@class,"rounded")][1]').boundingBox();
+    const box    = await block.boundingBox();
+    const top    = from === null ? box.y : (await column(from)).y - 8;
+    const end    = upTo === null ? (await column(before)).y - 4 : await column(upTo).then((c) => c.y + c.height + 8);
+    await page.screenshot({ path: png(name), fullPage: true, clip: { x: box.x, y: top, width: box.width, height: end - top } });
+}
+
 async function blockOf(label) {
     const found = await page.evaluate((text) => [...document.querySelectorAll('[id^="blk-"]')].find((b) => [...b.querySelectorAll('input')].some((i) => i.value === text))?.id, label);
     if (!found) {
@@ -181,7 +193,9 @@ await shot('rellenar-unidad', async () => {
 await login('calidad');
 await openEditor(reviewModel);
 await shot('revision-editor', async () => {
-    await (await blockOf('Unidades didácticas del grupo')).screenshot({ path: png('revision-editor') });
+    const block = await blockOf('Unidades didácticas del grupo');
+    await partOf(block, 'revision-editor', { before: 'Columna 3' });
+    await partOf(block, 'revision-editor-columnas', { from: 'Columna 3', upTo: 'Columna 4' });
 });
 
 await login('n.bravo', 'prueba');
@@ -205,7 +219,9 @@ await shot('revision-entregada', async () => {
 await login('calidad');
 await openEditor(reportModel);
 await shot('informe-editor', async () => {
-    await (await blockOf('Módulos del departamento')).screenshot({ path: png('informe-editor') });
+    const block = await blockOf('Módulos del departamento');
+    await partOf(block, 'informe-editor', { before: 'Columna 2' });
+    await partOf(block, 'informe-editor-total', { from: 'Columna 5', upTo: 'Columna 5' });
 });
 
 // The head of Informática fills the report of the 1ª in (opening it makes its draft): the table reads the reviews of the department.

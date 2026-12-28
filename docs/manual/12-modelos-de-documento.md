@@ -711,10 +711,10 @@ pantalla y **exportación completa a CSV y Excel**. Lo ve quien puede ver los de
 
 ![Datos de modelos: diez valores de la «Memoria final de departamento» del curso 2026-2027 (se ven el departamento Matemáticas, 11 reuniones, la valoración, las dos columnas de la fila de coordinación, los nombres de los archivos de «Evidencias» y la satisfacción, 4; más abajo, los aprobados de dos materias y una propuesta de mejora), con el filtro y los botones CSV y Excel](img/modelos-explorador.png)
 
-## Permisos, de un vistazo
+## Permisos, de un vistazo {.tabla-larga}
 
 | Puede... | Docente | Responsable de calidad / equipo directivo / admin. del centro |
-| --- | :-: | :-: |
+| ------------ | :-: | :-: |
 | Rellenar y entregar los documentos de sus actividades | ✅ | ✅ |
 | Descargar sus entregas en PDF, Word y OpenDocument | ✅ | ✅ |
 | Crear, editar, duplicar, importar y exportar modelos | — | ✅ |
