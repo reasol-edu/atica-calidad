@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Form;
 
 use App\Entity\DocumentRevision;
+use App\Entity\DocumentRevisionCheck;
 use App\Entity\EducationalCentre;
 use App\Entity\Teacher;
 use App\Service\AppSettingsInterface;
@@ -96,25 +97,29 @@ final class FormLayoutResolver
     }
 
     /**
-     * The people of a revision, for values(): who uploaded it (or sent it), and who approved it — nobody while it is pending, if it was
-     * rejected, or when its folder asks for no approval.
+     * The people of a revision, for values(): who uploaded it (or sent it), who checked it and when (once confirmed), and who approved it —
+     * nobody while it is pending, if it was rejected, or when its folder asks for no approval.
      *
-     * @return array{preparado_por: string, aprobado_por: string}
+     * @return array{preparado_por: string, revisado_por: string, fecha_revisado: string, aprobado_por: string}
      */
-    public static function people(?Teacher $preparedBy, ?DocumentRevision $revision = null): array
+    public static function people(?Teacher $preparedBy, ?DocumentRevision $revision = null, ?DocumentRevisionCheck $check = null): array
     {
         $approvedBy = $revision?->isApproved() === true ? $revision->getReviewedBy() : null;
 
+        $checkedAt = $check?->getConfirmedAt();
+
         return [
-            'preparado_por' => $preparedBy?->getName()->full() ?? '',
-            'aprobado_por'  => $approvedBy?->getName()->full() ?? '',
+            'preparado_por'  => $preparedBy?->getName()->full() ?? '',
+            'revisado_por'   => $checkedAt === null ? '' : $check->getTeacher()->getName()->full(),
+            'fecha_revisado' => $checkedAt?->format('d/m/Y') ?? '',
+            'aprobado_por'   => $approvedBy?->getName()->full() ?? '',
         ];
     }
 
-    /** @return array{preparado_por: string, aprobado_por: string} */
-    public static function peopleOf(DocumentRevision $revision): array
+    /** @return array{preparado_por: string, revisado_por: string, fecha_revisado: string, aprobado_por: string} */
+    public static function peopleOf(DocumentRevision $revision, ?DocumentRevisionCheck $check = null): array
     {
-        return self::people($revision->getUploadedBy(), $revision);
+        return self::people($revision->getUploadedBy(), $revision, $check);
     }
 
     /** @return array<string, Image> */

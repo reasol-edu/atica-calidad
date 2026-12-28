@@ -11,7 +11,7 @@
 {% set folder   = document.folder %}
 {% set activity = group.activity %}
 <li>
-    <a href="{{ activity
+    <a href="{{ group.check ? path('app_review_queue') : activity
             ? path('app_activities', {category: activity.category.id.toRfc4122, activity: activity.id.toRfc4122, highlight: document.id.toRfc4122})
             : path('app_document_tree', {section: folder.documentSection.id.toRfc4122, folder: folder.id.toRfc4122, document: document.id.toRfc4122}) }}"
        class="flex items-start gap-3 transition-colors hover:bg-gray-50 {{ compact ? 'px-4 py-2.5' : 'px-6 py-3' }}">
@@ -26,6 +26,7 @@
                 {% if activity and group.count > 1 %}
                     {{ 'reviews.group.submissions'|trans({'%count%': group.count, '%date%': group.oldestAt|date('format.date'|trans)}, 'dashboard') }}
                 {% else %}
+                    {%- if group.check %}{{ 'reviews.kind_check'|trans({'%name%': group.check.teacher.name.full}, 'dashboard') }} · {% endif -%}
                     {%- if group.model %}{{ 'reviews.kind_model'|trans({}, 'dashboard') }} · {% endif -%}
                     {{ activity ? document.name : folder.name }} ·
                     {{ 'reviews.uploaded_by'|trans({

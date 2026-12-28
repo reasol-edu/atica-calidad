@@ -61,6 +61,8 @@ final class DocLayoutExtension
             'fecha_revision'   => $today,
             'fecha_aprobacion' => $today,
             'preparado_por'    => $this->translator->trans('layout.sample.prepared_by', [], 'forms'),
+            'revisado_por'     => $this->translator->trans('layout.sample.checked_by', [], 'forms'),
+            'fecha_revisado'   => $today,
             'aprobado_por'     => $this->translator->trans('layout.sample.approved_by', [], 'forms'),
             'pagina'           => '1',
             'paginas'          => '3',

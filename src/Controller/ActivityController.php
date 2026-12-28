@@ -100,7 +100,7 @@ class ActivityController extends AbstractController
         $result   = $request->request->getString('reviewResult');
         $count    = 0;
         foreach ($this->revisions->findPendingReviewByFolder($folder) as $revision) {
-            if (!\in_array($revision->getId()->toRfc4122(), $selected, true)) {
+            if (!\in_array($revision->getId()->toRfc4122(), $selected, true) || $this->reviewer->isAwaitingCheck($revision)) {
                 continue;
             }
             $decision === 'approve'

@@ -12,6 +12,7 @@ use App\Entity\Teacher;
 use App\Model\ProfileAssignmentRow;
 use App\Repository\DocumentDraftRepository;
 use App\Repository\DocumentRepository;
+use App\Repository\DocumentRevisionCheckRepository;
 use App\Repository\DocumentRevisionRepository;
 use App\Repository\DocumentSectionRepository;
 use App\Repository\FolderRepository;
@@ -28,6 +29,7 @@ use App\Service\FolderProfileSynchronizer;
 use App\Service\ProfileAssignmentRowBuilder;
 use App\Service\ReadAcknowledgementService;
 use App\Service\TrashService;
+use App\Service\Writing\RevisionCheckService;
 use App\Service\Writing\WrittenDocumentAccess;
 use App\Twig\Components\Concerns\SectionDocuments;
 use App\Twig\Components\Concerns\SectionFolders;
@@ -100,6 +102,8 @@ class SectionBrowserComponent extends AbstractController
         private readonly DocumentDraftRepository $drafts,
         private readonly WrittenRevisionRepository $writtenRevisions,
         private readonly WrittenDocumentAccess $writing,
+        private readonly DocumentRevisionCheckRepository $checks,
+        private readonly RevisionCheckService $checking,
     ) {}
 
     /** The lowest revision number the centre allows (0 or 1): the starting version offered on an upload and the floor of every number typed. */

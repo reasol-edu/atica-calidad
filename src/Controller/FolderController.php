@@ -27,6 +27,7 @@ use App\Service\DocumentTreeAccessChecker;
 use App\Service\DocumentVersioning;
 use App\Service\FolderZipExporter;
 use App\Service\UploadLimits;
+use App\Service\Writing\WritingException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -353,9 +354,12 @@ class FolderController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $this->reviewer->approve($revision, $teacher, $request->request->getString('reviewResult'), $centre);
-
-        $this->addFlash('success', $this->t('review.flash.approved'));
+        try {
+            $this->reviewer->approve($revision, $teacher, $request->request->getString('reviewResult'), $centre);
+            $this->addFlash('success', $this->t('review.flash.approved'));
+        } catch (WritingException $e) {
+            $this->addFlash('error', $e->trans($this->translator));
+        }
 
         return $this->redirectToFolder($folder, $request);
     }
@@ -377,9 +381,12 @@ class FolderController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $this->reviewer->reject($revision, $teacher, $request->request->getString('reviewResult'), $centre);
-
-        $this->addFlash('success', $this->t('review.flash.rejected'));
+        try {
+            $this->reviewer->reject($revision, $teacher, $request->request->getString('reviewResult'), $centre);
+            $this->addFlash('success', $this->t('review.flash.rejected'));
+        } catch (WritingException $e) {
+            $this->addFlash('error', $e->trans($this->translator));
+        }
 
         return $this->redirectToFolder($folder, $request);
     }

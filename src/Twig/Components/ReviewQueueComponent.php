@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Twig\Components;
 
 use App\Entity\DocumentRevision;
+use App\Entity\DocumentRevisionCheck;
 use App\Entity\EducationalCentre;
 use App\Entity\Teacher;
 use App\Model\ReviewQueueItem;
+use App\Repository\DocumentRevisionCheckRepository;
 use App\Repository\DocumentRevisionRepository;
 use App\Security\Voter\FolderVoter;
 use App\Service\DocumentRevisionReviewer;
 use App\Service\RejectionReasonProvider;
 use App\Service\ReviewQueueBuilder;
+use App\Service\Writing\RevisionCheckService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -58,6 +61,8 @@ class ReviewQueueComponent extends AbstractController
         private readonly ReviewQueueBuilder $queue,
         private readonly DocumentRevisionRepository $revisions,
         private readonly DocumentRevisionReviewer $reviewer,
+        private readonly DocumentRevisionCheckRepository $checks,
+        private readonly RevisionCheckService $checking,
         private readonly TranslatorInterface $translator,
         private readonly RejectionReasonProvider $reasonProvider,
     ) {}
@@ -93,6 +98,12 @@ class ReviewQueueComponent extends AbstractController
         return $this->queue->canSeeAll($this->teacher(), $this->centre);
     }
 
+    /** Whether checking $item is this teacher's to do (in the queue of the whole centre most are somebody else's). */
+    public function isMyCheck(ReviewQueueItem $item): bool
+    {
+        return $item->check !== null && $this->checking->canDecide($this->teacher(), $item->check);
+    }
+
     /** @return list<ReviewQueueItem> */
     public function getItems(): array
     {
@@ -115,10 +126,22 @@ class ReviewQueueComponent extends AbstractController
         $this->flash('success', 'review.flash.approved');
     }
 
+    /** «Revisado por»: whoever was asked to check it says it is right. */
+    #[LiveAction]
+    public function confirmCheck(#[LiveArg] string $id): void
+    {
+        $check = $this->checkOf($this->requirePending($id)) ?? throw $this->createNotFoundException();
+        $this->checking->confirm($check);
+        $this->closeRejection();
+        $this->flash('success', 'review.flash.checked');
+    }
+
     #[LiveAction]
     public function startReject(#[LiveArg] string $id): void
     {
-        $this->requireReviewable($id);
+        if ($this->checkOf($this->requirePending($id)) === null) {
+            $this->requireReviewable($id);
+        }
         $this->rejectingId  = $id;
         $this->rejectReason = '';
         $this->rejectError  = '';
@@ -155,7 +178,8 @@ class ReviewQueueComponent extends AbstractController
     #[LiveAction]
     public function confirmReject(): void
     {
-        $revision = $this->requireReviewable($this->rejectingId);
+        $check    = $this->checkOf($this->requirePending($this->rejectingId));
+        $revision = $check?->getRevision() ?? $this->requireReviewable($this->rejectingId);
 
         // A rejection without a reason only leaves the uploader guessing.
         if (trim($this->rejectReason) === '') {
@@ -164,9 +188,13 @@ class ReviewQueueComponent extends AbstractController
             return;
         }
 
-        $this->reviewer->reject($revision, $this->teacher(), $this->rejectReason, $this->centre);
+        if ($check !== null) {
+            $this->checking->sendBack($check, trim($this->rejectReason));
+        } else {
+            $this->reviewer->reject($revision, $this->teacher(), $this->rejectReason, $this->centre);
+        }
         $this->closeRejection();
-        $this->flash('success', 'review.flash.rejected');
+        $this->flash('success', $check !== null ? 'review.flash.returned' : 'review.flash.rejected');
     }
 
     private function closeRejection(): void
@@ -176,8 +204,28 @@ class ReviewQueueComponent extends AbstractController
         $this->rejectError  = '';
     }
 
-    /** The revision, if it is still waiting, belongs to this centre and the teacher may review its folder — the id is client-supplied. */
+    /** The check of $revision when it is this teacher's to make now; null otherwise (nobody was asked, or somebody else). */
+    private function checkOf(DocumentRevision $revision): ?DocumentRevisionCheck
+    {
+        $check = $this->checks->findByRevision($revision);
+
+        return $check !== null && $this->checking->canDecide($this->teacher(), $check) ? $check : null;
+    }
+
+    /** The revision, if it is the reviewers' turn and the teacher is one of them: what somebody has to check first is not theirs yet. */
     private function requireReviewable(string $id): DocumentRevision
+    {
+        $revision = $this->requirePending($id);
+        if ($this->reviewer->isAwaitingCheck($revision)) {
+            throw $this->createNotFoundException();
+        }
+        $this->denyAccessUnlessGranted(FolderVoter::REVIEW, $revision->getDocument()->getFolder());
+
+        return $revision;
+    }
+
+    /** The revision, if it is still waiting and belongs to this centre — the id is client-supplied. */
+    private function requirePending(string $id): DocumentRevision
     {
         $revision = $id === '' ? null : $this->revisions->find($id);
         if ($revision === null
@@ -185,7 +233,6 @@ class ReviewQueueComponent extends AbstractController
             || !$revision->getDocument()->getFolder()->getEducationalCentre()->isSameAs($this->centre)) {
             throw $this->createNotFoundException();
         }
-        $this->denyAccessUnlessGranted(FolderVoter::REVIEW, $revision->getDocument()->getFolder());
 
         return $revision;
     }

@@ -7,18 +7,21 @@ namespace App\Controller;
 use App\Attribute\CurrentCentre;
 use App\Entity\Document;
 use App\Entity\DocumentDraft;
+use App\Entity\DocumentRevisionCheck;
 use App\Entity\EducationalCentre;
 use App\Entity\Folder;
 use App\Entity\Teacher;
 use App\Repository\DocumentDraftRepository;
 use App\Repository\DocumentOutlineRepository;
 use App\Repository\DocumentRepository;
+use App\Repository\DocumentRevisionCheckRepository;
 use App\Repository\FolderRepository;
 use App\Repository\WrittenImageRepository;
 use App\Security\Voter\DocumentVoter;
 use App\Service\AttachmentDownloadResponder;
 use App\Service\DocumentTreeAccessChecker;
 use App\Service\DocumentVersioning;
+use App\Service\Writing\RevisionCheckService;
 use App\Service\Writing\WrittenContent;
 use App\Service\Writing\WrittenDocumentAccess;
 use App\Service\Writing\WrittenDocumentService;
@@ -49,6 +52,8 @@ final class WrittenDocumentController extends AbstractController
         private readonly WrittenImages $images,
         private readonly WrittenDocumentService $service,
         private readonly WrittenDocumentAccess $writing,
+        private readonly RevisionCheckService $checking,
+        private readonly DocumentRevisionCheckRepository $checks,
         private readonly DocumentTreeAccessChecker $access,
         private readonly DocumentVersioning $versioning,
         private readonly AttachmentDownloadResponder $downloads,
@@ -140,6 +145,7 @@ final class WrittenDocumentController extends AbstractController
             'canNumber'    => $this->access->canManageFolder($this->teacher(), $folder),
             'offered'      => WrittenDocumentAccess::isOfferedIn($folder),
             'maxImage'     => $this->images->maxBytes(),
+            'checkers'     => $this->checking->candidates($folder, $this->teacher()),
         ]);
     }
 
@@ -233,6 +239,7 @@ final class WrittenDocumentController extends AbstractController
                 $description === '' ? null : mb_substr($description, 0, 2000),
                 $this->teacher(),
                 $this->chosenVersion($request, $document, $centre),
+                $this->checking->candidate($request->request->getString('checker'), $document->getFolder(), $this->teacher()),
             );
         } catch (WritingException $e) {
             $this->addFlash('error', $e->trans($this->translator));
@@ -242,6 +249,38 @@ final class WrittenDocumentController extends AbstractController
         $this->addFlash('success', $this->translator->trans($revision->isPendingReview() ? 'flash.sent' : 'flash.published', ['%version%' => $revision->getVersion()], 'writing'));
 
         return $this->redirectToFolder($document->getFolder(), $document);
+    }
+
+    /** «Revisado por»: changes who has to check the version that is waiting, or takes them away. */
+    #[Route('/redactar/{documentId}/revisor', name: 'app_document_tree_write_checker', methods: ['GET', 'POST'])]
+    public function checker(string $documentId, Request $request, #[CurrentCentre] EducationalCentre $centre): Response
+    {
+        $document = $this->documents->findByIdAndCentre($documentId, $centre);
+        $check    = $document === null ? null : array_find($this->checks->findByDocuments([$document]), static fn (DocumentRevisionCheck $c): bool => $c->isOpen());
+        if ($document === null || $check === null || !$this->checking->canChange($this->teacher(), $check->getRevision())) {
+            throw $this->createNotFoundException();
+        }
+        $folder = $document->getFolder();
+        $sender = $check->getRevision()->getUploadedBy();
+        if ($request->isMethod('POST')) {
+            $this->checkToken($request, 'write_checker_' . $documentId);
+            try {
+                $this->checking->change($check, $this->checking->candidate($request->request->getString('checker'), $folder, $sender));
+                $this->addFlash('success', $this->translator->trans('flash.checker', [], 'writing'));
+            } catch (WritingException $e) {
+                $this->addFlash('error', $e->trans($this->translator));
+            }
+
+            return $this->redirectToFolder($folder, $document);
+        }
+
+        return $this->render('writing/checker.html.twig', [
+            'centre'   => $centre,
+            'document' => $document,
+            'folder'   => $folder,
+            'check'    => $check,
+            'checkers' => $this->checking->candidates($folder, $sender),
+        ]);
     }
 
     #[Route('/redactar/{documentId}/descartar', name: 'app_document_tree_write_discard', methods: ['POST'])]

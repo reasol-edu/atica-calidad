@@ -170,7 +170,7 @@ class FormReviewController extends AbstractController
 
         $current = $this->chain->currentStep($revision);
         $allowed = $current !== null ? $this->chain->canDecide($teacher, $current) : $this->isGranted(FolderVoter::REVIEW, $folder);
-        if (!$allowed || !$revision->isPendingReview()) {
+        if (!$allowed || !$revision->isPendingReview() || $this->reviewer->isAwaitingCheck($revision)) {
             throw $this->createAccessDeniedException();
         }
 

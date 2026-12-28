@@ -8,10 +8,12 @@ use App\Entity\DocumentReviewNotificationKind;
 use App\Entity\DocumentRevision;
 use App\Entity\EducationalCentre;
 use App\Entity\Teacher;
+use App\Repository\DocumentRevisionCheckRepository;
 use App\Service\Form\FormApprovalChain;
 use App\Service\Form\FormModelService;
 use App\Service\Form\FormStepNotifier;
 use App\Service\Writing\WrittenDocumentService;
+use App\Service\Writing\WritingException;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -19,7 +21,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * submission (FolderController), or several of an activity's submissions at once
  * (ActivityController::bulkReview()) — always with the same effects: the revision's state, the
  * document's version in force, the activity log entry and the email to whoever uploaded it.
- * Permission checks are the caller's (FolderVoter::REVIEW on the revision's folder).
+ * Permission checks are the caller's (FolderVoter::REVIEW on the revision's folder). What somebody has to check first («Revisado por»,
+ * RevisionCheckService) cannot be decided here, whatever screen asks.
  */
 final class DocumentRevisionReviewer
 {
@@ -31,15 +34,19 @@ final class DocumentRevisionReviewer
         private readonly FormModelService $models,
         private readonly FormStepNotifier $stepNotifier,
         private readonly WrittenDocumentService $written,
+        private readonly DocumentRevisionCheckRepository $checks,
     ) {}
 
     /**
      * A revision delivered through a model with an approval chain is approved step by step: this decides the current step (for
      * whoever may) and only the last approval approves the revision. The people of the next step are e-mailed, unless the caller
      * says it will (FormSubmissionService approves the steps of whoever delivers in a row and tells only the last one's people).
+     *
+     * @throws WritingException `awaiting_check`
      */
     public function approve(DocumentRevision $revision, Teacher $reviewer, ?string $result, EducationalCentre $centre, bool $notifyNextStep = true): void
     {
+        $this->refuseIfAwaitingCheck($revision);
         if ($this->chain->hasOpenChain($revision)
             && $this->chain->decide($revision, $reviewer, true, $this->normalise($result)) === FormApprovalChain::NEXT
         ) {
@@ -64,8 +71,10 @@ final class DocumentRevisionReviewer
         $this->finish($revision, 'document.revision_approve', DocumentReviewNotificationKind::Approved, $centre);
     }
 
+    /** @throws WritingException `awaiting_check` */
     public function reject(DocumentRevision $revision, Teacher $reviewer, ?string $result, EducationalCentre $centre): void
     {
+        $this->refuseIfAwaitingCheck($revision);
         if ($this->chain->hasOpenChain($revision)) {
             $this->chain->decide($revision, $reviewer, false, $this->normalise($result));
         }
@@ -77,6 +86,21 @@ final class DocumentRevisionReviewer
         }
 
         $this->finish($revision, 'document.revision_reject', DocumentReviewNotificationKind::Rejected, $centre);
+    }
+
+    /** Whether somebody still has to check it — or sent it back: either way it is not the reviewers' to decide. */
+    public function isAwaitingCheck(DocumentRevision $revision): bool
+    {
+        $check = $this->checks->findByRevision($revision);
+
+        return $check !== null && $check->getConfirmedAt() === null;
+    }
+
+    private function refuseIfAwaitingCheck(DocumentRevision $revision): void
+    {
+        if ($this->isAwaitingCheck($revision)) {
+            throw new WritingException('awaiting_check');
+        }
     }
 
     private function finish(DocumentRevision $revision, string $actionType, DocumentReviewNotificationKind $kind, EducationalCentre $centre): void

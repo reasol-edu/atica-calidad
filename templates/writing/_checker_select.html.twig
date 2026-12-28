@@ -1,0 +1,7 @@
+{# Who checks a version before it goes on. checkers: list<Teacher>; selected: Teacher or null; id, field (classes). #}
+<select id="{{ id }}" name="checker" class="{{ field }}">
+    <option value="">{{ 'publish.checker_none'|trans({}, 'writing') }}</option>
+    {% for teacher in checkers %}
+        <option value="{{ teacher.id.toRfc4122 }}" {{ selected and selected.id.toRfc4122 == teacher.id.toRfc4122 ? 'selected' : '' }}>{{ teacher.name.lastName }}, {{ teacher.name.firstName }}</option>
+    {% endfor %}
+</select>

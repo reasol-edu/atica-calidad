@@ -6,9 +6,11 @@ namespace App\Service;
 
 use App\Entity\Activity;
 use App\Entity\DocumentRevision;
+use App\Entity\DocumentRevisionCheck;
 use App\Entity\EducationalCentre;
 use App\Entity\Teacher;
 use App\Model\PendingReviewGroup;
+use App\Repository\DocumentRevisionCheckRepository;
 use App\Repository\DocumentRevisionRepository;
 use App\Repository\FolderRepository;
 use App\Repository\FormModelRepository;
@@ -21,7 +23,8 @@ use App\Repository\FormModelRepository;
  * review profile themselves is entitled to review anything, but forTeacher()/hasReviewAccess() only
  * count what a review profile actually assigns them — the bell and the dashboard's personal widget
  * would otherwise flood an admin with every pending revision in the centre regardless of whether
- * it's theirs to act on. See allPendingForCentre() for the separate, admin-only "everything" view.
+ * it's theirs to act on. A revision somebody has to check first («Revisado por», DocumentRevisionCheck) is
+ * that person's alone until they do. See allPendingForCentre() for the separate, admin-only "everything" view.
  */
 final class PendingReviewFinder
 {
@@ -30,14 +33,20 @@ final class PendingReviewFinder
         private readonly DocumentTreeAccessChecker $access,
         private readonly FolderRepository $folders,
         private readonly FormModelRepository $models,
+        private readonly DocumentRevisionCheckRepository $checks,
     ) {}
 
     /** @return list<DocumentRevision> oldest pending first, personally the teacher's own to review */
     public function forTeacher(Teacher $teacher, EducationalCentre $centre): array
     {
         $reviewable = [];
+        $checks     = $this->openChecks($centre);
         foreach ($this->allPendingForCentre($centre) as $revision) {
-            if ($this->access->holdsReviewProfile($teacher, $revision->getDocument()->getFolder())) {
+            $check = $checks[$revision->getId()->toRfc4122()] ?? null;
+            $mine  = $check === null
+                ? $this->access->holdsReviewProfile($teacher, $revision->getDocument()->getFolder())
+                : $this->isTheirs($teacher, $check);
+            if ($mine) {
                 $reviewable[] = $revision;
             }
         }
@@ -46,8 +55,24 @@ final class PendingReviewFinder
     }
 
     /**
-     * Whether the teacher personally holds a review profile on at least one folder in the centre,
-     * regardless of whether anything is currently pending — distinguishes "nothing applies to me"
+     * The checks somebody still has to make in the centre.
+     *
+     * @return array<string, DocumentRevisionCheck> by the revision's id (RFC 4122)
+     */
+    public function openChecks(EducationalCentre $centre): array
+    {
+        return $this->checks->findOpenByCentre($centre);
+    }
+
+    private function isTheirs(Teacher $teacher, DocumentRevisionCheck $check): bool
+    {
+        return $check->getTeacher()->getId()->equals($teacher->getId())
+            && $this->access->canReachFolder($teacher, $check->getRevision()->getDocument()->getFolder());
+    }
+
+    /**
+     * Whether the teacher personally holds a review profile on at least one folder in the centre
+     * — or has been asked to check something —, regardless of whether anything is currently pending — distinguishes "nothing applies to me"
      * from "I'm done" for the dashboard widget, since forTeacher() alone returning an empty list
      * can mean either.
      */
@@ -59,7 +84,7 @@ final class PendingReviewFinder
             }
         }
 
-        return false;
+        return array_any($this->openChecks($centre), fn (DocumentRevisionCheck $check): bool => $this->isTheirs($teacher, $check));
     }
 
     /**
@@ -89,6 +114,7 @@ final class PendingReviewFinder
      */
     public function group(array $revisions): array
     {
+        $checks = $revisions === [] ? [] : $this->openChecks($revisions[0]->getDocument()->getFolder()->getEducationalCentre());
         // A model's new revision is not a delivery: it is said apart (a model lives in a folder of its own, never an activity's).
         $models = $this->models->documentIdsWithModel(array_map(static fn (DocumentRevision $r) => $r->getDocument(), $revisions));
 
@@ -109,6 +135,7 @@ final class PendingReviewFinder
                 $group['activity'],
                 $group['revisions'],
                 $group['activity'] === null && isset($models[$group['revisions'][0]->getDocument()->getId()->toRfc4122()]),
+                $group['activity'] === null ? $checks[$group['revisions'][0]->getId()->toRfc4122()] ?? null : null,
             ),
             $groups,
         ));

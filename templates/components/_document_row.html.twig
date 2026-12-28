@@ -3,6 +3,8 @@
 {% set did = document.id.toRfc4122 %}
 {% set active = document.activeRevision %}
 {% set pending = document.pendingRevision %}
+{# Who has to check it before it can be approved, while they have not («Revisado por»). #}
+{% set check = pending ? this.getOpenCheck(document) : null %}
 {% set can_upload_revision = this.canManageDocumentAsUploader(document) %}
 {% set can_review = this.canReviewFolder(folder) %}
 {% set can_edit_metadata = this.canEditRevisionMetadata %}
@@ -87,6 +89,8 @@
                     {% endif %}
                     {% if writing == 'unpublished' %}
                         <span class="shrink-0 rounded-full bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-700" title="{{ 'status.unpublished_help'|trans({}, 'writing') }}">{{ 'status.unpublished'|trans({}, 'writing') }}</span>
+                    {% elseif pending and check %}
+                        <span class="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-700" title="{{ 'checker.waiting_help'|trans({'%name%': check.teacher.name.full}, 'writing') }}">{{ 'checker.waiting'|trans({}, 'writing') }}</span>
                     {% elseif pending %}
                         <span class="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-700">{{ 'status.pending'|trans({}, 'document_content') }}</span>
                     {% elseif not active %}
@@ -136,6 +140,13 @@
                     {{ ux_icon('heroicons:pencil-square', {class: 'h-3.5 w-3.5'}) }}<span class="{{ crowded ? 'sr-only' : '' }}">{{ 'edit.start'|trans({}, 'writing') }}</span>
                 </button>
             </form>
+        {% endif %}
+
+        {% if check and this.canChangeChecker(check.revision) %}
+            <a href="{{ path('app_document_tree_write_checker', {documentId: did}) }}" class="shrink-0 text-gray-400 hover:text-forest-600"
+               aria-label="{{ 'checker.button'|trans({}, 'writing') }}" title="{{ 'checker.waiting_help'|trans({'%name%': check.teacher.name.full}, 'writing') }} {{ 'checker.button'|trans({}, 'writing') }}">
+                {{ ux_icon('heroicons:user-circle', {class: 'h-4 w-4'}) }}
+            </a>
         {% endif %}
 
         {% if (can_manage or can_upload_revision) and writing != 'unpublished' %}
@@ -323,6 +334,8 @@
                     {% else %}
                         <span class="shrink-0 rounded-full bg-forest-50 px-1.5 py-0.5 text-[11px] text-forest-700">{{ 'status.approved'|trans({}, 'document_content') }}</span>
                     {% endif %}
+                    {% set revision_check = this.getRevisionCheck(revision) %}
+                    {% if revision_check and revision_check.confirmedAt %}<span class="text-xs text-gray-500">{{ 'checker.done'|trans({'%name%': revision_check.teacher.name.full, '%date%': revision_check.confirmedAt|date('d/m/Y')}, 'writing') }}</span>{% endif %}
                     {% if revision.reviewResult %}<span class="text-xs italic text-gray-400 truncate">{{ revision.reviewResult }}</span>{% endif %}
 
                     <span class="flex-1"></span>
@@ -356,7 +369,12 @@
                     {% endif %}
                 </div>
 
-                {% if can_review and revision.pendingReview %}
+                {% if revision_check and revision_check.open %}
+                    <p class="ml-2 rounded-md border border-amber-100 bg-amber-50/50 px-2.5 py-2 text-xs text-amber-800">
+                        {{ 'checker.waiting_help'|trans({'%name%': revision_check.teacher.name.full}, 'writing') }}
+                        {% if this.canChangeChecker(revision) %}<a href="{{ path('app_document_tree_write_checker', {documentId: did}) }}" class="font-medium underline">{{ 'checker.button'|trans({}, 'writing') }}</a>{% endif %}
+                    </p>
+                {% elseif can_review and revision.pendingReview %}
                     <div class="ml-2 flex flex-wrap items-center gap-2 rounded-md border border-amber-100 bg-amber-50/50 px-2.5 py-2">
                         <form action="{{ path('app_folder_document_revision_approve', {folderId: fid, documentId: did, revisionId: revision.id.toRfc4122}) }}"
                               method="post" class="flex flex-1 items-center gap-1.5 min-w-[12rem]">

@@ -6,6 +6,8 @@ namespace App\Twig\Components\Concerns;
 
 use App\Entity\Document;
 use App\Entity\DocumentDraft;
+use App\Entity\DocumentRevision;
+use App\Entity\DocumentRevisionCheck;
 use App\Entity\Folder;
 
 /**
@@ -29,6 +31,35 @@ trait SectionWriting
 
     /** @var array<string, true> ids of the revisions written here, among those of the documents listed in this render */
     private array $writtenRevisionIds = [];
+
+    /** @var array<string, DocumentRevisionCheck> revision id => who checks it («Revisado por»), for the documents listed in this render */
+    private array $checkByRevision = [];
+
+    /** Who checks $revision, or checked it; null when nobody was asked. */
+    public function getRevisionCheck(DocumentRevision $revision): ?DocumentRevisionCheck
+    {
+        $this->loadWriting([$revision->getDocument()]);
+
+        return $this->checkByRevision[$revision->getId()->toRfc4122()] ?? null;
+    }
+
+    /** The check somebody still has to make in $document; null when there is none. */
+    public function getOpenCheck(Document $document): ?DocumentRevisionCheck
+    {
+        foreach ($document->getRevisions() as $revision) {
+            $check = $this->getRevisionCheck($revision);
+            if ($check?->isOpen() === true) {
+                return $check;
+            }
+        }
+
+        return null;
+    }
+
+    public function canChangeChecker(DocumentRevision $revision): bool
+    {
+        return $this->checking->canChange($this->teacher(), $revision);
+    }
 
     public function canWriteInFolder(Folder $folder): bool
     {
@@ -102,5 +133,6 @@ trait SectionWriting
             $this->draftByDocument[$id] = $drafts[$id] ?? null;
         }
         $this->writtenRevisionIds += $this->writtenRevisions->revisionIdsOf($documents);
+        $this->checkByRevision += $this->checks->findByDocuments($documents);
     }
 }

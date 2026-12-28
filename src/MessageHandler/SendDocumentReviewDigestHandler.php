@@ -94,7 +94,7 @@ final class SendDocumentReviewDigestHandler
                 $revision = $event->getDocumentRevision();
                 $id       = $revision->getId()->toRfc4122();
                 $mine     = match ($event->getKind()) {
-                    DocumentReviewNotificationKind::PendingReview => in_array($teacher, $this->reviewNotifier->reviewersFor($revision->getDocument()->getFolder()), true),
+                    DocumentReviewNotificationKind::PendingReview => in_array($teacher, $this->reviewNotifier->recipientsOf($revision), true),
                     DocumentReviewNotificationKind::ApprovalStep  => $this->holdsCurrentStep($teacher, $revision),
                     default                                       => false,
                 };

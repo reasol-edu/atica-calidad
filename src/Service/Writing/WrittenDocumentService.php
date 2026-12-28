@@ -8,6 +8,7 @@ use App\Entity\Document;
 use App\Entity\DocumentDraft;
 use App\Entity\DocumentOutline;
 use App\Entity\DocumentRevision;
+use App\Entity\DocumentRevisionCheck;
 use App\Entity\Folder;
 use App\Entity\ListItem;
 use App\Entity\SpecificProfile;
@@ -15,6 +16,7 @@ use App\Entity\Teacher;
 use App\Entity\WrittenRevision;
 use App\Repository\DocumentDraftRepository;
 use App\Repository\DocumentRepository;
+use App\Repository\DocumentRevisionCheckRepository;
 use App\Repository\WrittenRevisionRepository;
 use App\Service\ActivityLogger;
 use App\Service\DocumentCreationService;
@@ -39,6 +41,7 @@ final class WrittenDocumentService
         private readonly DocumentRepository $documents,
         private readonly DocumentDraftRepository $drafts,
         private readonly WrittenRevisionRepository $writtenRevisions,
+        private readonly DocumentRevisionCheckRepository $checks,
         private readonly WrittenContent $content,
         private readonly WrittenImages $images,
         private readonly WrittenPdfBuilder $pdf,
@@ -134,10 +137,11 @@ final class WrittenDocumentService
      * Turns the draft into the next revision of its document and deletes it.
      *
      * @param ?int $version the number of the revision, for whoever may choose it (already checked); by default, the next one
+     * @param ?Teacher $checker who has to confirm it before it goes on (RevisionCheckService::candidate()); null for nobody
      *
      * @throws WritingException `stale`, `empty`, `folder` (it no longer takes written documents), `pending_revision`
      */
-    public function publish(DocumentDraft $draft, int $baseVersion, ?string $description, Teacher $by, ?int $version = null): DocumentRevision
+    public function publish(DocumentDraft $draft, int $baseVersion, ?string $description, Teacher $by, ?int $version = null, ?Teacher $checker = null): DocumentRevision
     {
         $document = $draft->getDocument();
         $folder   = $document->getFolder();
@@ -156,8 +160,11 @@ final class WrittenDocumentService
         }
 
         $version ??= $this->nextVersion($document);
-        $pdf      = $this->build($document, $draft->getContent(), $draft->getCode(), $version, $this->clock->now(), null, $folder->requiresReview(), FormLayoutResolver::people($by));
-        $revision = $this->creation->addRevision($document, $this->creation->storeFile($pdf, 'application/pdf', $document->getName() . '.pdf'), $by, $description, version: $version);
+        $pdf      = $this->build($document, $draft->getContent(), $draft->getCode(), $version, $this->clock->now(), null, $checker !== null || $folder->requiresReview(), FormLayoutResolver::people($by));
+        $revision = $this->creation->addRevision($document, $this->creation->storeFile($pdf, 'application/pdf', $document->getName() . '.pdf'), $by, $description, $checker !== null, $version);
+        if ($checker !== null) {
+            $this->em->persist(new DocumentRevisionCheck($revision, $checker));
+        }
         $this->em->persist(new WrittenRevision($revision, $draft->getContent(), $draft->getCode()));
         $this->em->remove($draft);
         $this->em->flush();
@@ -189,17 +196,17 @@ final class WrittenDocumentService
     }
 
     /**
-     * Makes the PDF of an approved revision again, now that it has an approval date and somebody who approved it. Does nothing for a
+     * Makes the PDF of a revision again, now that somebody has checked or approved it. Does nothing for a rejected one, nor for a
      * revision that was not written in the application. The caller flushes.
      */
     public function refreshPdf(DocumentRevision $revision): void
     {
         $written = $this->writtenRevisions->findByRevision($revision);
-        if ($written === null || !$revision->isApproved()) {
+        if ($written === null || $revision->isRejected()) {
             return;
         }
         $document = $revision->getDocument();
-        $pdf      = $this->build($document, $written->getContent(), $written->getCode(), $revision->getVersion(), $revision->getRevisedAt(), $revision->getApprovedAt(), false, FormLayoutResolver::peopleOf($revision));
+        $pdf      = $this->build($document, $written->getContent(), $written->getCode(), $revision->getVersion(), $revision->getRevisedAt(), $revision->getApprovedAt(), $revision->isPendingReview(), FormLayoutResolver::peopleOf($revision, $this->checks->findByRevision($revision)));
         $revision->replaceFile($this->creation->storeFile($pdf, 'application/pdf', $document->getName() . '.pdf'));
     }
 
