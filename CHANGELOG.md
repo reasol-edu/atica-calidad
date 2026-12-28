@@ -7,6 +7,18 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.28.1] - 2026-12-28
+
+Pone al día una biblioteca con avisos de seguridad y corrige dos detalles. Sin migraciones ni pasos manuales.
+
+### Fixed
+
+- **La biblioteca que comprueba las direcciones de correo, al día**: tenía dos avisos de seguridad publicados. No hemos encontrado forma de
+  aprovecharlos en ÁTICA Calidad, que ya rechaza esas direcciones por su cuenta.
+- **Un elemento nuevo de una lista va siempre al final**: si antes se había borrado otro, podía quedar en un sitio ya ocupado y, con PostgreSQL,
+  cambiar de orden.
+- **Las fichas rápidas del buscador y del calendario salen completas**: el final de la página quedaba cortado.
+
 ## [2.28.0] - 2026-12-28
 
 Los documentos se pueden redactar en la propia aplicación, y todos siguen el mismo circuito: quien prepara, quien revisa y quien aprueba.
