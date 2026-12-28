@@ -90,7 +90,10 @@ trait ActivityFormOptions
     #[LiveProp(writable: true, onUpdated: 'onFormWithSubmissionsChanged')]
     public bool $formWithSubmissions = false;
 
-    /** Whether the form's "advanced" section (auto-complete, hidden) is expanded. */
+    /** The error keys whose message shows inside «Opciones avanzadas» (see formError()). */
+    private const array ADVANCED_ERROR_FIELDS = ['dimensions', 'nameFullPath', 'autoComplete'];
+
+    /** Whether the form's «Opciones avanzadas» are expanded. */
     #[LiveProp]
     public bool $advancedOpen = false;
 
@@ -490,6 +493,33 @@ trait ActivityFormOptions
         }
 
         return \count($without);
+    }
+
+    /**
+     * Whether «A quién» asks if the delivery is one per profile or one per person: not for a reminder to everybody,
+     * where it changes little and goes with the advanced options.
+     */
+    public function getFormScopeIsBasic(): bool
+    {
+        return $this->formWithSubmissions || !$this->formGeneral;
+    }
+
+    /** Whether the form holds something only «Opciones avanzadas» shows, so an activity is never edited without seeing it. */
+    private function usesAdvancedOptions(): bool
+    {
+        return $this->formHidden
+            || !$this->formRequired
+            || $this->formAutoComplete
+            || $this->formStartDateEnforced
+            || $this->formEndDateEnforced
+            || $this->formListItemId !== ''
+            || $this->formDimensionIds !== []
+            || $this->formSubmissionPrefix !== ''
+            || $this->formDraftsForAll
+            || $this->formPrefillSourceId !== ''
+            || $this->formRelatedDocumentIds !== []
+            || $this->formResponsibleProfileKeys !== []
+            || ($this->formScope === 'individual' && !$this->getFormScopeIsBasic());
     }
 
     /** LiveProp(onUpdated:) hook for $formFolderId: the form now shows the newly picked folder's profiles. */

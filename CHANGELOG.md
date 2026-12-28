@@ -18,6 +18,8 @@ Primera entrega de la revisión de la interfaz: lo habitual, con menos pasos. Si
 
 ### Changed
 
+- **El formulario de una actividad pide solo lo básico**: título, fechas, qué se pide y a quién. Lo demás está en «Opciones avanzadas», por
+  grupos, y se despliega solo si la actividad ya usa alguna de esas opciones o si hay un error en una de ellas.
 - **El Inicio lo reúne todo en una lista.** «Tus próximos pasos» incluye también los documentos por leer, que estaban en otra tarjeta, y un
   botón para ver la lista completa. Lo que no tiene fecha va en su propio bloque, «Sin fecha límite».
 - **«Mis actividades» y la campana muestran lo mismo que el Inicio**: «Mis actividades» incluye las tareas de Mejora continua y los

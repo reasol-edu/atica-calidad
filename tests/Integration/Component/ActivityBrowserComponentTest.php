@@ -956,6 +956,7 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
         $this->em->clear();
         self::getContainer()->get(\App\Repository\ListItemRepository::class)->reset();
 
+        $component->call('toggleAdvanced');
         self::assertStringContainsString('Se pedirán 2 entregas', $component->render()->toString());
         $component->set('formDimensionToAdd', $evals->getId()->toRfc4122());
         self::assertSame([$evals->getId()->toRfc4122()], $component->component()->formDimensionIds);
@@ -1037,6 +1038,7 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
     public function testTheFormOffersToNameTheDocumentWithTheFullPathOrTheLeafOnly(): void
     {
         [$component] = $this->formWithBranches('Lengua');
+        $component->call('toggleAdvanced');
         $crawler = $component->render()->crawler();
 
         $mode = $crawler->filter('[id^="activity-form-name-mode-"]');
@@ -1132,6 +1134,7 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
     public function testTheFormOffersTheTeachersBoxOnlyWithACatalogueElement(): void
     {
         [$component] = $this->formWithBranches('Lengua');
+        $component->call('toggleAdvanced');
         $box = static fn ($component) => $component->render()->crawler()->filter('[id^="activity-form-teachers-deliver-"]');
 
         self::assertCount(1, $box($component));
@@ -1219,26 +1222,55 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
         self::assertFalse($this->em->find(Activity::class, $activity->getId())?->isTeachersDeliver(), 'without an element there is nobody teaching it');
     }
 
-    /** «Completado» sits right under «Obligatoriedad»; the advanced options keep only hiding the activity. */
-    public function testCompletionIsUnderMandatoryAndAdvancedOptionsKeepOnlyHiding(): void
+    /** The form opens with what every activity needs; the rest waits in the advanced options. */
+    public function testTheFormAsksForTheBasicsAndLeavesTheRestToTheAdvancedOptions(): void
     {
         [$component] = $this->formWithBranches('Lengua');
-        $html = $component->render()->crawler()->html();
+        $basics   = ['formTitle', 'formStartDay', 'formEndMonth', 'formWithSubmissions', 'formFolderId', 'formModelId', 'formFolderUploadKeys', 'formScope'];
+        $advanced = ['formStartDateEnforced', 'formEndDateEnforced', 'formListItemId', 'formDimensionToAdd', 'formSubmissionPrefix', 'formRequired', 'formAutoComplete', 'relatedDocumentSearchQuery', 'formFolderReviewKeys', 'formHidden'];
+        $fields   = static fn (array $names): array => array_values(array_filter($names, static fn (string $name): bool => $component->render()->crawler()->filter(sprintf('[data-model$="%s"]', $name))->count() > 0));
 
-        $required   = strpos($html, 'name="activity_required"');
-        $completion = strpos($html, 'name="activity_auto_complete"');
-        $scope      = strpos($html, 'name="activity_scope"');
-        self::assertNotFalse($required);
-        self::assertNotFalse($completion);
-        self::assertNotFalse($scope);
-        self::assertTrue($required < $completion && $completion < $scope, 'Obligatoriedad, then Completado, then the scope');
+        self::assertSame($basics, $fields($basics));
+        self::assertSame([], $fields($advanced));
 
-        // Advanced options closed: Completado is still there; open: only «Ocultar».
-        self::assertStringNotContainsString('activity_hidden', $html);
         $component->call('toggleAdvanced');
-        $open = $component->render()->crawler();
-        self::assertCount(1, $open->filter('input[data-model="formHidden"]'));
-        self::assertCount(2, $open->filter('input[name="activity_auto_complete"]'), 'not repeated in the advanced options');
+        self::assertSame($basics, $fields($basics));
+        self::assertSame($advanced, $fields($advanced));
+        $html = $component->render()->toString();
+        self::assertLessThan(strpos($html, 'name="activity_auto_complete"'), strpos($html, 'name="activity_required"'), 'Completado sits under Obligatoriedad');
+    }
+
+    public function testAReminderAsksWhoOnlyWhenItIsNotForEverybody(): void
+    {
+        [$component] = $this->formWithBranches('Lengua');
+        $component->set('formWithSubmissions', false);
+        self::assertStringNotContainsString('name="activity_scope"', $component->render()->toString());
+
+        $component->set('formGeneral', false);
+        self::assertSame(2, substr_count($component->render()->toString(), 'name="activity_scope"'));
+
+        $component->set('formGeneral', true)->call('toggleAdvanced');
+        self::assertSame(2, substr_count($component->render()->toString(), 'name="activity_scope"'), 'with the advanced options');
+    }
+
+    /** What the closed block would hide opens it: an error inside it, or an activity that uses something of it. */
+    public function testTheAdvancedOptionsOpenByThemselvesWhenTheyMatter(): void
+    {
+        [$component] = $this->formWithBranches('Física');
+        $component->set('formNameFullPath', false)->call('saveActivity');
+        self::assertArrayHasKey('nameFullPath', $component->component()->errors);
+        self::assertTrue($component->component()->advancedOpen);
+
+        $component->set('formNameFullPath', true)->set('formListItemId', '')->call('saveActivity');
+        self::assertSame([], $component->component()->errors);
+        $activity = $this->em->getRepository(Activity::class)->findOneBy(['title' => 'Memoria']);
+        self::assertNotNull($activity);
+        $id = $activity->getId()->toRfc4122();
+        $component->call('startEditActivity', ['id' => $id]);
+        self::assertFalse($component->component()->advancedOpen, 'only basics in use');
+
+        $component->set('formRequired', false)->call('saveActivity')->call('startEditActivity', ['id' => $id]);
+        self::assertTrue($component->component()->advancedOpen);
     }
 
     public function testTheFormPreviewsTheDownloadNameOfAnExampleSubmission(): void
@@ -2990,6 +3022,7 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
             'initialCategoryId' => $category->getId()->toRfc4122(),
         ], $this->client);
         $component->call('startAddActivity');
+        $component->call('toggleAdvanced');
 
         self::assertStringNotContainsString('activity-grace-days', (string) $component->render()->crawler()->html());
 

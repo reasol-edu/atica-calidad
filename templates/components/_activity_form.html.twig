@@ -1,7 +1,4 @@
-{% macro section(key) %}
-    <h3 class="sm:col-span-2 mt-2 border-b border-gray-100 pb-1 text-xs font-semibold uppercase tracking-wider text-forest-700">{{ ('activity.section.' ~ key)|trans({}, 'admin') }}</h3>
-{% endmacro %}
-{% import _self as form %}
+{% import 'components/_activity_form_macros.html.twig' as form %}
 {% set editing = formActivityId != '' %}
 <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs">
     <div class="flex items-center gap-2 bg-gray-50/70 px-4 py-2.5 border-b border-gray-100">
@@ -11,7 +8,7 @@
         </span>
     </div>
 
-    {# Sections: what it is · when · what is handed in · who · advanced. A failed save scrolls to the first error. #}
+    {# Sections: what it is · when · what is handed in · who, and everything else under «Opciones avanzadas» (_activity_form_advanced). A failed save scrolls to the first error. #}
     <form data-action="submit->live#action:prevent" data-live-action-param="saveActivity" class="px-4 py-4 sm:px-6 space-y-4"
           data-controller="scroll-to-error" data-scroll-to-error-token-value="{{ saveAttempt }}">
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -59,33 +56,6 @@
                     </div>
                 </div>
                 {% if errors.dates is defined %}<p class="text-xs text-red-600">{{ errors.dates }}</p>{% endif %}
-
-                <div class="space-y-2 border-t border-gray-100 pt-3">
-                    <label class="flex items-start gap-2 text-xs text-gray-600">
-                        <input type="checkbox" data-model="formStartDateEnforced" {{ formStartDateEnforced ? 'checked' : '' }}
-                               class="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-forest-600 focus:ring-forest-500/30">
-                        <span>{{ 'activity.field.enforce_start'|trans({}, 'admin') }}</span>
-                    </label>
-                    <label class="flex items-start gap-2 text-xs text-gray-600">
-                        <input type="checkbox" data-model="formEndDateEnforced" {{ formEndDateEnforced ? 'checked' : '' }}
-                               class="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-forest-600 focus:ring-forest-500/30">
-                        <span>{{ 'activity.field.enforce_end'|trans({}, 'admin') }}</span>
-                    </label>
-
-                    {% if formEndDateEnforced %}
-                        <div class="ml-6 flex flex-wrap items-center gap-2">
-                            <label class="text-xs font-medium text-gray-600" for="activity-grace-days">{{ 'activity.field.grace_days'|trans({}, 'admin') }}</label>
-                            <input id="activity-grace-days" type="number" min="0" data-model="norender|formEndDateGraceDays" value="{{ formEndDateGraceDays }}"
-                                   class="w-20 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm focus:border-forest-500 focus:outline-none focus:ring-2 focus:ring-forest-500/20">
-                        </div>
-                        <p class="ml-6 text-xs text-gray-400">{{ 'activity.field.grace_days_help'|trans({}, 'admin') }}</p>
-                    {% endif %}
-
-                    <p class="flex items-start gap-1.5 text-xs text-gray-400">
-                        {{ ux_icon('heroicons:information-circle', {class: 'h-3.5 w-3.5 shrink-0 mt-px'}) }}
-                        <span>{{ 'activity.field.enforce_help'|trans({}, 'admin') }}</span>
-                    </p>
-                </div>
             </div>
 
             {{ form.section('delivered') }}
@@ -168,302 +138,6 @@
             </div>
             {% endif %}
 
-            <div class="sm:col-span-2" id="activity-form-list-item-{{ formActivityId ?: 'new' }}" data-live-ignore>
-                <label class="mb-1 block text-xs font-medium text-gray-600">{{ 'activity.field.list_item'|trans({}, 'admin') }}</label>
-                <select data-controller="tom-select"
-                        data-tom-select-placeholder-value="{{ 'activity.field.list_item_picker_placeholder'|trans({}, 'admin') }}"
-                        data-tom-select-no-results-value="{{ 'tom_select.no_results'|trans({}, 'admin') }}"
-                        data-model="formListItemId" class="w-full text-sm ts-local">
-                    <option value="">{{ 'activity.field.list_item_none'|trans({}, 'admin') }}</option>
-                    {% for item in this.getAvailableListItems %}
-                        <option value="{{ item.id.toRfc4122 }}" {{ item.id.toRfc4122 == formListItemId ? 'selected' : '' }}>{{ this.getListItemLabel(item) }}</option>
-                    {% endfor %}
-                </select>
-                <p class="mt-1 text-xs text-gray-400">{{ 'activity.field.list_item_help'|trans({}, 'admin') }}</p>
-            </div>
-
-            {# «Una entrega por»: the lists the submissions are multiplied by (only with submissions). #}
-            {% if formWithSubmissions %}
-            {% set split_locked = this.formSplitLocked %}
-            <div class="sm:col-span-2" id="activity-form-dimensions-{{ formActivityId ?: 'new' }}" data-testid="dimensions">
-                <span class="mb-1 block text-xs font-medium text-gray-600">{{ 'activity.field.dimensions'|trans({}, 'admin') }}</span>
-                <p class="mb-2 text-xs text-gray-400">{{ 'activity.field.dimensions_help'|trans({}, 'admin') }}</p>
-                {% if formListItemId != '' %}
-                    <label class="mb-2 flex items-start gap-2 text-sm text-gray-700">
-                        <input type="checkbox" data-model="formSplitByElement" {{ formSplitByElement ? 'checked' : '' }} {{ split_locked ? 'disabled' : '' }}
-                               class="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-forest-600 focus:ring-forest-500/30">
-                        <span>
-                            <span class="font-medium">{{ 'activity.field.dimensions_split'|trans({}, 'admin') }}</span>
-                            <span class="mt-0.5 block text-xs text-gray-500">{{ 'activity.field.dimensions_split_help'|trans({}, 'admin') }}</span>
-                        </span>
-                    </label>
-                {% endif %}
-                {% set form_dimensions = this.formDimensions %}
-                {% if form_dimensions is not empty %}
-                    <ul class="mb-2 space-y-1.5">
-                        {% for dimension in form_dimensions %}
-                            <li class="flex flex-wrap items-center gap-2 rounded-lg border border-gray-100 px-2.5 py-1.5" data-testid="dimension-row">
-                                <span class="min-w-0 flex-1 truncate text-sm text-gray-800">{{ dimension.label }}
-                                    <span class="text-xs text-gray-400">· {{ 'activity.field.dimensions_values'|trans({'%count%': dimension.values}, 'admin') }}</span>
-                                </span>
-                                <span class="rounded-full px-2 py-0.5 text-xs {{ dimension.associated ? 'bg-violet-50 text-violet-700' : 'bg-gray-100 text-gray-600' }}">
-                                    {{ (dimension.associated ? 'activity.field.dimensions_associated' : 'activity.field.dimensions_free')|trans({}, 'admin') }}
-                                </span>
-                                <label class="inline-flex items-center gap-1 text-xs text-gray-600">
-                                    <input type="radio" name="activity_dated_dimension" value="{{ dimension.id }}" data-model="formDatedDimensionId" {{ dimension.dated ? 'checked' : '' }}
-                                           class="h-3.5 w-3.5 border-gray-300 text-forest-600 focus:ring-forest-500/30">
-                                    {{ 'activity.field.dimensions_dated'|trans({}, 'admin') }}
-                                </label>
-                                {% if not split_locked %}
-                                    <button type="button" data-action="live#action" data-live-action-param="moveFormDimension" data-live-id-param="{{ dimension.id }}" data-live-direction-param="-1"
-                                            {{ loop.first ? 'disabled' : '' }} title="{{ 'activity.field.dimensions_up'|trans({}, 'admin') }}" aria-label="{{ 'activity.field.dimensions_up'|trans({}, 'admin') }}"
-                                            class="rounded p-1 text-gray-400 hover:bg-gray-50 hover:text-gray-600 disabled:opacity-30">{{ ux_icon('heroicons:chevron-up', {class: 'h-3.5 w-3.5'}) }}</button>
-                                    <button type="button" data-action="live#action" data-live-action-param="moveFormDimension" data-live-id-param="{{ dimension.id }}" data-live-direction-param="1"
-                                            {{ loop.last ? 'disabled' : '' }} title="{{ 'activity.field.dimensions_down'|trans({}, 'admin') }}" aria-label="{{ 'activity.field.dimensions_down'|trans({}, 'admin') }}"
-                                            class="rounded p-1 text-gray-400 hover:bg-gray-50 hover:text-gray-600 disabled:opacity-30">{{ ux_icon('heroicons:chevron-down', {class: 'h-3.5 w-3.5'}) }}</button>
-                                    <button type="button" data-action="live#action" data-live-action-param="removeFormDimension" data-live-id-param="{{ dimension.id }}"
-                                            title="{{ 'activity.field.dimensions_remove'|trans({}, 'admin') }}" aria-label="{{ 'activity.field.dimensions_remove'|trans({}, 'admin') }}"
-                                            class="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-600">{{ ux_icon('heroicons:x-mark', {class: 'h-3.5 w-3.5'}) }}</button>
-                                {% endif %}
-                            </li>
-                        {% endfor %}
-                    </ul>
-                    {# None marks the dates: each element keeps its own. #}
-                    <label class="mb-2 inline-flex items-center gap-1 text-xs text-gray-600">
-                        <input type="radio" name="activity_dated_dimension" value="" data-model="formDatedDimensionId" {{ formDatedDimensionId == '' ? 'checked' : '' }}
-                               data-testid="dimension-dated-none" class="h-3.5 w-3.5 border-gray-300 text-forest-600 focus:ring-forest-500/30">
-                        {{ 'activity.field.dimensions_dated_none'|trans({}, 'admin') }}
-                    </label>
-                {% endif %}
-                {% if split_locked %}
-                    <p class="text-xs text-amber-700" data-testid="dimensions-locked">{{ 'activity.field.dimensions_locked'|trans({}, 'admin') }}</p>
-                {% elseif form_dimensions|length < 3 %}
-                    {# A new id per round of choices: the picker empties itself after each pick (the wrapper, not the ignored element, carries it). #}
-                    <div id="activity-form-dimension-add-{{ formDimensionIds|join('_') ?: 'none' }}"><div data-live-ignore>
-                        <select data-controller="tom-select"
-                                data-tom-select-placeholder-value="{{ 'activity.field.dimensions_add'|trans({}, 'admin') }}"
-                                data-tom-select-no-results-value="{{ 'tom_select.no_results'|trans({}, 'admin') }}"
-                                data-model="formDimensionToAdd" aria-label="{{ 'activity.field.dimensions_add'|trans({}, 'admin') }}" class="w-full text-sm ts-local">
-                            <option value=""></option>
-                            {% for item in this.formDimensionChoices %}
-                                <option value="{{ item.id.toRfc4122 }}">{{ this.getListItemLabel(item) }}</option>
-                            {% endfor %}
-                        </select>
-                    </div></div>
-                {% endif %}
-                {% if form_dimensions is not empty and formModelId != '' %}
-                    <label class="mt-2 flex items-start gap-2 text-sm text-gray-700" data-testid="prefill-previous">
-                        <input type="checkbox" data-model="formPrefillPrevious" {{ formPrefillPrevious ? 'checked' : '' }}
-                               class="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-forest-600 focus:ring-forest-500/30">
-                        <span>
-                            <span class="font-medium">{{ 'activity.field.prefill_previous'|trans({}, 'admin') }}</span>
-                            <span class="mt-0.5 block text-xs text-gray-500">{{ 'activity.field.prefill_previous_help'|trans({}, 'admin') }}</span>
-                        </span>
-                    </label>
-                {% endif %}
-                {% for missing in this.formElementsWithoutValues %}
-                    <p class="mt-1 text-xs text-amber-700" data-testid="dimension-without-values">{{ 'activity.field.dimensions_without_values'|trans({'%count%': missing.count, '%list%': missing.list}, 'admin') }}</p>
-                {% endfor %}
-                {% if errors.dimensions is defined %}<p class="mt-1 text-xs text-red-600">{{ errors.dimensions }}</p>{% endif %}
-            </div>
-            {% endif %}
-
-            {% set form_leaves = this.getFormListItemLeaves %}
-            {% set dated_dimension = this.formDatedDimension %}
-            {% if form_leaves is not empty %}
-                <div class="sm:col-span-2" id="activity-form-deadlines-{{ dated_dimension ? dated_dimension.id.toRfc4122 : 'elements' }}">
-                    {% if dated_dimension %}
-                        <label class="mb-1 block text-xs font-medium text-gray-600">{{ 'activity.field.dated_deadlines'|trans({'%list%': dated_dimension.root.name}, 'admin') }}</label>
-                        <p class="mb-2 text-xs text-gray-400">{{ 'activity.field.dated_deadlines_help'|trans({'%list%': dated_dimension.root.name}, 'admin') }}</p>
-                    {% else %}
-                        <label class="mb-1 block text-xs font-medium text-gray-600">{{ 'activity.field.list_item_deadlines'|trans({}, 'admin') }}</label>
-                        <p class="mb-2 text-xs text-gray-400">{{ 'activity.field.list_item_deadlines_help'|trans({}, 'admin') }}</p>
-                    {% endif %}
-                    <div class="mb-2 flex flex-wrap gap-2">
-                        <button type="button" data-action="live#action" data-live-action-param="applyGeneralDeadlineToElements"
-                                class="rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50">
-                            {{ 'activity.field.element_deadlines_use_general'|trans({}, 'admin') }}
-                        </button>
-                        <button type="button" data-action="live#action" data-live-action-param="clearElementDeadlines"
-                                class="rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50">
-                            {{ 'activity.field.element_deadlines_clear'|trans({}, 'admin') }}
-                        </button>
-                    </div>
-                    <div class="space-y-1.5 rounded-lg border border-gray-100 p-2">
-                        {% for leaf in form_leaves %}
-                            {% set lid = leaf.id.toRfc4122 %}
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="min-w-0 flex-1 truncate text-xs text-gray-600" title="{{ this.getListItemLabel(leaf) }}">{{ this.getListItemLabel(leaf) }}</span>
-                                <div class="flex items-center gap-1">
-                                    <input type="number" min="1" max="31" placeholder="{{ 'activity.field.day'|trans({}, 'admin') }}"
-                                           data-model="norender|formOverrideStartDay[{{ lid }}]" value="{{ formOverrideStartDay[lid] ?? '' }}"
-                                           class="w-14 rounded-md border border-gray-200 px-1.5 py-1 text-xs focus:border-forest-500 focus:outline-none focus:ring-1 focus:ring-forest-500/20">
-                                    <input type="number" min="1" max="12" placeholder="{{ 'activity.field.month'|trans({}, 'admin') }}"
-                                           data-model="norender|formOverrideStartMonth[{{ lid }}]" value="{{ formOverrideStartMonth[lid] ?? '' }}"
-                                           class="w-14 rounded-md border border-gray-200 px-1.5 py-1 text-xs focus:border-forest-500 focus:outline-none focus:ring-1 focus:ring-forest-500/20">
-                                    <span class="text-xs text-gray-300">–</span>
-                                    <input type="number" min="1" max="31" placeholder="{{ 'activity.field.day'|trans({}, 'admin') }}"
-                                           data-model="norender|formOverrideEndDay[{{ lid }}]" value="{{ formOverrideEndDay[lid] ?? '' }}"
-                                           class="w-14 rounded-md border border-gray-200 px-1.5 py-1 text-xs focus:border-forest-500 focus:outline-none focus:ring-1 focus:ring-forest-500/20">
-                                    <input type="number" min="1" max="12" placeholder="{{ 'activity.field.month'|trans({}, 'admin') }}"
-                                           data-model="norender|formOverrideEndMonth[{{ lid }}]" value="{{ formOverrideEndMonth[lid] ?? '' }}"
-                                           class="w-14 rounded-md border border-gray-200 px-1.5 py-1 text-xs focus:border-forest-500 focus:outline-none focus:ring-1 focus:ring-forest-500/20">
-                                </div>
-                            </div>
-                        {% endfor %}
-                    </div>
-                </div>
-            {% endif %}
-
-            {# How the document of each submission is named after its leaf of the catalogue element. #}
-            {% if formWithSubmissions and formListItemId != '' %}
-            {% set name_examples = this.nameModeExamples %}
-            <div class="sm:col-span-2" id="activity-form-name-mode-{{ formActivityId ?: 'new' }}">
-                <span class="mb-2 block text-xs font-medium text-gray-600">{{ 'activity.field.name_full_path'|trans({}, 'admin') }}</span>
-                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <twig:Form:RadioCard name="activity_name_full_path" value="1"
-                        label="{{ 'activity.field.name_full_path_yes'|trans({}, 'admin') }}"
-                        help="{{ 'activity.field.name_full_path_yes_help'|trans({'%full%': name_examples.full ?? ''}, 'admin') }}"
-                        :checked="formNameFullPath" data-model="formNameFullPath" />
-                    <twig:Form:RadioCard name="activity_name_full_path" value="0"
-                        label="{{ 'activity.field.name_full_path_no'|trans({}, 'admin') }}"
-                        help="{{ 'activity.field.name_full_path_no_help'|trans({'%leaf%': name_examples.leaf ?? ''}, 'admin') }}"
-                        :checked="not formNameFullPath" data-model="formNameFullPath" />
-                </div>
-                {% if name_examples is not null and name_examples.full == name_examples.leaf %}
-                    <p class="mt-1 text-xs text-amber-700" data-testid="name-mode-same">{{ 'activity.field.name_full_path_same'|trans({}, 'admin') }}</p>
-                {% endif %}
-                <p class="mt-1 text-xs text-gray-400">{{ 'activity.field.name_full_path_note'|trans({}, 'admin') }}</p>
-                {% if errors.nameFullPath is defined %}<p class="mt-1 text-xs text-red-600">{{ errors.nameFullPath }}</p>{% endif %}
-            </div>
-            {% endif %}
-
-            {# The teachers associated with each element also fill in and deliver it: the shared document, or (individual) each their own. #}
-            {% if formWithSubmissions and formListItemId != '' %}
-            <div class="sm:col-span-2" id="activity-form-teachers-deliver-{{ formActivityId ?: 'new' }}">
-                <label class="flex items-start gap-2 text-sm text-gray-700">
-                    <input type="checkbox" data-model="formTeachersDeliver" {{ formTeachersDeliver ? 'checked' : '' }}
-                           class="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-forest-600 focus:ring-forest-500/30">
-                    <span>
-                        <span class="flex items-center gap-1.5 font-medium">
-                            {{ ux_icon('heroicons:user', {class: 'h-4 w-4 text-gray-500'}) }}{{ 'activity.field.teachers_deliver'|trans({}, 'admin') }}
-                        </span>
-                        <span class="mt-0.5 block text-xs text-gray-500">{{ (formScope == 'individual' ? 'activity.field.teachers_deliver_help_individual' : 'activity.field.teachers_deliver_help')|trans({}, 'admin') }}</span>
-                    </span>
-                </label>
-            </div>
-            {% endif %}
-
-            {% if formWithSubmissions %}
-            <div class="sm:col-span-2">
-                <label class="mb-1 block text-xs font-medium text-gray-600">{{ 'activity.field.submission_prefix'|trans({}, 'admin') }}</label>
-                <input type="text" data-model="debounce(300)|formSubmissionPrefix" value="{{ formSubmissionPrefix }}"
-                       placeholder="{{ formTitle }}"
-                       class="block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-forest-500 focus:outline-none focus:ring-2 focus:ring-forest-500/20">
-                <p class="mt-1 text-xs text-gray-400">{{ 'activity.field.submission_prefix_help'|trans({}, 'admin') }}</p>
-                {% set namePreview = this.submissionNamePreview %}
-                {% if namePreview is not null %}
-                    <div class="mt-2 rounded-lg border border-dashed border-gray-300 bg-gray-50 px-3 py-2">
-                        <span class="block text-xs font-medium text-gray-500">{{ 'activity.field.submission_preview'|trans({}, 'admin') }}</span>
-                        <code class="mt-0.5 block break-words font-mono text-xs text-gray-800">{{ namePreview }}</code>
-                    </div>
-                {% endif %}
-            </div>
-            {% endif %}
-
-            <div class="sm:col-span-2">
-                <label class="mb-1 block text-xs font-medium text-gray-600">{{ 'activity.field.related_documents'|trans({}, 'admin') }}</label>
-                {% set staged_documents = this.getFormRelatedDocuments %}
-                {% if staged_documents is not empty %}
-                    <div class="mb-2 flex flex-wrap gap-1.5">
-                        {% for document in staged_documents %}
-                            <span class="inline-flex items-center gap-1.5 rounded-full bg-forest-50 py-1 pl-2.5 pr-1.5 text-xs font-medium text-forest-700">
-                                {{ ux_icon('heroicons:document', {class: 'h-3.5 w-3.5 shrink-0'}) }}
-                                <span class="max-w-[14rem] truncate">{{ document.name }}</span>
-                                <button type="button" data-action="live#action" data-live-action-param="removeRelatedDocument" data-live-id-param="{{ document.id.toRfc4122 }}"
-                                        class="rounded-full p-0.5 text-forest-400 hover:bg-forest-100 hover:text-forest-700">
-                                    {{ ux_icon('heroicons:x-mark', {class: 'h-3 w-3'}) }}
-                                </button>
-                            </span>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-                <div class="relative">
-                    {{ ux_icon('heroicons:magnifying-glass', {class: 'pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400'}) }}
-                    <input type="search" data-model="debounce(300)|relatedDocumentSearchQuery" value="{{ relatedDocumentSearchQuery }}"
-                           placeholder="{{ 'activity.field.related_documents_placeholder'|trans({}, 'admin') }}" aria-label="{{ 'activity.field.related_documents_placeholder'|trans({}, 'admin') }}"
-                           class="block w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-forest-500 focus:outline-none focus:ring-2 focus:ring-forest-500/20">
-                </div>
-                {% if relatedDocumentSearchQuery|trim|length >= 2 %}
-                    {% set search_results = this.getRelatedDocumentSearchResults %}
-                    <div class="mt-1.5 space-y-1">
-                        {% if search_results is empty %}
-                            <p class="px-1 py-1.5 text-xs italic text-gray-400">{{ 'tom_select.no_results'|trans({}, 'admin') }}</p>
-                        {% else %}
-                            {% for result in search_results %}
-                                <button type="button" data-action="live#action" data-live-action-param="addRelatedDocument" data-live-id-param="{{ result.document.id.toRfc4122 }}"
-                                        class="flex w-full items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-left hover:bg-gray-50">
-                                    {{ ux_icon('heroicons:document', {class: 'h-4 w-4 shrink-0 text-gray-400'}) }}
-                                    <span class="min-w-0 flex-1">
-                                        <span class="block truncate text-sm text-gray-800">{{ result.document.name }}</span>
-                                        <span class="block truncate text-xs text-gray-400">{{ result.path }}</span>
-                                    </span>
-                                </button>
-                            {% endfor %}
-                        {% endif %}
-                    </div>
-                {% endif %}
-                <p class="mt-1 text-xs text-gray-400">{{ 'activity.field.related_documents_help'|trans({}, 'admin') }}</p>
-            </div>
-
-            {{ form.section('who') }}
-            <div class="sm:col-span-2">
-                <span class="mb-2 block text-xs font-medium text-gray-600">{{ 'activity.field.required'|trans({}, 'admin') }}</span>
-                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <twig:Form:RadioCard name="activity_required" value="1"
-                        label="{{ 'activity.field.required_yes'|trans({}, 'admin') }}"
-                        :checked="formRequired" data-model="formRequired" />
-                    <twig:Form:RadioCard name="activity_required" value="0"
-                        label="{{ 'activity.field.required_no'|trans({}, 'admin') }}"
-                        :checked="not formRequired" data-model="formRequired" />
-                </div>
-            </div>
-
-            {# How it is marked as done: by hand, or by itself when everything is delivered (only with a folder). #}
-            <div class="sm:col-span-2">
-                <span class="mb-2 block text-xs font-medium text-gray-600">{{ 'activity.field.auto_complete'|trans({}, 'admin') }}</span>
-                {% if formFolderId == '' %}
-                    <p class="text-xs italic text-gray-400">{{ 'activity.field.auto_complete_disabled_hint'|trans({}, 'admin') }}</p>
-                {% else %}
-                    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        <twig:Form:RadioCard name="activity_auto_complete" value="0"
-                            label="{{ 'activity.field.auto_complete_no'|trans({}, 'admin') }}"
-                            help="{{ 'activity.field.auto_complete_no_help'|trans({}, 'admin') }}"
-                            :checked="not formAutoComplete" data-model="formAutoComplete" />
-                        <twig:Form:RadioCard name="activity_auto_complete" value="1"
-                            label="{{ 'activity.field.auto_complete_yes'|trans({}, 'admin') }}"
-                            help="{{ 'activity.field.auto_complete_yes_help'|trans({}, 'admin') }}"
-                            :checked="formAutoComplete" data-model="formAutoComplete" />
-                    </div>
-                {% endif %}
-                {% if errors.autoComplete is defined %}<p class="mt-1 text-xs text-red-600">{{ errors.autoComplete }}</p>{% endif %}
-            </div>
-
-            <div class="sm:col-span-2">
-                <span class="mb-2 block text-xs font-medium text-gray-600">{{ 'activity.field.scope'|trans({}, 'admin') }}</span>
-                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <twig:Form:RadioCard name="activity_scope" value="by_profile"
-                        label="{{ 'activity.field.scope_by_profile'|trans({}, 'admin') }}"
-                        help="{{ 'activity.field.scope_by_profile_help'|trans({}, 'admin') }}"
-                        :checked="formScope == 'by_profile'" data-model="formScope" />
-                    <twig:Form:RadioCard name="activity_scope" value="individual"
-                        label="{{ 'activity.field.scope_individual'|trans({}, 'admin') }}"
-                        help="{{ 'activity.field.scope_individual_help'|trans({}, 'admin') }}"
-                        :checked="formScope == 'individual'" data-model="formScope" />
-                </div>
-                {% if errors.scope is defined %}<p class="mt-1 text-xs text-red-600" data-testid="scope-locked">{{ errors.scope }}</p>{% endif %}
-            </div>
-
             {# Delivering by filling a document model in instead of uploading a file: only where there is a folder to keep what is delivered. #}
             {% if formWithSubmissions %}
             <div class="sm:col-span-2">
@@ -478,61 +152,44 @@
                 <p class="mt-1 text-xs text-gray-500">{{ 'activity.field.form_model_help'|trans({}, 'admin') }}</p>
             </div>
             {% if formModelId != '' %}
-            <div class="sm:col-span-2 space-y-3">
-                <label class="flex items-start gap-2 text-sm text-gray-700">
-                    <input type="checkbox" data-model="formDraftsForAll" {{ formDraftsForAll ? 'checked' : '' }} class="mt-0.5 rounded border-gray-300 text-forest-600 focus:ring-forest-500">
-                    <span>{{ 'activity.field.form_drafts_for_all'|trans({}, 'admin') }}<span class="block text-xs text-gray-500">{{ 'activity.field.form_drafts_for_all_help'|trans({}, 'admin') }}</span></span>
-                </label>
-                <div>
-                    <label for="activity-form-prefill-{{ formActivityId ?: 'new' }}" class="mb-1 block text-xs font-medium text-gray-600">{{ 'activity.field.form_prefill_source'|trans({}, 'admin') }}</label>
-                    <select id="activity-form-prefill-{{ formActivityId ?: 'new' }}" data-model="formPrefillSourceId"
-                            class="w-full min-w-0 rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-forest-500 focus:ring-forest-500">
-                        <option value="" {{ formPrefillSourceId == '' ? 'selected' : '' }}>{{ 'activity.field.form_prefill_source_none'|trans({}, 'admin') }}</option>
-                        {% for c in this.formPrefillChoices %}
-                            <option value="{{ c.id }}" {{ formPrefillSourceId == c.id ? 'selected' : '' }}>{{ c.name }}</option>
-                        {% endfor %}
-                    </select>
-                    <p class="mt-1 text-xs text-gray-500">{{ 'activity.field.form_prefill_source_help'|trans({}, 'admin') }}</p>
+            {# The tables of the model with a row per delivery of another activity: which activity each one reads. #}
+            {% set delivered_tables = this.formDeliveredTables %}
+            {% if delivered_tables is not empty %}
+                <div class="sm:col-span-2 space-y-3 rounded-xl border border-gray-200 bg-gray-50/60 p-3" data-testid="delivery-sources">
+                    <p class="text-xs font-semibold text-gray-700">{{ 'activity.field.delivery_sources'|trans({}, 'admin') }}</p>
+                    {% for t in delivered_tables %}
+                        {% set error = errors['delivery_' ~ t.key] ?? null %}
+                        <div>
+                            <label for="activity-delivery-{{ t.key }}" class="mb-1 block text-xs font-medium text-gray-600">
+                                {{ 'activity.field.delivery_source'|trans({'%label%': t.label, '%section%': t.section}, 'admin') }}
+                            </label>
+                            {% if t.choices is empty %}
+                                <p class="text-xs text-amber-800">{{ 'activity.field.delivery_source_none'|trans({'%label%': t.label}, 'admin') }}</p>
+                            {% else %}
+                                <select id="activity-delivery-{{ t.key }}" data-model="formDeliverySources.{{ t.key }}"
+                                        class="w-full min-w-0 rounded-xl border px-3 py-2 text-sm {{ error ? 'border-red-300 focus:ring-red-400/20' : 'border-gray-200 focus:border-forest-500 focus:ring-forest-500' }}">
+                                    <option value="" {{ t.chosen == '' ? 'selected' : '' }}>—</option>
+                                    {% for c in t.choices %}
+                                        <option value="{{ c.id }}" {{ t.chosen == c.id ? 'selected' : '' }}>{{ 'activity.field.delivery_source_option'|trans({'%name%': c.name, '%due%': c.due}, 'admin') }}</option>
+                                    {% endfor %}
+                                </select>
+                            {% endif %}
+                            {% if error %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endif %}
+                            {% if t.late and t.lateValues is not empty %}
+                                {# Both split by the same list with dates: compared evaluation by evaluation. #}
+                                <p class="mt-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900" data-testid="delivery-source-late-values">{{ 'activity.field.delivery_source_late_values'|trans({'%values%': t.lateValues|join('», «')}, 'admin') }}</p>
+                            {% elseif t.late %}
+                                <p class="mt-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">{{ 'activity.field.delivery_source_late'|trans({}, 'admin') }}</p>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
                 </div>
-
-                {# The tables of the model with a row per delivery of another activity: which activity each one reads. #}
-                {% set delivered_tables = this.formDeliveredTables %}
-                {% if delivered_tables is not empty %}
-                    <div class="space-y-3 rounded-xl border border-gray-200 bg-gray-50/60 p-3" data-testid="delivery-sources">
-                        <p class="text-xs font-semibold text-gray-700">{{ 'activity.field.delivery_sources'|trans({}, 'admin') }}</p>
-                        {% for t in delivered_tables %}
-                            {% set error = errors['delivery_' ~ t.key] ?? null %}
-                            <div>
-                                <label for="activity-delivery-{{ t.key }}" class="mb-1 block text-xs font-medium text-gray-600">
-                                    {{ 'activity.field.delivery_source'|trans({'%label%': t.label, '%section%': t.section}, 'admin') }}
-                                </label>
-                                {% if t.choices is empty %}
-                                    <p class="text-xs text-amber-800">{{ 'activity.field.delivery_source_none'|trans({'%label%': t.label}, 'admin') }}</p>
-                                {% else %}
-                                    <select id="activity-delivery-{{ t.key }}" data-model="formDeliverySources.{{ t.key }}"
-                                            class="w-full min-w-0 rounded-xl border px-3 py-2 text-sm {{ error ? 'border-red-300 focus:ring-red-400/20' : 'border-gray-200 focus:border-forest-500 focus:ring-forest-500' }}">
-                                        <option value="" {{ t.chosen == '' ? 'selected' : '' }}>—</option>
-                                        {% for c in t.choices %}
-                                            <option value="{{ c.id }}" {{ t.chosen == c.id ? 'selected' : '' }}>{{ 'activity.field.delivery_source_option'|trans({'%name%': c.name, '%due%': c.due}, 'admin') }}</option>
-                                        {% endfor %}
-                                    </select>
-                                {% endif %}
-                                {% if error %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endif %}
-                                {% if t.late and t.lateValues is not empty %}
-                                    {# Both split by the same list with dates: compared evaluation by evaluation. #}
-                                    <p class="mt-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900" data-testid="delivery-source-late-values">{{ 'activity.field.delivery_source_late_values'|trans({'%values%': t.lateValues|join('», «')}, 'admin') }}</p>
-                                {% elseif t.late %}
-                                    <p class="mt-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">{{ 'activity.field.delivery_source_late'|trans({}, 'admin') }}</p>
-                                {% endif %}
-                            </div>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-            </div>
+            {% endif %}
             {% endif %}
             {% endif %}
 
-            {# With a folder, who is asked and who manages it come from the folder's own profiles, edited in the block below. #}
+            {{ form.section('who') }}
+            {# With a folder, who is asked comes from the folder's own profiles. #}
             {% if not formWithSubmissions %}
             <div class="sm:col-span-2" id="activity-form-visibility-{{ formActivityId ?: 'new' }}">
                 <span class="mb-2 block text-xs font-medium text-gray-600">{{ 'activity.field.visibility'|trans({}, 'admin') }}</span>
@@ -563,48 +220,26 @@
                     {% endif %}
             </div>
 
-            <div class="sm:col-span-2" id="activity-form-responsible-{{ formActivityId ?: 'new' }}" data-live-ignore>
-                <span class="mb-2 block text-xs font-medium text-gray-600">{{ 'activity.field.responsible_profiles'|trans({}, 'admin') }}</span>
-                    <select multiple data-controller="tom-select"
-                            data-tom-select-placeholder-value="{{ 'activity.field.responsible_profiles_placeholder'|trans({}, 'admin') }}"
-                            data-tom-select-no-results-value="{{ 'tom_select.no_results'|trans({}, 'admin') }}"
-                            data-model="norender|formResponsibleProfileKeys" class="w-full text-sm ts-local">
-                        {% for row in this.getAvailableProfileRows %}
-                            <option value="{{ row.key }}" {{ row.key in formResponsibleProfileKeys ? 'selected' : '' }}
-                                    data-always-visible="{{ row.listItem is null and row.profile.listItem is not null ? '1' : '' }}">{{ row.displayName }}</option>
-                        {% endfor %}
-                    </select>
-                    <p class="mt-1 text-xs text-gray-400">{{ 'activity.field.responsible_profiles_help'|trans({}, 'admin') }}</p>
-            </div>
             {% elseif formFolderId != '' %}
-            {# ── The folder's own profiles, edited here and saved onto the folder with the activity ── #}
-            <div class="space-y-3 rounded-xl border border-gray-200 bg-gray-50/50 p-4 sm:col-span-2" id="activity-form-folder-profiles-{{ formFolderId }}">
-                <div>
-                    <span class="block text-xs font-semibold text-gray-700">{{ 'activity.field.folder_profiles'|trans({}, 'admin') }}</span>
-                    <p class="mt-0.5 text-xs text-gray-400">{{ 'activity.field.folder_profiles_help'|trans({}, 'admin') }}</p>
-                </div>
-                {% for entry in [
-                    {list: 'Upload',      label: 'folder.field.upload_profiles',      help: 'activity.field.folder_upload_help',      selected: formFolderUploadKeys},
-                    {list: 'Responsible', label: 'folder.field.responsible_profiles', help: 'activity.field.folder_responsible_help', selected: formFolderResponsibleKeys},
-                    {list: 'Review',      label: 'folder.field.review_profiles',      help: 'activity.field.folder_review_help',      selected: formFolderReviewKeys},
-                    {list: 'Visibility',  label: 'folder.field.visibility_profiles',  help: 'activity.field.folder_visibility_help',  selected: formFolderVisibilityKeys},
-                ] %}
-                    <div id="activity-form-folder-profiles-{{ entry.list|lower }}-{{ formFolderId }}" data-live-ignore>
-                        <span class="mb-1 block text-xs font-medium text-gray-600">{{ entry.label|trans({}, 'admin') }}</span>
-                        <select multiple data-controller="tom-select"
-                                data-tom-select-placeholder-value="{{ 'folder.profiles.picker_placeholder'|trans({}, 'admin') }}"
-                                data-tom-select-no-results-value="{{ 'folder.profiles.picker_no_results'|trans({}, 'admin') }}"
-                                data-model="{{ entry.list == 'Upload' ? '' : 'norender|' }}formFolder{{ entry.list }}Keys" class="w-full text-sm ts-local">
-                            {% for row in this.getAvailableProfileRows %}
-                                <option value="{{ row.key }}" {{ row.key in entry.selected ? 'selected' : '' }}
-                                        data-always-visible="{{ row.listItem is null and row.profile.listItem is not null ? '1' : '' }}">{{ row.displayName }}</option>
-                            {% endfor %}
-                        </select>
-                        <p class="mt-1 text-xs text-gray-400">{{ entry.help|trans({}, 'admin') }}</p>
-                    </div>
-                {% endfor %}
+            {# Who delivers is one of the folder's own profile lists, saved onto the folder with the activity; the others are advanced options. #}
+            <div class="sm:col-span-2" id="activity-form-folder-profiles-upload-{{ formFolderId }}" data-live-ignore>
+                <span class="mb-1 block text-xs font-medium text-gray-600">{{ 'folder.field.upload_profiles'|trans({}, 'admin') }}</span>
+                <select multiple data-controller="tom-select"
+                        data-tom-select-placeholder-value="{{ 'folder.profiles.picker_placeholder'|trans({}, 'admin') }}"
+                        data-tom-select-no-results-value="{{ 'folder.profiles.picker_no_results'|trans({}, 'admin') }}"
+                        data-model="formFolderUploadKeys" class="w-full text-sm ts-local">
+                    {% for row in this.getAvailableProfileRows %}
+                        <option value="{{ row.key }}" {{ row.key in formFolderUploadKeys ? 'selected' : '' }}
+                                data-always-visible="{{ row.listItem is null and row.profile.listItem is not null ? '1' : '' }}">{{ row.displayName }}</option>
+                    {% endfor %}
+                </select>
+                <p class="mt-1 text-xs text-gray-400">{{ 'activity.field.folder_upload_help'|trans({}, 'admin') }}</p>
             </div>
+            {% else %}
+            <p class="sm:col-span-2 text-xs italic text-gray-400">{{ 'activity.field.who_needs_folder'|trans({}, 'admin') }}</p>
             {% endif %}
+
+            {% if this.formScopeIsBasic %}{{ include('components/_activity_form_scope.html.twig') }}{% endif %}
 
             {% set summary = this.formSummary %}
             {% if summary is not null %}
@@ -621,20 +256,7 @@
                     {{ 'activity.section.advanced'|trans({}, 'admin') }}
                 </button>
             </div>
-            {% if advancedOpen %}
-            <div class="sm:col-span-2 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-3">
-                <label class="flex items-start gap-2 text-sm text-gray-700">
-                    <input type="checkbox" data-model="formHidden" {{ formHidden ? 'checked' : '' }}
-                           class="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-forest-600 focus:ring-forest-500/30">
-                    <span>
-                        <span class="flex items-center gap-1.5 font-medium">
-                            {{ ux_icon('heroicons:eye-slash', {class: 'h-4 w-4 text-gray-500'}) }}{{ 'activity.field.hidden'|trans({}, 'admin') }}
-                        </span>
-                        <span class="mt-0.5 block text-xs text-gray-500">{{ 'activity.field.hidden_help'|trans({}, 'admin') }}</span>
-                    </span>
-                </label>
-            </div>
-            {% endif %}
+            {% if advancedOpen %}{{ include('components/_activity_form_advanced.html.twig') }}{% endif %}
         </div>
 
         <div class="flex items-center gap-2 border-t border-gray-100 pt-4">

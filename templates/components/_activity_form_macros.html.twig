@@ -1,0 +1,4 @@
+{# The heading of a section of the activity form; level 4 for the groups inside «Opciones avanzadas». #}
+{% macro section(key, level = 3) %}
+    <h{{ level }} class="sm:col-span-2 mt-2 border-b border-gray-100 pb-1 text-xs font-semibold uppercase tracking-wider {{ level == 3 ? 'text-forest-700' : 'text-gray-500' }}">{{ ('activity.section.' ~ key)|trans({}, 'admin') }}</h{{ level }}>
+{% endmacro %}

@@ -212,6 +212,13 @@ aplicó el cambio.
 
 ### Campos de una actividad
 
+El formulario pide primero lo que toda actividad necesita: **título y descripción**, **fechas**, **qué se
+pide** (un recordatorio manual o una entrega, con su carpeta y, si se rellena, su modelo) y **a quién**.
+Con eso ya se puede guardar. El resto está en **Opciones avanzadas**, que se despliega al pie y se
+agrupa en: *Fuera de plazo*, *Una entrega por cada…*, *Cómo se entrega*, *Cómo se completa*, *Quién la
+gestiona* y *Otras opciones*. Al editar una actividad que ya usa alguna de ellas, o si al guardar hay un
+error en una, el bloque sale desplegado.
+
 | Campo | Significado |
 | --- | --- |
 | Título / Descripción | Texto libre. |
@@ -225,8 +232,8 @@ aplicó el cambio.
 | Datos de otras entregas | Solo cuando se entrega rellenando un modelo con [tablas de una fila por entrega de otra actividad](12-modelos-de-documento.md#tablas-de-entregas): de qué actividad salen los datos de cada una (de las que se rellenan con el modelo que pide la tabla). Es obligatorio, y avisa si esa actividad vence después que esta, porque al rellenar puede que todavía falten entregas (con [Una entrega por…](#una-entrega-por), evaluación por evaluación). |
 | Documentos relacionados | Documentos del centro enlazados como lectura de apoyo, independientes de la carpeta de entregas. |
 | Obligatoria / Opcional | Solo informativo: se muestra como etiqueta, no cambia ningún permiso. |
-| Completado: Al entregar / A mano | Solo si hay carpeta. **Al entregar**: la actividad se da por completada en cuanto se publican todos los documentos que hay que entregar, sin botón de completar; el docente solo tiene que entregar. **A mano**: entregar no la completa, hay que pulsar el botón. Está justo debajo de Obligatoria / Opcional. |
-| Ámbito de entrega | **Por perfil** (una entrega compartida por todo el que tenga el perfil/subperfil) o **Individual** (cada docente con ese perfil entrega la suya). |
+| Completado: Al entregar / A mano | Solo si hay carpeta. **Al entregar**: la actividad se da por completada en cuanto se publican todos los documentos que hay que entregar, sin botón de completar; el docente solo tiene que entregar. **A mano**: entregar no la completa, hay que pulsar el botón. Está justo debajo de Obligatoria / Opcional, en las opciones avanzadas. |
+| Ámbito de entrega | **Por perfil** (una entrega compartida por todo el que tenga el perfil/subperfil) o **Individual** (cada docente con ese perfil entrega la suya). En un recordatorio para todo el profesorado está en las opciones avanzadas. |
 | A quién se le pide | Solo si **no** hay carpeta (con carpeta, lo deciden sus propios perfiles de subida — ver [Permisos sobre una carpeta](07-arbol-documental.md#permisos-sobre-una-carpeta)). **A todo el profesorado** (por defecto) o **Solo a ciertos perfiles**, eligiendo uno o varios perfiles o subperfiles en un desplegable con buscador — igual que al [restringir un evento del calendario](03-calendario.md). El resto del profesorado la sigue viendo en **Ver**, pero no le es pendiente ni puede completarla. |
 | Perfiles responsables | Solo si **no** hay carpeta (con carpeta, lo deciden sus propios perfiles responsables). Opcional: uno o varios perfiles o subperfiles que, además de responsable de calidad y equipo directivo/admin., pueden ver las **estadísticas de completado** de la actividad (ver [Completar una actividad manual](#completar-una-actividad-manual)). |
 | Prefijo de entrega | Opcional. Sustituye al título como lo primero que lleva el nombre del fichero al descargar una entrega — ver [Nombre del fichero descargado](#nombre-del-fichero-descargado). Vacío por defecto: se usa el título. Un guion («-») a solas quita el prefijo del todo. |

@@ -97,7 +97,6 @@ trait ActivityFormActions
         $this->formFolderId     = $activity->getFolder()?->getId()->toRfc4122() ?? '';
         $this->loadFolderProfileKeys($activity->getFolder());
         $this->formWithSubmissions  = $activity->getFolder() !== null;
-        $this->advancedOpen         = $activity->isHidden() || $activity->isAutoComplete();
         $this->folderProfilesNotice = '';
         $this->creatingFolder      = false;
         $this->newFolderName      = '';
@@ -144,6 +143,7 @@ trait ActivityFormActions
             static fn (ActivityResponsibleProfile $r): string => ProfileAssignmentRow::keyFor($r->getSpecificProfile(), $r->getListItem()),
             $activity->getResponsibleProfiles()->toArray(),
         );
+        $this->advancedOpen     = $this->usesAdvancedOptions();
         $this->activityFormOpen = true;
         $this->errors           = [];
     }
@@ -436,6 +436,12 @@ trait ActivityFormActions
     private function formError(string $field, string $message): null
     {
         $this->errors = [$field => $message];
+        // A message inside a closed block would leave the save failing for no visible reason.
+        if (in_array($field, self::ADVANCED_ERROR_FIELDS, true)
+            || ($field === 'scope' && !$this->getFormScopeIsBasic())
+            || ($field === 'dates' && $this->formListItemId . $this->formDatedDimensionId !== '')) {
+            $this->advancedOpen = true;
+        }
 
         return null;
     }

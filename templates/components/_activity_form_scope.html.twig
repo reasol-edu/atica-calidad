@@ -1,0 +1,15 @@
+{# Once per profile or once per person: with the basics when it changes who is asked, with the advanced options otherwise. #}
+<div class="sm:col-span-2">
+    <span class="mb-2 block text-xs font-medium text-gray-600">{{ 'activity.field.scope'|trans({}, 'admin') }}</span>
+    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <twig:Form:RadioCard name="activity_scope" value="by_profile"
+            label="{{ 'activity.field.scope_by_profile'|trans({}, 'admin') }}"
+            help="{{ 'activity.field.scope_by_profile_help'|trans({}, 'admin') }}"
+            :checked="formScope == 'by_profile'" data-model="formScope" />
+        <twig:Form:RadioCard name="activity_scope" value="individual"
+            label="{{ 'activity.field.scope_individual'|trans({}, 'admin') }}"
+            help="{{ 'activity.field.scope_individual_help'|trans({}, 'admin') }}"
+            :checked="formScope == 'individual'" data-model="formScope" />
+    </div>
+    {% if errors.scope is defined %}<p class="mt-1 text-xs text-red-600" data-testid="scope-locked">{{ errors.scope }}</p>{% endif %}
+</div>
