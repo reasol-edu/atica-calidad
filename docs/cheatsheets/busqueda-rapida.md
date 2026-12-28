@@ -18,7 +18,6 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
   <span class="num">1</span>
   <div class="text">
     <p>Toca la lupa del encabezado —o pulsa <strong>⌘K</strong> / <strong>Ctrl+K</strong> en el ordenador— desde cualquier pantalla.</p>
-    <img src="img/busqueda-rapida-2.png" alt="Paleta de comandos recién abierta">
   </div>
 </div>
 
@@ -42,13 +41,11 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 <div class="step">
   <span class="num">4</span>
   <div class="text">
-    <p>Busca a la vez en «Documentos» (secciones, carpetas y documentos, incluido el perfil de
-    subida y quién subió la última revisión), en las actividades, en las fichas, acciones, indicadores
-    y auditorías de Mejora continua que puedes abrir y, para administración y equipo directivo, entre
-    los docentes del curso activo (por nombre o usuario). Con 3 letras o más, también <strong>dentro
-    de los documentos</strong> (PDF con texto, Word, Excel, PowerPoint, LibreOffice y texto): el grupo
-    «En el contenido» muestra el fragmento donde aparece lo que buscas. Los PDF escaneados y las
-    imágenes solo se encuentran por su nombre, salvo que la administración active el OCR opcional.</p>
+    <p>Encuentra carpetas, documentos, actividades y lo que puedas abrir de Mejora continua. Con 3
+    letras o más busca también <strong>dentro de los documentos</strong> (PDF con texto, Word, Excel,
+    PowerPoint, LibreOffice y texto): el grupo «En el contenido» muestra el fragmento.</p>
+    <p>Los PDF escaneados y las imágenes se encuentran solo por su nombre, salvo que la
+    administración active el OCR.</p>
   </div>
 </div>
 

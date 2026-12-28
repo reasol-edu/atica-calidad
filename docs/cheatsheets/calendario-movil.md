@@ -10,7 +10,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 
 <p class="kicker">ÁTICA Calidad · Ficha rápida</p>
 
-# Suscribir mi calendario en Google Calendar, Apple Calendar y el móvil
+# Suscribirme a mi calendario
 
 <div class="steps sin-capturas">
 
@@ -79,5 +79,5 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 </div>
 
 <div class="nota">
-  <p><strong>La dirección es secreta:</strong> quien la tenga puede ver tus plazos. No la compartas. Si crees que otra persona la tiene, vuelve a la misma página y pulsa <strong>Generar una dirección nueva</strong> (la anterior deja de funcionar y habrá que suscribirse otra vez) o <strong>Desactivar</strong>.</p>
+  <p><strong>La dirección es secreta:</strong> quien la tenga puede ver tus plazos. No la compartas. Si alguien más la tiene, pulsa en la misma página <strong>Generar una dirección nueva</strong> (tendrás que suscribirte otra vez) o <strong>Desactivar</strong>.</p>
 </div>
