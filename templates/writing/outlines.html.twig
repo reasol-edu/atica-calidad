@@ -1,0 +1,73 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ 'outline.title'|trans({}, 'writing') }} · {{ app_name }}{% endblock %}
+
+{# The outlines (guiones) of the centre: what a document can be started from. #}
+{% macro action(outline, name, icon, label, disabled) %}
+    <form method="post" action="{{ path('app_document_tree_outline_action', {id: outline.id.toRfc4122, action: name}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('document_outline_' ~ outline.id.toRfc4122) }}">
+        <button type="submit" aria-label="{{ label }}" title="{{ label }}" {{ disabled ? 'disabled' : '' }}
+                class="rounded-md p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-30">{{ ux_icon(icon, {class: 'h-4 w-4'}) }}</button>
+    </form>
+{% endmacro %}
+
+{% block content %}
+<div class="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="min-w-0">
+            <nav class="mb-1 flex items-center gap-2 text-sm text-gray-500">
+                <a href="{{ path('app_document_tree') }}" class="hover:text-forest-600 transition-colors">{{ 'document_tree'|trans({}, 'navigation') }}</a>
+                {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4'}) }}
+            </nav>
+            <h1 class="text-2xl font-bold text-gray-900">{{ 'outline.title'|trans({}, 'writing') }}</h1>
+            <p class="mt-1 max-w-2xl text-sm text-gray-500">{{ 'outline.intro'|trans({}, 'writing') }}</p>
+            <p class="mt-1 max-w-2xl text-sm text-gray-500">{{ 'outline.difference'|trans({}, 'writing') }}
+                <a href="{{ path('app_form_models') }}" class="font-medium text-forest-700 underline hover:text-forest-800">{{ 'outline.models_link'|trans({}, 'writing') }}</a></p>
+        </div>
+        <a href="{{ path('app_document_tree_outline_new') }}" class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-forest-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-forest-700 sm:w-auto">
+            {{ ux_icon('heroicons:plus', {class: 'h-4 w-4'}) }}{{ 'outline.add'|trans({}, 'writing') }}
+        </a>
+    </div>
+
+    {% if outlines is empty %}
+        {% include 'components/_empty_state.html.twig' with {title: 'outline.empty'|trans({}, 'writing'), hint: 'outline.empty_hint'|trans({}, 'writing'), icon: 'heroicons:clipboard-document-list'} only %}
+    {% else %}
+        <ul class="divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white shadow-xs">
+            {% for outline in outlines %}
+                {% set oid = outline.id.toRfc4122 %}
+                <li class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6" data-testid="outline">
+                    <div class="min-w-0 basis-full sm:flex-1 sm:basis-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <a href="{{ path('app_document_tree_outline', {id: oid}) }}" class="min-w-0 break-words text-sm font-medium text-gray-900 hover:text-forest-700">{{ outline.name }}</a>
+                            {% if not outline.active %}<span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600" title="{{ 'outline.inactive_help'|trans({}, 'writing') }}">{{ 'outline.inactive'|trans({}, 'writing') }}</span>{% endif %}
+                        </div>
+                        {% if outline.description %}<p class="mt-0.5 break-words text-xs text-gray-500">{{ outline.description }}</p>{% endif %}
+                    </div>
+                    <div class="flex items-center gap-1">
+                        {{ _self.action(outline, 'up', 'heroicons:chevron-up', 'outline.up'|trans({}, 'writing'), loop.first) }}
+                        {{ _self.action(outline, 'down', 'heroicons:chevron-down', 'outline.down'|trans({}, 'writing'), loop.last) }}
+                        {{ _self.action(outline, 'duplicate', 'heroicons:document-duplicate', 'outline.duplicate'|trans({}, 'writing'), false) }}
+                        {{ outline.active
+                            ? _self.action(outline, 'off', 'heroicons:eye-slash', 'outline.deactivate'|trans({}, 'writing'), false)
+                            : _self.action(outline, 'on', 'heroicons:eye', 'outline.activate'|trans({}, 'writing'), false) }}
+                        <form method="post" action="{{ path('app_document_tree_outline_action', {id: oid, action: 'delete'}) }}" class="js-confirm-form"
+                              data-confirm="{{ 'outline.delete_confirm'|trans({'%name%': outline.name}, 'writing')|e('html_attr') }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('document_outline_' ~ oid) }}">
+                            <button type="submit" aria-label="{{ 'outline.delete'|trans({}, 'writing') }}" title="{{ 'outline.delete'|trans({}, 'writing') }}"
+                                    class="js-confirm-trigger rounded-md p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600">{{ ux_icon('heroicons:trash', {class: 'h-4 w-4'}) }}</button>
+                        </form>
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <form method="post" action="{{ path('app_document_tree_outlines_examples') }}" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-forest-200 bg-forest-50/50 p-5">
+        <input type="hidden" name="_token" value="{{ csrf_token('document_outlines') }}">
+        <p class="text-sm text-gray-700">{{ 'outline.examples_help'|trans({}, 'writing') }}</p>
+        <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+            {{ ux_icon('heroicons:book-open', {class: 'h-4 w-4'}) }}{{ 'outline.examples'|trans({}, 'writing') }}
+        </button>
+    </form>
+</div>
+{% endblock %}

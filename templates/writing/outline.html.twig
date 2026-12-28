@@ -1,0 +1,48 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% set heading = outline ? outline.name : 'outline.new_title'|trans({}, 'writing') %}
+{% block title %}{{ heading }} · {{ 'outline.title'|trans({}, 'writing') }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{% set field = 'mt-1 w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-forest-500 focus:outline-none focus:ring-3 focus:ring-forest-500/20' %}
+<div class="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+    <div>
+        <nav class="mb-1 flex flex-wrap items-center gap-2 text-sm text-gray-500">
+            <a href="{{ path('app_document_tree') }}" class="hover:text-forest-600 transition-colors">{{ 'document_tree'|trans({}, 'navigation') }}</a>
+            {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4'}) }}
+            <a href="{{ path('app_document_tree_outlines') }}" class="hover:text-forest-600 transition-colors">{{ 'outline.title'|trans({}, 'writing') }}</a>
+            {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4'}) }}
+        </nav>
+        <h1 class="break-words text-2xl font-bold text-gray-900">{{ heading }}</h1>
+        <p class="mt-1 text-sm text-gray-500">{{ 'outline.intro'|trans({}, 'writing') }}</p>
+    </div>
+
+    <form method="post" class="space-y-4" data-controller="document-writer"
+     data-document-writer-labels-value="{{ include('writing/_labels.html.twig', {}, with_context: false) }}"
+          data-document-writer-placeholder-value="{{ 'outline.placeholder'|trans({}, 'writing') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('document_outline_' ~ (outline ? outline.id.toRfc4122 : 'new')) }}">
+        {% if error %}<p role="alert" class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ error }}</p>{% endif %}
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+                <label for="outline-name" class="block text-sm font-medium text-gray-700">{{ 'outline.name'|trans({}, 'writing') }}</label>
+                <input id="outline-name" name="name" value="{{ name }}" required maxlength="255" class="{{ field }}">
+            </div>
+            <div>
+                <label for="outline-description" class="block text-sm font-medium text-gray-700">{{ 'outline.description'|trans({}, 'writing') }}</label>
+                <input id="outline-description" name="description" value="{{ description }}" maxlength="255" aria-describedby="outline-description-help" class="{{ field }}">
+                <p id="outline-description-help" class="mt-1 text-xs text-gray-500">{{ 'outline.description_help'|trans({}, 'writing') }}</p>
+            </div>
+        </div>
+        <div>
+            <p class="mb-1 text-sm font-medium text-gray-700">{{ 'outline.content'|trans({}, 'writing') }}</p>
+            <div data-document-writer-target="editor"></div>
+            <textarea hidden name="content" data-document-writer-target="input" aria-hidden="true" tabindex="-1">{{ content }}</textarea>
+            <p class="mt-1.5 text-xs text-gray-500">{{ 'write.numbering_help'|trans({}, 'writing') }}</p>
+        </div>
+        <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <a href="{{ path('app_document_tree_outlines') }}" class="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-center text-sm font-medium text-gray-700 hover:bg-gray-50 sm:w-auto">{{ 'new.cancel'|trans({}, 'writing') }}</a>
+            <button type="submit" class="w-full rounded-xl bg-forest-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-forest-700 sm:w-auto">{{ 'outline.save'|trans({}, 'writing') }}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

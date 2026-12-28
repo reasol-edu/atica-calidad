@@ -20,6 +20,12 @@
                     {{ 'document_section.import.title'|trans({}, 'admin') }}
                 </a>
             </div>
+        {% elseif is_granted('quality.manage', centre) %}
+            <a href="{{ path('app_document_tree_outlines') }}"
+               class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                {{ ux_icon('heroicons:clipboard-document-list', {class: 'h-4 w-4'}) }}
+                {{ 'outline.manage'|trans({}, 'writing') }}
+            </a>
         {% endif %}
     </div>
 
