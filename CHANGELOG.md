@@ -50,8 +50,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 - **Presentación nueva, más corta**: 16 diapositivas que cuentan un caso de principio a fin, con capturas que se leen proyectadas, y un anexo
   técnico para quien configura la aplicación o mantiene el servidor.
 - **El PDF del manual sigue el mismo orden que la web**: el tutorial de modelos va detrás de «Modelos de documento».
-- **Lo técnico, al final del manual**: «Administrar la plataforma» e «Instalación y puesta en marcha» pasan a los últimos anexos, junto a las guías
-  de despliegue. Los enlaces a esas páginas no cambian.
+- **Lo técnico, al final del manual**: «Instalación y puesta en marcha» y «Administrar la plataforma» pasan a los anexos, junto a las guías de
+  despliegue y ordenados: instalar, sus variantes y administrar. El glosario queda el último. Los enlaces a esas páginas no cambian.
 - **Ejemplos más parecidos a un IES andaluz**: los datos de demostración y el manual usan «Coordinador/a TDE», las cuatro áreas del ETCP con su
   «Coordinador/a de Área» en vez de coordinaciones de nivel, y dos IES en lugar de un IES y un CEIP.
 

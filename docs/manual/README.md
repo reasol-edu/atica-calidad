@@ -11,7 +11,8 @@ del repositorio con `make`, no directamente desde esta carpeta.
   enlaces lo usan. Un capítulo nuevo que no esté en `nav` no sale en el PDF.
   Los capítulos 21 a 24 son las guías rápidas por perfil: **cada una cabe en una página del PDF**
   (sus apartados llevan la clase `{.tarea}`, que los hace más compactos al imprimir).
-  Lo técnico va al final: `10-administrar-la-plataforma.md`, `01-instalacion-y-puesta-en-marcha.md` y los capítulos 15 a 18.
+  Los anexos van en este orden: primero los que sirven a cualquiera (tutorial de modelos y resolución de problemas), luego los
+  técnicos (instalación, sus variantes y administrar la plataforma) y el glosario, siempre el último.
   Los capítulos 15 a 18 son las guías de despliegue (Plesk, Ubuntu a mano, despliegue continuo y
   Cloudflare Tunnel), que antes vivían aparte en `docs/despliegue/`. Los enlaces a ficheros del
   repositorio (scripts de `dist/`, `compose.cloudflare.yaml`…) van como URL de GitHub, no relativos.

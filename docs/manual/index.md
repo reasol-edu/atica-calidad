@@ -82,13 +82,13 @@ El resto no hace falta leerlo de principio a fin; ve directamente a lo que neces
 - **¿Algo no funciona como debería, o te han asignado un análisis o una acción?** Consulta
   [Mejora continua](09-mejora-continua.md).
 - **¿Vas a instalar la aplicación o mantener el servidor?** Todo lo técnico está en los
-  últimos anexos, a partir de [Administrar la plataforma](10-administrar-la-plataforma.md) y de
-  [Instalación y puesta en marcha](01-instalacion-y-puesta-en-marcha.md). Si tu centro ya tiene ÁTICA
-  Calidad en marcha y no la administras, puedes saltártelos por completo. Los demás anexos
-  de despliegue detallan cada forma de instalar: [Plesk](15-despliegue-en-plesk.md),
-  [Ubuntu Server paso a paso](16-ubuntu-instalacion-manual.md),
-  [despliegue continuo](17-despliegue-continuo.md) y
-  [Cloudflare Tunnel](18-cloudflare-tunnel.md).
+  últimos anexos. Empieza por [Instalación y puesta en marcha](01-instalacion-y-puesta-en-marcha.md);
+  los siguientes detallan casos concretos: [Ubuntu Server paso a paso](16-ubuntu-instalacion-manual.md),
+  [despliegue continuo](17-despliegue-continuo.md), [Cloudflare Tunnel](18-cloudflare-tunnel.md) y
+  [Plesk](15-despliegue-en-plesk.md). Con la aplicación ya en marcha, sigue por
+  [Administrar la plataforma](10-administrar-la-plataforma.md). Si no instalas ni administras el
+  servidor, puedes saltártelos por completo.
+- **¿No conoces un término?** Está en el [Glosario](14-glosario.md), al final del manual.
 
 ## Sobre el proyecto
 

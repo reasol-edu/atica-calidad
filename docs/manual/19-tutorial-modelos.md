@@ -1,4 +1,4 @@
-# Tutorial: diseñar modelos de documento desde cero
+# Anexo: Tutorial de modelos de documento
 
 Este anexo enseña a **definir modelos de documento** paso a paso, empezando por lo más sencillo y
 añadiendo una característica cada vez. Es un tutorial, no una referencia: para ver todas las opciones de
