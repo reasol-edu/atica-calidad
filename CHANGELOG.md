@@ -39,7 +39,6 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 - **Los pasos intermedios de los modelos pasan a ser de «Revisar»**, con las mismas personas y en el mismo orden; el último sigue aprobando.
   Al actualizar, lo que estaba pendiente o a medio aprobar queda en el paso que le tocaba. Lo ya aprobado no cambia, ni sus PDF.
 - **Una versión pendiente en una carpeta sin nadie que apruebe la decide quien gestiona la carpeta**: ni entra en vigor sola ni se queda bloqueada.
-- **Una versión ya aprobada no se puede rechazar después**: para retirarla se elige otra como activa.
 - **El Inicio, la campana y «Pendiente de aprobar» muestran también los pasos de los modelos** que esperan tu decisión.
 - **En las entregas individuales manda el plazo propio de cada elemento**: hasta ahora se podía entregar en esas fechas, pero «Mis actividades»,
   el calendario y los recordatorios mostraban el plazo general. Ahora cada elemento es una tarea con su plazo. **Al actualizar pueden cambiar
@@ -52,6 +51,7 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Fixed
 
+- **Una página sin recargar ya no puede rechazar una versión que otra persona acaba de aprobar**: el documento se quedaba sin versión en vigor.
 - **Un modelo de documento en uso ya no se puede eliminar**, ni solo, ni con su carpeta o sección, ni al vaciarse la papelera. El aviso dice qué
   actividades lo usan. Si un centro ya tenía uno en la papelera, abrir la entrega lo explica en vez de dar un error, sin perder lo escrito.
 - **A un modelo ya no se le puede subir un fichero como versión nueva**: dejaba la actividad sin poder rellenarse. Donde ya hubiera pasado,
