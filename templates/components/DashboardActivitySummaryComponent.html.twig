@@ -33,7 +33,14 @@
             {% include 'components/_activity_done_undo.html.twig' with {done: this.lastDone} only %}
         {% endif %}
         {% if summary.total == 0 and agenda.lines is empty %}
-            <p class="text-sm text-gray-500">{{ 'activities.none'|trans({}, 'dashboard') }}</p>
+            {% set can_plan = is_granted('educational_centre.responsibilities', centre) %}
+            {% include 'components/_empty_state.html.twig' with {
+                bare: true,
+                icon: 'heroicons:check-circle',
+                title: 'activities.none'|trans({}, 'dashboard'),
+                hint: (can_plan ? 'activities.none_hint_edit' : 'activities.none_hint')|trans({}, 'dashboard'),
+                action: can_plan ? {label: 'new_activity.button'|trans({}, 'activity_content'), url: path('app_activities', {tab: 'view', new: 1}), icon: 'heroicons:plus'} : null,
+            } only %}
         {% else %}
             {# ── Overall progress, in one line ───────────────────────────────── #}
             {% if summary.total > 0 %}

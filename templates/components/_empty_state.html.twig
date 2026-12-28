@@ -1,0 +1,33 @@
+{#
+   A screen or a list with nothing in it: what it means and, below, what to do or to expect. Say it differently to who can create the
+   content (hint + action) and to who only receives it (hint alone, so they know they have nothing to do).
+
+   title:  string
+   hint:   string|null
+   icon:   heroicon name|null
+   tone:   'plain' (default) | 'done' (nothing left to do: good news)
+   bare:   true inside a card that already has its own border
+   action: {label, url} for a link, or {label, live} for an action of the Live Component that includes this; optional `icon`
+#}
+{% set done = (tone ?? 'plain') == 'done' %}
+<div data-testid="empty-state" class="px-4 py-8 text-center {{ bare ?? false ? '' : (done ? 'rounded-xl border border-forest-100 bg-forest-50' : 'rounded-xl border border-dashed border-gray-300 bg-white') }}">
+    {% if icon ?? null %}
+        {{ ux_icon(icon, {class: 'mx-auto mb-2 h-9 w-9 ' ~ (done ? 'text-forest-400' : 'text-gray-300')}) }}
+    {% endif %}
+    <p class="text-sm font-medium {{ done ? 'text-forest-700' : 'text-gray-700' }}">{{ title }}</p>
+    {% if hint ?? null %}
+        <p class="mx-auto mt-1 max-w-lg text-sm {{ done ? 'text-forest-600' : 'text-gray-500' }}">{{ hint }}</p>
+    {% endif %}
+    {% if action ?? null %}
+        {% set action_class = 'mt-4 inline-flex items-center gap-1.5 rounded-xl bg-forest-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-forest-700' %}
+        {% if action.live is defined %}
+            <button type="button" data-action="live#action" data-live-action-param="{{ action.live }}" class="{{ action_class }}">
+                {% if action.icon ?? null %}{{ ux_icon(action.icon, {class: 'h-4 w-4'}) }}{% endif %}{{ action.label }}
+            </button>
+        {% else %}
+            <a href="{{ action.url }}" class="{{ action_class }}">
+                {% if action.icon ?? null %}{{ ux_icon(action.icon, {class: 'h-4 w-4'}) }}{% endif %}{{ action.label }}
+            </a>
+        {% endif %}
+    {% endif %}
+</div>

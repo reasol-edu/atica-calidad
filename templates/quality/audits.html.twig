@@ -54,7 +54,13 @@
     {% endif %}
 
     {% if program is null or program.audits is empty %}
-        <div class="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-10 text-center text-sm text-gray-500">{{ 'audit.empty'|trans({}, 'quality') }}</div>
+        {% set can_add = canManage and writable %}
+        {% include 'components/_empty_state.html.twig' with {
+            icon: 'heroicons:clipboard-document-list',
+            title: 'audit.empty'|trans({}, 'quality'),
+            hint: (can_add ? 'audit.empty_hint_edit' : 'audit.empty_hint')|trans({}, 'quality'),
+            action: can_add ? {label: 'audit.add'|trans({}, 'quality'), url: path('app_quality_audit_new'), icon: 'heroicons:plus'} : null,
+        } only %}
     {% else %}
         {# ── Approval ───────────────────────────────────────────────────────────── #}
         {% if program.approved %}

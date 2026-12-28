@@ -4,6 +4,7 @@ prev_month: 'Mes anterior'
 next_month: 'Mes siguiente'
 activity_due: 'Vence: %title%'
 agenda.empty: 'No hay nada este mes.'
+agenda.empty_hint: 'Aquí salen los eventos del centro y los plazos de tus actividades.'
 no_active_year: 'No hay un curso académico activo para este centro.'
 non_working_day: 'Día no lectivo'
 

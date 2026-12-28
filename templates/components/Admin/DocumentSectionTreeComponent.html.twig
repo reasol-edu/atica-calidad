@@ -32,7 +32,7 @@
 
         <div class="overflow-hidden rounded-xl border border-gray-200 bg-white p-2">
             {% if tree is empty %}
-                <p class="px-2 py-6 text-center text-xs italic text-gray-400">{{ 'document_section.tree.empty'|trans({}, 'admin') }}</p>
+                <p class="px-2 py-6 text-center text-sm text-gray-500">{{ 'document_section.tree.empty'|trans({}, 'admin') }}</p>
             {% endif %}
             <ul class="js-document-section-list" data-parent-id="">
                 {% for node in tree %}
@@ -67,7 +67,7 @@
 
         <div class="overflow-hidden rounded-xl border border-gray-200 bg-white">
             {% if visible is empty %}
-                <p class="px-4 py-6 text-center text-xs italic text-gray-400">{{ 'document_section.tree.empty'|trans({}, 'admin') }}</p>
+                <p class="px-4 py-6 text-center text-sm text-gray-500">{{ (currentParentId == '' ? 'document_section.tree.empty' : 'document_section.tree.empty_level')|trans({}, 'admin') }}</p>
             {% else %}
                 <ul class="divide-y divide-gray-50">
                     {% for section in visible %}

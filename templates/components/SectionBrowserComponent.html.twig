@@ -279,9 +279,16 @@
                 {% endif %}
 
                 {% if folders is empty %}
-                    <p class="rounded-xl border border-dashed border-gray-200 px-4 py-8 text-center text-sm text-gray-400">
-                        {{ 'folders_empty'|trans({}, 'document_content') }}
-                    </p>
+                    {% if child_sections is not empty and not can_edit %}
+                        <p class="py-6 text-center text-sm text-gray-500">{{ 'folders_empty_children'|trans({}, 'document_content') }}</p>
+                    {% elseif not addingFolder %}
+                        {% include 'components/_empty_state.html.twig' with {
+                            icon: 'heroicons:folder-open',
+                            title: 'folders_empty'|trans({}, 'document_content'),
+                            hint: (can_edit ? 'folders_empty_hint_edit' : 'folders_empty_hint')|trans({}, 'document_content'),
+                            action: can_edit ? {label: 'folders_empty_create'|trans({}, 'document_content'), live: 'startAddFolder', icon: 'heroicons:plus'} : null,
+                        } only %}
+                    {% endif %}
                 {% else %}
                     <div class="space-y-2">
                         {% for folder in folders %}
@@ -291,9 +298,12 @@
                 {% endif %}
             </div>
         {% elseif child_sections is empty %}
-            <p class="rounded-2xl border border-gray-200 bg-white px-6 py-16 text-center text-sm text-gray-400">
-                {{ 'nothing_visible'|trans({}, 'document_content') }}
-            </p>
+            {% include 'components/_empty_state.html.twig' with {
+                icon: 'heroicons:folder-open',
+                title: 'nothing_visible'|trans({}, 'document_content'),
+                hint: (can_edit ? 'nothing_visible_hint_edit' : 'nothing_visible_hint')|trans({}, 'document_content'),
+                action: can_edit ? {label: 'nothing_visible_create'|trans({}, 'document_content'), url: path('app_document_tree', {tab: 'edit'}), icon: 'heroicons:plus'} : null,
+            } only %}
         {% endif %}
     {% endif %}
 

@@ -51,8 +51,10 @@
     {% endif %}
 
     {% if groups is empty %}
-        <p class="px-4 py-6 text-center text-sm text-gray-400">
-            {{ (cycle_options is empty ? 'empty' : (selected_cycle == '' ? 'folder.cycle.empty_current' : 'folder.cycle.empty'))|trans({}, 'document_content') }}
+        {# What fills the folder: the deliveries of its activity, the reader's own uploads (the box just below), or other people's. #}
+        {% set empty_key = folder.activity ? 'empty_activity' : (can_upload ? 'empty_upload' : 'empty') %}
+        <p class="px-4 py-6 text-center text-sm text-gray-500">
+            {{ (cycle_options is empty ? empty_key : (selected_cycle == '' ? 'folder.cycle.empty_current' : 'folder.cycle.empty'))|trans({}, 'document_content') }}
         </p>
     {% endif %}
 

@@ -238,8 +238,21 @@
                     {% include 'components/_activity_category_card.html.twig' with {category: category, can_edit: can_edit} %}
                 {% endfor %}
             </div>
-        {% elseif current is null %}
-            <p class="py-6 text-center text-sm italic text-gray-400">{{ 'categories_empty'|trans({}, 'activity_content') }}</p>
+        {% elseif current is null and not showAllProfiles %}
+            {# There may be plenty: «Solo mis perfiles» is what hides them. #}
+            {% include 'components/_empty_state.html.twig' with {
+                icon: 'heroicons:rectangle-group',
+                title: 'categories_filtered'|trans({}, 'activity_content'),
+                hint: 'categories_filtered_hint'|trans({}, 'activity_content'),
+                action: {label: 'categories_filtered_show'|trans({}, 'activity_content'), live: 'toggleShowAllProfiles'},
+            } only %}
+        {% elseif current is null and not (can_edit and (addingCategory or choosingCategory)) %}
+            {% include 'components/_empty_state.html.twig' with {
+                icon: 'heroicons:rectangle-group',
+                title: 'categories_empty'|trans({}, 'activity_content'),
+                hint: (can_edit ? 'categories_empty_hint_edit' : 'categories_empty_hint')|trans({}, 'activity_content'),
+                action: can_edit ? {label: 'new_activity.create_category'|trans({}, 'activity_content'), live: 'startAddCategory', icon: 'heroicons:plus'} : null,
+            } only %}
         {% endif %}
 
         {# ── Activities in the current category ───────────────────────── #}
@@ -262,7 +275,20 @@
             {% endif %}
 
             {% if visible_activities is empty %}
-                <p class="py-6 text-center text-sm italic text-gray-400">{{ 'activities_empty'|trans({}, 'activity_content') }}</p>
+                {% if child_categories is not empty %}
+                    <p class="py-6 text-center text-sm text-gray-500">{{ 'activities_empty_children'|trans({}, 'activity_content') }}</p>
+                {% elseif not showAllProfiles %}
+                    {% include 'components/_empty_state.html.twig' with {
+                        title: 'activities_filtered'|trans({}, 'activity_content'),
+                        action: {label: 'categories_filtered_show'|trans({}, 'activity_content'), live: 'toggleShowAllProfiles'},
+                    } only %}
+                {% elseif not activityFormOpen %}
+                    {% include 'components/_empty_state.html.twig' with {
+                        icon: 'heroicons:check-circle',
+                        title: 'activities_empty'|trans({}, 'activity_content'),
+                        hint: (can_edit ? 'activities_empty_hint_edit' : 'activities_empty_hint')|trans({}, 'activity_content'),
+                    } only %}
+                {% endif %}
             {% else %}
                 <div class="space-y-4">
                     {% for activity in visible_activities %}

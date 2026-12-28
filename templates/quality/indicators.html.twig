@@ -72,9 +72,14 @@
     </div>
 
     {% if groups is empty %}
-        <div class="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-10 text-center text-sm text-gray-500">
-            {{ (status ? 'indicator.empty_filtered' : 'indicator.empty')|trans({}, 'quality') }}
-        </div>
+        {# Without a calendar an indicator cannot be measured: the notice above asks for it first. #}
+        {% set can_add = canManage and writable and hasCalendars and not status %}
+        {% include 'components/_empty_state.html.twig' with {
+            icon: 'heroicons:chart-bar',
+            title: (status ? 'indicator.empty_filtered' : 'indicator.empty')|trans({}, 'quality'),
+            hint: status ? null : (canManage ? 'indicator.empty_hint_edit' : 'indicator.empty_hint')|trans({}, 'quality'),
+            action: can_add ? {label: 'indicator.add'|trans({}, 'quality'), url: path('app_quality_indicator_new'), icon: 'heroicons:plus'} : null,
+        } only %}
     {% endif %}
 
     {% for process, rows in groups %}

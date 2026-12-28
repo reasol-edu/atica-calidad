@@ -109,7 +109,15 @@
     {% else %}
         {% set pagination = this.pagination %}
         {% if pagination.totalItems == 0 %}
-            <p class="px-6 py-12 text-center text-sm text-gray-500">{{ 'list.empty'|trans({}, 'quality') }}</p>
+            {% include 'components/_empty_state.html.twig' with {
+                bare: true,
+                icon: 'heroicons:megaphone',
+                title: (this.hasFilters ? 'list.empty' : 'list.empty_open')|trans({}, 'quality'),
+                hint: this.hasFilters ? null : 'list.empty_open_hint'|trans({}, 'quality'),
+                action: this.hasFilters
+                    ? {label: 'list.clear'|trans({}, 'quality'), live: 'clearFilters'}
+                    : {label: 'report.button'|trans({}, 'quality'), url: path('app_quality_report'), icon: 'heroicons:megaphone'},
+            } only %}
         {% else %}
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[720px] text-sm">

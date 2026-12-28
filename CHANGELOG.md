@@ -20,6 +20,9 @@ Incluye una migración (un ajuste nuevo, sin cambios en las tablas): se aplica s
 
 ### Changed
 
+- **Las pantallas vacías dicen qué hacer o qué esperar.** Inicio, «Mis actividades», Actividades, Seguimiento, Documentos, Calendario, la cola
+  de revisión y Mejora continua explican qué aparecerá ahí; a quien puede crear el contenido le ofrecen el botón para hacerlo. Si lo que
+  oculta las actividades es «Solo mis perfiles», se dice y se puede quitar desde ahí.
 - **Actividades pasa de cinco pestañas a tres**: «Mis actividades», «Todas» (antes «Ver») y «Seguimiento». Las categorías se crean, renombran,
   ordenan y eliminan en la propia pestaña «Todas», y la edición en bloque es un botón de esa pestaña. Los enlaces guardados a «Editar
   categorías» llevan a «Todas».

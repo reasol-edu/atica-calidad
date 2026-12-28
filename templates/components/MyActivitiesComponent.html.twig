@@ -1,4 +1,11 @@
 {% import 'quality/_macros.html.twig' as quality %}
+{# Nothing in the list: with only «Solo pendientes» on, that is good news and not a search that found nothing. #}
+{% macro nothing_listed(all_done) %}
+    {% include 'components/_empty_state.html.twig' with {
+        tone: all_done ? 'done' : 'plain',
+        title: (all_done ? 'mine.none_pending' : 'mine.no_results')|trans({}, 'activity_content'),
+    } only %}
+{% endmacro %}
 <div {{ attributes }} class="space-y-5">
 
     {% if this.lastDone is not null %}
@@ -99,16 +106,18 @@
 
     {# ── List ─────────────────────────────────────────────────────────── #}
     {% if this.total == 0 %}
-        <div class="rounded-xl border border-forest-100 bg-forest-50 px-4 py-10 text-center">
-            {{ ux_icon('heroicons:check-badge', {class: 'mx-auto mb-2 h-9 w-9 text-forest-400'}) }}
-            <p class="text-sm font-medium text-forest-700">{{ 'mine.empty'|trans({}, 'activity_content') }}</p>
-        </div>
+        {% set can_plan = is_granted('educational_centre.responsibilities', active_centre()) %}
+        {% include 'components/_empty_state.html.twig' with {
+            tone: 'done',
+            icon: 'heroicons:check-badge',
+            title: 'mine.empty'|trans({}, 'activity_content'),
+            hint: (can_plan ? 'mine.empty_hint_edit' : 'mine.empty_hint')|trans({}, 'activity_content'),
+            action: can_plan ? {label: 'new_activity.button'|trans({}, 'activity_content'), url: path('app_activities', {tab: 'view', new: 1}), icon: 'heroicons:plus'} : null,
+        } only %}
     {% elseif groupBy == 'deadline' %}
         {% set rows = this.rows %}
         {% if rows is empty %}
-            <div class="rounded-xl border border-gray-200 bg-gray-50 px-4 py-8 text-center">
-                <p class="text-sm text-gray-500">{{ 'mine.no_results'|trans({}, 'activity_content') }}</p>
-            </div>
+            {{ _self.nothing_listed(searchQuery is empty and statusFilter is empty) }}
         {% else %}
             <ul class="divide-y divide-gray-100 rounded-xl border border-gray-200 overflow-hidden bg-white">
                 {% for row in rows %}
@@ -125,9 +134,7 @@
     {% else %}
         {% set groups = this.groups %}
         {% if groups is empty %}
-            <div class="rounded-xl border border-gray-200 bg-gray-50 px-4 py-8 text-center">
-                <p class="text-sm text-gray-500">{{ 'mine.no_results'|trans({}, 'activity_content') }}</p>
-            </div>
+            {{ _self.nothing_listed(searchQuery is empty and statusFilter is empty) }}
         {% else %}
             <div class="space-y-5">
                 {% for group in groups %}

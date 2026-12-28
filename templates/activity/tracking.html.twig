@@ -26,7 +26,12 @@
     </div>
 
     {% if rows is empty %}
-        <p class="rounded-2xl border border-gray-200 bg-white px-6 py-10 text-center text-sm text-gray-500">{{ (onlyPending ? 'tracking.none_pending' : 'tracking.none')|trans({}, 'activity_content') }}</p>
+        {% include 'components/_empty_state.html.twig' with {
+            tone: onlyPending ? 'done' : 'plain',
+            icon: onlyPending ? 'heroicons:check-badge' : 'heroicons:chart-bar',
+            title: (onlyPending ? 'tracking.none_pending' : 'tracking.none')|trans({}, 'activity_content'),
+            hint: onlyPending ? null : (canEdit ? 'tracking.none_hint_edit' : 'tracking.none_hint')|trans({}, 'activity_content'),
+        } only %}
     {% else %}
         <div class="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-xs">
             <table class="w-full min-w-[760px] text-sm">

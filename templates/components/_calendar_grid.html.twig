@@ -34,13 +34,20 @@
     </div>
 
     {# ── Weeks ────────────────────────────────────────────────────────────── #}
+    {% set agenda = this.agendaDays %}
+    {% set can_add_events = is_granted('educational_centre.section', active_centre()) %}
     {# ── Phone: the day-by-day list of the same entries. Five columns of ~70 px cannot hold a title. ── #}
     <div data-loading="addClass(opacity-50 pointer-events-none animate-pulse)" class="transition-opacity md:hidden">
-        {% set agenda = this.agendaDays %}
         {% if this.weeks is empty %}
             <div class="py-12 text-center text-sm text-gray-400">{{ 'no_active_year'|trans({}, 'calendar') }}</div>
         {% elseif agenda is empty %}
-            <div class="py-12 text-center text-sm text-gray-400">{{ 'agenda.empty'|trans({}, 'calendar') }}</div>
+            {% include 'components/_empty_state.html.twig' with {
+                bare: true,
+                icon: 'heroicons:calendar-days',
+                title: 'agenda.empty'|trans({}, 'calendar'),
+                hint: 'agenda.empty_hint'|trans({}, 'calendar'),
+                action: can_add_events ? {label: 'school_event.add'|trans({}, 'admin'), url: path('app_events_new'), icon: 'heroicons:plus'} : null,
+            } only %}
         {% else %}
             <div class="divide-y divide-gray-100">
                 {% for entry_day in agenda %}
@@ -80,6 +87,13 @@
             {{ 'no_active_year'|trans({}, 'calendar') }}
         </div>
     {% else %}
+        {% if this.weeks|filter(w => w.segments is not empty) is empty %}
+            {# The grid is still drawn (its days can be opened): one line above it says why it is blank. #}
+            <p class="border-b border-gray-100 px-4 py-3 text-center text-sm text-gray-500">
+                {{ 'agenda.empty'|trans({}, 'calendar') }} {{ 'agenda.empty_hint'|trans({}, 'calendar') }}
+                {% if can_add_events %}<a href="{{ path('app_events_new') }}" class="font-medium text-forest-700 underline hover:text-forest-800">{{ 'school_event.add'|trans({}, 'admin') }}</a>{% endif %}
+            </p>
+        {% endif %}
         {% for week in this.weeks %}
             <div class="border-b border-gray-100 last:border-b-0 min-h-24 transition-colors relative
                         {{ loop.index is even ? 'bg-gray-50' : 'bg-white' }}

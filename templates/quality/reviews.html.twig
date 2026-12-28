@@ -28,7 +28,12 @@
     </div>
 
     {% if reviews is empty %}
-        <div class="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-10 text-center text-sm text-gray-500">{{ 'review.empty'|trans({}, 'quality') }}</div>
+        {% include 'components/_empty_state.html.twig' with {
+            icon: 'heroicons:presentation-chart-line',
+            title: 'review.empty'|trans({}, 'quality'),
+            hint: (canAdd ? 'review.empty_hint_edit' : 'review.empty_hint')|trans({}, 'quality'),
+            action: canAdd ? {label: 'review.add'|trans({}, 'quality'), url: path('app_quality_review_new'), icon: 'heroicons:plus'} : null,
+        } only %}
     {% else %}
         <section class="rounded-2xl border border-gray-200 bg-white shadow-xs">
             <ul class="divide-y divide-gray-100">

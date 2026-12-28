@@ -173,6 +173,13 @@ grouped by class signature (needs the disposable demo database of `skills/screen
 0 overflows and no signatures at 320, 360, 390 and 768 px. It also counts the sidebar's entries and the text links that stand
 alone; run it with `MIN_HEIGHT=44` to check those (the buttons' own minimum stays 40).
 
+## Empty screens: say what to do or what to expect
+
+A list or a screen with nothing in it uses `components/_empty_state.html.twig` (title, hint, optional action), never a bare «No hay…». Word
+the hint for who is looking: whoever can create the content gets the way to do it (a link, or a live action); whoever only receives it, what
+will appear there and that they have nothing to do. Tell «nothing yet» from «your filter hides it» (and offer to clear the filter).
+`tests/Integration/Controller/EmptyScreensTest.php` walks them for each profile, and opens the links they offer.
+
 ## Dark theme and contrast
 
 `assets/styles/dark.css` (imported from `app.css`) implements the dark theme **without touching the templates**: it inverts the warm
