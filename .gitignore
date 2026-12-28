@@ -46,5 +46,22 @@
 
 ###> editors/tools ###
 /.idea/
-/.claude/
+# De .claude solo se versiona lo que comparte el proyecto: todo lo demás (permisos y ajustes personales, credenciales,
+# memoria, copias de trabajo...) se queda fuera aunque aparezca un fichero nuevo.
+/.claude/*
+!/.claude/settings.json
+!/.claude/agents/
+/.claude/agents/*
+!/.claude/agents/*.md
+!/.claude/hooks/
+/.claude/hooks/*
+!/.claude/hooks/*.php
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/*/
+/.claude/skills/*/*
+!/.claude/skills/*/SKILL.md
+/CLAUDE.local.md
+# Capturas y registros del navegador que maneja el agente.
+/.playwright-mcp/
 ###< editors/tools ###

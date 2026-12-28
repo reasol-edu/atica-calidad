@@ -36,6 +36,12 @@ throwaway database from the *migrations*, serve it with `-t public`, run order, 
 Reusable accounts: `admin` (platform), `direccion` (management), `calidad` (quality manager),
 `multicentro` (two centres), the rank-and-file teachers (password `prueba`).
 
+## Shared agent configuration
+
+`.claude/` holds what the project shares for Claude Code: hooks, skills and reviewer agents. `.gitignore` works there
+as an **allowlist**: anything else in that folder (personal settings, permissions, credentials) stays out of the
+repository. Never put secrets, personal data or absolute paths of a machine in the shared files.
+
 ## Project stage
 
 This is a **mature application**, released often (see `CHANGELOG.md`): documents and their
