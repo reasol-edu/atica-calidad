@@ -16,7 +16,7 @@ use Symfony\Contracts\Service\ResetInterface;
 /**
  * The teachers that count for an element of an activity that asks for them (Activity::isTeachersDeliver()): those associated with it
  * or any of its ancestors (ListItem::getEffectiveTeachers()) who are active and in the centre's active course — the same criterion as
- * Asignar perfiles, where whoever is outside the course shows in red. One definition for SlotResponsibility and for
+ * Quién hace qué, where whoever is outside the course shows in red. One definition for SlotResponsibility and for
  * DocumentTreeAccessChecker (which SlotResponsibility depends on, so it cannot depend on it back).
  *
  * Holds the ids of the course's teachers per centre for the request: dropped by any flush (a teacher may have joined or left the

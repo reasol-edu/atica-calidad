@@ -59,7 +59,7 @@
         {% endif %}
 
         {# Associated teachers: their name (or how many), paler when they are all inherited and red when none is in the course (like in
-           Asignar perfiles); the title lists everyone. #}
+           Quién hace qué); the title lists everyone. #}
         {% set badge = this.teacherBadge(item) %}
         {% if badge.count > 0 %}
             {% set only_inherited = badge.own is empty %}

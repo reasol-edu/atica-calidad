@@ -57,8 +57,8 @@ await page.screenshot({ path: `${outDir}/centro-inicio.png` });
 await open(`${centre}/cursos`);
 await page.screenshot({ path: `${outDir}/centro-cursos.png` });
 
-await open(`${centre}/perfiles`);
-await page.screenshot({ path: `${outDir}/centro-perfiles.png`, clip: { x: 256, y: 90, width: 1104, height: 480 } });
+await open(`${centre}/responsabilidades/asignar-perfiles`);
+await page.screenshot({ path: `${outDir}/centro-perfiles.png`, clip: { x: 256, y: 64, width: 1104, height: 640 } });
 
 await open(`${centre}/ajustes`);
 await page.screenshot({ path: `${outDir}/centro-ajustes.png` });

@@ -13,7 +13,7 @@ use App\Entity\Teacher;
  * association ($listItem === null), or one leaf ("subprofile") of a
  * list-associated profile. Not persisted — built on the fly from
  * SpecificProfile/ListItem/SpecificProfileAssignment by ProfileAssignmentRowBuilder to give a
- * uniform, flat unit to filter/paginate over (the "Asignar perfiles" screen) or to pick from
+ * uniform, flat unit to filter/paginate over (the "Quién hace qué" screen) or to pick from
  * (restricting a calendar event to specific profiles/subprofiles).
  */
 final readonly class ProfileAssignmentRow

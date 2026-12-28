@@ -6,7 +6,7 @@ configuración inicial se describe en
 [Preparar el curso académico](02-preparar-el-curso-academico.md); este capítulo recoge lo que falta
 por documentar del resto del hub.
 
-![Portada de Centro educativo: una tarjeta por cada herramienta (cursos, docentes, días no lectivos, perfiles, registro de avisos, motivos de rechazo y ajustes), con un resumen de cada una](img/centro-inicio.png)
+![Portada de Centro educativo: una tarjeta por cada herramienta (cursos, docentes, días no lectivos, quién hace qué, registro de avisos, motivos de rechazo y ajustes), con un resumen de cada una](img/centro-inicio.png)
 
 Cada tarjeta lleva a una herramienta y resume su estado: aquí, 2 cursos académicos, 34 docentes en el
 curso activo y 16 días no lectivos registrados.

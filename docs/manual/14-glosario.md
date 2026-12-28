@@ -56,8 +56,8 @@ documento de su elemento, o el suyo propio si la entrega es individual (ver
 [Docentes asociados](06-responsabilidades.md#docentes-asociados)).
 
 **Perfil específico**
-: Responsabilidad personalizada que cada centro crea en **Responsabilidades → Perfiles
-específicos**. Puede asignar docentes directamente, o asociarse a un elemento de una lista para
+: Responsabilidad personalizada que cada centro crea en **Responsabilidades → Quién
+hace qué → Crear y organizar perfiles**. Puede asignar docentes directamente, o asociarse a un elemento de una lista para
 generar automáticamente un subperfil por cada hoja descendiente. Puede estar activo o inactivo. Es
 ante todo un registro documental, sin efecto sobre los permisos de administración general — pero sí
 puede usarse para restringir a quién se muestra un evento del calendario, o quién ve o gestiona una
@@ -68,9 +68,9 @@ sección o una carpeta de «Documentos» (ver [Documentos](07-arbol-documental.m
 elemento del catálogo: hay uno por cada hoja descendiente de ese elemento, y cada uno tiene sus propios
 docentes asignados. No existe como entidad aparte; desaparece si cambia la asociación del perfil.
 
-**Asignar perfiles**
-: Tarjeta de **Responsabilidades** con una vista de trabajo sobre las asignaciones de perfiles
-específicos ya existentes, por perfil o por docente, pensada para detectar de un vistazo docentes
+**Quién hace qué** (antes, «Asignar perfiles»)
+: Pantalla de **Responsabilidades** (y de **Centro educativo**) con los cargos que dan permisos y,
+debajo, los docentes de cada perfil específico, por perfil o por docente, pensada también para detectar de un vistazo docentes
 que ya no pertenecen al curso académico activo.
 
 **Documentos** (antes, «Árbol documental»)

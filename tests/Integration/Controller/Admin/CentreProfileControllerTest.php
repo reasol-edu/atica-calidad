@@ -52,6 +52,35 @@ final class CentreProfileControllerTest extends ControllerTestCase
         self::assertSame(403, $this->client->getResponse()->getStatusCode());
     }
 
+    /** «Quién hace qué»: the management team names the positions; the quality manager only sees who holds them. */
+    public function testThePositionsAreOnTopOfWhoDoesWhatAndOnlyTheManagementTeamChangesThem(): void
+    {
+        $centre  = $this->centre();
+        $year    = (new \App\Entity\AcademicYear())->setName('2026-2027')->setEducationalCentre($centre);
+        $centre->setActiveAcademicYear($year);
+        $head    = $this->teacher('direccion');
+        $quality = $this->teacher('calidad');
+        $centre->addAdmin($head)->addQualityManager($quality);
+        $this->persist($centre, $year, $head, $quality);
+        $centreId = $centre->getId()->toRfc4122();
+        $url      = "/centro/{$centreId}/responsabilidades/asignar-perfiles";
+
+        $this->loginAs($head, $centre);
+        $this->client->request('GET', "/centro/{$centreId}/perfiles");
+        self::assertTrue($this->client->getResponse()->isRedirect($url), 'the old page, in saved links');
+        $positions = $this->client->request('GET', $url)->filter('[data-testid="positions"]');
+        self::assertCount(2, $positions->filter('select'));
+        self::assertCount(1, $positions->filter('#centre-profile-quality-managers option[selected]'));
+
+        $this->loginAs($quality, $centre);
+        $positions = $this->client->request('GET', $url)->filter('[data-testid="positions"]');
+        self::assertCount(0, $positions->filter('form'));
+        self::assertStringContainsString('Solo el equipo directivo puede cambiar estos cargos.', $positions->text());
+        self::assertStringContainsString('calidad, Nombre', $positions->text());
+        $this->client->request('POST', "/centro/{$centreId}/perfiles", ['quality_managers' => []]);
+        self::assertSame(403, $this->client->getResponse()->getStatusCode());
+    }
+
     public function testSavingReplacesQualityManagersAndInternalAuditors(): void
     {
         $centre = $this->centre();
@@ -65,14 +94,14 @@ final class CentreProfileControllerTest extends ControllerTestCase
         $centreId = $centre->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $this->client->request('GET', "/centro/{$centreId}/perfiles");
+        $this->client->request('GET', "/centro/{$centreId}/responsabilidades/asignar-perfiles");
         $this->client->request('POST', "/centro/{$centreId}/perfiles", [
             '_token'            => $this->csrfToken('edit_centre_profiles_' . $centreId),
             'quality_managers'  => [$qmCandidate->getId()->toRfc4122()],
             'internal_auditors' => [$auditorCandidate->getId()->toRfc4122()],
         ]);
 
-        self::assertTrue($this->client->getResponse()->isRedirect("/centro/{$centreId}/perfiles"));
+        self::assertTrue($this->client->getResponse()->isRedirect("/centro/{$centreId}/responsabilidades/asignar-perfiles"));
 
         $this->em->clear();
         /** @var EducationalCentreRepository $centres */
@@ -100,14 +129,14 @@ final class CentreProfileControllerTest extends ControllerTestCase
         $centreId = $centre->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $this->client->request('GET', "/centro/{$centreId}/perfiles");
+        $this->client->request('GET', "/centro/{$centreId}/responsabilidades/asignar-perfiles");
         $this->client->request('POST', "/centro/{$centreId}/perfiles", [
             '_token'            => $this->csrfToken('edit_centre_profiles_' . $centreId),
             'quality_managers'  => [$outsider->getId()->toRfc4122(), $formerQm->getId()->toRfc4122(), 'no-es-un-uuid'],
             'internal_auditors' => [$outsider->getId()->toRfc4122()],
         ]);
 
-        self::assertTrue($this->client->getResponse()->isRedirect("/centro/{$centreId}/perfiles"));
+        self::assertTrue($this->client->getResponse()->isRedirect("/centro/{$centreId}/responsabilidades/asignar-perfiles"));
 
         $this->em->clear();
         /** @var EducationalCentreRepository $centres */
@@ -129,12 +158,12 @@ final class CentreProfileControllerTest extends ControllerTestCase
         $centreId = $centre->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $this->client->request('GET', "/centro/{$centreId}/perfiles");
+        $this->client->request('GET', "/centro/{$centreId}/responsabilidades/asignar-perfiles");
         $this->client->request('POST', "/centro/{$centreId}/perfiles", [
             '_token' => $this->csrfToken('edit_centre_profiles_' . $centreId),
         ]);
 
-        self::assertTrue($this->client->getResponse()->isRedirect("/centro/{$centreId}/perfiles"));
+        self::assertTrue($this->client->getResponse()->isRedirect("/centro/{$centreId}/responsabilidades/asignar-perfiles"));
 
         $this->em->clear();
         /** @var EducationalCentreRepository $centres */

@@ -25,7 +25,7 @@
 | Clasificar incidencias, asignar el análisis, verificar la eficacia y cerrar | — | — | ✅ | ✅ | ✅ |
 | Preparar el [plan de mejora](09-mejora-continua.md#plan-de-mejora) (añadir, editar y eliminar acciones) | — | — | ✅ | ✅ | ✅ |
 | Crear eventos en el calendario | — | — | — | ✅ | ✅ |
-| Administrar cursos académicos, docentes, días no lectivos y perfiles del centro (incluido [Preparar el nuevo curso](02-preparar-el-curso-academico.md#preparar-el-nuevo-curso)) | — | — | — | ✅ | ✅ |
+| Administrar cursos académicos, docentes, días no lectivos y los cargos de responsable de calidad y auditor/a interno/a (incluido [Preparar el nuevo curso](02-preparar-el-curso-academico.md#preparar-el-nuevo-curso)) | — | — | — | ✅ | ✅ |
 | Consultar el registro de avisos por correo del centro | — | — | — | ✅ | ✅ |
 | Configurar los ajustes del centro | — | — | — | ✅ | ✅ |
 | Comprobar, sellar y descargar la [cadena de integridad](05-administrar-el-centro.md#integridad-de-los-documentos) de los documentos (opcional) | — | — | — | ✅ | ✅ |
@@ -42,9 +42,9 @@ corresponda por sus perfiles/subperfiles de Responsabilidades — ver el desglos
 carpetas sigue reservado a responsable de calidad, equipo directivo/admin. del centro y admin. de
 la plataforma.
 
-Los perfiles de **responsable de calidad** y **auditor/a interno/a** se asignan por centro (de
-forma permanente: no hay que repetirlo en cada curso académico) desde **Centro educativo →
-Perfiles** (ver [Preparar el curso académico](02-preparar-el-curso-academico.md#perfiles)); son
+Los cargos de **responsable de calidad** y **auditor/a interno/a** se asignan por centro (de
+forma permanente: no hay que repetirlo en cada curso académico) desde **Centro educativo → Quién
+hace qué**, y solo los cambia el equipo directivo (ver [Preparar el curso académico](02-preparar-el-curso-academico.md#perfiles)); son
 ampliaciones sobre el acceso base de un docente, no roles excluyentes entre sí.
 
 El **responsable de calidad** es, además, el único de los dos perfiles fijos con acceso a

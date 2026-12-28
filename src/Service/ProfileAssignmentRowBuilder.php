@@ -18,7 +18,7 @@ use Symfony\Contracts\Service\ResetInterface;
 /**
  * Builds the flat "profile or subprofile" row list for a centre: one row per profile with no list
  * association, plus one row per leaf descendant of every list-associated profile, each carrying
- * its currently assigned teachers. Shared between the "Asignar perfiles" screen and the
+ * its currently assigned teachers. Shared between the "Quién hace qué" screen and the
  * calendar's profile-restricted-event picker, so the flattening logic lives in one place.
  *
  * The three underlying repository reads are memoized per centre/list-item for the life of one

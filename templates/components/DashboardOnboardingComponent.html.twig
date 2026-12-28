@@ -5,7 +5,7 @@
     year:       path('app_centre_years_index', {centreId: centre.id}),
     teachers:   path('app_centre_teachers_index', {centreId: centre.id}),
     profiles:   path(this.hasProfiles ? 'app_responsibilities_assignments' : 'app_responsibilities_specific_profiles', {centreId: centre.id}),
-    quality:    path('app_centre_profiles_index', {centreId: centre.id}),
+    quality:    path('app_responsibilities_assignments', {centreId: centre.id}),
     documents:  path('app_document_tree', {tab: 'edit'}),
     activities: path('app_activities', {tab: 'view', new: 1}),
 } %}

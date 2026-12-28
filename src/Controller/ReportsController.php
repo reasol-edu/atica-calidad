@@ -271,7 +271,7 @@ class ReportsController extends AbstractController
 
     /**
      * Every profile and subprofile of the centre with the teachers assigned to it
-     * (ProfileAssignmentRowBuilder, the same rows as Responsabilidades > Asignar perfiles).
+     * (ProfileAssignmentRowBuilder, the same rows as Responsabilidades > Quién hace qué).
      */
     #[Route('/perfiles-asignados.{_format}', name: 'app_reports_profile_assignments', requirements: ['_format' => self::FORMATS])]
     public function profileAssignments(string $centreId, string $_format): Response

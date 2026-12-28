@@ -119,7 +119,7 @@ await hideToolbar(page);
 await page.screenshot({ path: `${root}/curso-nuevo-5-dias-no-lectivos.png` });
 
 // ── 5. Assign the quality profiles ───────────────────────────────────────────
-await page.goto(`${baseUrl}/centro/${centreId}/perfiles`);
+await page.goto(`${baseUrl}/centro/${centreId}/responsabilidades/asignar-perfiles`);
 await page.waitForLoadState('networkidle');
 await hideToolbar(page);
 await page.screenshot({ path: `${root}/curso-nuevo-6-perfiles.png` });

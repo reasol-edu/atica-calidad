@@ -19,6 +19,9 @@ Revisión de la interfaz para todos los perfiles: lo habitual, con menos pasos. 
 - **Actividades pasa de cinco pestañas a tres**: «Mis actividades», «Todas» (antes «Ver») y «Seguimiento». Las categorías se crean, renombran,
   ordenan y eliminan en la propia pestaña «Todas», y la edición en bloque es un botón de esa pestaña. Los enlaces guardados a «Editar
   categorías» llevan a «Todas».
+- **«Quién hace qué» reúne los cargos y los perfiles en una pantalla**: arriba, los cargos que dan permisos (equipo directivo, responsable de
+  calidad y auditor/a interno/a) y, debajo, los docentes de cada perfil específico. Sustituye a «Perfiles» de Centro educativo y a «Asignar
+  perfiles» de Responsabilidades. Los cargos los sigue cambiando solo el equipo directivo; el responsable de calidad ve quién los tiene.
 - **Palabras más claras**: «Raíz» es ahora «Todas las categorías», «Todas las secciones» o «Todas las listas», según la pantalla; en Documentos, las pestañas se
   llaman «Todos» y «Editar secciones»; y en el formulario de una actividad, «Elemento del catálogo» es «Una entrega por cada…».
 - **El formulario de una actividad pide solo lo básico**: título, fechas, qué se pide y a quién. Lo demás está en «Opciones avanzadas», por

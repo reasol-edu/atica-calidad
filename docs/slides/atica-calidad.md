@@ -135,7 +135,7 @@ Cada centro crea sus propias responsabilidades (tutorías, jefaturas...) y les a
 - «Tutor/a» + lista «Grupo» → *Tutor/a 1º ESO A*, *Tutor/a 1º ESO B*...
 - «Coordinador/a de FFEOE» + «Formación Profesional» → *… 1º DAM*, *… 2º DAM*, *… 1º DAW*, *… 2º DAW*
 
-Los mismos perfiles sirven para restringir eventos, carpetas y entregas a quien corresponda, y la vista **Asignar perfiles** avisa de docentes fuera del curso activo.
+Los mismos perfiles sirven para restringir eventos, carpetas y entregas a quien corresponda, y la vista **Quién hace qué** avisa de docentes fuera del curso activo.
 
 ---
 

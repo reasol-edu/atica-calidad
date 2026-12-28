@@ -1,0 +1,67 @@
+{#
+   The positions that give permissions, on top of «Quién hace qué»: the management team (named by the platform's
+   administration), the quality managers and the internal auditors (named by the management team; read-only for the rest).
+   centre: EducationalCentre.
+#}
+{% set can_name = is_granted('educational_centre.section', centre) and centre.activeAcademicYear is not null %}
+{% set positions = [
+    {key: 'quality_managers',  id: 'centre-profile-quality-managers',  holders: centre.qualityManagers},
+    {key: 'internal_auditors', id: 'centre-profile-internal-auditors', holders: centre.internalAuditors},
+] %}
+{% macro names(holders) %}
+    {%- if holders is empty -%}
+        <span class="italic text-gray-400">{{ 'centre_profiles.nobody'|trans({}, 'admin') }}</span>
+    {%- else -%}
+        {%- for teacher in holders %}{{ teacher.name.lastName }}, {{ teacher.name.firstName }}{{ loop.last ? '' : ' · ' }}{% endfor -%}
+    {%- endif -%}
+{% endmacro %}
+{% import _self as list %}
+<section aria-labelledby="positions-title" class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs" data-testid="positions">
+    <div class="px-6 py-5">
+        <h2 id="positions-title" class="text-lg font-semibold text-gray-900">{{ 'centre_profiles.title'|trans({}, 'admin') }}</h2>
+        <p class="mt-1 text-sm text-gray-500">{{ 'centre_profiles.help'|trans({}, 'admin') }}</p>
+    </div>
+    <div class="border-t border-gray-100 px-6 py-4">
+        <p class="text-sm font-medium text-gray-700">{{ 'centre_profiles.management.label'|trans({}, 'admin') }}</p>
+        <p class="text-xs text-gray-500">{{ 'centre_profiles.management.help'|trans({}, 'admin') }}</p>
+        <p class="mt-1.5 text-sm text-gray-900">{{ list.names(centre.admins) }}</p>
+    </div>
+    {% if can_name %}
+        <form method="post" action="{{ path('app_centre_profiles_save', {centreId: centre.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('edit_centre_profiles_' ~ centre.id) }}">
+            {% for position in positions %}
+                <div class="border-t border-gray-100 px-6 py-4">
+                    <label for="{{ position.id }}" class="block text-sm font-medium text-gray-700">{{ ('centre_profiles.' ~ position.key ~ '.label')|trans({}, 'admin') }}</label>
+                    <p class="mb-2 text-xs text-gray-500">{{ ('centre_profiles.' ~ position.key ~ '.help')|trans({}, 'admin') }} {{ 'centre_profiles.search_help'|trans({}, 'admin') }}</p>
+                    <select id="{{ position.id }}" name="{{ position.key }}[]" multiple
+                            data-controller="symfony--ux-autocomplete--autocomplete"
+                            data-symfony--ux-autocomplete--autocomplete-url-value="{{ path('app_entity_autocomplete', {alias: 'teacher_centre', academicYearId: centre.activeAcademicYear.id}) }}"
+                            data-symfony--ux-autocomplete--autocomplete-min-characters-value="2"
+                            data-symfony--ux-autocomplete--autocomplete-no-results-found-text-value="{{ 'autocomplete.no_results'|trans({}, 'admin') }}"
+                            data-symfony--ux-autocomplete--autocomplete-tom-select-options-value='{"dropdownParent":"body"}'
+                            class="w-full">
+                        {% for teacher in position.holders %}
+                            <option value="{{ teacher.id }}" selected>{{ teacher.name.lastName }}, {{ teacher.name.firstName }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            {% endfor %}
+            <div class="flex justify-end border-t border-gray-100 bg-gray-50 px-6 py-3">
+                <button type="submit" class="rounded-xl bg-forest-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-forest-700">
+                    {{ 'centre_profiles.save'|trans({}, 'admin') }}
+                </button>
+            </div>
+        </form>
+    {% else %}
+        {% for position in positions %}
+            <div class="border-t border-gray-100 px-6 py-4">
+                <p class="text-sm font-medium text-gray-700">{{ ('centre_profiles.' ~ position.key ~ '.label')|trans({}, 'admin') }}</p>
+                <p class="text-xs text-gray-500">{{ ('centre_profiles.' ~ position.key ~ '.help')|trans({}, 'admin') }}</p>
+                <p class="mt-1.5 text-sm text-gray-900">{{ list.names(position.holders) }}</p>
+            </div>
+        {% endfor %}
+        <p class="border-t border-gray-100 bg-gray-50 px-6 py-3 text-xs text-gray-500">
+            {{- (centre.activeAcademicYear is null ? 'centre_profiles.no_active_year' : 'centre_profiles.read_only')|trans({}, 'admin') -}}
+        </p>
+    {% endif %}
+</section>

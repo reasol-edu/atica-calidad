@@ -1,18 +1,18 @@
 # Responsabilidades
 
-Este capítulo es para la persona responsable de calidad y el equipo directivo. Además de los dos perfiles
-fijos del centro —**responsable de calidad** y **auditor/a interno/a**, descritos en
+Este capítulo es para la persona responsable de calidad y el equipo directivo. Además de los dos cargos
+que dan permisos —**responsable de calidad** y **auditor/a interno/a**, descritos en
 [Preparar el curso académico](02-preparar-el-curso-academico.md#perfiles)—, cada centro puede
 necesitar responsabilidades propias: tutorías, jefaturas de familia profesional, coordinaciones...
-Eso es lo que gestiona la sección **Responsabilidades**, con tres herramientas:
+Eso es lo que gestiona la sección **Responsabilidades**, con dos herramientas:
 
+- **Quién hace qué** — quién tiene cada cargo y cada responsabilidad, por perfil o por docente (ver
+  [Quién hace qué](#asignar-perfiles) más abajo). Desde ahí, **Crear y organizar perfiles** abre los
+  **perfiles específicos**: las responsabilidades personalizadas en sí, opcionalmente construidas
+  sobre una lista del catálogo.
 - **Catálogo del centro** — las listas propias de nombres del centro (grupos, departamentos...), con
   la jerarquía que necesites, que sirven de base para construir esas responsabilidades sin repetir
   trabajo.
-- **Perfiles específicos** — las responsabilidades personalizadas en sí, opcionalmente construidas
-  sobre una lista del catálogo.
-- **Asignar perfiles** — una vista de trabajo transversal sobre las asignaciones ya hechas, por
-  perfil o por docente (ver [Asignar perfiles](#asignar-perfiles) más abajo).
 
 ## Acceso
 
@@ -286,7 +286,7 @@ dos.
 ![Panel del elemento «Bases de Datos» de la lista Materia: en «Docentes», las etiquetas «Noelia Bravo Escudero» y «Marcos Pardo Esteban»](img/responsabilidades-docentes-panel.png)
 
 **Docentes fuera de curso.** Cuentan solo los docentes que están en el curso activo del centro, el
-mismo criterio que [Asignar perfiles](#asignar-perfiles): quien ya no está en el curso sale **en rojo**,
+mismo criterio que [Quién hace qué](#asignar-perfiles): quien ya no está en el curso sale **en rojo**,
 no rellena, no tiene la tarea y no se la quita a la jefatura. Se ve en la materia «Fase de Formación
 en Empresa u Organismo Equiparado (FFEOE)» de la demo, cuyo docente, Ricardo Fuentes, dejó el centro.
 El campo sigue ofreciéndolo mientras esté asociado, para que guardar no lo quite sin avisar; la barra
@@ -316,7 +316,7 @@ pero siguen viéndose con normalidad donde ya se estuvieran usando — no desapa
 Útil, por ejemplo, para retirar un grupo del curso anterior sin perder su histórico. En
 «Enseñanza», «Programa de Mejora (extinguido)» es un ejemplo: ya no se imparte, así que está
 inactivo (el ojo tachado del árbol), y su subperfil «Coordinador/a de Nivel Programa de Mejora
-(extinguido)» figura como inactivo en [Asignar perfiles](#asignar-perfiles) y en el informe de
+(extinguido)» figura como inactivo en [Quién hace qué](#asignar-perfiles) y en el informe de
 [perfiles y docentes asignados](04-informes.md#perfiles-y-docentes-asignados).
 
 ### Eliminar elementos
@@ -472,7 +472,8 @@ compararlos.
 
 Un perfil específico es una responsabilidad personalizada del centro — a diferencia de los perfiles
 fijos (responsable de calidad, auditor/a interno/a), cada centro define los suyos con el nombre que
-necesite: «Tutor/a», «Jefe/a de Departamento», «Coordinador/a TIC»...
+necesite: «Tutor/a», «Jefe/a de Departamento», «Coordinador/a TIC»... Se crean y configuran desde
+**Responsabilidades → Quién hace qué → Crear y organizar perfiles**.
 
 ![Perfiles específicos: trece perfiles, cada uno con el número de docentes asignados y, si procede, un icono de lista (asociado a una lista) o de ojo tachado (inactivo), y el formulario para crear uno nuevo](img/responsabilidades-perfiles.png)
 
@@ -494,7 +495,7 @@ En el panel, **Elemento del catálogo asociado** dice «Sin asociar», y **Docen
 ya tiene el perfil (aquí, dos: «Fuentes Mora, Ricardo» y «Gil Santos, Adrián»), cada uno con una cruz
 para quitarlo. El campo de abajo busca docentes por nombre (a partir de dos letras) para añadir más.
 El perfil también se puede renombrar, desactivar o eliminar desde este panel. (Ricardo Fuentes ya no
-está en el curso activo: en [Asignar perfiles](#asignar-perfiles) aparece resaltado en rojo.)
+está en el curso activo: en [Quién hace qué](#asignar-perfiles) aparece resaltado en rojo.)
 
 ### Asociar un perfil a una lista: subperfiles
 
@@ -569,7 +570,7 @@ primero el perfil entero, y después una opción por cada elemento intermedio.
 Igual que los elementos del catálogo, un perfil específico tiene un estado, **activo** o **inactivo**.
 Un perfil inactivo (y, si está asociado a una lista, cada uno de sus subperfiles) deja de poder
 elegirse para asignaciones nuevas — tanto al asignar un docente directamente como al restringir un
-evento del calendario (ver [Asignar perfiles](#asignar-perfiles) y
+evento del calendario (ver [Quién hace qué](#asignar-perfiles) y
 [Calendario](03-calendario.md#eventos)) — pero los docentes ya asignados no se pierden.
 
 ### Ordenar y eliminar perfiles
@@ -589,12 +590,20 @@ acción, y lo adecuado suele ser **desactivarlo**.
 Lo que sí se va con el perfil al eliminarlo son sus permisos: las carpetas, actividades, eventos y
 secciones donde podía subir, revisar o ver dejan de mencionarlo. La confirmación lo avisa.
 
-## Asignar perfiles
+## Quién hace qué {#asignar-perfiles}
 
-Mientras que **Perfiles específicos** es donde se crean y configuran los perfiles, **Asignar
-perfiles** es una vista de trabajo sobre las asignaciones que ya existen, pensada para comprobar de
-un vistazo quién tiene qué — especialmente útil al empezar un curso nuevo, cuando algunos docentes
-ya no están. Tiene dos pestañas:
+**Responsabilidades → Quién hace qué** reúne en una pantalla quién ejerce cada función en el centro. Se
+llega también desde **Centro educativo**.
+
+- Arriba, los **cargos que dan permisos**: equipo directivo, responsable de calidad y auditor/a
+  interno/a. Solo el equipo directivo puede cambiarlos (ver
+  [Cargos que dan permisos](02-preparar-el-curso-academico.md#perfiles)); la persona responsable de
+  calidad ve quién los tiene.
+- Debajo, los **perfiles específicos**, con los docentes de cada uno. El botón **Crear y organizar
+  perfiles** abre la pantalla donde se crean y configuran.
+
+La parte de los perfiles específicos es especialmente útil al empezar un curso nuevo, cuando algunos
+docentes ya no están. Tiene dos pestañas:
 
 - **Perfiles** — todos los perfiles y subperfiles activos del centro, con los docentes asignados a
   cada uno. Un docente que ya no pertenece al curso académico activo se resalta en rojo. Un botón
@@ -612,7 +621,7 @@ ya no están. Tiene dos pestañas:
 
 Ambas pestañas incluyen buscador (por nombre de perfil/subperfil o de docente) y paginación.
 
-![Pestaña «Perfiles» de Asignar perfiles: «Coordinador/a TIC» con «Fuentes Mora, Ricardo» resaltado en rojo, subperfiles con «Sin docentes asignados», buscador, los botones «Mostrar inactivos» y «Quitar docentes fuera de curso (1)», y paginación (45 en total)](img/responsabilidades-asignar-perfiles.png)
+![Pestaña «Perfiles» de Quién hace qué: «Coordinador/a TIC» con «Fuentes Mora, Ricardo» resaltado en rojo, subperfiles con «Sin docentes asignados», buscador, los botones «Mostrar inactivos» y «Quitar docentes fuera de curso (1)», y paginación (45 en total)](img/responsabilidades-asignar-perfiles.png)
 
 En la captura, la primera fila ya enseña el aviso más útil: **«Fuentes Mora, Ricardo»**, en rojo y
 con un triángulo, es un docente que **ya no pertenece al curso activo** pero sigue asignado a

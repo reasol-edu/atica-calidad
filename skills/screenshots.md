@@ -65,9 +65,9 @@ The second centre is «CEIP Miguel Hernández» (`18700123`), empty, only so `mu
 | `Tutor/a` (list Grupo), `Jefe/a de Departamento` (list Departamento) | Subprofiles from a flat list |
 | **`Coordinador/a de Nivel`** (list Enseñanza root) | 11 subprofiles; «2º DAW» has **no teacher**; «Programa de Mejora» is inactive; the "(todos)" intermediate options in the permission picker |
 | **`Coordinador/a de FFEOE`** (list element *Formación Profesional*, a non-root) | Only the leaves of that branch become subprofiles |
-| `Coordinador/a TIC` (no list; Adrián Gil + the former teacher) | Direct assignment; a teacher outside the course (red in Asignar perfiles; counter on «Quitar docentes fuera de curso») |
+| `Coordinador/a TIC` (no list; Adrián Gil + the former teacher) | Direct assignment; a teacher outside the course (red in Quién hace qué; counter on «Quitar docentes fuera de curso») |
 | `Coordinador/a del Programa ALDEA` (inactive, one teacher) | An inactive profile that keeps its teacher («Mostrar inactivos») |
-| Noelia Bravo Escudero (Nivel 2º DAM + FFEOE 2º DAM + Tutor/a 2º DAM) | One teacher with several profiles (Asignar perfiles › Docentes) |
+| Noelia Bravo Escudero (Nivel 2º DAM + FFEOE 2º DAM + Tutor/a 2º DAM) | One teacher with several profiles (Quién hace qué › Docentes) |
 
 **Centre** (`02-preparar-el-curso-academico.md`, `05-administrar-el-centro.md`)
 

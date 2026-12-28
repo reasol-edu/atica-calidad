@@ -93,7 +93,7 @@ class LoadDemoDataCommand extends Command
 
     /**
      * Left the centre after last course: exists in the system, is NOT in this course's teachers, and still
-     * holds a profile — so "Asignar perfiles" highlights them in red, and the Séneca teacher import has
+     * holds a profile — so "Quién hace qué" highlights them in red, and the Séneca teacher import has
      * someone to "add" back (an existing user that is not in the course).
      */
     private const FORMER_TEACHER = ['r.fuentes', 'prueba', 'Ricardo', 'Fuentes Mora'];

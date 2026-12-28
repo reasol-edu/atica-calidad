@@ -12,9 +12,25 @@
             {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4 shrink-0'}) }}
         </div>
         <h1 class="text-2xl font-bold text-gray-900">{{ 'responsibilities.assignments.title'|trans({}, 'admin') }}</h1>
+        <p class="mt-1 text-sm text-gray-500">{{ 'responsibilities.assignments.intro'|trans({}, 'admin') }}</p>
     </div>
 
-    <twig:Admin:SpecificProfileAssignmentsComponent :centre="centre" />
+    {% include 'admin/centre_profile/_positions.html.twig' with {centre: centre} only %}
+
+    <section aria-labelledby="specific-profiles-title" class="space-y-2">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0 max-w-3xl">
+                <h2 id="specific-profiles-title" class="text-lg font-semibold text-gray-900">{{ 'responsibilities.specific_profiles.title'|trans({}, 'admin') }}</h2>
+                <p class="mt-1 text-sm text-gray-500">{{ 'responsibilities.assignments.profiles_help'|trans({}, 'admin') }}</p>
+            </div>
+            <a href="{{ path('app_responsibilities_specific_profiles', {centreId: centre.id}) }}"
+               class="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50">
+                {{ ux_icon('heroicons:pencil-square', {class: 'h-4 w-4 text-gray-400'}) }}
+                {{ 'responsibilities.specific_profiles.manage'|trans({}, 'admin') }}
+            </a>
+        </div>
+        <twig:Admin:SpecificProfileAssignmentsComponent :centre="centre" />
+    </section>
 
 </div>
 {% endblock %}

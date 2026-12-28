@@ -49,7 +49,7 @@ trait ListItemTreeTeachers
         return $options;
     }
 
-    /** Whether $teacher is outside the active course (or inactive): their association counts for nothing — red, like in Asignar perfiles. */
+    /** Whether $teacher is outside the active course (or inactive): their association counts for nothing — red, like in Quién hace qué. */
     public function isTeacherOutOfCourse(Teacher $teacher): bool
     {
         return !$this->leafTeachers->isInCourse($teacher, $this->centre);

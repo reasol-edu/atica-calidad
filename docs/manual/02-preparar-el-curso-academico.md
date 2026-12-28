@@ -240,21 +240,24 @@ descripción «Vacaciones de Navidad»); los fines de semana no hace falta regis
 como no lectivos. Para un día suelto, **Añadir día no lectivo** pide la fecha y una descripción.
 **Importar días no lectivos** carga muchos de golpe desde un fichero.
 
-## Perfiles
+## Cargos que dan permisos {#perfiles}
 
-Desde **Centro educativo → Perfiles** asigna a docentes concretos los perfiles de **responsable de
-calidad** y **auditor/a interno/a** del centro. La asignación es permanente por centro: no hace
-falta repetirla en cada curso académico.
+Desde **Centro educativo → Quién hace qué** (es la misma pantalla que **Responsabilidades → Quién hace
+qué**) el equipo directivo nombra a los docentes que son **responsable de calidad** y **auditor/a
+interno/a** del centro. Estos cargos dan acceso a todo el sistema de gestión de la calidad. Son
+permanentes: no hace falta repetirlos en cada curso académico.
 
-![Perfiles del centro: «Responsable de calidad» (Jiménez Soto, Laura) y «Auditor/a interno/a» (Campos Lozano, Irene), cada uno con un selector donde se buscan docentes, y el botón Guardar](img/centro-perfiles.png)
+![Quién hace qué: arriba, «Cargos que dan permisos», con el equipo directivo, «Responsable de calidad» y «Auditor/a interno/a», cada uno con un selector donde se buscan docentes, y el botón «Guardar los cargos»](img/centro-perfiles.png)
 
-Cada perfil admite **varios** docentes: se buscan por nombre en el selector (hacen falta al menos
+Cada cargo admite **varios** docentes: se buscan por nombre en el selector (hacen falta al menos
 dos letras) y cada uno aparece como una etiqueta que se quita con la cruz. No se aplica nada hasta
-pulsar **Guardar**.
+pulsar **Guardar los cargos**. El **equipo directivo** aparece solo como información: lo asigna la
+administración de la plataforma. La persona responsable de calidad ve quién tiene cada cargo, pero no
+puede cambiarlo.
 
-Estos son los dos únicos perfiles fijos del centro. Si necesitas responsabilidades adicionales y
-personalizadas (tutorías, jefaturas de familia profesional, coordinaciones...), se crean aparte,
-en [Responsabilidades](06-responsabilidades.md).
+Debajo, en la misma pantalla, están los **perfiles específicos**: las demás responsabilidades del
+centro (tutorías, jefaturas, coordinaciones...), que no dan permisos por sí mismas. Se explican en
+[Responsabilidades](06-responsabilidades.md#asignar-perfiles).
 
 ## Ajustes del centro
 

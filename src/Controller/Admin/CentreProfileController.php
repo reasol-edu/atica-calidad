@@ -18,6 +18,10 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+/**
+ * Who holds the positions that give access to the whole quality system: quality manager and internal auditor. Named by the
+ * management team only (EducationalCentreVoter::SECTION); the form is on top of «Quién hace qué» (SpecificProfileAssignmentController).
+ */
 #[Route('/centro/{centreId}/perfiles')]
 class CentreProfileController extends AbstractController
 {
@@ -30,50 +34,49 @@ class CentreProfileController extends AbstractController
         private readonly TranslatorInterface $translator,
     ) {}
 
-    #[Route('', name: 'app_centre_profiles_index')]
-    public function index(string $centreId, Request $request): Response
+    /** The old page of these positions, in saved links: they are now on top of «Quién hace qué». */
+    #[Route('', name: 'app_centre_profiles_index', methods: ['GET'])]
+    public function index(string $centreId): Response
+    {
+        return $this->redirectToPeople($this->requireCentre($centreId));
+    }
+
+    #[Route('', name: 'app_centre_profiles_save', methods: ['POST'])]
+    public function save(string $centreId, Request $request): Response
     {
         $centre = $this->requireCentre($centreId);
 
-        /** @var Teacher[] $selectedQualityManagers */
-        $selectedQualityManagers = $centre->getQualityManagers()->toArray();
-        /** @var Teacher[] $selectedInternalAuditors */
-        $selectedInternalAuditors = $centre->getInternalAuditors()->toArray();
-
-        if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('edit_centre_profiles_' . $centreId, $request->request->getString('_token'))) {
-                throw $this->createAccessDeniedException();
-            }
-
-            $qualityManagers  = $this->eligibleTeachers($centre, $this->submittedIds($request, 'quality_managers'), $selectedQualityManagers);
-            $internalAuditors = $this->eligibleTeachers($centre, $this->submittedIds($request, 'internal_auditors'), $selectedInternalAuditors);
-
-            foreach ($centre->getQualityManagers()->toArray() as $teacher) {
-                $centre->removeQualityManager($teacher);
-            }
-            foreach ($qualityManagers as $teacher) {
-                $centre->addQualityManager($teacher);
-            }
-
-            foreach ($centre->getInternalAuditors()->toArray() as $teacher) {
-                $centre->removeInternalAuditor($teacher);
-            }
-            foreach ($internalAuditors as $teacher) {
-                $centre->addInternalAuditor($teacher);
-            }
-
-            $this->em->flush();
-
-            $this->addFlash('success', $this->t('centre_profiles.flash.saved'));
-
-            return $this->redirectToRoute('app_centre_profiles_index', ['centreId' => $centre->getId()]);
+        if (!$this->isCsrfTokenValid('edit_centre_profiles_' . $centreId, $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException();
         }
 
-        return $this->render('admin/centre_profile/index.html.twig', [
-            'centre'                   => $centre,
-            'selectedQualityManagers'  => $selectedQualityManagers,
-            'selectedInternalAuditors' => $selectedInternalAuditors,
-        ]);
+        $qualityManagers  = $this->eligibleTeachers($centre, $this->submittedIds($request, 'quality_managers'), $centre->getQualityManagers()->toArray());
+        $internalAuditors = $this->eligibleTeachers($centre, $this->submittedIds($request, 'internal_auditors'), $centre->getInternalAuditors()->toArray());
+
+        foreach ($centre->getQualityManagers()->toArray() as $teacher) {
+            $centre->removeQualityManager($teacher);
+        }
+        foreach ($qualityManagers as $teacher) {
+            $centre->addQualityManager($teacher);
+        }
+
+        foreach ($centre->getInternalAuditors()->toArray() as $teacher) {
+            $centre->removeInternalAuditor($teacher);
+        }
+        foreach ($internalAuditors as $teacher) {
+            $centre->addInternalAuditor($teacher);
+        }
+
+        $this->em->flush();
+
+        $this->addFlash('success', $this->t('centre_profiles.flash.saved'));
+
+        return $this->redirectToPeople($centre);
+    }
+
+    private function redirectToPeople(EducationalCentre $centre): Response
+    {
+        return $this->redirectToRoute('app_responsibilities_assignments', ['centreId' => $centre->getId()]);
     }
 
     /**

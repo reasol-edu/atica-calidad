@@ -48,7 +48,7 @@ final class DashboardControllerTest extends ControllerTestCase
         self::assertStringContainsString('Activar un curso académico', $html);
         self::assertStringContainsString('0 de 6', $html);
         // Naming who runs the quality system is one of them, and takes to where it is done.
-        self::assertCount(1, $this->client->getCrawler()->filter('section ol a[href="/centro/' . $centre->getId()->toRfc4122() . '/perfiles"]'));
+        self::assertCount(1, $this->client->getCrawler()->filter('section ol a[href="/centro/' . $centre->getId()->toRfc4122() . '/responsabilidades/asignar-perfiles"]'));
     }
 
     public function testThePlainTeacherDoesNotSeeTheFirstStepsChecklist(): void
