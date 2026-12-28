@@ -76,7 +76,7 @@ indicador, decidir qué se hace con uno fuera de meta, preparar y realizar una a
 programa de auditorías— aparece, con el mismo color
 que las actividades (ámbar si vence en los próximos 7 días, rojo si ya ha vencido):
 
-- en **Tus próximos pasos** del panel principal, bajo «Mejora continua»;
+- en **Tus próximos pasos** del Inicio y en **Mis actividades**, junto a las actividades;
 
 ![«Tus próximos pasos» del panel principal, con dos tareas de Mejora continua](img/mejora-proximos-pasos.png)
 

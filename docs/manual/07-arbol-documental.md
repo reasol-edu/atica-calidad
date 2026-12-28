@@ -282,12 +282,13 @@ acuse de lectura** en los ajustes de su carpeta.
 - **Qué se confirma:** la versión en vigor. Cuando haya una nueva, habrá que volver a confirmar la
   lectura.
 - **Cómo se confirma:** cada documento pendiente muestra **Por leer** y un botón **Confirmar
-  lectura**; al pulsarlo pasa a **Leído el …**. El panel principal muestra además una tarjeta
-  **Documentos por leer** con enlace a cada uno, mientras quede alguno.
+  lectura**; al pulsarlo pasa a **Leído el …**. Mientras quede alguno, sale como una tarea más
+  («Leer: …») en **Tus próximos pasos** del Inicio, en **Mis actividades** y en la campana, con
+  enlace al documento. No hace falta crear además una actividad para pedir la lectura.
 
 ![Un documento con acuse de lectura, pendiente de leer: «Por leer» y el botón «Confirmar lectura»](img/lectura-confirmar.png)
 
-![Tarjeta «Documentos por leer» en el panel principal](img/lectura-panel.png)
+![«Tus próximos pasos» del Inicio, con el documento por leer bajo «Sin fecha límite»](img/lectura-panel.png)
 
 Quien gestiona la carpeta ve junto a cada documento **Leído X/Y**; al pulsarlo aparece quién lo ha
 leído (con la fecha) y quién no. El informe [Acuses de lectura](04-informes.md#acuses-de-lectura)

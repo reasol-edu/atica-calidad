@@ -32,9 +32,11 @@ Quien puede editarlas ve además, junto a las pestañas, el botón
 
 Al entrar, el **Inicio** de la aplicación resume lo que hay pendiente:
 
-- **Tus próximos pasos** — una sola lista con lo más urgente que el docente puede hacer ahora
-  mismo, mezclando actividades y tareas de Mejora continua (hasta ocho líneas, en tres bloques:
-  *Vencidas*, *Esta semana* y *Más adelante*), con una línea de progreso: cuántas lleva hechas de
+- **Tus próximos pasos** — una sola lista con todo lo que el docente puede hacer ahora
+  mismo: actividades, tareas de Mejora continua y [documentos por
+  leer](07-arbol-documental.md#acuse-de-lectura), en cuatro bloques (*Vencidas*, *Esta semana*,
+  *Sin fecha límite* y *Más adelante*). Enseña las ocho primeras líneas y un botón para ver el resto,
+  con una línea de progreso: cuántas lleva hechas de
   su total y cuántas esperan el visto bueno de otra persona. Las vencidas se cuentan junto al
   título. Cuando una misma actividad se debe varias veces (la programación de cada materia, por
   ejemplo), sale en **una sola línea** con cuántas quedan («5 por hacer»), que se despliega para
@@ -65,14 +67,15 @@ documento. Los documentos de carpetas que no son de ninguna actividad siguen apa
 
 ![Pestaña «Mis actividades»: el resumen personal y la lista, con una actividad de cada estado y su color de fondo](img/actividades-mias.png)
 
-Lista plana de todas las actividades que le corresponden al docente, en cualquier categoría, con
-buscador, un interruptor **Lo que tengo que hacer ahora** (oculta lo que no requiere nada del
-docente ahora mismo: lo que está en revisión, lo que aún no se ha abierto, lo cerrado y lo hecho) y filtros por
+Lista plana de todas las actividades que le corresponden al docente, en cualquier categoría, junto
+con sus tareas de Mejora continua y los documentos que tiene por leer (lo que no tiene fecha límite va
+después de lo vencido y de lo que vence en una semana), con buscador, un interruptor **Lo que tengo
+que hacer ahora** (oculta lo que no requiere nada del docente ahora mismo: lo que está en revisión, lo que aún no se ha abierto, lo cerrado y lo hecho) y filtros por
 fecha límite, perfil, categoría y estado. Es la vista pensada para el día a día: «¿qué me queda por
 hacer?», sin tener que navegar por la estructura de categorías.
 
 Arriba, cuatro recuentos según **a quién le toca mover ficha**: **Por hacer** (con las vencidas
-destacadas dentro), **En revisión** (entregadas, a la espera del visto bueno), **Hechas** y
+destacadas dentro, y contando las tareas de Mejora continua y los documentos por leer), **En revisión** (entregadas, a la espera del visto bueno), **Hechas** y
 **Próximamente** (aún no abiertas). Lo que aún no se ha abierto no cuenta como pendiente.
 
 Si un docente tiene **varias obligaciones en la misma actividad** (por ejemplo, la jefatura de dos
@@ -554,7 +557,8 @@ actividades ya completadas se muestran atenuadas y tachadas.
 
 La [campana de notificaciones](10-administrar-la-plataforma.md#ajustes-disponibles), en la
 cabecera, avisa solo de lo que el docente puede hacer ahora mismo —actividades pendientes,
-rechazadas, fuera de plazo o vencidas— y de sus revisiones pendientes personales (nunca de «Todas
+rechazadas, fuera de plazo o vencidas—, de sus tareas de Mejora continua, de los documentos que tiene
+por leer y de sus revisiones pendientes personales (nunca de «Todas
 las revisiones pendientes», que solo se muestra en el panel principal). Lo que está en revisión, lo
 que aún no se ha abierto y lo cerrado no aparece. Las revisiones pendientes se agrupan por
 actividad, igual que en el panel principal, y se separan según lo que sean: **entregas** de

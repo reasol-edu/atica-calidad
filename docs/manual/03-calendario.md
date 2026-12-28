@@ -29,7 +29,7 @@ lo dice y da el motivo:
 
 ![Detalle del martes 8 de diciembre de 2026: el aviso «Día no lectivo: Inmaculada Concepción» y, debajo, los bloques Eventos y Actividades, ambos vacíos](img/calendario-dia-no-lectivo.png)
 
-![Detalle del martes 15 de septiembre de 2026, un día lectivo: no hay eventos, y en Actividades figuran «Lectura y conformidad con la Política de Calidad» y «Revisión por la dirección (acta)»](img/calendario-dia.png)
+![Detalle del martes 15 de septiembre de 2026, un día lectivo: no hay eventos, y en Actividades figuran «Asistencia a la reunión informativa de calidad» y «Revisión por la dirección (acta)»](img/calendario-dia.png)
 
 Las actividades de un día se muestran con su título y enlazan a la propia actividad. El botón
 **Añadir evento**, arriba a la derecha, crea un evento para esa fecha (ver [Eventos](#eventos)).

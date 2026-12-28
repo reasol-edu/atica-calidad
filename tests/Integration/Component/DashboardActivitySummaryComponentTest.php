@@ -272,4 +272,25 @@ final class DashboardActivitySummaryComponentTest extends ControllerTestCase
         self::assertSame(1, substr_count($crawler->text(), 'vencidas'), 'one figure, not two that may differ');
         self::assertStringContainsString('4 vencidas', $crawler->text());
     }
+
+    public function testTheRestOfALongListIsShownOnRequest(): void
+    {
+        self::mockTime('2025-10-05 10:00:00');
+
+        $centre     = $this->centre();
+        $category   = $this->category($centre);
+        $teacher    = $this->teacher('docente');
+        $activities = array_map(fn (int $n): Activity => $this->activity($category, sprintf('Recordatorio %02d', $n)), range(1, 11));
+        $this->persist($centre, $category, $teacher, ...$activities);
+
+        $this->loginAs($teacher, $centre);
+        $component = $this->createLiveComponent('DashboardActivitySummaryComponent', ['centre' => $centre], $this->client);
+        $html      = $component->render()->toString();
+        self::assertSame(8, substr_count($html, 'Recordatorio '));
+        self::assertStringContainsString('Ver 3 más por hacer', $html);
+
+        $html = $component->call('showAll')->render()->toString();
+        self::assertSame(11, substr_count($html, 'Recordatorio '));
+        self::assertStringNotContainsString('más por hacer', $html);
+    }
 }

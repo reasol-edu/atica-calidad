@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Component;
 
+use App\Entity\AcademicYear;
 use App\Entity\Activity;
 use App\Entity\ActivityCategory;
 use App\Entity\ActivityCompletion;
@@ -13,8 +14,10 @@ use App\Entity\SpecificProfile;
 use App\Entity\SpecificProfileAssignment;
 use App\Entity\ActivitySubmissionScope;
 use App\Entity\EducationalCentre;
+use App\Entity\ImprovementActionType;
 use App\Entity\PersonName;
 use App\Entity\Teacher;
+use App\Service\FindingService;
 use App\Tests\Integration\ControllerTestCase;
 use App\Twig\Components\MyActivitiesComponent;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -379,5 +382,45 @@ final class MyActivitiesComponentTest extends ControllerTestCase
 
         $component->call('setGroupBy', ['mode' => 'profile']);
         self::assertCount(0, $component->render()->crawler()->filter('details'));
+    }
+
+    public function testTheImprovementTasksAreListedWithTheActivitiesByDate(): void
+    {
+        self::mockTime('2025-10-05 10:00:00');
+
+        $centre   = $this->centre();
+        $year     = (new AcademicYear())->setName('2025-2026')->setEducationalCentre($centre);
+        $centre->setActiveAcademicYear($year);
+        $category = $this->category($centre);
+        $teacher  = $this->teacher('docente');
+        $year->addTeacher($teacher);
+        $first = $this->activity($category, 'Vence en octubre')->setStart(1, 10)->setEnd(10, 10);
+        $last  = $this->activity($category, 'Vence en noviembre')->setStart(1, 10)->setEnd(30, 11);
+        $this->persist($centre, $year, $category, $teacher, $first, $last);
+        $this->loginAs($teacher, $centre);
+
+        /** @var FindingService $findings */
+        $findings = self::getContainer()->get(FindingService::class);
+        $findings->createPlanAction($centre, $year, $teacher, ImprovementActionType::Improvement, 'Tarea vencida', null, null, $teacher, null, new \DateTimeImmutable('2025-09-20'));
+        $findings->createPlanAction($centre, $year, $teacher, ImprovementActionType::Improvement, 'Tarea sin plazo', null, null, $teacher, null, null);
+        $findings->createPlanAction($centre, $year, $teacher, ImprovementActionType::Improvement, 'Tarea de octubre', null, null, $teacher, null, new \DateTimeImmutable('2025-10-20'));
+
+        $component = $this->createLiveComponent('MyActivitiesComponent', ['centre' => $centre], $this->client);
+        $text      = $component->render()->crawler()->filter('ul')->text();
+        $positions = array_map(static fn (string $title): int|false => strpos($text, $title), ['Tarea vencida', 'Vence en octubre', 'Tarea sin plazo', 'Tarea de octubre', 'Vence en noviembre']);
+        self::assertNotContains(false, $positions);
+        $sorted = $positions;
+        sort($sorted);
+        self::assertSame($sorted, $positions);
+
+        $instance = $component->component();
+        self::assertInstanceOf(MyActivitiesComponent::class, $instance);
+        self::assertSame(5, $instance->countInGroup('todo'));
+        self::assertSame(1, $instance->getOverdueCount());
+
+        $component->set('searchQuery', 'mejora continua');
+        $html = $component->render()->toString();
+        self::assertStringContainsString('Tarea vencida', $html);
+        self::assertStringNotContainsString('Vence en octubre', $html);
     }
 }

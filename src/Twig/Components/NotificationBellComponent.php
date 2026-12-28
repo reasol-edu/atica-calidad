@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Twig\Components;
 
+use App\Entity\Document;
 use App\Entity\Teacher;
 use App\Model\ActivityDashboardItem;
 use App\Model\ActivityObligationStatus;
@@ -12,6 +13,7 @@ use App\Model\QualityTask;
 use App\Service\ActivityObligationFinder;
 use App\Service\PendingReviewFinder;
 use App\Service\QualityTaskFinder;
+use App\Service\ReadAcknowledgementService;
 use App\Service\TenantContextInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -30,7 +32,7 @@ class NotificationBellComponent extends AbstractController
 
     private const int MAX_ITEMS = 8;
 
-    /** @var list<array{type: 'activity'|'review'|'quality', entity: ActivityDashboardItem|PendingReviewGroup|QualityTask, date: \DateTimeImmutable}>|null */
+    /** @var list<array{type: 'activity'|'review'|'quality'|'reading', entity: ActivityDashboardItem|PendingReviewGroup|QualityTask|Document, date: \DateTimeImmutable}>|null */
     private ?array $items = null;
 
     private int $total = 0;
@@ -42,9 +44,10 @@ class NotificationBellComponent extends AbstractController
         private readonly ActivityObligationFinder $obligations,
         private readonly PendingReviewFinder $pendingReview,
         private readonly QualityTaskFinder $qualityTasks,
+        private readonly ReadAcknowledgementService $readAcknowledgements,
     ) {}
 
-    /** @return list<array{type: 'activity'|'review'|'quality', entity: ActivityDashboardItem|PendingReviewGroup|QualityTask, date: \DateTimeImmutable}> */
+    /** @return list<array{type: 'activity'|'review'|'quality'|'reading', entity: ActivityDashboardItem|PendingReviewGroup|QualityTask|Document, date: \DateTimeImmutable}> */
     public function getVisibleItems(): array
     {
         $this->load();
@@ -119,6 +122,19 @@ class NotificationBellComponent extends AbstractController
         return $tasks;
     }
 
+    /** @return list<Document> what they have to read and confirm */
+    public function getVisibleReadingItems(): array
+    {
+        $documents = [];
+        foreach ($this->getVisibleItems() as $item) {
+            if ($item['entity'] instanceof Document) {
+                $documents[] = $item['entity'];
+            }
+        }
+
+        return $documents;
+    }
+
     private function load(): void
     {
         if ($this->items !== null) {
@@ -141,8 +157,9 @@ class NotificationBellComponent extends AbstractController
         ));
         $reviews = $this->pendingReview->forTeacher($user, $centre);
         $quality = $this->qualityTasks->forTeacher($user, $centre);
+        $reading = $this->readAcknowledgements->pendingFor($user, $centre);
 
-        $this->total  = count($activities) + count($reviews) + count($quality);
+        $this->total  = count($activities) + count($reviews) + count($quality) + count($reading);
         $this->urgent = count(array_filter($activities, static fn (ActivityDashboardItem $i): bool => match ($i->status) {
             ActivityObligationStatus::Overdue, ActivityObligationStatus::Late, ActivityObligationStatus::Rejected => true,
             ActivityObligationStatus::Open => $i->daysLeft <= QualityTask::SOON_DAYS,
@@ -160,6 +177,10 @@ class NotificationBellComponent extends AbstractController
         // Classifying has no due date: it goes by when it was reported.
         foreach ($quality as $task) {
             $items[] = ['type' => 'quality', 'entity' => $task, 'date' => $task->dueDate ?? $task->finding?->getReportedAt() ?? $task->action?->getCreatedAt() ?? new \DateTimeImmutable()];
+        }
+        // Reading has no due date either: it goes by the version to read.
+        foreach ($reading as $document) {
+            $items[] = ['type' => 'reading', 'entity' => $document, 'date' => $document->getActiveRevision()?->getRevisedAt() ?? new \DateTimeImmutable()];
         }
 
         usort($items, static fn (array $a, array $b): int => $a['date'] <=> $b['date']);

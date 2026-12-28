@@ -1,0 +1,12 @@
+{# document: a Document waiting to be acknowledged as read, linking to where it's read and confirmed. padding: the list's own. #}
+{% set folder = document.folder %}
+<li>
+    <a href="{{ path('app_document_tree', {section: folder.documentSection.id.toRfc4122, folder: folder.id.toRfc4122, document: document.id.toRfc4122}) }}"
+       class="flex items-start gap-3 {{ padding|default('px-6') }} py-3 transition-colors hover:bg-gray-50">
+        <span class="mt-0.5 shrink-0 text-forest-600">{{ ux_icon('heroicons:document-text', {class: 'h-5 w-5'}) }}</span>
+        <span class="min-w-0 flex-1">
+            <span class="block line-clamp-2 text-sm font-medium text-gray-900 sm:line-clamp-1">{{ 'read_ack.row'|trans({'%name%': document.name}, 'dashboard') }}</span>
+            <span class="block line-clamp-2 text-xs text-gray-500 sm:line-clamp-1">{{ folder.name }} · {{ 'read_ack.confirm'|trans({}, 'dashboard') }}</span>
+        </span>
+    </a>
+</li>

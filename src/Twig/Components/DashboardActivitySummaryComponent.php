@@ -16,6 +16,7 @@ use App\Service\TeacherAgendaBuilder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
+use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
 use App\Security\Voter\EducationalCentreVoter;
@@ -23,8 +24,8 @@ use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
- * Home dashboard widget, "Tus próximos pasos": the few most urgent activity obligations the current
- * teacher can act on right now, plus one line of overall progress (see
+ * Home dashboard widget, "Tus próximos pasos": everything the current teacher can act on right now
+ * (the most urgent lines first, the rest on request), plus one line of overall progress (see
  * ActivityDashboardSummaryBuilder; statuses from ActivityObligationFinder, like every other
  * screen). The full list and the totals by status live in "Mis actividades". Each line links out to
  * where it's done; a manual activity can also be ticked off right here (markDone()).
@@ -40,8 +41,11 @@ class DashboardActivitySummaryComponent extends AbstractController
     #[LiveProp]
     public EducationalCentre $centre;
 
-    /** Most lines of the agenda listed here; the rest are in "Mis actividades" and the quality hub. */
+    /** Lines of the agenda listed until the teacher asks for all of them (showAll()). */
     public const int MAX_AGENDA = 8;
+
+    #[LiveProp]
+    public bool $allShown = false;
 
     public function __construct(
         private readonly ActivityDashboardSummaryBuilder $builder,
@@ -62,14 +66,20 @@ class DashboardActivitySummaryComponent extends AbstractController
         $this->authorize();
     }
 
+    #[LiveAction]
+    public function showAll(): void
+    {
+        $this->allShown = true;
+    }
+
     public function getSummary(): ActivityDashboardSummary
     {
         return $this->builder->build($this->teacher(), $this->centre);
     }
 
     /**
-     * What to do now, activities and "Mejora continua" tasks in one list (TeacherAgendaBuilder):
-     * the first MAX_AGENDA lines (an activity owed several times is one line), how many more things to do there are, how many of all are overdue, and
+     * What to do now, activities, "Mejora continua" tasks and documents to read in one list
+     * (TeacherAgendaBuilder): the first MAX_AGENDA lines, or all of them once asked for (an activity owed several times is one line), how many more things to do there are, how many of all are overdue, and
      * whether any is a task (to link to the quality hub).
      *
      * @return array{lines: list<AgendaLine>, hidden: int, overdue: int, hasTasks: bool}
@@ -78,7 +88,7 @@ class DashboardActivitySummaryComponent extends AbstractController
     {
         $all = $this->agenda->build($this->teacher(), $this->centre);
 
-        $lines = \array_slice(AgendaLine::fold($all), 0, self::MAX_AGENDA);
+        $lines = \array_slice(AgendaLine::fold($all), 0, $this->allShown ? null : self::MAX_AGENDA);
 
         return [
             'lines'    => $lines,

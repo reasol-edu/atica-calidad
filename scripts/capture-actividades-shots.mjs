@@ -130,7 +130,7 @@ await page.goto(`${baseUrl}/actividades?tab=view`);
 await page.waitForLoadState('networkidle');
 await page.click('text=Sensibilización y compromiso');
 await page.waitForTimeout(300);
-const readingActivity = page.locator('text=Lectura y conformidad con la Política de Calidad').locator('visible=true');
+const readingActivity = page.locator('text=Asistencia a la reunión informativa de calidad').locator('visible=true');
 await readingActivity.first().waitFor();
 await readingActivity.first().click();
 await page.waitForSelector('text=Marcar como completada');

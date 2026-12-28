@@ -217,11 +217,11 @@ class LoadDemoDataCommand extends Command
 
         // Demo data for the activity "related documents" picker: a cross-reference to an
         // existing document elsewhere in the tree (the ETCP acta) and a standalone one created
-        // just for this (the quality policy, which the manual activity's own description already
-        // asks teachers to read).
+        // just for this (the quality policy, presented in the meeting the manual activity is about;
+        // reading it is asked with its folder's acknowledgement, not with an activity).
         $programacionesActivity->addRelatedDocument($etcpDocument);
         $manualActivity->addRelatedDocument($politicaDocument);
-        $io->text('Documentos relacionados: acta del ETCP enlazada a "Programaciones didácticas", política de calidad enlazada a "Lectura y conformidad con la Política de Calidad".');
+        $io->text('Documentos relacionados: acta del ETCP enlazada a "Programaciones didácticas", política de calidad enlazada a "Asistencia a la reunión informativa de calidad".');
 
         $io->section('Calendario');
         $this->createCalendarEvents($academicYear, $year, $io);
@@ -913,15 +913,15 @@ class LoadDemoDataCommand extends Command
 
         $activity = new Activity();
         $activity->setCategory($category)
-            ->setTitle('Lectura y conformidad con la Política de Calidad')
-            ->setDescription('Lee la Política de Calidad del centro y marca esta actividad como completada.')
+            ->setTitle('Asistencia a la reunión informativa de calidad')
+            ->setDescription('Asiste a la reunión en la que se presenta el sistema de calidad del centro y marca después esta actividad como hecha.')
             ->setStart(1, 9)
             ->setEnd(15, 9)
             ->setRequired(true);
 
         $this->em->persist($activity);
 
-        $io->text('Categoría "Sensibilización y compromiso" y actividad manual "Lectura y conformidad con la Política de Calidad" creadas (sin carpeta).');
+        $io->text('Categoría "Sensibilización y compromiso" y actividad manual "Asistencia a la reunión informativa de calidad" creadas (sin carpeta).');
 
         return $activity;
     }
@@ -1059,7 +1059,7 @@ class LoadDemoDataCommand extends Command
         return $document;
     }
 
-    /** Standalone reference document (no submission workflow) that the manual "Política de Calidad" activity links as a related document — demonstrates the feature with a document nothing else in the demo dataset already points to. */
+    /** Standalone reference document (no submission workflow) that the manual activity links as a related document — demonstrates the feature with a document nothing else in the demo dataset already points to. */
     /**
      * "Mejora continua": one finding at each step, through FindingService and the real workflow
      * (run without a logged-in user, only its data rules apply) — a report still in the inbox, a

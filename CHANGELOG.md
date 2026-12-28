@@ -18,6 +18,11 @@ Primera entrega de la revisión de la interfaz: lo habitual, con menos pasos. Si
 
 ### Changed
 
+- **El Inicio lo reúne todo en una lista.** «Tus próximos pasos» incluye también los documentos por leer, que estaban en otra tarjeta, y un
+  botón para ver la lista completa. Lo que no tiene fecha va en su propio bloque, «Sin fecha límite».
+- **«Mis actividades» y la campana muestran lo mismo que el Inicio**: «Mis actividades» incluye las tareas de Mejora continua y los
+  documentos por leer, y la campana, los documentos por leer.
+- **Los datos de demostración piden leer la Política de Calidad solo con el acuse de lectura**; antes, también con una actividad.
 - **«Árbol documental» pasa a llamarse «Documentos»** en el menú, los avisos y el manual. Las direcciones no cambian: los enlaces guardados y
   los de correos anteriores siguen funcionando.
 - **Una actividad que se debe varias veces ocupa una sola línea en «Tus próximos pasos»** («5 por hacer»), que se despliega para actuar

@@ -55,13 +55,13 @@
     </li>
 {%- endmacro %}
 
-{# One task (QualityTask) as a list row, with the urgency colours of the activities. compact: the dashboard's tighter padding. #}
-{% macro task_row(task, compact = false) -%}
+{# One task (QualityTask) as a list row, with the urgency colours of the activities. #}
+{% macro task_row(task, padding = 'px-6') -%}
     {%- set bg = {'overdue': 'bg-red-50 hover:bg-red-100', 'soon': 'bg-amber-50 hover:bg-amber-100'}[task.urgency] ?? 'hover:bg-gray-50' -%}
     {% import _self as q %}
     <li>
         <a href="{{ q.task_url(task) }}"
-           class="flex items-start gap-3 {{ compact ? 'px-6 py-3' : 'px-6 py-3' }} transition-colors {{ bg }}">
+           class="flex items-start gap-3 {{ padding }} py-3 transition-colors {{ bg }}">
             <span class="mt-0.5 shrink-0 {{ task.urgency == 'overdue' ? 'text-red-500' : 'text-forest-600' }}">{{ ux_icon(q.task_icon(task), {class: 'h-5 w-5'}) }}</span>
             <span class="min-w-0 flex-1">
                 <span class="block line-clamp-2 text-sm font-medium text-gray-900 sm:line-clamp-1">{{ ('task.' ~ task.type)|trans({}, 'quality') }}: {{ task.label }}</span>

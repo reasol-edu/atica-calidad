@@ -107,11 +107,11 @@ async function openPolicyFolder() {
     await page.waitForTimeout(300);
 }
 
-// A reader: the dashboard card, then the document in the tree, still to read.
+// A reader: the line in «Tus próximos pasos», then the document in the tree, still to read.
 await login('calidad');
 await page.goto(`${baseUrl}/`);
 await page.waitForLoadState('networkidle');
-await page.locator('h2:has-text("Documentos por leer")').evaluate(el => el.scrollIntoView({ block: 'center' }));
+await page.locator('main li:has-text("Leer: ")').first().evaluate(el => el.scrollIntoView({ block: 'center' }));
 await hideToolbar();
 await page.screenshot({ path: `${outDir}/lectura-panel.png` });
 

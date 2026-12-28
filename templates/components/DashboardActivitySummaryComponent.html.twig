@@ -1,7 +1,7 @@
 {#
-   "Tus próximos pasos": what the teacher has to do now — activity obligations and "Mejora
-   continua" tasks in ONE list, overdue first, then this week, then the rest (TeacherAgendaBuilder) —
-   plus one line of overall progress. The full list and the totals by status live in "Mis
+   "Tus próximos pasos": what the teacher has to do now — activity obligations, "Mejora
+   continua" tasks and documents to read in ONE list, overdue first, then this week, then the rest
+   (TeacherAgendaBuilder) — plus one line of overall progress. The full list and the totals by status live in "Mis
    actividades" (linked below) and the tasks' hub — not repeated here.
 #}
 {% import 'components/_activity_status.html.twig' as activity_status %}
@@ -19,7 +19,7 @@
             {% endif %}
         </h2>
         <span class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium">
-            {% if summary.total > 0 %}
+            {% if summary.total > 0 or agenda.lines is not empty %}
                 <a href="{{ path('app_activities') }}" class="text-forest-600 hover:text-forest-700">{{ 'activities.view_all'|trans({}, 'dashboard') }} →</a>
             {% endif %}
             {% if agenda.hasTasks %}
@@ -111,14 +111,17 @@
                                 </a>
                                 {% include 'components/_activity_quick_actions.html.twig' with {item: item, return: 'dashboard', margin: 'mr-6'} only %}
                             </li>
+                        {% elseif entry.reading is not null %}
+                            {% include 'components/_reading_row.html.twig' with {document: entry.reading} only %}
                         {% else %}
-                            {{ quality.task_row(entry.task, true) }}
+                            {{ quality.task_row(entry.task) }}
                         {% endif %}
                         {% if loop.last %}</ul>{% endif %}
                     {% endfor %}
                 </div>
                 {% if agenda.hidden > 0 %}
-                    <p class="text-xs text-gray-500">{{ 'activities.agenda.more'|trans({'%count%': agenda.hidden}, 'dashboard') }}</p>
+                    <button type="button" data-action="live#action" data-live-action-param="showAll"
+                            class="text-sm font-medium text-forest-600 hover:text-forest-700 max-sm:min-h-11">{{ 'activities.agenda.more'|trans({'%count%': agenda.hidden}, 'dashboard') }}</button>
                 {% endif %}
             {% else %}
                 <div class="rounded-xl border border-forest-100 bg-forest-50 px-4 py-6 text-center">

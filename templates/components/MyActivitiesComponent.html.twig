@@ -1,3 +1,4 @@
+{% import 'quality/_macros.html.twig' as quality %}
 <div {{ attributes }} class="space-y-5">
 
     {% if this.lastDone is not null %}
@@ -111,7 +112,13 @@
         {% else %}
             <ul class="divide-y divide-gray-100 rounded-xl border border-gray-200 overflow-hidden bg-white">
                 {% for row in rows %}
-                    {% include 'components/_my_activity_group_row.html.twig' with {row: row} %}
+                    {% if row.bucket is not defined %}
+                        {% include 'components/_my_activity_group_row.html.twig' with {row: row} %}
+                    {% elseif row.reading is not null %}
+                        {% include 'components/_reading_row.html.twig' with {document: row.reading, padding: 'px-4'} only %}
+                    {% else %}
+                        {{ quality.task_row(row.task, 'px-4') }}
+                    {% endif %}
                 {% endfor %}
             </ul>
         {% endif %}
@@ -127,11 +134,17 @@
                     <div>
                         <h3 class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
                             {{ group.label }}
-                            <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500">{{ group.items|length }}</span>
+                            <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500">{{ group.count }}</span>
                         </h3>
                         <ul class="divide-y divide-gray-100 rounded-xl border border-gray-200 overflow-hidden bg-white">
                             {% for row in group.rows %}
-                                {% include 'components/_my_activity_group_row.html.twig' with {row: row} %}
+                                {% if row.bucket is not defined %}
+                                    {% include 'components/_my_activity_group_row.html.twig' with {row: row} %}
+                                {% elseif row.reading is not null %}
+                                    {% include 'components/_reading_row.html.twig' with {document: row.reading, padding: 'px-4'} only %}
+                                {% else %}
+                                    {{ quality.task_row(row.task, 'px-4') }}
+                                {% endif %}
                             {% endfor %}
                         </ul>
                     </div>

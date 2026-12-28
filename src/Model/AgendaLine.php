@@ -37,7 +37,7 @@ final readonly class AgendaLine
         /** @var array<string, non-empty-list<AgendaEntry>> $lines */
         $lines = [];
         foreach ($entries as $position => $entry) {
-            $key           = $entry->activity === null ? 'task:' . $position : $entry->bucket . ':' . $entry->activity->activity->getId()->toRfc4122();
+            $key           = $entry->activity === null ? 'other:' . $position : $entry->bucket . ':' . $entry->activity->activity->getId()->toRfc4122();
             $lines[$key][] = $entry;
         }
 

@@ -15,6 +15,8 @@ use App\Entity\PersonName;
 use App\Entity\Teacher;
 use App\Repository\FolderRepository;
 use App\Tests\Integration\ControllerTestCase;
+use App\Twig\Components\MyActivitiesComponent;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /** Read acknowledgement from the screens: the document tree, the dashboard card and the report. */
@@ -78,7 +80,7 @@ final class ReadAcknowledgementUiTest extends ControllerTestCase
         // The reader: "Por leer", then "Leído el …" once confirmed.
         $this->loginAs($this->reader, $this->centre);
         $this->client->request('GET', '/');
-        self::assertStringContainsString('Documentos por leer', (string) $this->client->getResponse()->getContent());
+        $this->assertReadingIsPending(true);
 
         $component = $this->createLiveComponent('SectionBrowserComponent', $this->props(), $this->client);
         $component->call('toggleFolder', ['id' => $folderId]);
@@ -92,7 +94,7 @@ final class ReadAcknowledgementUiTest extends ControllerTestCase
         self::assertStringNotContainsString('Confirmar lectura', $html);
 
         $this->client->request('GET', '/');
-        self::assertStringNotContainsString('Documentos por leer', (string) $this->client->getResponse()->getContent());
+        $this->assertReadingIsPending(false);
 
         // The manager: "Leído 1/1" (the reader; the manager uploaded it), and who.
         $this->loginAs($this->manager, $this->centre);
@@ -101,6 +103,29 @@ final class ReadAcknowledgementUiTest extends ControllerTestCase
         self::assertStringContainsString('Leído 1/1', $component->render()->toString());
         $component->call('toggleReadStatus', ['id' => $documentId]);
         self::assertStringContainsString('Lector, Luis', $component->render()->toString());
+    }
+
+    /** The reading is one more thing to do in Inicio, in the bell and in "Mis actividades". */
+    private function assertReadingIsPending(bool $pending): void
+    {
+        $row  = 'Leer: ' . $this->document->getName();
+        $page = $this->client->getCrawler();
+        self::assertCount($pending ? 1 : 0, $page->filter('[data-live-name-value="DashboardActivitySummaryComponent"] li')->reduce(static fn (Crawler $li): bool => str_contains($li->text(), $row)));
+        self::assertSame($pending, str_contains($this->createLiveComponent('NotificationBellComponent', [], $this->client)->render()->toString(), $row));
+
+        $mine = $this->createLiveComponent('MyActivitiesComponent', ['centre' => $this->centre], $this->client);
+        self::assertSame($pending, str_contains($mine->render()->toString(), $row));
+        $component = $mine->component();
+        self::assertInstanceOf(MyActivitiesComponent::class, $component);
+        self::assertSame($pending ? 1 : 0, $component->countInGroup('todo'));
+        // It is to do, not done: the tile that lists what is done leaves it out.
+        $mine->call('filterByGroup', ['group' => 'done']);
+        self::assertStringNotContainsString($row, $mine->render()->toString());
+        $mine->call('filterByGroup', ['group' => 'done']);
+        foreach (['category', 'status', 'profile'] as $mode) {
+            $mine->call('setGroupBy', ['mode' => $mode]);
+            self::assertSame($pending, str_contains($mine->render()->toString(), $row), $mode);
+        }
     }
 
     public function testTheRootOffersWhatIsWaitingToBeRead(): void

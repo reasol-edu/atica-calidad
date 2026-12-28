@@ -90,6 +90,18 @@
                     </ul>
                 {% endif %}
 
+                {% set readingItems = this.visibleReadingItems %}
+                {% if readingItems is not empty %}
+                    <p class="bg-gray-50 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                        {{ 'bell.section.readings'|trans({}, 'notifications') }}
+                    </p>
+                    <ul class="divide-y divide-gray-100">
+                        {% for document in readingItems %}
+                            {% include 'components/_reading_row.html.twig' with {document: document, padding: 'px-4'} only %}
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+
                 {# What waits for review, by what it is: activity deliveries, new revisions of models, other documents. #}
                 {% for kind, heading in {submission: 'bell.section.reviews', model: 'bell.section.reviews_models', document: 'bell.section.reviews_documents'} %}
                     {% set kindItems = reviewItems|filter(item => item.entity.kind == kind) %}
