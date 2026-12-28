@@ -216,7 +216,8 @@ Un documento redactado aquí tiene el botón **Editar**, que parte del texto de 
 viendo esa versión y en la fila aparece **«Cambios sin publicar»**. Descartar los cambios deja todo como estaba.
 
 - Si hay una versión pendiente de visto bueno, hay que esperar a que se resuelva para volver a editar.
-- Mientras alguien escribe no se puede subir un fichero como nueva revisión.
+- Mientras alguien escribe, o mientras una versión espera a la persona que la [revisa antes](#revisado-por), no se puede subir un fichero
+  como nueva revisión.
 - Si se subió un fichero como última versión, el documento ya no se edita aquí: la siguiente también se sube.
 
 #### Revisado por: que lo mire otra persona antes {#revisado-por}

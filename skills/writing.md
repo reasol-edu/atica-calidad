@@ -23,7 +23,9 @@ is free text that ends up as a normal `DocumentRevision` with a PDF. A **guion**
 - `WrittenDocumentAccess` says who may; **every route and every row asks it**. A document one may not edit answers 404, not 403.
 - `WrittenContent` cleans the HTML (sanitizer `app.written_document`), and prepares it for mPDF: numbers of the titles, table widths, images.
   The numbers are never stored: the editor draws them with CSS counters and the PDF writes them. Images are `<img data-image>` without `src`,
-  so nothing in the text can make mPDF fetch an address.
+  and `forPdf()` leaves no `<` or `>` inside an attribute: mPDF would read a tag there.
+- mPDF looks for pictures and style sheets with regular expressions, even in plain text (`@import url(…)`). `PdfRenderer` gives it
+  `NoAssetFetcher`, which never reads a file or an address: a picture of any PDF has to be inside the HTML (`data:`).
 - Errors are `WritingException`: the reason is the key `error.*` of the domain `writing`.
 
 ## Rules that are easy to break

@@ -31,6 +31,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Fixed
 
+- **Seguridad de los PDF**: lo que alguien escribe en un documento ya no puede hacer que el servidor abra ficheros propios ni direcciones de red
+  al generar el PDF.
 - **El editor de texto se lee en el tema oscuro**: el texto salía casi del mismo color que el fondo.
 - **Dos textos de ayuda usaban nombres antiguos**: la introducción de Mejora continua dice ahora «Inicio», no «panel principal», y la ayuda
   de los plazos de una actividad, «Mis actividades», no «Mis tareas».
