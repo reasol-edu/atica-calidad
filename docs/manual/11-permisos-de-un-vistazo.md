@@ -29,7 +29,7 @@
 | Consultar el registro de avisos por correo del centro | — | — | — | ✅ | ✅ |
 | Configurar los ajustes del centro | — | — | — | ✅ | ✅ |
 | Comprobar, sellar y descargar la [cadena de integridad](05-administrar-el-centro.md#integridad-de-los-documentos) de los documentos (opcional) | — | — | — | ✅ | ✅ |
-| Activar su propia [verificación en dos pasos](10-administrar-la-plataforma.md#verificacion-en-dos-pasos) (si la plataforma la ofrece) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Activar su propia [verificación en dos pasos](20-mi-perfil.md#verificacion-en-dos-pasos) (si la plataforma la ofrece) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Restablecer la verificación en dos pasos de otro usuario | — | — | — | — | ✅ |
 | Gestionar todos los centros del servidor y el profesorado global | — | — | — | — | ✅ |
 | Bloquear ajustes a nivel global | — | — | — | — | ✅ |

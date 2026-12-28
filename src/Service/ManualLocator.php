@@ -91,9 +91,9 @@ final class ManualLocator
         'app_admin_activity_log'                        => '10-administrar-la-plataforma#registro-de-actividad',
         'app_admin_system_status'                       => '10-administrar-la-plataforma#estado-del-sistema',
 
-        'app_profile'                                   => self::INDEX . '#acceso-a-la-aplicacion',
-        'app_profile_settings'                          => '10-administrar-la-plataforma#visualizacion',
-        'app_profile_two_factor'                        => '10-administrar-la-plataforma#verificacion-en-dos-pasos',
+        'app_profile'                                   => '20-mi-perfil',
+        'app_profile_settings'                          => '20-mi-perfil#ajustes',
+        'app_profile_two_factor'                        => '20-mi-perfil#verificacion-en-dos-pasos',
     ];
 
     public function __construct(

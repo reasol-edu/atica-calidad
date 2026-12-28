@@ -53,6 +53,11 @@ plugins:
 
 nav:
   - Introducción: index.md
+  - 'Guía rápida: docente': 21-guia-docente.md
+  - 'Guía rápida: responsable de calidad': 22-guia-calidad.md
+  - 'Guía rápida: equipo directivo': 23-guia-direccion.md
+  - 'Guía rápida: auditoría interna': 24-guia-auditoria.md
+  - Mi perfil: 20-mi-perfil.md
   - Instalación y puesta en marcha: 01-instalacion-y-puesta-en-marcha.md
   - Preparar el curso académico: 02-preparar-el-curso-academico.md
   - Calendario: 03-calendario.md

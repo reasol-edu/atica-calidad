@@ -100,6 +100,9 @@ docs: docs-pdf docs-web cheatsheets
 ## genera el PDF de las slides) vía PUPPETEER_EXECUTABLE_PATH para no descargar
 ## un Chromium aparte. Si no se encuentra, instala uno con "npx puppeteer
 ## browsers install chrome".
+# Los capítulos, en el orden del índice de la web («nav» de mkdocs.yml): así el PDF y la web coinciden.
+MANUAL_CHAPTERS = $(shell sed -n '/^nav:/,$$ s|^ *- .*: \([0-9a-z-]*\.md\)$$|docs/manual/\1|p' docs/manual/mkdocs.yml)
+
 docs-pdf:
 	@command -v pandoc >/dev/null 2>&1 || { echo "Necesitas pandoc. Instálalo (p. ej. brew install pandoc) y reintenta."; exit 1; }
 	@command -v npx >/dev/null 2>&1 || { echo "Necesitas Node.js/npx para generar el PDF. Instala Node y reintenta."; exit 1; }
@@ -112,7 +115,7 @@ docs-pdf:
 		--metadata lang=es \
 		-c assets/theme.css -c assets/print.css \
 		-o docs/manual/_build.html \
-		docs/manual/index.md docs/manual/[0-9][0-9]-*.md
+		$(MANUAL_CHAPTERS)
 	cd docs/manual && CHROME="$${PUPPETEER_EXECUTABLE_PATH:-$$(for c in \
 		"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
 		"/Applications/Chromium.app/Contents/MacOS/Chromium" \

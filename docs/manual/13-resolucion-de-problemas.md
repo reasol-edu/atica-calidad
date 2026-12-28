@@ -49,7 +49,11 @@ revisión suelta eliminada, en cambio, no pasa por la papelera.
 
 ## No me llegan los correos de la aplicación
 
-Comprueba con la administración de la plataforma que el correo del servidor está
+Comprueba primero en [Mi perfil](20-mi-perfil.md#correo) que tu correo está puesto y no espera
+confirmación, y que en **Ajustes** no has desactivado los avisos. Mira también la carpeta de correo no
+deseado. Mientras tanto, lo que tienes pendiente está en el **Inicio** y en la campana.
+
+Si no le llega a nadie, es cosa de la configuración. Comprueba con la administración de la plataforma que el correo del servidor está
 [configurado y activo](10-administrar-la-plataforma.md#correo-electronico-del-servidor), y que el
 worker (Messenger) está en marcha — ver
 [Correos en cola](10-administrar-la-plataforma.md#correos-en-cola-messenger).

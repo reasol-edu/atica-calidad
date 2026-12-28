@@ -7,6 +7,17 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+
+- **Guías rápidas por perfil**: una página para docente, responsable de calidad, equipo directivo y auditoría interna, al principio del
+  manual, con lo que cada uno hace habitualmente y enlaces al detalle.
+- **Capítulo «Mi perfil»**: correo, contraseña, avisos, tema, verificación en dos pasos y cómo poner la aplicación en el móvil. El botón
+  «Ayuda» de esas pantallas lleva ahora ahí.
+
+### Changed
+
+- **El PDF del manual sigue el mismo orden que la web**: el tutorial de modelos va detrás de «Modelos de documento».
+
 ### Fixed
 
 - **Dos textos de ayuda usaban nombres antiguos**: la introducción de Mejora continua dice ahora «Inicio», no «panel principal», y la ayuda

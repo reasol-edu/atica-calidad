@@ -6,8 +6,11 @@ del repositorio con `make`, no directamente desde esta carpeta.
 
 ## Ficheros
 
-- `index.md` y `01-*.md` a `19-*.md` — los capítulos del manual, en el orden en que aparecen tanto
-  en el PDF como en el índice de la web (ver [Cómo usar este manual](index.md#como-usar-este-manual)).
+- `index.md` y `01-*.md` a `24-*.md` — los capítulos del manual. El orden, en la web y en el PDF, es el
+  de `nav` en `mkdocs.yml`; el número del fichero no cuenta, y no se cambia porque el botón «Ayuda» y los
+  enlaces lo usan. Un capítulo nuevo que no esté en `nav` no sale en el PDF.
+  Los capítulos 21 a 24 son las guías rápidas por perfil: **cada una cabe en una página del PDF**
+  (sus apartados llevan la clase `{.tarea}`, que los hace más compactos al imprimir).
   Los capítulos 15 a 18 son las guías de despliegue (Plesk, Ubuntu a mano, despliegue continuo y
   Cloudflare Tunnel), que antes vivían aparte en `docs/despliegue/`. Los enlaces a ficheros del
   repositorio (scripts de `dist/`, `compose.cloudflare.yaml`…) van como URL de GitHub, no relativos.
@@ -66,7 +69,7 @@ un solo paso, útil antes de publicar una nueva versión.
 
 Las capturas de `img/` salen de scripts de Node/[Playwright](https://playwright.dev) en
 `scripts/capture-*-shots.mjs`, uno por capítulo o grupo de pantallas: `acceso` (inicio de sesión y
-selección de centro), `actividades`, `arbol`, `calendar`, `centro` (Centro educativo: cursos,
+selección de centro), `perfil` (Mi perfil), `actividades`, `arbol`, `calendar`, `centro` (Centro educativo: cursos,
 docentes y su importación, días no lectivos, registro de avisos), `sustituciones` (sustituir a un docente: **registra un docente y empieza una sustitución**, así que va después de los de solo lectura y antes de `gestion`), `informes` (portada y PDF; necesita
 `pdftoppm`), `plataforma` (administración global y ajustes), `responsabilidades` (listas, perfiles,
 asignaciones e importaciones de Séneca; necesita la CLI `sqlite3`), `mejora` (Mejora continua; solo lee, no envía nada), `modelos` (modelos de documento rellenables; **rellena y entrega** un formulario, y necesita `app:load-demo-form-models` y la CLI `sqlite3`) y `gestion` (preparar el nuevo
@@ -97,6 +100,7 @@ php -d variables_order=EGPCS -S 127.0.0.1:8744 -t public scripts/router-shots.ph
 
 # 3. Capturas: responsabilidades después de las de solo lectura, y gestion, la última
 node scripts/capture-acceso-shots.mjs
+node scripts/capture-perfil-shots.mjs
 node scripts/capture-actividades-shots.mjs
 node scripts/capture-arbol-shots.mjs
 SHOTS_OUT_DIR=docs/manual/img node scripts/capture-calendar-shots.mjs

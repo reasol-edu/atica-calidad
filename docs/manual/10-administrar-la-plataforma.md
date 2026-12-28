@@ -102,8 +102,8 @@ correos quedan pendientes de entrega hasta que se arranque.
 
 Los ajustes de la aplicación tienen hasta tres niveles: **global** (todo el servidor, en
 **Administración → Ajustes globales**), **de centro** (**Centro educativo → Ajustes del centro**) y, si
-aplica, **personal** (**Mi perfil → Ajustes**, accesible a cualquier docente desde el menú
-lateral). Un valor de un nivel más específico sobrescribe al de un nivel más general, salvo que
+aplica, **personal** ([**Mi perfil → Ajustes**](20-mi-perfil.md#ajustes), accesible a cualquier docente
+desde el menú lateral). Un valor de un nivel más específico sobrescribe al de un nivel más general, salvo que
 este último esté **bloqueado**.
 
 Cuando hay varias categorías (en los ajustes globales hay muchas), encima de la lista aparece un **índice**
@@ -351,14 +351,9 @@ Séneca), un **código de seis cifras** que genera una aplicación del móvil y 
 Google Authenticator, Microsoft Authenticator, FreeOTP, Aegis… Quien averigüe una contraseña no puede
 entrar sin el móvil de su dueño.
 
-- **Opcional.** Cada docente la activa si quiere en **Mi perfil → Verificación en dos pasos**:
-  1. escanea el código QR con la aplicación, o escribe la clave que aparece debajo;
-  2. confirma con el primer código que muestra y con su contraseña. La contraseña evita que, en un
-     ordenador con la sesión abierta, otra persona vincule la cuenta a su propio móvil.
-
-  En ese momento recibe **diez códigos de recuperación**. Cada uno sirve una sola vez para entrar sin
-  el móvil, y solo se muestran entonces, así que hay que guardarlos. Desde la misma página se generan
-  otros nuevos o se desactiva la verificación; las dos cosas piden un código actual.
+- **Opcional.** Cada docente la activa si quiere, siguiendo los pasos de
+  [Mi perfil](20-mi-perfil.md#verificacion-en-dos-pasos). Al confirmar se pide también la contraseña, para
+  que, en un ordenador con la sesión abierta, otra persona no pueda vincular la cuenta a su propio móvil.
 - **Obligatoria para administradores.** Igual que «Opcional», pero los administradores de la
   plataforma y de los centros deben tenerla activa. Si alguno no la tiene, al entrar se le lleva a
   configurarla antes de poder hacer nada más. No se le bloquea: ya ha entrado con su contraseña. Una

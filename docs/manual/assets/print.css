@@ -93,6 +93,16 @@ h2, h3, h4 { break-after: avoid; }
 table, pre, blockquote, figure { break-inside: avoid; }
 img { break-inside: avoid; }
 
+/* Guías rápidas por perfil: apartados más compactos, para que cada una quepa en una página. */
+h2.tarea {
+  font-size: 1.15em;
+  border-bottom: none;
+  padding-bottom: 0;
+  margin: 0.9em 0 0;
+}
+
+h2.tarea + p, h2.tarea + ul, h2.tarea + ol { margin-top: 0.25em; }
+
 /* Evita líneas viudas/huérfanas. */
 p { orphans: 3; widows: 3; }
 

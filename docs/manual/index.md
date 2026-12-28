@@ -55,10 +55,20 @@ centro tenga su [propia copia del manual](01-instalacion-y-puesta-en-marcha.md).
 
 ## Cómo usar este manual
 
-No hace falta leerlo de principio a fin; cada persona puede ir directamente a lo que necesita:
+Empieza por la **guía rápida** de tu perfil. Es una página con lo que harás habitualmente y enlaces al
+detalle:
 
-- **¿Formas parte del equipo directivo?** Empieza por
-  [Preparar el curso académico](02-preparar-el-curso-academico.md) y consulta
+- [Docente](21-guia-docente.md)
+- [Responsable de calidad](22-guia-calidad.md)
+- [Equipo directivo](23-guia-direccion.md)
+- [Auditoría interna](24-guia-auditoria.md)
+
+El resto no hace falta leerlo de principio a fin; ve directamente a lo que necesites:
+
+- **¿Quieres cambiar tu contraseña, tu correo o los avisos que recibes?** Consulta
+  [Mi perfil](20-mi-perfil.md).
+- **¿Vas a configurar el centro o a empezar un curso?** Consulta
+  [Preparar el curso académico](02-preparar-el-curso-academico.md) y
   [Administrar el centro educativo](05-administrar-el-centro.md).
 - **¿Eres responsable de calidad, o vas a repartir tutorías, jefaturas u otras responsabilidades
   del centro?** Consulta [Responsabilidades](06-responsabilidades.md).

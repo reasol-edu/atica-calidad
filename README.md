@@ -101,6 +101,8 @@ Capítulos:
 | Capítulo | Contenido |
 |----------|-----------|
 | Introducción | Qué es ÁTICA Calidad y cómo usar el manual |
+| Guías rápidas | Una página para docente, responsable de calidad, equipo directivo y auditoría interna |
+| Mi perfil | Correo, contraseña, avisos, verificación en dos pasos y la aplicación en el móvil |
 | Instalación y puesta en marcha | Modos de despliegue y requisitos |
 | Preparar el curso académico | Configurar el centro y el curso académico |
 | Calendario | Navegación, eventos de centro y días no lectivos |
