@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Entity\EducationalCentre;
 use Mpdf\Config\ConfigVariables;
 use Mpdf\Config\FontVariables;
+use Mpdf\Container\SimpleContainer;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
 use Mpdf\WatermarkText;
@@ -45,7 +46,7 @@ class PdfRenderer
         $mpdf = new Mpdf($this->fontConfig() + [
             'format' => 'A4', 'orientation' => $orientation, 'margin_left' => $marginLeft, 'margin_right' => $marginRight,
             'margin_top' => 0, 'margin_bottom' => 0, 'tempDir' => sys_get_temp_dir(),
-        ]);
+        ], self::isolated());
         $mpdf->AddPage();
         $mpdf->WriteHTML($html);
 
@@ -103,7 +104,7 @@ class PdfRenderer
             // A header as tall as its table: the margin grows with it instead of covering the content.
             'setAutoTopMargin' => $showHeader && $header?->stretch === true ? 'stretch' : false,
             'tempDir'       => sys_get_temp_dir(),
-        ]);
+        ], self::isolated());
 
         $templatePath = null;
         if ($centre !== null && $reportType !== null) {
@@ -226,6 +227,12 @@ class PdfRenderer
                 continue;
             }
         }
+    }
+
+    /** The library without a way to read files or addresses named in the HTML (NoAssetFetcher). */
+    private static function isolated(): SimpleContainer
+    {
+        return new SimpleContainer(['assetFetcher' => new NoAssetFetcher()]);
     }
 
     /**
