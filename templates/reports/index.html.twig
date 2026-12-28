@@ -77,6 +77,22 @@
             null, 'app_reports_compliance',
         ) }}
 
+        {# Picked on its own screen first, which has the PDF and the Excel. #}
+        <div class="flex flex-col rounded-2xl border border-gray-200 bg-white shadow-xs" data-testid="profile-duties-card">
+            <div class="flex-1 px-6 py-5 space-y-2">
+                <h2 class="flex items-center gap-2 text-base font-semibold text-gray-900">
+                    {{ ux_icon('heroicons:clipboard-document-check', {class: 'h-5 w-5 text-forest-600'}) }}
+                    {{ 'profile_duties.title'|trans({}, 'reports') }}
+                </h2>
+                <p class="text-sm text-gray-600">{{ 'profile_duties.description'|trans({}, 'reports') }}</p>
+                <a href="{{ path('app_reports_profile_duties', {centreId: centre.id.toRfc4122}) }}"
+                   class="inline-flex items-center gap-1.5 pt-1 text-sm font-medium text-forest-700 hover:text-forest-900 hover:underline max-sm:py-2">
+                    {{ ux_icon('heroicons:eye', {class: 'h-4 w-4'}) }}
+                    {{ 'profile_duties.generate'|trans({}, 'reports') }}
+                </a>
+            </div>
+        </div>
+
         {# "Ver" goes to Responsabilidades > Quién hace qué (its "Perfiles" tab is the default), only for those who can open it. #}
         {{ _self.report_card(
             'heroicons:user-group', 'profile_assignments', 'app_reports_profile_assignments', centre,

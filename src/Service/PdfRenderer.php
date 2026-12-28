@@ -48,7 +48,7 @@ class PdfRenderer
             'margin_top' => 0, 'margin_bottom' => 0, 'tempDir' => sys_get_temp_dir(),
         ], self::isolated());
         $mpdf->AddPage();
-        $mpdf->WriteHTML($html);
+        $this->writeHtml($mpdf, $html);
 
         $y = $mpdf->y;
 
@@ -144,7 +144,7 @@ class PdfRenderer
             if ($showFooter) {
                 $mpdf->SetHTMLFooter($footerHtml ?? $this->twig->render('pdf/_footer.html.twig', $context));
             }
-            $mpdf->WriteHTML($body);
+            $this->writeHtml($mpdf, $body);
             $this->appendPdfs($mpdf, $appendedPdfs);
             if ($embeddedFiles !== []) {
                 // Files carried inside the PDF (the panel of attachments of a PDF reader): the PDF is complete on its own.
@@ -177,6 +177,23 @@ class PdfRenderer
         ));
 
         return $response;
+    }
+
+    /**
+     * The library refuses a text longer than the limit of steps of the regular expressions it goes through it with (a million by
+     * default, which a report with every profile of a big centre passes): raised for that text only.
+     */
+    private function writeHtml(Mpdf $mpdf, string $html): void
+    {
+        $limit = (string) ini_get('pcre.backtrack_limit');
+        if (\strlen($html) >= (int) $limit) {
+            ini_set('pcre.backtrack_limit', (string) (\strlen($html) * 2));
+        }
+        try {
+            $mpdf->WriteHTML($html);
+        } finally {
+            ini_set('pcre.backtrack_limit', $limit);
+        }
     }
 
     /**

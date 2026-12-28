@@ -1,0 +1,342 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration\Service;
+
+use App\Entity\AcademicYear;
+use App\Entity\Activity;
+use App\Entity\ActivityCategory;
+use App\Entity\ActivitySubmissionScope;
+use App\Entity\Document;
+use App\Entity\DocumentFile;
+use App\Entity\DocumentRevision;
+use App\Entity\DocumentSection;
+use App\Entity\EducationalCentre;
+use App\Entity\Folder;
+use App\Entity\ImprovementAction;
+use App\Entity\ImprovementActionType;
+use App\Entity\Indicator;
+use App\Entity\ListItem;
+use App\Entity\MeasurementCalendar;
+use App\Entity\PersonName;
+use App\Entity\SchoolEvent;
+use App\Entity\SpecificProfile;
+use App\Entity\SpecificProfileAssignment;
+use App\Entity\Teacher;
+use App\Model\ProfileAssignmentRow;
+use App\Model\ProfileDuty;
+use App\Service\ActivityObligationFinder;
+use App\Service\ProfileDutyReportBuilder;
+use App\Tests\Integration\RepositoryTestCase;
+use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+
+final class ProfileDutyReportBuilderTest extends RepositoryTestCase
+{
+    use ClockSensitiveTrait;
+
+    private EducationalCentre $centre;
+    private AcademicYear $year;
+    private DocumentSection $section;
+    private ActivityCategory $category;
+    private Teacher $teacher;
+    private SpecificProfile $head;
+    private SpecificProfile $plain;
+    private ListItem $science;
+    private ListItem $physics;
+    private ListItem $biology;
+    private ListItem $letters;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        self::mockTime('2026-11-10 10:00');
+
+        $this->centre  = (new EducationalCentre())->setCode('12345678')->setName('Centro')->setCity('Ciudad');
+        $this->year    = (new AcademicYear())->setEducationalCentre($this->centre)->setName('2026-2027');
+        $this->teacher = (new Teacher(new PersonName('Ana', 'Ruiz')))->setUsername('a.ruiz');
+        $this->section = (new DocumentSection())->setEducationalCentre($this->centre)->setName('Operación');
+        $this->category = (new ActivityCategory())->setEducationalCentre($this->centre)->setName('Programar');
+        // Departments: Ciencias > (Física, Biología), Letras.
+        $root          = (new ListItem())->setEducationalCentre($this->centre)->setName('Departamento');
+        $this->science = $this->item('Ciencias', $root);
+        $this->physics = $this->item('Física', $this->science);
+        $this->biology = $this->item('Biología', $this->science);
+        $this->letters = $this->item('Letras', $root);
+        $this->head    = (new SpecificProfile())->setEducationalCentre($this->centre)->setName('Jefatura')->setListItem($root);
+        $this->plain   = (new SpecificProfile())->setEducationalCentre($this->centre)->setName('Orientación');
+        $this->persist($this->centre, $this->year, $this->teacher, $this->section, $this->category, $root, $this->science, $this->physics, $this->biology, $this->letters, $this->head, $this->plain);
+        $this->centre->setActiveAcademicYear($this->year);
+        $this->year->getTeachers()->add($this->teacher);
+        $this->em->flush();
+    }
+
+    private function item(string $name, ListItem $parent): ListItem
+    {
+        return (new ListItem())->setEducationalCentre($this->centre)->setName($name)->setParent($parent);
+    }
+
+    private function folder(string $name): Folder
+    {
+        return (new Folder())->setDocumentSection($this->section)->setName($name);
+    }
+
+    private function activity(string $title, ?Folder $folder = null): Activity
+    {
+        $activity = (new Activity())->setCategory($this->category)->setTitle($title)->setStart(1, 2)->setEnd(28, 2);
+
+        return $folder === null ? $activity : $activity->setFolder($folder);
+    }
+
+    private function document(Folder $folder, string $name): Document
+    {
+        $document = new Document($folder, $name);
+        $file     = new DocumentFile(hash('sha256', $name), 'x', 'application/pdf', $name . '.pdf', 1);
+        $revision = new DocumentRevision($document, 1, $file, false, $this->teacher);
+        $document->getRevisions()->add($revision);
+        $document->setActiveRevision($revision);
+        $this->persist($file, $document, $revision);
+
+        return $document;
+    }
+
+    private function builder(): ProfileDutyReportBuilder
+    {
+        return self::getContainer()->get(ProfileDutyReportBuilder::class);
+    }
+
+    /**
+     * The report of the picked keys, as «kind|title|detail|when» by section and month (or «todo»).
+     *
+     * @param list<string>|null $keys
+     *
+     * @return array<string, array<string, list<string>>>
+     */
+    private function report(?array $keys = null): array
+    {
+        $this->em->clear();
+        $centre = $this->em->getRepository(EducationalCentre::class)->find($this->centre->getId());
+        self::assertNotNull($centre);
+        $text   = static fn (ProfileDuty $d): string => $d->kind . '|' . $d->title . '|' . $d->detail . '|' . $d->when();
+        $report = [];
+        foreach ($this->builder()->build($centre, $this->builder()->rowsFor($centre, $keys)) as $section) {
+            $name          = $section->row === null ? '*' : $section->row->displayName;
+            $report[$name] = array_map(static fn (array $duties): array => array_map($text, $duties), $section->months);
+            if ($section->allYear !== []) {
+                $report[$name]['todo'] = array_map($text, $section->allYear);
+            }
+            self::assertSame($section->isEmpty(), $report[$name] === []);
+        }
+
+        return $report;
+    }
+
+    public function testAWholeProfileAnIntermediateElementAndASubprofileStandForTheirSubprofiles(): void
+    {
+        $names = fn (string ...$keys): array => array_map(static fn (ProfileAssignmentRow $r): string => $r->displayName, $this->builder()->rowsFor($this->centre, array_values($keys)));
+        $whole = $this->head->getId()->toRfc4122();
+
+        self::assertSame(['Jefatura Física', 'Jefatura Biología', 'Jefatura Letras'], $names($whole));
+        self::assertSame(['Jefatura Física', 'Jefatura Biología'], $names(ProfileAssignmentRow::keyFor($this->head, $this->science)));
+        // Once each, whatever is picked twice.
+        self::assertSame(['Jefatura Física', 'Jefatura Biología'], $names(ProfileAssignmentRow::keyFor($this->head, $this->physics), ProfileAssignmentRow::keyFor($this->head, $this->science)));
+        self::assertSame([], $names('', 'x', '01945c2e-0000-7000-8000-000000000000'));
+
+        $other   = (new EducationalCentre())->setCode('87654321')->setName('Otro')->setCity('Ciudad');
+        $foreign = (new SpecificProfile())->setEducationalCentre($other)->setName('De otro centro');
+        $this->persist($other, $foreign);
+        self::assertSame([], $names($foreign->getId()->toRfc4122()));
+
+        $this->biology->setActive(false);
+        $this->em->flush();
+        self::getContainer()->get('services_resetter')->reset();
+        self::assertSame(['Jefatura Física', 'Jefatura Letras', 'Orientación'], array_map(static fn (ProfileAssignmentRow $r): string => $r->displayName, $this->builder()->rowsFor($this->centre, null)));
+    }
+
+    public function testASubprofileInheritsWhatIsAskedOfItsProfileAndOfTheElementAboveOnce(): void
+    {
+        $whole = $this->activity('A todas')->setGeneral(false)->addProfileRestriction($this->head)->addProfileRestriction($this->head, $this->physics);
+        $under = $this->activity('A Ciencias')->setGeneral(false)->addProfileRestriction($this->head, $this->science);
+        $all   = $this->activity('General')->setGeneral(true)->setEnd(3, 2);
+        $gone  = $this->activity('Oculta')->setGeneral(true)->setHidden(true);
+        $this->persist($whole, $under, $all, $gone);
+
+        self::assertSame([
+            'Jefatura Física'   => ['2027-02' => ['do|A Ciencias||01/02/2027 – 28/02/2027', 'do|A todas||01/02/2027 – 28/02/2027']],
+            'Jefatura Biología' => ['2027-02' => ['do|A Ciencias||01/02/2027 – 28/02/2027', 'do|A todas||01/02/2027 – 28/02/2027']],
+            'Jefatura Letras'   => ['2027-02' => ['do|A todas||01/02/2027 – 28/02/2027']],
+            'Orientación'       => [],
+            '*'                 => ['2027-02' => ['do|General||01/02/2027 – 03/02/2027']],
+        ], $this->report());
+    }
+
+    public function testDeliveriesWithDatesOfTheirOwnAndTheirReview(): void
+    {
+        $subjects = (new ListItem())->setEducationalCentre($this->centre)->setName('Materia');
+        $mechanic = $this->item('Mecánica', $subjects)->addProfileAssociation($this->head, $this->physics);
+        $optics   = $this->item('Óptica', $subjects)->addProfileAssociation($this->head, $this->physics);
+        $cells    = $this->item('Células', $subjects)->addProfileAssociation($this->head, $this->biology);
+        $folder   = $this->folder('Programaciones')->addUploadProfile($this->head)->addReviewProfile($this->plain)->addResponsibleProfile($this->plain);
+        $activity = $this->activity('Programación', $folder)->setListItem($subjects)->setSubmissionScope(ActivitySubmissionScope::ByProfile);
+        $activity->setDeadlineOverride($optics, 1, 10, 31, 10);
+        $this->persist($subjects, $mechanic, $optics, $cells, $folder, $activity);
+
+        $report = $this->report();
+        // In the order of the academic year: October comes before February.
+        self::assertSame([
+            '2026-10' => ['deliver|Programación|Óptica|01/10/2026 – 31/10/2026'],
+            '2027-02' => ['deliver|Programación|Mecánica|01/02/2027 – 28/02/2027'],
+        ], $report['Jefatura Física']);
+        self::assertSame(['2027-02' => ['deliver|Programación|Células|01/02/2027 – 28/02/2027']], $report['Jefatura Biología']);
+        self::assertSame([], $report['Jefatura Letras']);
+        self::assertSame([
+            '2026-10' => ['review|Programación|Óptica|01/10/2026 – 31/10/2026'],
+            '2027-02' => ['review|Programación||01/02/2027 – 28/02/2027'],
+            'todo'    => ['folder|Programaciones|responsable|'],
+        ], $report['Orientación']);
+    }
+
+    /** What the teachers of an element deliver is theirs, not the profile's — as in «Mis actividades». */
+    public function testAnElementWithTeachersIsTheirsAndTheRestOfTheProfile(): void
+    {
+        $subjects = (new ListItem())->setEducationalCentre($this->centre)->setName('Materia');
+        $mechanic = $this->item('Mecánica', $subjects)->addProfileAssociation($this->head, $this->physics)->addTeacher($this->teacher);
+        $optics   = $this->item('Óptica', $subjects)->addProfileAssociation($this->head, $this->physics);
+        $folder   = $this->folder('Programaciones')->addUploadProfile($this->head);
+        $activity = $this->activity('Programación', $folder)->setListItem($subjects)->setTeachersDeliver(true);
+        $boss     = (new Teacher(new PersonName('Eva', 'Gil')))->setUsername('e.gil');
+        $this->year->getTeachers()->add($boss);
+        $this->persist($subjects, $mechanic, $optics, $folder, $activity, $boss, new SpecificProfileAssignment($this->head, $this->physics, $boss));
+
+        $report = $this->report();
+        self::assertSame(['deliver|Programación|Óptica|01/02/2027 – 28/02/2027'], $report['Jefatura Física']['2027-02']);
+        self::assertSame(['deliver|Programación|cada docente, de los elementos a los que está asociado|01/02/2027 – 28/02/2027'], $report['*']['2027-02']);
+
+        $boss   = $this->em->getRepository(Teacher::class)->find($boss->getId());
+        $centre = $this->em->getRepository(EducationalCentre::class)->find($this->centre->getId());
+        self::assertNotNull($boss);
+        self::assertNotNull($centre);
+        $own = self::getContainer()->get(ActivityObligationFinder::class)->forTeacher($boss, $centre);
+        self::assertCount(1, $own);
+        self::assertStringContainsString('Óptica', (string) $own[0]->ownerLabel);
+    }
+
+    /** An individual delivery is asked of a profile nobody has too. */
+    public function testAnIndividualDeliveryIsSaidEvenWithNobody(): void
+    {
+        $folder   = $this->folder('Memorias')->addUploadProfile($this->plain);
+        $activity = $this->activity('Memoria', $folder)->setSubmissionScope(ActivitySubmissionScope::Individual);
+        $this->persist($folder, $activity);
+
+        self::assertSame(['2027-02' => ['deliver|Memoria||01/02/2027 – 28/02/2027']], $this->report()['Orientación']);
+    }
+
+    /** With the dates «Mis actividades» gives: the activity's, though an element has its own. */
+    public function testAnIndividualDeliveryHasTheDatesOfMisActividades(): void
+    {
+        $subjects = (new ListItem())->setEducationalCentre($this->centre)->setName('Materia');
+        $optics   = $this->item('Óptica', $subjects)->addProfileAssociation($this->head, $this->physics);
+        $folder   = $this->folder('Memorias')->addUploadProfile($this->head);
+        $activity = $this->activity('Memoria', $folder)->setListItem($subjects)->setSubmissionScope(ActivitySubmissionScope::Individual);
+        $activity->setDeadlineOverride($optics, 1, 2, 15, 2);
+        $this->persist($subjects, $optics, $folder, $activity, new SpecificProfileAssignment($this->head, $this->physics, $this->teacher));
+
+        self::assertSame(['2027-02' => ['deliver|Memoria|Óptica|01/02/2027 – 28/02/2027']], $this->report()['Jefatura Física']);
+
+        $teacher = $this->em->getRepository(Teacher::class)->find($this->teacher->getId());
+        $centre  = $this->em->getRepository(EducationalCentre::class)->find($this->centre->getId());
+        self::assertNotNull($teacher);
+        self::assertNotNull($centre);
+        $own = self::getContainer()->get(ActivityObligationFinder::class)->forTeacher($teacher, $centre);
+        self::assertSame(['28/02/2027'], array_map(static fn (\App\Model\ActivityDashboardItem $i): string => $i->deadline->format('d/m/Y'), $own));
+    }
+
+    public function testFoldersDocumentsActionsAndEvents(): void
+    {
+        $folder = $this->folder('Actas')->addResponsibleProfile($this->head, $this->science)->addUploadProfile($this->head)->addReviewProfile($this->head, $this->letters)
+            ->addVisibilityProfile($this->head)->setRequiresReadAcknowledgement(true);
+        $open   = $this->folder('Normas')->setRequiresReadAcknowledgement(true);
+        $old    = $this->folder('Vieja')->addResponsibleProfile($this->plain)->setRequiresReadAcknowledgement(true)->setObsolete(true);
+        $this->persist($folder, $open, $old);
+        $this->document($folder, 'Acta')->setNextReviewAt(new \DateTimeImmutable('2027-03-01'));
+        $this->document($folder, 'Atrasada')->setNextReviewAt(new \DateTimeImmutable('2026-05-01'));
+        $this->document($folder, 'Lejana')->setNextReviewAt(new \DateTimeImmutable('2028-05-01'));
+        $this->document($open, 'Convivencia');
+        $this->document($old, 'Antigua')->setNextReviewAt(new \DateTimeImmutable('2027-03-01'));
+        $this->document($open, 'Tirada')->moveToTrash(new \DateTimeImmutable('2026-11-01'), $this->teacher);
+
+        $action = (new ImprovementAction($this->centre, null, ImprovementActionType::Improvement, 'Mejorar la acogida', $this->teacher, new \DateTimeImmutable('2026-10-01')))
+            ->assignTo(null, $this->plain)->setDueDate(new \DateTimeImmutable('2027-01-15'));
+        $late = (new ImprovementAction($this->centre, null, ImprovementActionType::Improvement, 'De antes', $this->teacher, new \DateTimeImmutable('2026-05-01')))
+            ->assignTo(null, $this->plain)->setDueDate(new \DateTimeImmutable('2026-06-01'));
+        $undated = (new ImprovementAction($this->centre, null, ImprovementActionType::Improvement, 'Sin fecha', $this->teacher, new \DateTimeImmutable('2026-10-01')))->assignTo(null, $this->plain);
+        $event = (new SchoolEvent())->setAcademicYear($this->year)->setDate(new \DateTimeImmutable('2026-12-12'))->setStartTime(new \DateTimeImmutable('16:00'))->setEndTime(new \DateTimeImmutable('17:30'))->setName('Reunión')->addProfileRestriction($this->head, $this->science);
+        $fair  = (new SchoolEvent())->setAcademicYear($this->year)->setDate(new \DateTimeImmutable('2026-12-13'))->setStartTime(new \DateTimeImmutable('10:00'))->setEndTime(new \DateTimeImmutable('11:00'))->setName('Claustro')->setGeneral(true);
+        $hidden = $this->folder('De una oculta')->addResponsibleProfile($this->plain);
+        $this->persist($action, $late, $undated, $event, $fair, $hidden, $this->activity('Oculta', $hidden)->setHidden(true));
+
+        $report = $this->report();
+        self::assertSame([
+            '2026-12' => ['event|Reunión||12/12/2026, 16:00–17:30'],
+            '2027-03' => ['document_review|Acta||01/03/2027'],
+            'todo'    => ['document_review|Atrasada|pendiente de un curso anterior|01/05/2026', 'read|Acta||', 'read|Atrasada||', 'read|Lejana||', 'folder|Actas|responsable; sube documentos|'],
+        ], $report['Jefatura Física']);
+        self::assertSame(['todo' => ['read|Acta||', 'read|Atrasada||', 'read|Lejana||', 'folder|Actas|sube documentos; aprueba|']], $report['Jefatura Letras']);
+        self::assertSame(['2027-01' => ['action|Mejorar la acogida||15/01/2027'], 'todo' => ['action|De antes|pendiente de un curso anterior|01/06/2026', 'action|Sin fecha||']], $report['Orientación']);
+        self::assertSame(['2026-12' => ['event|Claustro||13/12/2026, 10:00–11:00'], 'todo' => ['read|Convivencia||']], $report['*']);
+    }
+
+    /** By the days its values are to be recorded, or for the whole year without a calendar. */
+    public function testIndicators(): void
+    {
+        $now      = new \DateTimeImmutable('2026-10-01');
+        $calendar = new MeasurementCalendar($this->centre, $this->year, 'Trimestres');
+        $calendar->addPeriod('1.º trimestre', new \DateTimeImmutable('2026-09-15'), new \DateTimeImmutable('2026-12-22'));
+        $dated    = (new Indicator($this->centre, 'Promoción', $now))->assignTo(null, $this->plain);
+        $undated  = (new Indicator($this->centre, 'Quejas', $now))->assignTo(null, $this->plain);
+        $personal = (new Indicator($this->centre, 'De una persona', $now))->assignTo($this->teacher, null);
+        $dated->targetForOrNew($this->year)->setCalendar($calendar);
+        $undated->targetForOrNew($this->year);
+        $personal->targetForOrNew($this->year);
+        $this->persist($calendar, $dated, $undated, $personal);
+
+        self::assertSame(['2027-01' => ['indicator|Promoción|1.º trimestre|06/01/2027'], 'todo' => ['indicator|Quejas||']], $this->report()['Orientación']);
+    }
+
+    public function testNothingOfOtherCentresGetsIn(): void
+    {
+        $other    = (new EducationalCentre())->setCode('87654321')->setName('Otro')->setCity('Ciudad');
+        $category = (new ActivityCategory())->setEducationalCentre($other)->setName('Ajena');
+        $section  = (new DocumentSection())->setEducationalCentre($other)->setName('Ajena');
+        $folder   = (new Folder())->setDocumentSection($section)->setName('Ajena')->setRequiresReadAcknowledgement(true);
+        $activity = (new Activity())->setCategory($category)->setTitle('Ajena')->setStart(1, 2)->setEnd(28, 2)->setGeneral(true);
+        $this->persist($other, $category, $section, $folder, $activity);
+        $this->document($folder, 'Ajeno');
+
+        foreach ($this->report() as $section) {
+            self::assertSame([], $section);
+        }
+    }
+
+    /** One query more per profile would be hundreds with «todos»: asking for every profile costs the same as for one. */
+    public function testAllTheProfilesCostNoMoreQueriesThanOne(): void
+    {
+        $folder = $this->folder('Actas')->addResponsibleProfile($this->head)->addUploadProfile($this->head)->addVisibilityProfile($this->head)->setRequiresReadAcknowledgement(true);
+        $work   = $this->folder('Entregas')->addUploadProfile($this->head)->addReviewProfile($this->plain);
+        $this->persist($folder, $work, $this->activity('Entrega', $work), $this->activity('Tarea')->setGeneral(false)->addProfileRestriction($this->head));
+        $this->document($folder, 'Acta')->setNextReviewAt(new \DateTimeImmutable('2027-03-01'));
+        $this->em->flush();
+
+        $counts = [];
+        foreach ([[ProfileAssignmentRow::keyFor($this->head, $this->physics)], null] as $keys) {
+            self::getContainer()->get('services_resetter')->reset();
+            /** @var DebugDataHolder $holder */
+            $holder = self::getContainer()->get('doctrine.debug_data_holder');
+            $holder->reset();
+            $this->report($keys);
+            $counts[] = \count($holder->getData()['default'] ?? []);
+        }
+        self::assertSame($counts[0], $counts[1]);
+    }
+}

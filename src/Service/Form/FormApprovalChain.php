@@ -16,6 +16,7 @@ use App\Repository\FormApprovalStepRepository;
 use App\Repository\ListItemRepository;
 use App\Repository\SpecificProfileRepository;
 use App\Service\DocumentTreeAccessChecker;
+use App\Entity\SpecificProfile;
 use App\Service\ListItemOwners;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\EntityManagerInterface;
@@ -164,28 +165,33 @@ final class FormApprovalChain implements ResetInterface
 
         $slotKey     = $step->getRevision()->getSubmission()->getSlotKey();
         $centre      = $step->getRevision()->getRevision()->getDocument()->getFolder()->getEducationalCentre();
-        $subprofiles = [];
-        $add         = static function (ListItem $subprofile) use (&$subprofiles): void {
-            $subprofiles[$subprofile->getId()->toRfc4122()] = $subprofile;
-        };
-
-        $leafId = ActivitySubmissionSlot::leafOf($slotKey);
-        $leaf   = $leafId === null ? null : $this->listItems->findByIdAndCentre($leafId, $centre);
-        $profileList = $profile->getListItem();
-        if ($leaf !== null && $profileList !== null) {
-            foreach (ListItemOwners::linkedUnder($leaf, $profileList) as $subprofile) {
-                $add($subprofile);
-            }
-        }
+        $leafId      = ActivitySubmissionSlot::leafOf($slotKey);
         $deliveredBy = ActivitySubmissionSlot::deliveredBy($slotKey);
-        if ($deliveredBy !== null && $deliveredBy['profile'] === $profile->getId()->toRfc4122() && $deliveredBy['subprofile'] !== null) {
-            $own = $this->listItems->findByIdAndCentre($deliveredBy['subprofile'], $centre);
-            if ($own !== null) {
-                $add($own);
-            }
+        $own         = $deliveredBy !== null && $deliveredBy['profile'] === $profile->getId()->toRfc4122() ? $deliveredBy['subprofile'] : null;
+        $subprofiles = self::subprofilesFor(
+            $profile,
+            $leafId === null ? null : $this->listItems->findByIdAndCentre($leafId, $centre),
+            $own === null ? null : $this->listItems->findByIdAndCentre($own, $centre),
+        );
+
+        return $this->subprofilesMemo[$memoKey] = $subprofiles === [] ? null : $subprofiles;
+    }
+
+    /**
+     * The subprofiles of a step's profile that decide the delivery of $leaf: those the element is associated with and $own, the one
+     * that delivers it when it is of that same profile. Empty for none: then anyone with the profile decides.
+     *
+     * @return list<ListItem>
+     */
+    public static function subprofilesFor(SpecificProfile $profile, ?ListItem $leaf, ?ListItem $own): array
+    {
+        $list        = $profile->getListItem();
+        $subprofiles = [];
+        foreach ([...($leaf === null || $list === null ? [] : ListItemOwners::linkedUnder($leaf, $list)), ...($own === null ? [] : [$own])] as $subprofile) {
+            $subprofiles[$subprofile->getId()->toRfc4122()] = $subprofile;
         }
 
-        return $this->subprofilesMemo[$memoKey] = $subprofiles === [] ? null : array_values($subprofiles);
+        return array_values($subprofiles);
     }
 
     /** Any flush may change an element's associations or a step's state: the subprofiles are worked out again. */

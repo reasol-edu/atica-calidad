@@ -186,4 +186,88 @@ final class ReportsControllerTest extends ControllerTestCase
 
         self::assertSame(403, $this->client->getResponse()->getStatusCode());
     }
+
+    /** @return array{Teacher, EducationalCentre, string, string} a manager, the centre, the address of the report and the key of the profile «Orientación» */
+    private function centreWithDuties(): array
+    {
+        $admin = $this->teacher('director');
+        [$centre, $centreId] = $this->centreWithADocument($admin, 'quality');
+        $profile  = (new \App\Entity\SpecificProfile())->setEducationalCentre($centre)->setName('Orientación');
+        $free     = (new \App\Entity\SpecificProfile())->setEducationalCentre($centre)->setName('Convivencia');
+        $category = (new \App\Entity\ActivityCategory())->setEducationalCentre($centre)->setName('Tutoría');
+        $activity = (new \App\Entity\Activity())->setCategory($category)->setTitle('Plan <b>tutorial</b>')->setStart(1, 2)->setEnd(28, 2)->setGeneral(false)->addProfileRestriction($profile);
+        $holder   = $this->teacher('orientadora');
+        $this->persist($profile, $free, $category, $activity, $holder, new \App\Entity\SpecificProfileAssignment($profile, null, $holder));
+
+        return [$admin, $centre, "/centro/{$centreId}/informes/responsabilidades-por-perfil", $profile->getId()->toRfc4122()];
+    }
+
+    public function testTheDutiesOfTheProfilesPickedOnScreen(): void
+    {
+        [$admin, $centre, $url, $key] = $this->centreWithDuties();
+        $this->loginAs($admin, $centre);
+
+        $crawler = $this->client->request('GET', $url);
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertCount(0, $crawler->filter('[data-testid=duty-section]'));
+        self::assertCount(0, $crawler->filter('a[href*=".pdf"]'), 'nothing to download until something is picked');
+
+        $crawler = $this->client->request('GET', $url, ['perfiles' => [$key, 'x']]);
+        $sections = $crawler->filter('[data-testid=duty-section]');
+        self::assertCount(2, $sections);
+        self::assertStringContainsString('Plan <b>tutorial</b>', $sections->eq(0)->text());
+        self::assertStringNotContainsString('orientadora', $sections->eq(0)->text());
+        self::assertStringContainsString('Para todo el profesorado', $sections->eq(1)->text());
+
+        $crawler = $this->client->request('GET', $url, ['todos' => 1, 'personas' => 1]);
+        $text    = $crawler->filter('main')->text();
+        self::assertCount(3, $crawler->filter('[data-testid=duty-section]'));
+        self::assertStringContainsString('orientadora, Nombre', $text);
+        self::assertStringContainsString('Sin asignar', $text);
+        self::assertStringContainsString('No tiene nada asignado', $text);
+    }
+
+    public function testTheDutiesDownloadAsPdfAndExcel(): void
+    {
+        [$admin, $centre, $url, $key] = $this->centreWithDuties();
+        $this->loginAs($admin, $centre);
+
+        $this->client->request('GET', $url . '.pdf', ['todos' => 1, 'personas' => 1]);
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertStringStartsWith('%PDF', (string) $this->client->getResponse()->getContent());
+
+        $this->client->request('GET', $url . '.xlsx', ['perfiles' => [$key], 'personas' => 1]);
+        $response = $this->client->getResponse();
+        self::assertInstanceOf(\Symfony\Component\HttpFoundation\BinaryFileResponse::class, $response);
+
+        // Nothing picked, nothing to download.
+        foreach ([[], ['perfiles' => ['x']]] as $nothing) {
+            $this->client->request('GET', $url . '.pdf', $nothing);
+            self::assertTrue($this->client->getResponse()->isRedirect($url));
+        }
+    }
+
+    public function testTheDutiesAreOnlyForWhoSeesTheReportsOfThatCentre(): void
+    {
+        [$admin, $centre, $url, $key] = $this->centreWithDuties();
+        $other   = (new EducationalCentre())->setCode('87654321')->setName('Otro')->setCity('Ciudad');
+        $quality = $this->teacher('otra_calidad');
+        $plain   = $this->teacher('docente');
+        $other->getQualityManagers()->add($quality);
+        $this->persist($other, $quality, $plain);
+
+        foreach ([[$plain, $centre], [$quality, $other]] as [$teacher, $in]) {
+            $this->loginAs($teacher, $in);
+            foreach (['', '.pdf', '.xlsx'] as $format) {
+                $this->client->request('GET', $url . $format, ['todos' => 1]);
+                self::assertSame(403, $this->client->getResponse()->getStatusCode());
+            }
+        }
+
+        // With a profile of the first centre, the report of the second has nothing.
+        $crawler = $this->client->request('GET', str_replace($centre->getId()->toRfc4122(), $other->getId()->toRfc4122(), $url), ['perfiles' => [$key]]);
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        self::assertCount(0, $crawler->filter('[data-testid=duty-section]'));
+        self::assertStringNotContainsString('Orientación', (string) $this->client->getResponse()->getContent());
+    }
 }

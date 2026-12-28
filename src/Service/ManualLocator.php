@@ -59,6 +59,7 @@ final class ManualLocator
 
         'app_reports_'                                  => '04-informes',
         'app_reports_compliance'                        => '04-informes#cumplimiento-de-actividades',
+        'app_reports_profile_duties'                    => '04-informes#responsabilidades-por-perfil',
         'app_reports_form_data'                         => '04-informes#datos-de-modelos',
 
         'app_form_model'                                => '12-modelos-de-documento#crear-y-editar-un-modelo',

@@ -187,4 +187,15 @@ final class PdfRendererTest extends RepositoryTestCase
 
         self::assertStringStartsWith('%PDF', (string) $response->getContent());
     }
+
+    /** A report with every profile of a big centre: longer than what the library goes through with the default limit. */
+    public function testALongReportIsRendered(): void
+    {
+        $limit = ini_get('pcre.backtrack_limit');
+        $long  = str_repeat('<p>' . str_repeat('palabra ', 100) . '</p>', 1300);
+        self::assertGreaterThan((int) $limit, \strlen($long));
+
+        self::assertGreaterThan(0, $this->renderer->heightMm($long, 'P', 15, 15));
+        self::assertSame($limit, ini_get('pcre.backtrack_limit'));
+    }
 }

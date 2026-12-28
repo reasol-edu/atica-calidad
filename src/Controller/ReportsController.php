@@ -14,6 +14,8 @@ use App\Model\ActivityComplianceRow;
 use App\Model\ActivityStatusReportRow;
 use App\Model\DocumentMasterListRow;
 use App\Model\ProfileAssignmentRow;
+use App\Model\ProfileDuty;
+use App\Model\ProfileDutySection;
 use App\Model\ReadAcknowledgementStatus;
 use App\Repository\AcademicYearRepository;
 use App\Repository\DocumentRepository;
@@ -30,6 +32,7 @@ use App\Service\Form\FormDataExplorer;
 use App\Service\IndicatorBoardBuilder;
 use App\Service\PdfRenderer;
 use App\Service\ProfileAssignmentRowBuilder;
+use App\Service\ProfileDutyReportBuilder;
 use App\Service\ReadAcknowledgementService;
 use App\Service\XlsxExporter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -74,6 +77,7 @@ class ReportsController extends AbstractController
         private readonly PdfRenderer $pdf,
         private readonly XlsxExporter $xlsx,
         private readonly FormDataExplorer $formData,
+        private readonly ProfileDutyReportBuilder $profileDuties,
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
     ) {}
@@ -310,6 +314,95 @@ class ReportsController extends AbstractController
             <=> [mb_strtolower($b->profile->getName()), mb_strtolower($b->listItem?->getName() ?? '')]);
 
         return $rows;
+    }
+
+    /**
+     * What each profile has to do during the academic year (ProfileDutyReportBuilder), for the ones picked: ?perfiles[]= (keys of the
+     * picker), or ?todos=1; ?personas=1 says who has each. On screen, with the same as PDF and Excel.
+     */
+    #[Route('/responsabilidades-por-perfil', name: 'app_reports_profile_duties')]
+    public function profileDuties(string $centreId, Request $request): Response
+    {
+        $centre = $this->requireCentre($centreId);
+        [$keys, $people] = self::profileDutiesChoice($request);
+        $sections = $this->profileDutySections($centre, $keys);
+
+        return $this->render('reports/profile_duties.html.twig', [
+            'centre'   => $centre,
+            'picker'   => $this->assignmentRowBuilder->buildActiveRowsForPicker($centre),
+            'keys'     => $keys ?? [],
+            'all'      => $keys === null,
+            'people'   => $people,
+            'sections' => $sections,
+        ]);
+    }
+
+    #[Route('/responsabilidades-por-perfil.{_format}', name: 'app_reports_profile_duties_export', requirements: ['_format' => self::FORMATS])]
+    public function profileDutiesExport(string $centreId, string $_format, Request $request): Response
+    {
+        $centre = $this->requireCentre($centreId);
+        [$keys, $people] = self::profileDutiesChoice($request);
+        $sections = $this->profileDutySections($centre, $keys);
+        if ($sections === []) {
+            // Nothing picked (or nothing of this centre): back to where it is picked.
+            return $this->redirectToRoute('app_reports_profile_duties', ['centreId' => $centreId]);
+        }
+
+        if ($_format === 'pdf') {
+            // Printed on the letterhead of the other report of profiles: the templates are configured per report type.
+            return $this->pdfResponse('reports/pdf/profile_duties.html.twig', 'profile_assignments', 'profile_duties', $centre, ['sections' => $sections, 'people' => $people]);
+        }
+
+        $headers = array_map(fn (string $key): string => $this->t('profile_duties.col.' . $key), ['profile', 'subprofile', 'month', 'kind', 'what', 'detail', 'when', 'place', ...($people ? ['people'] : [])]);
+
+        return $this->xlsx->createResponse($this->filename('profile_duties', 'xlsx'), $headers, $this->profileDutyCells($sections, $people));
+    }
+
+    /** @return array{0: list<string>|null, 1: bool} the picked keys (null for all) and whether to say who has each profile */
+    private static function profileDutiesChoice(Request $request): array
+    {
+        $keys = array_values(array_filter($request->query->all('perfiles'), \is_string(...)));
+
+        return [$request->query->getBoolean('todos') ? null : $keys, $request->query->getBoolean('personas')];
+    }
+
+    /**
+     * @param list<string>|null $keys
+     *
+     * @return list<ProfileDutySection> empty when nothing (of the centre) is picked
+     */
+    private function profileDutySections(EducationalCentre $centre, ?array $keys): array
+    {
+        $rows = $this->profileDuties->rowsFor($centre, $keys);
+
+        return $rows === [] ? [] : $this->profileDuties->build($centre, $rows);
+    }
+
+    /**
+     * @param list<ProfileDutySection> $sections
+     *
+     * @return \Generator<list<string|null>>
+     */
+    private function profileDutyCells(array $sections, bool $people): \Generator
+    {
+        foreach ($sections as $section) {
+            $row    = $section->row;
+            $who    = $people ? [$row === null ? null : ($row->teachers === [] ? $this->t('profile_duties.nobody') : implode('; ', array_map(static fn (Teacher $t): string => $t->getName()->getLastName() . ', ' . $t->getName()->getFirstName(), $row->teachers)))] : [];
+            $whose  = [$row === null ? $this->t('profile_duties.everybody') : $row->profile->getName(), $row?->listItem?->getName()];
+            $cells  = fn (ProfileDuty $duty, string $month): array => [...$whose, $month, $this->t('profile_duties.kind.' . $duty->kind), $duty->title, $duty->detail, $duty->when(), $duty->place, ...$who];
+            foreach ($section->months as $month => $duties) {
+                $name = $this->translator->trans('month.' . (int) substr($month, 5), [], 'calendar') . ' ' . substr($month, 0, 4);
+                foreach ($duties as $duty) {
+                    yield $cells($duty, $name);
+                }
+            }
+            foreach ($section->allYear as $duty) {
+                yield $cells($duty, $this->t('profile_duties.all_year'));
+            }
+            if ($section->isEmpty()) {
+                yield [...$whose, null, null, $this->t('profile_duties.none'), null, null, null, ...$who];
+            }
+        }
     }
 
     /**

@@ -1,0 +1,107 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ 'profile_duties.title'|trans({}, 'reports') }} · {{ centre.name }} · {{ app_name }}{% endblock %}
+
+{# What each profile has to do during the year (ReportsController::profileDuties). sections: list<ProfileDutySection>, empty until something is picked. #}
+
+{% macro duties(list) %}
+    <ul class="divide-y divide-gray-100">
+        {% for duty in list %}
+            <li class="grid gap-x-4 gap-y-0.5 py-2.5 sm:grid-cols-[9rem_1fr_13rem]">
+                <span class="text-xs font-medium text-forest-700 sm:pt-0.5">{{ ('profile_duties.kind.' ~ duty.kind)|trans({}, 'reports') }}</span>
+                <span class="min-w-0 text-sm text-gray-900">{{ duty.title }}
+                    {% if duty.detail %}<span class="block text-xs text-gray-600">{{ duty.detail }}</span>{% endif %}
+                    {% if duty.place %}<span class="block text-xs text-gray-500">{{ duty.place }}</span>{% endif %}
+                </span>
+                <span class="text-xs tabular-nums text-gray-600 sm:pt-0.5 sm:text-right">{{ duty.when }}</span>
+            </li>
+        {% endfor %}
+    </ul>
+{% endmacro %}
+
+{% block content %}
+{% import _self as duty_list %}
+<div class="mx-auto max-w-5xl space-y-6 px-6 py-8">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <div class="mb-1 flex flex-wrap items-center gap-2 text-sm text-gray-500">
+                {% include 'components/_breadcrumb_home.html.twig' %}
+                <a href="{{ path('app_reports_index', {centreId: centre.id.toRfc4122}) }}" class="transition-colors hover:text-forest-600">{{ 'reports'|trans({}, 'navigation') }}</a>
+                {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4'}) }}
+            </div>
+            <h1 class="text-2xl font-bold text-gray-900">{{ 'profile_duties.title'|trans({}, 'reports') }}</h1>
+            <p class="mt-1 max-w-3xl text-sm text-gray-500">{{ 'profile_duties.intro'|trans({}, 'reports') }}</p>
+        </div>
+        {% if sections is not empty %}
+            {% set export = {centreId: centre.id.toRfc4122, personas: people ? 1 : 0}|merge(all ? {todos: 1} : {perfiles: keys}) %}
+            <div class="flex items-center gap-2">
+                <a href="{{ path('app_reports_profile_duties_export', export|merge({_format: 'pdf'})) }}" target="_blank" rel="noopener"
+                   class="inline-flex items-center gap-1.5 rounded-lg bg-forest-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-forest-700">
+                    {{ ux_icon('heroicons:document-text', {class: 'h-4 w-4'}) }}{{ 'download_pdf'|trans({}, 'reports') }}
+                </a>
+                <a href="{{ path('app_reports_profile_duties_export', export|merge({_format: 'xlsx'})) }}"
+                   class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50">
+                    {{ ux_icon('heroicons:table-cells', {class: 'h-4 w-4'}) }}{{ 'download_xlsx'|trans({}, 'reports') }}
+                </a>
+            </div>
+        {% endif %}
+    </div>
+
+    <form method="get" class="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-xs">
+        <div>
+            <label for="duties-profiles" class="mb-1 block text-sm font-medium text-gray-700">{{ 'profile_duties.profiles'|trans({}, 'reports') }}</label>
+            <select id="duties-profiles" name="perfiles[]" multiple data-controller="tom-select"
+                    data-tom-select-placeholder-value="{{ 'profile_duties.profiles_placeholder'|trans({}, 'reports') }}"
+                    data-tom-select-no-results-value="{{ 'folder.profiles.picker_no_results'|trans({}, 'admin') }}"
+                    class="w-full text-sm ts-local">
+                {% for row in picker %}
+                    <option value="{{ row.key }}" {{ row.key in keys ? 'selected' : '' }}
+                            data-always-visible="{{ row.listItem is null and row.profile.listItem is not null ? '1' : '' }}">{{ row.displayName }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <label class="inline-flex items-center gap-2 text-sm text-gray-700 max-sm:py-2">
+                <input type="checkbox" name="todos" value="1" {{ all ? 'checked' : '' }} class="h-4 w-4 rounded border-gray-300 text-forest-600 focus:ring-forest-500">
+                {{ 'profile_duties.all'|trans({}, 'reports') }}
+            </label>
+            <label class="inline-flex items-center gap-2 text-sm text-gray-700 max-sm:py-2">
+                <input type="checkbox" name="personas" value="1" {{ people ? 'checked' : '' }} class="h-4 w-4 rounded border-gray-300 text-forest-600 focus:ring-forest-500">
+                {{ 'profile_duties.people'|trans({}, 'reports') }}
+            </label>
+            <button type="submit" class="ml-auto rounded-lg bg-forest-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-forest-700">{{ 'profile_duties.apply'|trans({}, 'reports') }}</button>
+        </div>
+    </form>
+
+    {% if sections is empty %}
+        <p class="rounded-2xl border border-gray-200 bg-white px-6 py-10 text-center text-sm text-gray-500">{{ 'profile_duties.pick'|trans({}, 'reports') }}</p>
+    {% else %}
+        <p class="text-xs text-gray-500">{{ 'profile_duties.summary'|trans({'%count%': sections|length - 1}, 'reports') }} · {{ 'profile_duties.legend'|trans({}, 'reports') }}</p>
+        {% for section in sections %}
+            <section class="rounded-2xl border border-gray-200 bg-white px-5 py-4 shadow-xs" data-testid="duty-section">
+                <h2 class="text-lg font-semibold text-gray-900">{{ section.row ? section.row.displayName : 'profile_duties.everybody'|trans({}, 'reports') }}</h2>
+                {% if people and section.row %}
+                    <p class="text-sm text-gray-600">
+                        {%- if section.row.teachers is empty -%}
+                            <span class="text-amber-700">{{ 'profile_duties.nobody'|trans({}, 'reports') }}</span>
+                        {%- else -%}
+                            {%- for teacher in section.row.teachers %}{{ teacher.name.lastName }}, {{ teacher.name.firstName }}{{ loop.last ? '' : '; ' }}{% endfor -%}
+                        {%- endif -%}
+                    </p>
+                {% endif %}
+                {% for month, list in section.months %}
+                    <h3 class="mt-4 border-b border-gray-200 pb-1 text-sm font-semibold text-gray-700">{{ ('month.' ~ (month|slice(5) * 1))|trans({}, 'calendar') }} {{ month|slice(0, 4) }}</h3>
+                    {{ duty_list.duties(list) }}
+                {% endfor %}
+                {% if section.allYear is not empty %}
+                    <h3 class="mt-4 border-b border-gray-200 pb-1 text-sm font-semibold text-gray-700">{{ 'profile_duties.all_year'|trans({}, 'reports') }}</h3>
+                    {{ duty_list.duties(section.allYear) }}
+                {% endif %}
+                {% if section.empty %}
+                    <p class="mt-3 text-sm text-gray-500">{{ (section.row ? 'profile_duties.none' : 'profile_duties.none_everybody')|trans({}, 'reports') }}</p>
+                {% endif %}
+            </section>
+        {% endfor %}
+    {% endif %}
+</div>
+{% endblock %}

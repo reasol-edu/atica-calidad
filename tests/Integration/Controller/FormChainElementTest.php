@@ -182,6 +182,30 @@ final class FormChainElementTest extends ControllerTestCase
         return array_map(static fn ($s): string => $s->getState()->value, $steps);
     }
 
+    /** The report of duties says of each step what the chain itself goes by. */
+    public function testTheReportOfDutiesGivesEachStepToWhoDecidesIt(): void
+    {
+        $this->em->clear();
+        $centre  = $this->em->getRepository(EducationalCentre::class)->find($this->centre->getId());
+        self::assertNotNull($centre);
+        $builder = self::getContainer()->get(\App\Service\ProfileDutyReportBuilder::class);
+        $steps   = [];
+        foreach ($builder->build($centre, $builder->rowsFor($centre, null)) as $section) {
+            foreach (array_merge([], ...array_values($section->months)) as $duty) {
+                if (\in_array($duty->kind, ['step', 'review'], true)) {
+                    $steps[$section->row->displayName ?? '*'][] = $duty->detail;
+                }
+            }
+        }
+
+        self::assertSame([
+            'Jefe/a de Departamento Informática' => ['Paso «Jefatura del departamento»: Programación'],
+            'Jefe/a de Departamento Matemáticas' => ['Paso «Jefatura del departamento»: Álgebra'],
+            // Of a plain profile there is no element to limit it to.
+            'Jefe/a de Estudios'                 => ['Paso «Jefatura de estudios»'],
+        ], $steps);
+    }
+
     public function testOnlyTheHeadOfTheDepartmentOfTheElementDecidesTheStep(): void
     {
         // Delivered by the quality manager (who manages the folder): nothing is approved on their behalf.

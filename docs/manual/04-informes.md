@@ -10,9 +10,10 @@ los datos. La portada de la sección resume qué contiene cada uno antes de desc
 
 ![Portada de Informes: una tarjeta por informe con su descripción, un resumen (por ejemplo «8 actividades» o «48 perfiles y subperfiles») y, al pie, los botones PDF y Excel; algunas llevan además un enlace («Ver en pantalla», «Quién hace qué») dentro de la tarjeta](img/informes-indice.png)
 
-Todas las tarjetas terminan igual, con los botones **PDF** y **Excel**. Los informes que también se
-pueden ver en pantalla, o que llevan a otra pantalla donde corregir los datos, añaden un enlace
-dentro de la propia tarjeta (**Ver en pantalla**, **Quién hace qué**), debajo del resumen.
+Casi todas las tarjetas terminan igual, con los botones **PDF** y **Excel** (los que piden elegir algo
+antes los tienen en su pantalla). Los informes que también se pueden ver en pantalla, o que llevan a otra
+pantalla donde corregir los datos, añaden un enlace dentro de la propia tarjeta (**Ver en pantalla**,
+**Quién hace qué**), debajo del resumen.
 
 El texto gris al pie de cada tarjeta adelanta qué hay dentro: cuántos documentos entrarían en el
 listado maestro, cuántas revisiones hay pendientes o próximas (y cuántas ya vencidas: el texto se
@@ -24,6 +25,36 @@ desaparecen y la tarjeta dice «No hay nada que exportar por ahora».
 Las capturas de PDF de este capítulo son la primera página de cada informe, tal como se descarga:
 título, centro, fecha de generación y número de filas arriba; una tabla con una fila por elemento; y
 el pie con la fecha y la paginación.
+
+## Responsabilidades por perfil {#responsabilidades-por-perfil}
+
+Qué le toca a cada perfil durante el curso. Sirve para dar a cada persona, al empezar, la hoja de lo que tendrá que hacer. Dice qué hay
+que hacer y cuándo, no si está hecho.
+
+![Pantalla del informe con «Secretario/a» y «Tutor/a 1º ESO A» elegidos: por cada uno, quién lo tiene y sus responsabilidades por meses](img/informes-responsabilidades-perfil.png)
+
+1. En la tarjeta del informe, pulsa **Elegir perfiles**.
+2. Elige uno o varios. Con un perfil entero o un elemento intermedio («(todos)») salen todos sus subperfiles. **Todos los perfiles** los
+   incluye a todos.
+3. Marca **Indicar quién tiene cada perfil** si quieres los nombres.
+4. Pulsa **Ver** y, si te sirve, descárgalo en **PDF** (cada perfil empieza en una página) o en **Excel** (una fila por responsabilidad).
+
+De cada perfil aparecen:
+
+- **Mes a mes**, según cuándo vence: las actividades y entregas; la aprobación de entregas, con el plazo de la entrega; los documentos con
+  [próxima revisión](07-arbol-documental.md#renombrar-mover-y-eliminar-documentos) en sus carpetas; las acciones de mejora; los indicadores
+  que debe registrar, y los eventos del calendario.
+- **Durante todo el curso**: las carpetas de las que es responsable, donde sube documentos o que aprueba, y los documentos con
+  [acuse de lectura](07-arbol-documental.md#acuse-de-lectura). También lo que quedó pendiente de un curso anterior (una revisión o una
+  acción de mejora) y las acciones sin fecha.
+
+Lo que toca a todo el mundo va una sola vez, al final, en **Para todo el profesorado**. Ahí están también las entregas que hacen los
+[docentes asociados a cada elemento](08-actividades.md#docentes-asociados-a-cada-elemento).
+
+No incluye los cargos fijos (dirección, responsable de calidad y auditoría interna), ni lo asignado a una persona concreta en lugar de a un
+perfil.
+
+![Primera página del PDF: las responsabilidades de «Secretario/a», con su mes, plazo y lugar](img/informes-pdf-responsabilidades-perfil.png)
 
 ## Listado maestro de documentos
 

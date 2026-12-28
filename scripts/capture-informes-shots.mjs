@@ -52,6 +52,20 @@ await page.waitForLoadState('networkidle');
 await hideToolbar();
 await page.screenshot({ path: `${outDir}/informes-cumplimiento.png`, fullPage: true });
 
+// ── «Responsabilidades por perfil»: two profiles picked, with who has them ───
+await page.goto(`${reports}/responsabilidades-por-perfil`);
+await page.waitForLoadState('networkidle');
+await page.evaluate((names) => {
+    const select = document.querySelector('#duties-profiles');
+    select.tomselect.setValue([...select.options].filter((o) => names.includes(o.text)).map((o) => o.value));
+}, ['Secretario/a', 'Tutor/a 1º ESO A']);
+await page.check('[name=personas]');
+await page.click('main button[type="submit"]');
+await page.waitForLoadState('networkidle');
+await hideToolbar();
+await page.screenshot({ path: `${outDir}/informes-responsabilidades-perfil.png` });
+const duties = new URL(await page.locator('a[href*="responsabilidades-por-perfil.pdf"]').getAttribute('href'), baseUrl).href;
+
 // ── First page of some PDF reports ──────────────────────────────────────────
 const work = join(tmpdir(), `atica-informes-${process.pid}`);
 mkdirSync(work, { recursive: true });
@@ -62,8 +76,9 @@ for (const [slug, name] of [
     ['perfiles-asignados', 'perfiles-asignados'],
     ['no-conformidades', 'no-conformidades'],
     ['indicadores', 'indicadores'],
+    [duties, 'responsabilidades-perfil'],
 ]) {
-    const response = await page.context().request.get(`${reports}/${slug}.pdf`);
+    const response = await page.context().request.get(slug.startsWith('http') ? slug : `${reports}/${slug}.pdf`);
     if (!response.ok()) {
         throw new Error(`${slug}.pdf answered ${response.status()}`);
     }

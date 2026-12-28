@@ -1,0 +1,56 @@
+{% extends 'pdf/layout.html.twig' %}
+{% import 'reports/pdf/_macros.html.twig' as report %}
+
+{# sections: list<ProfileDutySection>, each on a page of its own; people: whether to say who has each profile #}
+{% macro duties(title, list) %}
+    <tr style="page-break-after: avoid"><td colspan="4" style="padding-top: 9px; font-size: 9pt; font-weight: bold; color: #2e3b27; background-color: #ffffff">{{ title }}</td></tr>
+    {% for duty in list %}
+        <tr>
+            <td>{{ ('profile_duties.kind.' ~ duty.kind)|trans({}, 'reports') }}</td>
+            <td>{{ duty.title }}{% if duty.detail %}<br><span class="cell-sub">{{ duty.detail }}</span>{% endif %}</td>
+            <td>{{ duty.when ?: '—' }}</td>
+            <td>{{ duty.place ?: '—' }}</td>
+        </tr>
+    {% endfor %}
+{% endmacro %}
+
+{% block content %}
+{% import _self as duty_list %}
+{% for section in sections %}
+    {% if not loop.first %}<pagebreak />{% endif %}
+    <div class="page-header">
+        <h1>{{ section.row ? section.row.displayName : 'profile_duties.everybody'|trans({}, 'reports') }}</h1>
+        {% if people and section.row %}
+            <div class="subtitle">
+                {%- if section.row.teachers is empty -%}
+                    {{ 'profile_duties.nobody'|trans({}, 'reports') }}
+                {%- else -%}
+                    {%- for teacher in section.row.teachers %}{{ teacher.name.lastName }}, {{ teacher.name.firstName }}{{ loop.last ? '' : '; ' }}{% endfor -%}
+                {%- endif -%}
+            </div>
+        {% endif %}
+        <div class="centre-info">{{ centre.name }}</div>
+        <div class="meta">{{ pdfTitle }} · {{ 'generated_on'|trans({'%date%': pdfGeneratedAt|date('d/m/Y H:i')}, 'reports') }}</div>
+    </div>
+    {% if section.empty %}
+        <p>{{ (section.row ? 'profile_duties.none' : 'profile_duties.none_everybody')|trans({}, 'reports') }}</p>
+    {% else %}
+        <table class="data-table fixed-columns">
+            <thead>
+                <tr>
+                    <th style="width: 13%">{{ 'profile_duties.col.kind'|trans({}, 'reports') }}</th>
+                    <th style="width: 45%">{{ 'profile_duties.col.what'|trans({}, 'reports') }}</th>
+                    <th style="width: 17%">{{ 'profile_duties.col.when'|trans({}, 'reports') }}</th>
+                    <th style="width: 25%">{{ 'profile_duties.col.place'|trans({}, 'reports') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for month, list in section.months %}
+                    {{ duty_list.duties(('month.' ~ (month|slice(5) * 1))|trans({}, 'calendar') ~ ' ' ~ month|slice(0, 4), list) }}
+                {% endfor %}
+                {% if section.allYear is not empty %}{{ duty_list.duties('profile_duties.all_year'|trans({}, 'reports'), section.allYear) }}{% endif %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endfor %}
+{% endblock %}

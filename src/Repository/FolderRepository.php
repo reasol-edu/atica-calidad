@@ -49,6 +49,33 @@ class FolderRepository extends ServiceEntityRepository
     }
 
     /**
+     * The folders of the centre in use (neither obsolete nor of a hidden activity), by section and position, with their activity and their profile lists loaded.
+     *
+     * @return list<Folder>
+     */
+    public function findInUseByCentreWithProfiles(EducationalCentre $centre): array
+    {
+        /** @var list<Folder> $folders */
+        $folders = $this->createQueryBuilder('f')
+            ->join('f.documentSection', 's')->addSelect('s')
+            ->leftJoin('f.activity', 'a')->addSelect('a')
+            ->where('s.educationalCentre = :centre')
+            ->andWhere('f.obsolete = false')
+            ->andWhere('a.id IS NULL OR a.hidden = false')
+            ->setParameter('centre', $centre->getId(), 'uuid')
+            ->orderBy('s.position')
+            ->addOrderBy('f.position')
+            ->getQuery()
+            ->getResult();
+
+        foreach (['visibilityProfiles', 'responsibleProfiles', 'uploadProfiles', 'reviewProfiles'] as $field) {
+            $this->preloadCollection(Folder::class, $folders, $field, ['specificProfile', 'listItem']);
+        }
+
+        return $folders;
+    }
+
+    /**
      * Every folder of the centre's tree, with the backing activity and responsible profiles already
      * loaded (the inverse OneToOne $activity would otherwise cost one query per folder), in
      * position order — grouped by section by the caller.

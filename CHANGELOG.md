@@ -20,6 +20,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
   propia lista de motivos, se sigue usando esa.
 - **Campos nuevos para el encabezado y el pie**: `{preparado_por}`, `{revisado_por}`, `{fecha_revisado}` y `{aprobado_por}`. Los encabezados
   que ya tenga cada centro no cambian.
+- **Informe «Responsabilidades por perfil»**: qué le toca a cada perfil durante el curso, mes a mes, en pantalla, PDF y Excel. Se eligen los
+  perfiles y, si se quiere, se indica quién tiene cada uno.
 - **Capítulo «El ciclo de vida de un documento»**: qué tipo de documento conviene en cada caso, y una comparación de cómo nace, quién lo aprueba y
   cómo se retira.
 - **Guías rápidas por perfil**: una página para docente, responsable de calidad, equipo directivo y auditoría interna, al principio del
@@ -35,6 +37,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Fixed
 
+- **Los informes largos en PDF ya no fallan** en centros con mucho contenido.
+- **En los Excel, un texto que empieza por «=» se queda como texto** y no como una fórmula.
 - **El editor de texto se lee en el tema oscuro**: el texto salía casi del mismo color que el fondo.
 - **Dos textos de ayuda usaban nombres antiguos**: la introducción de Mejora continua dice ahora «Inicio», no «panel principal», y la ayuda
   de los plazos de una actividad, «Mis actividades», no «Mis tareas».

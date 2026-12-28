@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\Activity;
+use App\Entity\ActivityProfile;
 use App\Entity\ActivitySubmissionScope;
 use App\Entity\Document;
 use App\Entity\DocumentRevision;
@@ -17,6 +18,7 @@ use App\Entity\FolderReviewProfile;
 use App\Entity\FolderUploadProfile;
 use App\Entity\FolderVisibilityProfile;
 use App\Entity\ListItem;
+use App\Entity\SchoolEventProfile;
 use App\Entity\SpecificProfile;
 use App\Entity\Teacher;
 use App\Model\ProfileAssignmentRow;
@@ -410,25 +412,57 @@ final class DocumentTreeAccessChecker implements ResetInterface
      */
     private function folderAcceptsUploadRow(Folder $folder, ProfileAssignmentRow $row): bool
     {
-        if ($folder->hasUploadProfile($row->profile, $row->listItem)) {
-            return true;
-        }
-        if ($row->listItem === null) {
-            return false;
-        }
+        return $this->coversRow($folder->getUploadProfiles(), $row);
+    }
 
-        $coveringIds = $this->listItems->findSelfAndAncestorIds($row->listItem);
-        foreach ($folder->getUploadProfiles() as $restriction) {
-            if ($restriction->getSpecificProfile() !== $row->profile) {
-                continue;
-            }
-            $restrictedItem = $restriction->getListItem();
-            if ($restrictedItem === null || \in_array($restrictedItem->getId()->toRfc4122(), $coveringIds, true)) {
+    /**
+     * Whether any of the profile/subprofile pairs of a restriction covers $row: the same profile, whole («(todos)») or through the
+     * subprofile itself or an element above it. The rule of holds(), asked of a row instead of a teacher — for what is about a
+     * profile whoever has it (ProfileDutyReportBuilder), even nobody.
+     *
+     * @param iterable<ActivityProfile|DocumentSectionProfile|FolderVisibilityProfile|FolderResponsibleProfile|FolderUploadProfile|FolderReviewProfile|SchoolEventProfile> $restrictions
+     */
+    public function coversRow(iterable $restrictions, ProfileAssignmentRow $row): bool
+    {
+        foreach ($restrictions as $restriction) {
+            if ($this->pairCoversRow($restriction->getSpecificProfile(), $restriction->getListItem(), $row)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /** coversRow() for one pair. */
+    public function pairCoversRow(SpecificProfile $profile, ?ListItem $listItem, ProfileAssignmentRow $row): bool
+    {
+        return $profile === $row->profile
+            && ($listItem === null || ($row->listItem !== null
+                && \in_array($listItem->getId()->toRfc4122(), $this->listItems->findSelfAndAncestorIds($row->listItem), true)));
+    }
+
+    /** Whether nothing on the way to $folder is restricted: neither the folder nor any section above it. */
+    public function isFolderOpenToEveryone(Folder $folder): bool
+    {
+        for ($section = $folder->getDocumentSection(); $section !== null; $section = $section->getParent()) {
+            if (!$section->getProfileRestrictions()->isEmpty()) {
+                return false;
+            }
+        }
+
+        return !$folder->isVisibilityRestricted();
+    }
+
+    /** canReachFolder() for whoever has only $row: every restricted level on the way lets it through. */
+    public function rowReachesFolder(ProfileAssignmentRow $row, Folder $folder): bool
+    {
+        for ($section = $folder->getDocumentSection(); $section !== null; $section = $section->getParent()) {
+            if (!$section->getProfileRestrictions()->isEmpty() && !$this->coversRow($section->getProfileRestrictions(), $row)) {
+                return false;
+            }
+        }
+
+        return !$folder->isVisibilityRestricted() || $this->coversRow($folder->getVisibilityProfiles(), $row);
     }
 
     /**

@@ -103,6 +103,29 @@ final class ActivitySubmissionSlotBuilder implements ResetInterface
     }
 
     /**
+     * What the activity asks of each profile and subprofile, whoever has it — even nobody: the slots of the shared scope, also for an
+     * individual one (whose buildSlots() are one per teacher). For what is said of the profiles and not of the people.
+     *
+     * @return ActivitySubmissionSlot[]
+     */
+    public function buildSlotsByRow(Activity $activity): array
+    {
+        $folder = $activity->getFolder();
+        if ($folder === null || $activity->getSubmissionScope() !== ActivitySubmissionScope::Individual) {
+            return $this->buildSlots($activity);
+        }
+
+        return $this->buildSlotsFor(
+            $activity->getListItem(),
+            ActivitySubmissionScope::ByProfile,
+            $this->access->getFolderUploadRows($folder),
+            $activity->isSubmissionNameFullPath(),
+            array_map(static fn (\App\Entity\ActivityDimension $d): ListItem => $d->getList(), $activity->getDimensions()),
+            $activity->isSplitByElement(),
+        );
+    }
+
+    /**
      * The slots for an activity described by plain values instead of a saved one — what the
      * activity form uses to say how many submissions the settings being edited would ask for.
      *

@@ -120,6 +120,15 @@ final class ActivityDeadlineChecker implements ResetInterface
         return $this->cycleNear($activity, $reference, $leaf)[2];
     }
 
+    /** @return array{\DateTimeImmutable, \DateTimeImmutable} first and last day of the academic year "now" falls in, by the centre's setting */
+    public function currentCourse(EducationalCentre $centre): array
+    {
+        $start = $this->academicYearStart($centre);
+        [$from] = self::cycleOf($start->month, $start->day, $start->month, $start->day, $start, $this->clock->now());
+
+        return [$from, $from->modify('+1 year -1 day')];
+    }
+
     /** Whether $activity's (or $leaf's own override) start and end day/month are the same pair — a single-date deadline rather than a real range. */
     public function isSingleDate(Activity $activity, ?ListItem $leaf = null): bool
     {

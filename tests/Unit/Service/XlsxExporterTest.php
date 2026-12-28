@@ -82,4 +82,16 @@ final class XlsxExporterTest extends TestCase
         self::assertSame(['Nombre'], $rows[0]);
     }
 
+    /** Somebody may name a document so: it is what they wrote, not something for the spreadsheet to work out. */
+    public function testATextThatLooksLikeAFormulaStaysAText(): void
+    {
+        $response = $this->exporter->createResponse('listado.xlsx', ['Nombre'], [['=1+1']]);
+        $zip      = new \ZipArchive();
+        $zip->open($response->getFile()->getPathname());
+        $sheet = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+
+        self::assertStringNotContainsString('<f>', $sheet);
+        self::assertSame([['Nombre'], ['=1+1']], $this->readRows($response->getFile()->getPathname()));
+    }
 }

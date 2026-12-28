@@ -32,7 +32,7 @@ class XlsxExporter
             $writer->addRow(Row::fromValues(array_values(array_map(
                 static fn (string|int|float|null $v): string => (string) ($v ?? ''),
                 $row,
-            ))));
+            )), detectFormulas: false)); // what people wrote is text, also when it starts with =
         }
 
         $writer->close();
