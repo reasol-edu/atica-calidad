@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # setup-update-timer.sh — Activa el despliegue continuo por sondeo periódico
-# (sin webhooks) en una instalación de ÁTICA Calidad en Ubuntu Server
+# en una instalación de ÁTICA Calidad en Ubuntu Server
 # (systemd + FrankenPHP + PostgreSQL, ver install-ubuntu.sh).
 #
 # Uso (en el servidor):
@@ -22,8 +22,8 @@
 # Es idempotente: puede volver a ejecutarse (p. ej. para refrescar
 # atica-calidad-update.sh a su última versión) sin duplicar nada.
 #
-# Es la opción de despliegue continuo que NO requiere abrir ningún puerto
-# adicional ni configurar un webhook en GitHub — ver la guía completa:
+# No requiere abrir ningún puerto adicional ni configurar nada en GitHub —
+# ver la guía completa:
 # https://github.com/reasol-edu/atica-calidad/blob/main/docs/manual/17-despliegue-continuo.md
 # =============================================================================
 set -euo pipefail

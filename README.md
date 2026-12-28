@@ -118,7 +118,7 @@ Capítulos:
 | Anexo: Glosario | Términos del manual y de la aplicación |
 | Anexo: Despliegue en Plesk | Instalación en un servidor gestionado con Plesk |
 | Anexo: Instalación manual en Ubuntu Server | Instalación paso a paso en Ubuntu Server 26.04, sin el script |
-| Anexo: Despliegue continuo en Ubuntu Server | Actualización automática con un timer de systemd o un webhook |
+| Anexo: Despliegue continuo en Ubuntu Server | Actualización automática con un temporizador del servidor |
 | Anexo: Exposición con Cloudflare Tunnel | Publicar el servidor sin abrir puertos |
 
 ---

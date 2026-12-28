@@ -173,7 +173,7 @@ a otro commit):
 curl -fsSL https://github.com/reasol-edu/atica-calidad/releases/latest/download/update-ubuntu.sh | sudo bash -s -- --force
 ```
 
-Para dejarlo **automatizado** (sondeo con un timer de systemd, o webhook desde GitHub), ver el anexo
+Para dejarlo **automatizado** (con un temporizador del propio servidor), ver el anexo
 [Despliegue continuo en Ubuntu Server](17-despliegue-continuo.md).
 
 ## Variables de entorno {#variables-de-entorno-opcionales}
