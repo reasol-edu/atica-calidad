@@ -355,6 +355,11 @@ html:root[data-theme-applied="dark"] .rich-sep { background: var(--dk-forest-lin
 html:root[data-theme-applied="dark"] .rich-linkbar { background: var(--dk-surface); border-bottom-color: var(--dk-forest-line); }
 html:root[data-theme-applied="dark"] .rich-url { border-color: var(--dk-forest-line); background: var(--color-gray-50); color: var(--color-gray-900); }
 html:root[data-theme-applied="dark"] .rich-content a { color: var(--dk-forest-ink); }
+html:root[data-theme-applied="dark"] .rich-content { --tw-prose-body: var(--color-gray-800); --tw-prose-headings: var(--color-gray-900); --tw-prose-bold: var(--color-gray-900); --tw-prose-links: var(--dk-forest-ink); --tw-prose-counters: var(--color-gray-600); --tw-prose-bullets: var(--color-gray-500); --tw-prose-quotes: var(--color-gray-700); --tw-prose-quote-borders: var(--color-gray-300); }
+/* The toolbar of a written document stays over the text on scrolling: its tint goes on a solid background. */
+html:root[data-theme-applied="dark"] .written-editor .rich-head { background: var(--dk-surface); }
+html:root[data-theme-applied="dark"] .written-content td, html:root[data-theme-applied="dark"] .written-content th { border-color: var(--color-gray-300); }
+html:root[data-theme-applied="dark"] .written-content th { background: var(--dk-forest-soft); }
 
 /* The formula and reference editor of the models (assets/utils/formula_editor.js; app.css `.fx-*`): white box and buttons, and the
    syntax colours of a light background (dark violet, blue, brown…), which here become their light counterparts. The pills carry a

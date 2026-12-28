@@ -7,6 +7,8 @@
 {% set can_review = this.canReviewFolder(folder) %}
 {% set can_edit_metadata = this.canEditRevisionMetadata %}
 {% set highlighted = highlightedDocumentId == did %}
+{# A document written in the application: 'unpublished', 'changed' or 'editable' for whoever may edit it, null for anybody else. #}
+{% set writing = this.getWritingState(document) %}
 {# Read acknowledgement: only in a folder that requires it, and only for the version in force. #}
 {% set needs_ack = active and folder.requiresReadAcknowledgement %}
 {% set must_read = needs_ack and this.mustReadDocument(document) %}
@@ -80,7 +82,12 @@
                             <span class="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700">{{ 'read_ack.to_read'|trans({}, 'document_content') }}</span>
                         {% endif %}
                     {% endif %}
-                    {% if pending %}
+                    {% if writing == 'changed' %}
+                        <span class="shrink-0 rounded-full bg-sky-50 px-1.5 py-0.5 text-[11px] text-sky-700" title="{{ 'status.changed_help'|trans({}, 'writing') }}">{{ 'status.changed'|trans({}, 'writing') }}</span>
+                    {% endif %}
+                    {% if writing == 'unpublished' %}
+                        <span class="shrink-0 rounded-full bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-700" title="{{ 'status.unpublished_help'|trans({}, 'writing') }}">{{ 'status.unpublished'|trans({}, 'writing') }}</span>
+                    {% elseif pending %}
                         <span class="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-700">{{ 'status.pending'|trans({}, 'document_content') }}</span>
                     {% elseif not active %}
                         <span class="shrink-0 rounded-full bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-500">{{ 'status.no_revision'|trans({}, 'document_content') }}</span>
@@ -114,7 +121,24 @@
             </button>
         {% endif %}
 
-        {% if can_manage or can_upload_revision %}
+        {# With the buttons of the read acknowledgement beside it there is no room for its text: the icon alone, or the name is cut short. #}
+        {% set crowded = read_status or (must_read and not my_ack) %}
+        {% if writing in ['unpublished', 'changed'] %}
+            <a href="{{ path('app_document_tree_write', {documentId: did}) }}" title="{{ 'edit.continue'|trans({}, 'writing') }}"
+               class="shrink-0 inline-flex items-center gap-1 rounded-md border border-forest-200 bg-white px-2 py-0.5 text-xs font-medium text-forest-700 hover:bg-forest-50">
+                {{ ux_icon('heroicons:pencil-square', {class: 'h-3.5 w-3.5'}) }}<span class="{{ crowded ? 'sr-only' : '' }}">{{ 'edit.continue'|trans({}, 'writing') }}</span>
+            </a>
+        {% elseif writing == 'editable' %}
+            <form method="post" action="{{ path('app_document_tree_write_edit', {documentId: did}) }}" class="shrink-0">
+                <input type="hidden" name="_token" value="{{ csrf_token('write_edit_' ~ did) }}">
+                <button type="submit" title="{{ 'edit.start_help'|trans({}, 'writing') }}"
+                        class="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-50">
+                    {{ ux_icon('heroicons:pencil-square', {class: 'h-3.5 w-3.5'}) }}<span class="{{ crowded ? 'sr-only' : '' }}">{{ 'edit.start'|trans({}, 'writing') }}</span>
+                </button>
+            </form>
+        {% endif %}
+
+        {% if (can_manage or can_upload_revision) and writing != 'unpublished' %}
             <button type="button" data-action="live#action" data-live-action-param="toggleRevisionPanel" data-live-id-param="{{ did }}"
                     class="shrink-0 transition-colors {{ revisionPanelDocumentId == did ? 'text-forest-600' : 'text-gray-300 hover:text-forest-600' }}"
                     aria-label="{{ 'revision.manage'|trans({}, 'document_content') }}"
@@ -354,7 +378,9 @@
             {% endfor %}
             {% endif %}
 
-            {% if can_upload_revision %}
+            {% if can_upload_revision and this.isBeingWritten(document) %}
+                <p class="text-xs text-gray-500">{{ 'revision.error.being_written'|trans({}, 'document_content') }}</p>
+            {% elseif can_upload_revision %}
                 <form action="{{ path('app_folder_document_new_revision', {folderId: fid, documentId: did}) }}" method="post" enctype="multipart/form-data"
                       data-controller="file-drop" data-file-drop-single-value="true"
                       data-file-drop-max-size-value="{{ upload_limits().maxFileBytes }}"

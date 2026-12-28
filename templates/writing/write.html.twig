@@ -1,0 +1,98 @@
+{% extends 'layouts/app.html.twig' %}
+
+{% block title %}{{ document.name }} · {{ app_name }}{% endblock %}
+
+{# Where a document is written. The `document-writer` controller draws the editor over the textarea and saves the draft as it changes. #}
+{% block content %}
+{% set did = document.id.toRfc4122 %}
+{% set field = 'mt-1 w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-forest-500 focus:outline-none focus:ring-3 focus:ring-forest-500/20' %}
+{% set labels = {
+    saved: 'write.saved'|trans({}, 'writing'), saving: 'write.saving'|trans({}, 'writing'), unsaved: 'write.unsaved'|trans({}, 'writing'),
+    not_saved: 'write.not_saved'|trans({}, 'writing'), offline: 'write.offline'|trans({}, 'writing'),
+    image_too_large: 'tools.image_too_large'|trans({'%max%': upload_limits().formatSize(maxImage)}, 'writing'),
+} %}
+<div class="mx-auto max-w-4xl px-4 py-8 sm:px-6" data-controller="document-writer"
+     data-document-writer-labels-value="{{ include('writing/_labels.html.twig', {labels: labels}, with_context: false) }}"
+     data-document-writer-save-url-value="{{ path('app_document_tree_write_save', {documentId: did}) }}"
+     data-document-writer-upload-url-value="{{ path('app_document_tree_write_image_add', {documentId: did}) }}"
+     data-document-writer-image-url-value="{{ path('app_document_tree_write_image', {documentId: did, imageId: '__ID__'}) }}"
+     data-document-writer-token-value="{{ csrf_token('write_' ~ did) }}"
+     data-document-writer-version-value="{{ draft.version }}"
+     data-document-writer-max-image-value="{{ maxImage }}"
+     data-document-writer-placeholder-value="{{ 'write.placeholder'|trans({}, 'writing') }}">
+
+    {% include 'writing/_breadcrumb.html.twig' %}
+    <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+            <h1 class="break-words text-2xl font-bold text-gray-900">{{ document.name }}</h1>
+            <p class="mt-1 text-sm text-gray-500">
+                {{ unpublished ? 'write.unpublished_note'|trans({}, 'writing') : 'write.changed_note'|trans({'%version%': nextVersion}, 'writing') }}
+                · <span role="status" aria-live="polite" data-document-writer-target="status">{{ 'write.saved'|trans({}, 'writing') }}</span>
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ path('app_document_tree_write_preview', {documentId: did}) }}" target="_blank" rel="noopener" data-action="document-writer#preview"
+               class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                {{ ux_icon('heroicons:eye', {class: 'h-4 w-4'}) }}{{ 'write.preview'|trans({}, 'writing') }}
+            </a>
+            <a href="#publicar" class="inline-flex items-center gap-1.5 rounded-xl bg-forest-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-forest-700">{{ 'write.go_publish'|trans({}, 'writing') }}</a>
+        </div>
+    </div>
+
+    <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-[1fr_12rem]">
+        {% if unpublished %}
+            <div>
+                <label for="write-name" class="block text-sm font-medium text-gray-700">{{ 'write.name'|trans({}, 'writing') }}</label>
+                <input id="write-name" value="{{ document.name }}" maxlength="255" data-document-writer-target="name" data-action="document-writer#changed" class="{{ field }}">
+            </div>
+        {% endif %}
+        <div class="{{ unpublished ? '' : 'sm:w-48' }}">
+            <label for="write-code" class="block text-sm font-medium text-gray-700">{{ 'write.code'|trans({}, 'writing') }}</label>
+            <input id="write-code" value="{{ draft.code }}" maxlength="40" data-document-writer-target="code" data-action="document-writer#changed" class="{{ field }}">
+        </div>
+    </div>
+
+    <div class="mt-4" data-document-writer-target="editor"></div>
+    <textarea hidden data-document-writer-target="input" aria-hidden="true" tabindex="-1">{{ draft.content }}</textarea>
+    <p class="mt-1.5 text-xs text-gray-500">{{ 'write.numbering_help'|trans({}, 'writing') }}</p>
+
+    <section id="publicar" class="mt-8 scroll-mt-20 rounded-2xl border border-gray-200 bg-white p-5 shadow-xs sm:p-6">
+        <h2 class="text-base font-semibold text-gray-900">{{ 'publish.title'|trans({}, 'writing') }}</h2>
+        <p class="mt-1 text-sm {{ offered ? 'text-gray-500' : 'text-amber-800' }}">
+            {{ (offered ? (folder.requiresReview ? 'publish.review_help' : 'publish.direct_help') : 'publish.folder_help')|trans({}, 'writing') }}
+        </p>
+        {% if offered %}
+            <form id="publish-form" method="post" action="{{ path('app_document_tree_write_publish', {documentId: did}) }}" data-action="submit->document-writer#publish"
+                  class="mt-4 grid grid-cols-1 gap-4 {{ canNumber ? 'sm:grid-cols-[1fr_7rem]' : '' }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('write_publish_' ~ did) }}">
+                <input type="hidden" name="draftVersion" value="{{ draft.version }}" data-document-writer-target="draftVersion">
+                <div>
+                    <label for="publish-description" class="block text-sm font-medium text-gray-700">{{ 'publish.description'|trans({}, 'writing') }}</label>
+                    <input id="publish-description" name="description" maxlength="2000" class="{{ field }}">
+                </div>
+                {% if canNumber %}
+                    <div>
+                        <label for="publish-version" class="block text-sm font-medium text-gray-700">{{ 'publish.version'|trans({}, 'writing') }}</label>
+                        <input id="publish-version" type="number" name="version" min="{{ minVersion }}" value="{{ nextVersion }}" class="{{ field }}">
+                    </div>
+                {% endif %}
+            </form>
+        {% endif %}
+        <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <form method="post" action="{{ path('app_document_tree_write_discard', {documentId: did}) }}" class="js-confirm-form" data-action="submit->document-writer#discard"
+                  data-confirm="{{ (unpublished ? 'discard.confirm_unpublished' : 'discard.confirm_changes')|trans({}, 'writing')|e('html_attr') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('write_discard_' ~ did) }}">
+                <button type="submit" class="js-confirm-trigger w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:w-auto">{{ 'discard.button'|trans({}, 'writing') }}</button>
+            </form>
+            {% if offered %}
+                <button type="submit" form="publish-form" class="w-full rounded-xl bg-forest-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-forest-700 sm:w-auto">
+                    {{ (folder.requiresReview ? 'publish.send' : 'publish.publish')|trans({}, 'writing') }}
+                </button>
+            {% endif %}
+        </div>
+    </section>
+
+    {# Always in sight, however long the document is: what is written after it is not being saved. #}
+    <p hidden role="alert" data-document-writer-target="problem" class="sticky bottom-4 z-20 mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 shadow-lg"></p>
+</div>
+{% endblock %}

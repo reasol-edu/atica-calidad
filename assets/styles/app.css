@@ -734,6 +734,36 @@ input[type="search"]::-ms-clear { display: none; }
     color: var(--color-gray-500); /* a placeholder is text: forest-400 was 2.6:1 on white (WCAG AA asks 4.5:1) */
 }
 
+/* The documents written in the application (assets/utils/document_editor.js): the same editor with tables, images and numbered titles.
+   The counters follow App\Service\Writing\WrittenContent::number(), which numbers the PDF. */
+.written-editor .rich-head { position: sticky; top: 3.5rem; z-index: 10; }
+.written-bar { flex-wrap: wrap; }
+/* On a phone, one row that scrolls sideways: wrapped, it would cover half the screen. */
+@media (max-width: 639px) {
+    .written-bar { flex-wrap: nowrap; overflow-x: auto; }
+    .written-bar .rich-btn { flex: 0 0 auto; }
+    .written-bar .rich-url:not(.written-width) { min-width: 10rem; }
+}
+.written-bar .rich-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.written-width { flex: 0 0 auto; background: transparent; }
+.written-content { min-height: 24rem; padding: 1.25rem 1rem; font-size: 0.9375rem; counter-reset: written-1 written-2; }
+@media (min-width: 640px) { .written-content { padding: 2rem 2.5rem; } }
+.written-content h2 { counter-increment: written-1; counter-set: written-2 0; margin: 1.5rem 0 0.5rem; font-size: 1.125rem; font-weight: 700; }
+.written-content h3 { counter-increment: written-2; margin: 1rem 0 0.375rem; font-size: 1rem; font-weight: 600; }
+.written-content > :first-child { margin-top: 0; }
+.written-content h2::before { content: counter(written-1) '. '; }
+.written-content h3::before { content: counter(written-1) '.' counter(written-2) ' '; }
+.written-content .tableWrapper { overflow-x: auto; margin: 0.75rem 0; }
+.written-content table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0; }
+.written-content td, .written-content th { position: relative; min-width: 5rem; border: 1px solid var(--color-gray-400); padding: 0.375rem 0.5rem; vertical-align: top; text-align: left; }
+.written-content th { background: var(--color-forest-50); font-weight: 600; }
+.written-content td > :last-child, .written-content th > :last-child { margin-bottom: 0; }
+.written-content .selectedCell::after { content: ''; position: absolute; inset: 0; background: rgba(70, 96, 61, 0.18); pointer-events: none; }
+.written-content .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: #46603d; pointer-events: none; }
+.written-image { margin: 0.75rem 0; }
+.written-image img { display: block; max-width: 100%; height: auto; margin: 0; }
+.written-image.ProseMirror-selectednode img { outline: 3px solid var(--color-forest-500); outline-offset: 2px; }
+
 /* ── The formula and reference editor of the models (assets/utils/formula_editor.js) ────────────────────────────────────────────
    Plain CSS (not utilities): its elements are drawn by a script. Pills by kind of datum, parentheses by depth, mistakes underlined. */
 .fx-editor {

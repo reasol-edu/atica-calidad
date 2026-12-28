@@ -105,7 +105,14 @@
         </div>
     {% elseif can_upload %}
         {% set upload_profile_rows = this.getAllowedUploadProfileRows(folder) %}
-        <div class="px-4 py-3 bg-gray-50/40">
+        <div class="space-y-3 bg-gray-50/40 px-4 py-3">
+            {% if this.canWriteInFolder(folder) %}
+                <a href="{{ path('app_document_tree_write_new', {folderId: fid}) }}"
+                   class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-forest-200 bg-white px-3 py-2 text-sm font-medium text-forest-700 transition-colors hover:bg-forest-50 sm:w-auto">
+                    {{ ux_icon('heroicons:pencil-square', {class: 'h-4 w-4'}) }}
+                    {{ 'new.button'|trans({}, 'writing') }}
+                </a>
+            {% endif %}
             <form action="{{ path('app_folder_upload', {folderId: fid}) }}" method="post" enctype="multipart/form-data"
                   data-controller="file-drop" data-file-drop-single-value="false"
                   data-file-drop-max-size-value="{{ upload_limits().maxFileBytes }}"

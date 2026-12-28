@@ -1,0 +1,6 @@
+{# The texts of the editor's own buttons for the `document-writer` controller, as an attribute's value. labels: extra ones (optional). #}
+{% set tools = {} %}
+{% for key in ['table', 'table_tools', 'row_above', 'row_below', 'column_left', 'column_right', 'row_delete', 'column_delete', 'header_row', 'merge', 'split', 'table_delete', 'image', 'image_tools', 'image_alt', 'image_width', 'image_delete', 'image_failed'] %}
+    {% set tools = tools|merge({(key): ('tools.' ~ key)|trans({}, 'writing')}) %}
+{% endfor %}
+{{ tools|merge(labels|default({}))|json_encode|e('html_attr') }}

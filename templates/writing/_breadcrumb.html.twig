@@ -1,0 +1,8 @@
+{# The way back to a folder of the tree. folder: Folder; document: the one to highlight on arriving (optional). #}
+<nav class="mb-1 flex flex-wrap items-center gap-2 text-sm text-gray-500">
+    <a href="{{ path('app_document_tree') }}" class="hover:text-forest-600 transition-colors">{{ 'document_tree'|trans({}, 'navigation') }}</a>
+    {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4'}) }}
+    <a href="{{ path('app_document_tree', {section: folder.documentSection.id.toRfc4122, folder: folder.id.toRfc4122}|merge(document|default(null) ? {highlight: document.id.toRfc4122} : {})) }}"
+       class="min-w-0 break-words hover:text-forest-600 transition-colors">{{ folder.name }}</a>
+    {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4'}) }}
+</nav>

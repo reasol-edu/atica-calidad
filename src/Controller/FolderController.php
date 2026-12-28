@@ -11,6 +11,7 @@ use App\Entity\DocumentRevision;
 use App\Entity\EducationalCentre;
 use App\Entity\Folder;
 use App\Entity\Teacher;
+use App\Repository\DocumentDraftRepository;
 use App\Repository\DocumentRepository;
 use App\Repository\DocumentRevisionRepository;
 use App\Repository\FolderRepository;
@@ -63,6 +64,7 @@ class FolderController extends AbstractController
         private readonly ActivitySubmissionFilenameBuilder $submissionFilename,
         private readonly UploadLimits $uploadLimits,
         private readonly DocumentVersioning $versioning,
+        private readonly DocumentDraftRepository $drafts,
     ) {}
 
     /**
@@ -188,6 +190,13 @@ class FolderController extends AbstractController
 
         if (!$this->isCsrfTokenValid('folder_document_revision_' . $documentId, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException();
+        }
+
+        // Somebody is writing the next version in the application: a file in the middle would leave that draft starting from an old one.
+        if ($this->drafts->findByDocument($document) !== null) {
+            $this->addFlash('error', $this->t('revision.error.being_written'));
+
+            return $this->redirectToFolder($folder, $request);
         }
 
         $file    = $request->files->get('file');

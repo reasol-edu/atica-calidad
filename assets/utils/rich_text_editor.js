@@ -28,9 +28,11 @@ const ICONS = {
     'bars-4': ['1.5', 'M3.75 5.25h16.5m-16.5 4.5h16.5m-16.5 4.5h16.5m-16.5 4.5h16.5'],
     link: ['1.5', 'M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244'],
     'x-mark': ['1.5', 'M6 18L18 6M6 6l12 12'],
+    'table-cells': ['1.5', 'M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 0 1-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0 1 12 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5c-.621 0-1.125.504-1.125 1.125m8.625-1.125c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125M12 10.875v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 10.875c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125M13.125 12h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125M20.625 12c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5M12 14.625v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 14.625c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125m0 1.5v-1.5m0 0c0-.621.504-1.125 1.125-1.125m0 0h7.5'],
+    photo: ['1.5', 'm2.25 15.75l5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5m10.5-11.25h.008v.008h-.008zm.375 0a.375.375 0 1 1-.75 0a.375.375 0 0 1 .75 0'],
 };
 
-const icon = (name) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="rich-icon" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${ICONS[name][0]}" d="${ICONS[name][1]}"/></svg>`;
+export const icon = (name) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="rich-icon" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${ICONS[name][0]}" d="${ICONS[name][1]}"/></svg>`;
 
 const LABELS = {
     heading2: 'Título (nivel 1)', heading3: 'Título (nivel 2)', bold: 'Negrita', italic: 'Cursiva', underline: 'Subrayado', quote: 'Cita', bullets: 'Lista con viñetas',
@@ -95,13 +97,15 @@ export function linkHref(value) {
  *
  * @param {HTMLElement} el
  * @param {{html?: string, placeholder?: string, labels?: object, onChange?: (html: string) => void, onBlur?: () => void,
- *          extensions?: Array, htmlIn?: (html: string) => string, htmlOut?: (html: string) => string}} options
+ *          extensions?: Array, htmlIn?: (html: string) => string, htmlOut?: (html: string) => string, contentClass?: string,
+ *          tools?: (api: {add: Function, separator: Function, chain: Function, editor: Editor, head: HTMLElement}) => void}} options
  *   `onChange` gets the HTML ('' when nothing is written) on every change the person makes; `onBlur` fires when the focus leaves it.
  *   `extensions` adds Tiptap extensions, and `htmlIn` / `htmlOut` translate what is stored to what they read and back (the model
- *   editor's references, see rich_text_refs.js): what is stored stays the sanitizer's HTML.
+ *   editor's references, see rich_text_refs.js): what is stored stays the sanitizer's HTML. `tools` adds buttons at the end of the toolbar
+ *   and rows under it (tables and images, see document_editor.js); `contentClass` is added to the writing area.
  * @returns {{editor: Editor, focus: () => void, insertText: (text: string) => void, html: () => string, destroy: () => void}}
  */
-export function mountRichText(el, { html = '', placeholder = '', labels = {}, onChange = () => {}, onBlur = () => {}, extensions = [], htmlIn = (x) => x, htmlOut = (x) => x } = {}) {
+export function mountRichText(el, { html = '', placeholder = '', labels = {}, onChange = () => {}, onBlur = () => {}, extensions = [], htmlIn = (x) => x, htmlOut = (x) => x, tools = null, contentClass = '' } = {}) {
     const L = { ...LABELS, ...pageLabels(), ...labels };
     el.classList.add('rich-box');
     const toolbar = document.createElement('div');
@@ -111,7 +115,11 @@ export function mountRichText(el, { html = '', placeholder = '', labels = {}, on
     linkBar.className = 'rich-linkbar';
     linkBar.hidden = true;
     const area = document.createElement('div');
-    el.append(toolbar, linkBar, area);
+    // The toolbar and the rows under it, together: a long document keeps them in sight (`.rich-head` in a `.written-editor`).
+    const head = document.createElement('div');
+    head.className = 'rich-head';
+    head.append(toolbar, linkBar);
+    el.append(head, area);
 
     const editor = new Editor({
         element: area,
@@ -126,7 +134,7 @@ export function mountRichText(el, { html = '', placeholder = '', labels = {}, on
             ...extensions,
         ],
         content: htmlIn(legacyHtml(html) || ''),
-        editorProps: { attributes: { class: 'rich-content prose prose-sm max-w-none focus:outline-none', 'aria-label': L.editor, role: 'textbox', 'aria-multiline': 'true' } },
+        editorProps: { attributes: { class: `rich-content prose prose-sm max-w-none focus:outline-none ${contentClass}`.trim(), 'aria-label': L.editor, role: 'textbox', 'aria-multiline': 'true' } },
         onUpdate: ({ editor: e }) => onChange(e.isEmpty ? '' : htmlOut(e.getHTML())),
         onBlur: ({ event }) => {
             // Going to the toolbar or the link field is still being inside the editor.
@@ -231,6 +239,7 @@ export function mountRichText(el, { html = '', placeholder = '', labels = {}, on
     }, () => editor.isActive('link'));
     separator();
     add(icon('x-mark'), L.clear, () => chain().unsetAllMarks().clearNodes().unsetTextAlign().run(), () => false);
+    tools?.({ add, separator, chain, editor, head });
 
     const refresh = () => buttons.forEach(({ b, active }) => {
         const on = active();

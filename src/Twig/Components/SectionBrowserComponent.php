@@ -10,11 +10,13 @@ use App\Entity\EducationalCentre;
 use App\Entity\Folder;
 use App\Entity\Teacher;
 use App\Model\ProfileAssignmentRow;
+use App\Repository\DocumentDraftRepository;
 use App\Repository\DocumentRepository;
 use App\Repository\DocumentRevisionRepository;
 use App\Repository\DocumentSectionRepository;
 use App\Repository\FolderRepository;
 use App\Repository\TeacherRepository;
+use App\Repository\WrittenRevisionRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use App\Security\Voter\FolderVoter;
 use App\Service\ActivityFolderCycleFilter;
@@ -26,12 +28,14 @@ use App\Service\FolderProfileSynchronizer;
 use App\Service\ProfileAssignmentRowBuilder;
 use App\Service\ReadAcknowledgementService;
 use App\Service\TrashService;
+use App\Service\Writing\WrittenDocumentAccess;
 use App\Twig\Components\Concerns\SectionDocuments;
 use App\Twig\Components\Concerns\SectionFolders;
 use App\Twig\Components\Concerns\SectionNavigation;
 use App\Twig\Components\Concerns\SectionReadAcknowledgement;
 use App\Twig\Components\Concerns\SectionRevisions;
 use App\Twig\Components\Concerns\SectionSearch;
+use App\Twig\Components\Concerns\SectionWriting;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -65,6 +69,7 @@ class SectionBrowserComponent extends AbstractController
     use SectionReadAcknowledgement;
     use SectionDocuments;
     use SectionRevisions;
+    use SectionWriting;
     use SectionSearch;
 
 
@@ -92,6 +97,9 @@ class SectionBrowserComponent extends AbstractController
         private readonly ReadAcknowledgementService $readAcknowledgements,
         private readonly AttachmentDownloadResponder $downloadResponder,
         private readonly DocumentVersioning $versioning,
+        private readonly DocumentDraftRepository $drafts,
+        private readonly WrittenRevisionRepository $writtenRevisions,
+        private readonly WrittenDocumentAccess $writing,
     ) {}
 
     /** The lowest revision number the centre allows (0 or 1): the starting version offered on an upload and the floor of every number typed. */

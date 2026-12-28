@@ -107,7 +107,7 @@ final class EmptyScreensTest extends ControllerTestCase
     public static function insideContainers(): iterable
     {
         yield 'docente' => ['teacher', 'Cuando el centro programe alguna, la verás aquí.', 'Cuando alguien suba uno, lo verás aquí.'];
-        yield 'calidad' => ['quality', 'Añade la primera con «Nueva actividad»', 'Sube el primero aquí debajo.'];
+        yield 'calidad' => ['quality', 'Añade la primera con «Nueva actividad»', 'Añade el primero aquí debajo.'];
     }
 
     #[DataProvider('insideContainers')]

@@ -61,7 +61,7 @@ trait SectionDocuments
     {
         $fid       = $folder->getId()->toRfc4122();
         $selection = in_array($fid, $this->expandedFolderIds, true) ? ($this->folderCycles[$fid] ?? '') : '';
-        $all       = $this->cycleFilter->filter($folder, $this->documents->findByFolder($folder), $selection);
+        $all       = $this->withoutOthersDrafts($this->cycleFilter->filter($folder, $this->documents->findByFolder($folder), $selection));
         if ($all === []) {
             return [];
         }
@@ -170,7 +170,7 @@ trait SectionDocuments
 
         return array_values(array_filter(
             $this->folders->findBySection($document->getFolder()->getDocumentSection()),
-            fn (Folder $f): bool => $f !== $document->getFolder() && $this->access->canManageFolder($teacher, $f)
+            fn (Folder $f): bool => $f !== $document->getFolder() && $this->access->canManageFolder($teacher, $f) && $this->canHoldDraftOf($document, $f)
         ));
     }
 
@@ -278,6 +278,9 @@ trait SectionDocuments
         $destination = $this->requireFolder($destinationFolderId);
         $this->denyAccessUnlessGranted(FolderVoter::MANAGE, $folder);
         $this->denyAccessUnlessGranted(FolderVoter::MANAGE, $destination);
+        if (!$this->canHoldDraftOf($document, $destination)) {
+            throw $this->createAccessDeniedException();
+        }
 
         $document->setFolder($destination);
         $document->setPosition($this->documents->nextPosition($destination));
