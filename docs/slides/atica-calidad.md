@@ -143,7 +143,7 @@ El informe del departamento lee la revisión de cada módulo, y dice cuáles fal
 
 ## 5. Queda guardado en su sitio
 
-Cada documento, con sus versiones, quién lo subió y si está aprobado.
+Cada documento, subido o escrito aquí mismo, con sus versiones y su aprobación.
 
 ![](img/documentos.png)
 

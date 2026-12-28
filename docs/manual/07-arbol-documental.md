@@ -187,14 +187,20 @@ Un documento que no necesita un fichero —la definición de un proceso, unas no
 aquí. En las carpetas donde puedes subir documentos aparece el botón **Redactar documento**, encima de la zona de subida. No aparece en
 la carpeta de una actividad ni en las que no aceptan ficheros PDF.
 
+![Carpeta «Definiciones de proceso»: un documento en vigor con el botón «Editar», otro con la etiqueta «Por revisar», un borrador con «Seguir escribiendo» y, debajo, el botón «Redactar documento»](img/redactar-carpeta.png)
+
 1. Escribe el **nombre** y, si tu centro codifica los documentos, el **código**.
 2. En **Empezar con**, elige *En blanco* o uno de los [guiones](#guiones) del centro.
 3. Pulsa **Empezar a escribir**.
+
+![Ventana «Redactar un documento»: nombre, código y «Empezar con», con «En blanco» y los guiones «Definición de proceso», elegido, e «Instrucción de trabajo»](img/redactar-nuevo.png)
 
 La barra del editor da títulos de dos niveles, listas, citas, enlaces, alineación, **tablas** e **imágenes** (PNG o JPEG). Los títulos se
 numeran solos (1., 1.1…): no escribas tú el número. Dentro de una tabla aparecen los botones para añadir o quitar filas y columnas y para
 combinar celdas. Al pulsar una imagen se puede cambiar su ancho y escribir una descripción para quien no puede verla. También se puede
 pegar texto desde Word o LibreOffice: se conservan los títulos, las listas y las tablas.
+
+![Editor con el guion «Definición de proceso»: los apartados numerados con su frase de orientación y, con el cursor en la tabla de «Desarrollo», los botones para añadir o quitar filas y columnas](img/redactar-editor.png)
 
 Lo que escribes **se guarda solo**. Si otra persona guarda a la vez, un aviso te lo dice en lugar de pisar sus cambios. **Vista previa en
 PDF** enseña cómo quedará, con la marca «BORRADOR».
@@ -210,6 +216,10 @@ Al terminar, en **Cuando esté terminado**:
   [encabezado y el pie](12-modelos-de-documento.md#encabezado-y-pie) del centro. Cuando se aprueba, el PDF se genera de nuevo
   con la fecha y el nombre de quien lo aprueba, si el encabezado o el pie los incluyen.
 
+![Recuadro «Cuando esté terminado»: qué cambia en esta versión, quién lo revisa antes, con Ana Ruiz Molina elegida, y los botones «Descartar» y «Enviar a revisión»](img/redactar-terminar.png)
+
+![El PDF de un documento aprobado: el encabezado del centro con el código y la revisión, los apartados numerados, la tabla del desarrollo y un pie con quién lo preparó, lo revisó y lo aprobó](img/redactar-pdf.png)
+
 #### Preparar la versión siguiente {#preparar-la-version-siguiente}
 
 Un documento redactado aquí tiene el botón **Editar**, que parte del texto de la versión en vigor. Mientras se escribe, los demás siguen
@@ -218,6 +228,8 @@ viendo esa versión y en la fila aparece **«Cambios sin publicar»**. Descartar
 Si la última versión se rechazó, o la devolvió quien la revisaba, **Editar** parte del texto de **esa** versión, para corregirla sin perder
 el trabajo. La pantalla dice de qué versión partes, quién la devolvió y el motivo. Si prefieres dejarla de lado, pulsa **Empezar desde la
 versión…, en vigor**: sustituye lo que haya en el borrador. La versión en vigor sigue publicada mientras tanto.
+
+![Edición tras una devolución: el aviso «Partes de la versión 2, que devolvió Ana Ruiz Molina», el motivo y el botón «Empezar desde la versión 1, en vigor»](img/redactar-devuelta.png)
 
 - Si hay una versión pendiente de visto bueno, hay que esperar a que se resuelva para volver a editar.
 - Mientras alguien escribe, o mientras una versión espera a la persona que la [revisa antes](#revisado-por), no se puede subir un fichero
@@ -229,6 +241,8 @@ versión…, en vigor**: sustituye lo que haya en el borrador. La versión en vi
 Al enviar una versión puedes elegir en **Quién lo revisa antes** a cualquier docente del curso activo que vea la carpeta, menos a ti. Esa persona
 recibe un aviso y encuentra el documento en su [cola de revisión](08-actividades.md#cola-de-revision), donde pulsa **Está bien** o
 **Devolver**, con un motivo.
+
+![Cola de revisión de la persona que revisa antes: el documento con los botones «Abrir», «Está bien» y «Devolver», y el recuadro para escribir el motivo de la devolución](img/redactar-revisado-por.png)
 
 - Hasta que responde, el documento lleva la etiqueta **«Por revisar»** y **nadie puede aprobarlo ni rechazarlo**.
 - Si lo confirma, pasa a quien da el visto bueno en la carpeta; si la carpeta no lo exige, entra en vigor.
@@ -247,6 +261,8 @@ Un **guion** es un texto de partida: los apartados que se repiten en un tipo de 
 Responsable de calidad, equipo directivo y administración los preparan en **Documentos → Gestionar guiones**: crear, editar, duplicar,
 ordenar, desactivar (deja de ofrecerse) y eliminar. **Cargar los de ejemplo** añade «Definición de proceso», que sirve para procesos y
 subprocesos. Los guiones no llevan imágenes.
+
+![Pantalla «Guiones»: la lista con «Definición de proceso» e «Instrucción de trabajo», los iconos para ordenar, duplicar, desactivar y eliminar, y «Cargar los de ejemplo»](img/redactar-guiones.png)
 
 !!! info "¿Guion o modelo de documento?"
     Un **guion** solo ayuda a empezar a escribir un documento, que después es libre. Un
