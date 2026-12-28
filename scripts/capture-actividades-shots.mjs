@@ -66,7 +66,7 @@ await page.click('text=Plan de Acción Tutorial (PAT)');
 await page.waitForSelector('text=Mis entregas');
 await hideToolbar();
 
-// ── 4a. The activity's bulk review box ("N entregas por revisar") ────────────
+// ── 4a. The activity's bulk review box («N entregas esperan tu decisión») ────────────
 const bulkReview = page.locator('form[action$="/revisar"]').first();
 await bulkReview.waitFor();
 await bulkReview.evaluate(el => el.scrollIntoView({ block: 'center' }));

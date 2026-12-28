@@ -79,7 +79,7 @@ await page.waitForLoadState('networkidle');
 await page.click('text=Sobre planes de acción tutorial');
 await page.click('text=Plan de Acción Tutorial (PAT)');
 await page.waitForSelector('text=Mis entregas');
-const pending = page.locator('[data-role="submission-row"]', { hasText: 'Pendiente de visto bueno' });
+const pending = page.locator('[data-role="submission-row"]', { hasText: 'Pendiente de aprobar' });
 if (await pending.count() === 0) {
     await page.click('text=Todas las entregas');
     await page.waitForTimeout(300);

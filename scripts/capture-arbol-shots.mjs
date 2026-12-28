@@ -73,6 +73,18 @@ await page.click('button[data-live-action-param="toggleFolderSettings"]');
 await page.waitForSelector('text=Perfiles responsables');
 await hideToolbar();
 await page.screenshot({ path: `${outDir}/arbol-carpeta-ajustes.png` });
+
+// ── 3b. The approval circuit of the folder with a review before the approval (never saved) ───
+await page.click('button[data-live-action-param="addPriorReview"]');
+const prior = page.locator('[data-testid="prior-review"]');
+await prior.locator('.ts-control').click();
+await page.keyboard.type('Orienta');
+await page.waitForTimeout(400);
+await page.keyboard.press('Enter');
+await page.keyboard.press('Escape');
+await page.locator('h1').first().click();
+await page.waitForTimeout(300);
+await page.locator('[data-testid="circuit"]').screenshot({ path: `${outDir}/arbol-circuito.png` });
 await page.click('button[data-live-action-param="toggleFolderSettings"]');
 await page.waitForTimeout(300);
 

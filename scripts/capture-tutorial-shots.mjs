@@ -139,7 +139,7 @@ await shot('editor-repetir', async () => {
 });
 await shot('editor-aprobacion', async () => {
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.locator('button', { hasText: 'Pasos de aprobación' }).first().click({ force: true });
+    await page.locator('button', { hasText: 'Circuito de aprobación' }).first().click({ force: true });
     await page.waitForTimeout(500);
     await page.screenshot({ path: png('editor-aprobacion') });
 });

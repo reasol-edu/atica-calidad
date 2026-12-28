@@ -73,7 +73,7 @@ page = await login('c.núñez', 'prueba');
 await open(page, `/actividades/${report}/formulario/${head}:${informatica}:::${first}`);
 await shot(page, 'informe-departamento', page.locator('table', { hasText: 'Aprobados' }).first(), 470);
 await open(page, '/revisiones');
-await shot(page, 'aprobar', card(page, 'Documentos rellenados que esperan tu aprobación'), 420);
+await shot(page, 'aprobar', page.locator('main ul, main ol').filter({ hasText: 'Confirmar revisión' }).first(), 420);
 
 // ── The quality manager: who is missing, the incidents and the indicators ──
 page = await login('calidad');
