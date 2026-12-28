@@ -8,14 +8,19 @@ use App\Entity\AcademicYear;
 use App\Entity\Audit;
 use App\Entity\AuditChecklistTemplate;
 use App\Entity\AuditStatus;
+use App\Entity\CentreSettingValue;
 use App\Entity\DocumentSection;
 use App\Entity\EducationalCentre;
 use App\Entity\Finding;
 use App\Entity\Folder;
 use App\Entity\PersonName;
+use App\Entity\SettingDefinition;
+use App\Entity\SettingType;
 use App\Entity\SpecificProfile;
 use App\Entity\Teacher;
+use App\Service\ActivityDeadlineChecker;
 use App\Tests\Integration\ControllerTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
@@ -249,6 +254,77 @@ final class AuditControllerEditingTest extends ControllerTestCase
         $this->client->followRedirect();
         self::assertStringContainsString('Copiada 1 auditoría de 2026-2027', (string) $this->client->getResponse()->getContent());
         self::assertCount(2, $this->em->getRepository(Audit::class)->findAll());
+    }
+
+    /**
+     * The programme offers the twelve months from the one the centre's year starts in.
+     *
+     * @param array{string, string} $ends first and last month offered
+     */
+    #[DataProvider('courseStarts')]
+    public function testTheMonthsStartWithTheYearOfTheCentre(?string $start, string $year, array $ends): void
+    {
+        $this->year->setName($year);
+        $this->em->flush();
+        $this->startOn($start);
+        $this->loginAs($this->manager, $this->centre);
+
+        $months = $this->client->request('GET', '/mejora/auditorias/nueva')->filter('#audit-month option')->extract(['value']);
+        self::assertCount(13, $months, 'twelve and the empty one');
+        self::assertSame($ends, [$months[1], $months[12]]);
+        self::assertSame($months, array_values(array_unique($months)));
+    }
+
+    /** @return iterable<string, array{?string, string, array{string, string}}> */
+    public static function courseStarts(): iterable
+    {
+        yield '15 September, by default'          => [null, '2026-2027', ['2026-09', '2027-08']];
+        yield '15 September'                      => ['09-15', '2026-2027', ['2026-09', '2027-08']];
+        yield '1 July'                            => ['07-01', '2026-2027', ['2026-07', '2027-06']];
+        yield '1 January'                         => ['01-01', '2027', ['2027-01', '2027-12']];
+        yield 'the last day of a month'           => ['08-31', '2026-2027', ['2026-08', '2027-07']];
+        yield 'no year in the name: today\'s'     => ['07-01', 'Curso actual', ['2026-07', '2027-06']];
+    }
+
+    /** An audit planned for a month that is no longer offered keeps it: seen in the programme and in the form, and saved with it. */
+    public function testAnAuditKeepsAMonthThatIsNoLongerOffered(): void
+    {
+        $id = $this->plan();
+        $this->startOn('01-01');
+        $audit = $this->audit($id);
+        $audit->setPlannedMonth(new \DateTimeImmutable('2027-02-01'));
+        $this->em->flush();
+
+        $crawler = $this->client->request('GET', '/mejora/auditorias');
+        self::assertCount(2, $crawler->filter('main a[href$="' . $id . '"]'), 'in its month and in the list');
+        $select = $this->client->request('GET', '/mejora/auditorias/' . $id . '/editar')->filter('#audit-month');
+        self::assertSame(['2027-02'], $select->filter('option[selected]')->extract(['value']));
+        self::assertSame(14, $select->filter('option')->count());
+        self::assertCount(13, $this->client->request('GET', '/mejora/auditorias/nueva')->filter('#audit-month option'), 'only for that audit');
+
+        $fields = ['title' => 'Otro título', 'scope' => [$this->section->getId()->toRfc4122()], 'lead' => $this->auditor->getId()->toRfc4122(), 'auditors' => []];
+        $this->client->request('GET', '/mejora/auditorias/' . $id . '/editar');
+        $this->client->request('POST', '/mejora/auditorias/' . $id . '/editar', ['_token' => $this->csrfToken('quality_audit_form'), 'plannedMonth' => '2027-02'] + $fields);
+        self::assertSame(302, $this->client->getResponse()->getStatusCode());
+        $saved = $this->audit($id);
+        self::assertSame(['Otro título', '2027-02'], [$saved->getTitle(), $saved->getPlannedMonth()->format('Y-m')]);
+
+        // Another one out of the list is still refused.
+        $this->client->request('GET', '/mejora/auditorias/' . $id . '/editar');
+        $this->client->request('POST', '/mejora/auditorias/' . $id . '/editar', ['_token' => $this->csrfToken('quality_audit_form'), 'plannedMonth' => '2027-03'] + $fields);
+        self::assertSame(422, $this->client->getResponse()->getStatusCode());
+    }
+
+    /** The day the year of the centre starts, as «MM-DD»; null leaves the default of the application. */
+    private function startOn(?string $start): void
+    {
+        if ($start === null) {
+            return;
+        }
+        $definition = (new SettingDefinition())->setKey(ActivityDeadlineChecker::START_DATE_SETTING)->setType(SettingType::DayMonth)->setDefaultValue('09-15')->setGlobalScope(true)->setCentreScope(true);
+        $centre     = $this->em->find(EducationalCentre::class, $this->centre->getId());
+        self::assertNotNull($centre);
+        $this->persist($definition, (new CentreSettingValue())->setDefinition($definition)->setCentre($centre)->setValue($start));
     }
 
     /** An audit with one point and a date, in preparation; returns its id (logged in as the auditor). */

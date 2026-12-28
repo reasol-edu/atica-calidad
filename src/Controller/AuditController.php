@@ -16,16 +16,15 @@ use App\Repository\AuditProgramRepository;
 use App\Repository\AuditRepository;
 use App\Repository\DocumentSectionRepository;
 use App\Security\Voter\QualityVoter;
+use App\Service\ActivityDeadlineChecker;
 use App\Service\AuditService;
 use App\Service\IndicatorBoardBuilder;
-use App\Service\MeasurementCalendarTemplates;
 use App\Service\PdfRenderer;
 use App\Service\ResponsibleChoices;
 use App\Service\SectionChoiceBuilder;
 use App\Service\TenantContext;
 use App\Service\UploadLimits;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -55,9 +54,9 @@ class AuditController extends AbstractController
         private readonly SectionChoiceBuilder $sectionChoices,
         private readonly PdfRenderer $pdf,
         private readonly TenantContext $tenantContext,
-        private readonly ClockInterface $clock,
         private readonly TranslatorInterface $translator,
         private readonly UploadLimits $uploadLimits,
+        private readonly ActivityDeadlineChecker $deadline,
     ) {}
 
     #[Route('', name: 'app_quality_audits')]
@@ -78,7 +77,7 @@ class AuditController extends AbstractController
             'centre'     => $centre,
             'year'       => $year,
             'program'    => $program,
-            'months'     => $year === null ? [] : $this->months($year),
+            'months'     => $year === null ? [] : $this->months($centre, $year, $program?->getAudits() ?? []),
             'conflicts'  => $conflicts,
             'writable'   => $writable,
             'canManage'  => $this->isGranted(QualityVoter::MANAGE, $centre),
@@ -386,7 +385,7 @@ class AuditController extends AbstractController
             $errors['scope'] = $this->t('audit.error.scope');
         }
 
-        $month = \in_array($values['plannedMonth'], array_keys($this->months($year)), true) ? \DateTimeImmutable::createFromFormat('!Y-m', $values['plannedMonth']) : false;
+        $month = \in_array($values['plannedMonth'], array_keys($this->months($centre, $year, $editing === null ? [] : [$editing])), true) ? \DateTimeImmutable::createFromFormat('!Y-m', $values['plannedMonth']) : false;
         if ($month === false) {
             $errors['plannedMonth'] = $this->t('audit.error.month');
         }
@@ -431,7 +430,7 @@ class AuditController extends AbstractController
             'values'   => $values,
             'errors'   => $errors,
             'sections' => $this->sectionChoices->choices($this->teacher(), $centre),
-            'months'   => $this->months($year),
+            'months'   => $this->months($centre, $year, $audit === null ? [] : [$audit]),
             'teachers' => $this->people->teachers($centre, $audit?->getLeadAuditor()),
         ], new Response(status: $errors === [] ? 200 : 422));
     }
@@ -509,18 +508,25 @@ class AuditController extends AbstractController
     }
 
     /**
-     * The months of $year's programme, September to July, as "2026-09" => "septiembre de 2026".
+     * The months of $year's programme, twelve from the one the centre's year starts in, as "2026-09" => "septiembre de 2026" — and, in
+     * their place, those of $audits that are not among them (planned when the setting was another), so none is lost from sight.
+     *
+     * @param iterable<Audit> $audits
      *
      * @return array<string, string>
      */
-    private function months(AcademicYear $year): array
+    private function months(EducationalCentre $centre, AcademicYear $year, iterable $audits = []): array
     {
-        $first  = MeasurementCalendarTemplates::firstYear($year, $this->clock->now());
+        $first = $this->deadline->courseOf($centre, $year)[0]->modify('first day of this month');
+        $dates = array_map(static fn (int $i): \DateTimeImmutable => $first->modify('+' . $i . ' months'), range(0, 11));
+        foreach ($audits as $audit) {
+            $dates[] = $audit->getPlannedMonth();
+        }
         $months = [];
-        for ($i = 0; $i < 11; ++$i) {
-            $date                            = (new \DateTimeImmutable())->setDate($first, 9, 1)->setTime(0, 0)->modify('+' . $i . ' months');
+        foreach ($dates as $date) {
             $months[$date->format('Y-m')] = $this->translator->trans('month.' . $date->format('n'), [], 'calendar') . ' ' . $date->format('Y');
         }
+        ksort($months);
 
         return $months;
     }
