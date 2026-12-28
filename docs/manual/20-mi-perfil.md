@@ -60,7 +60,7 @@ Lo normal es no tocar nada: recibes los recordatorios de lo que vence pronto y, 
 | --- | --- |
 | No recibir ningún correo | **Avisos por correo electrónico**: Desactivado |
 | Que me avisen con más o menos antelación | **Días de preaviso del recordatorio** (5 por defecto) |
-| Enterarme al momento de lo que tengo que revisar | **Aviso de documento pendiente de revisar**: Individual |
+| Enterarme al momento de lo que tengo que revisar o aprobar | **Aviso de documento pendiente de revisar o aprobar**: Individual |
 | Enterarme al momento de si aceptan o rechazan lo que entrego | **Aviso de documento aceptado** y **rechazado**: Individual |
 | No recibir los de Mejora continua | **Avisos de Mejora continua**: Desactivado |
 

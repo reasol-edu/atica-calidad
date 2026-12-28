@@ -7,7 +7,7 @@ pasos** reúne lo que tienes que hacer, con lo vencido primero.
 
 1. En **Tus próximos pasos**, pulsa **Subir** y elige el fichero, o abre la actividad y arrástralo a su hueco.
 2. Si has preparado varios, pulsa **Enviar entregas**. Hasta entonces no se sube nada.
-3. Si alguien tiene que dar el visto bueno, queda **En revisión**: ya no te toca a ti.
+3. Si alguien tiene que aprobarla, queda **Por aprobar**: ya no te toca a ti.
 
 Si la actividad pide **rellenar un documento** en la aplicación, ábrela y escribe: se guarda solo, y arriba ves
 qué falta para poder entregarlo. [Más sobre rellenar documentos](12-modelos-de-documento.md#rellenar-un-documento).

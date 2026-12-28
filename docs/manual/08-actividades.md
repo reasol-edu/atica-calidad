@@ -9,9 +9,9 @@ de sus perfiles de [Responsabilidades](06-responsabilidades.md), igual que en [D
 Una actividad puede llevar, o no, una **carpeta de «Documentos»** vinculada:
 
 - **Con carpeta** — la entrega consiste en subir un documento a esa carpeta. Los permisos de la
-  carpeta (perfiles de subida y de revisión, ver
+  carpeta (perfiles de subida y quién aprueba, ver
   [Permisos sobre una carpeta](07-arbol-documental.md#permisos-sobre-una-carpeta)) gobiernan
-  también quién entrega y quién revisa la actividad.
+  también quién entrega en la actividad y quién decide.
 - **Sin carpeta** — es un simple recordatorio con fecha límite, que se completa a mano con un
   botón (ver [Completar una actividad manual](#completar-una-actividad-manual)). Por defecto le
   corresponde a todo el profesorado del centro, pero puede restringirse a uno o varios
@@ -27,7 +27,7 @@ papel que edita «Documentos»— crean y editan las categorías y las actividad
 
 ## Inicio {#panel-principal}
 
-![Inicio con el resumen personal de actividades y las revisiones pendientes](img/actividades-dashboard.png)
+![Inicio con el resumen personal de actividades y lo pendiente de aprobar](img/actividades-dashboard.png)
 
 Al entrar, el **Inicio** de la aplicación resume lo que hay pendiente:
 
@@ -36,7 +36,7 @@ Al entrar, el **Inicio** de la aplicación resume lo que hay pendiente:
   leer](07-arbol-documental.md#acuse-de-lectura), en cuatro bloques (*Vencidas*, *Esta semana*,
   *Sin fecha límite* y *Más adelante*). Enseña las ocho primeras líneas y un botón para ver el resto,
   con una línea de progreso: cuántas lleva hechas de
-  su total y cuántas esperan el visto bueno de otra persona. Las vencidas se cuentan junto al
+  su total y cuántas esperan que otra persona las apruebe. Las vencidas se cuentan junto al
   título. Cuando una misma actividad se debe varias veces (la programación de cada materia, por
   ejemplo), sale en **una sola línea** con cuántas quedan («5 por hacer»), que se despliega para
   actuar sobre cada una. Si
@@ -51,14 +51,14 @@ Al entrar, el **Inicio** de la aplicación resume lo que hay pendiente:
   Si la entrega tiene varios huecos por rellenar, la línea abre la actividad y lleva directamente
   al primer hueco vacío (lo mismo hacen los enlaces de los correos de aviso, la campana y el
   calendario).
-- **Revisiones pendientes** — documentos, de cualquier carpeta, que el docente debe revisar
+- **Pendiente de aprobar** — documentos, de cualquier carpeta, que el docente debe revisar o aprobar
   personalmente (ver [Entregas y revisión](#entregas-y-revision)).
-- **Todas las revisiones pendientes** — solo para responsable de calidad y administración: todas
-  las revisiones pendientes del centro, no solo las propias, para tener una vista de conjunto sin
-  depender de a quién le toque revisar cada carpeta. El resto del profesorado no ve esta tarjeta.
+- **Pendiente de aprobar en el centro** — solo para responsable de calidad y administración: todo
+  lo que espera una decisión en el centro, no solo lo propio, para tener una vista de conjunto sin
+  depender de a quién le toque cada paso. El resto del profesorado no ve esta tarjeta.
 
-En las dos tarjetas de revisiones, las entregas de una misma actividad aparecen **juntas en una
-sola línea** —p. ej. «Programación didáctica · 6 entregas por revisar · la más antigua, del
+En esas dos tarjetas, las entregas de una misma actividad aparecen **juntas en una
+sola línea** —p. ej. «Programación didáctica · 6 entregas pendientes · la más antigua, del
 02/10/2025»—, que abre la actividad con todas sus entregas a la vista, en lugar de una línea por
 documento. Los documentos de carpetas que no son de ninguna actividad siguen apareciendo uno a uno.
 
@@ -82,12 +82,12 @@ tarjeta cuando ha terminado con ellos.
 Lista plana de todas las actividades que le corresponden al docente, en cualquier categoría, junto
 con sus tareas de Mejora continua y los documentos que tiene por leer (lo que no tiene fecha límite va
 después de lo vencido y de lo que vence en una semana), con buscador, un interruptor **Lo que tengo
-que hacer ahora** (oculta lo que no requiere nada del docente ahora mismo: lo que está en revisión, lo que aún no se ha abierto, lo cerrado y lo hecho) y filtros por
+que hacer ahora** (oculta lo que no requiere nada del docente ahora mismo: lo que está por aprobar, lo que aún no se ha abierto, lo cerrado y lo hecho) y filtros por
 fecha límite, perfil, categoría y estado. Es la vista pensada para el día a día: «¿qué me queda por
 hacer?», sin tener que navegar por la estructura de categorías.
 
 Arriba, cuatro recuentos según **a quién le toca mover ficha**: **Por hacer** (con las vencidas
-destacadas dentro, y contando las tareas de Mejora continua y los documentos por leer), **En revisión** (entregadas, a la espera del visto bueno), **Hechas** y
+destacadas dentro, y contando las tareas de Mejora continua y los documentos por leer), **Por aprobar** (entregadas, a la espera de que alguien decida), **Hechas** y
 **Próximamente** (aún no abiertas). Lo que aún no se ha abierto no cuenta como pendiente.
 
 Si un docente tiene **varias obligaciones en la misma actividad** (por ejemplo, la jefatura de dos
@@ -108,7 +108,7 @@ los recordatorios por correo se basan en él:
 | **Rechazada** | Rosa | Se rechazó tu entrega: hay que volver a entregarla. | Sí |
 | **Fuera de plazo** | Naranja | Ya pasó la fecha de fin, pero la actividad aún admite entregas (periodo de gracia). | Sí |
 | **Vencida** | Rojo | Ya pasó la fecha de fin y sigue sin completar. | Sí |
-| **En revisión** | Azul | Todo entregado; falta el visto bueno de quien revisa. Nunca aparece como vencida ni genera recordatorios. | No: le toca a quien revisa |
+| **Por aprobar** | Azul | Todo entregado; falta que lo apruebe quien corresponda. Nunca aparece como vencida ni genera recordatorios. | No: le toca a quien aprueba |
 | **Completada** | Verde | Hecha para este curso. | No |
 | **Próximamente** | Sin color | Su plazo de este curso aún no se ha abierto. | Todavía no |
 | **Cerrada** | Gris | El plazo (obligatorio) y su periodo de gracia terminaron sin completarla; ya no admite entregas. | No |
@@ -140,9 +140,9 @@ por un enlace (la campana, el Inicio, un correo, el calendario), la actividad bu
 y la página se desplaza hasta ella; las demás siguen plegadas. Al cambiar de categoría, todo vuelve a
 plegarse.
 
-Quien **gestiona o revisa la carpeta** de una actividad ve además, en su tarjeta, el **avance
-global** de las entregas de este curso: una barra y una línea como «14/20 entregadas · 3 en
-revisión · 1 rechazada», contando todas las entregas esperadas, no solo las propias. El detalle por
+Quien **gestiona la carpeta** de una actividad, o decide en su circuito, ve además, en su tarjeta, el **avance
+global** de las entregas de este curso: una barra y una línea como «14/20 entregadas · 3 por
+aprobar · 1 rechazada», contando todas las entregas esperadas, no solo las propias. El detalle por
 perfil sigue en **Estadísticas**, dentro de la actividad. El resto del profesorado no ve esta línea.
 
 ### Seguimiento {#seguimiento}
@@ -160,11 +160,11 @@ Bajo el plazo de una actividad ya abierta, **Recordar a pendientes** envía un c
 del curso que aún la tienen por hacer: abierta, rechazada, fuera de plazo o vencida. Se puede
 **elegir a quién avisar** y **añadir un mensaje propio**. El correo le
 lista sus obligaciones pendientes en esa actividad, con un enlace al hueco que le falta. Quien ya la entregó
-y espera el visto bueno, quien la completó y quien no tiene dirección de correo no lo reciben. Cada
+y espera a que se apruebe, quien la completó y quien no tiene dirección de correo no lo reciben. Cada
 envío queda registrado (a quién, cuándo, quién lo envió, el texto y si el correo salió).
 
-El botón lo ven la dirección, la persona responsable de calidad y quien gestiona o revisa la carpeta de la
-actividad. Pide confirmación antes de enviar, y cada actividad admite **un recordatorio por hora**,
+El botón lo ven la dirección, la persona responsable de calidad y quien gestiona la carpeta de la
+actividad o decide en ella. Pide confirmación antes de enviar, y cada actividad admite **un recordatorio por hora**,
 aunque lo pulsen varias personas. El envío queda anotado en el
 [registro de actividad](10-administrar-la-plataforma.md#registro-de-actividad).
 
@@ -257,13 +257,13 @@ error en una, el bloque sale desplegado.
 ![Entregas de una actividad, con una pendiente de aprobar o rechazar](img/actividades-entregas.png)
 
 Al abrir una actividad con carpeta aparecen **Mis entregas** (una fila por cada entrega que le
-corresponde al docente, con zona de arrastrar-y-soltar) y, para quien gestiona o revisa la carpeta,
+corresponde al docente, con zona de arrastrar-y-soltar) y, para quien gestiona la carpeta o decide en ella,
 **Todas las entregas** (colapsada por defecto, con las de todo el mundo; se abre ya desplegada
-cuando se llega desde «Revisiones pendientes» o desde la campana, con la entrega en cuestión
+cuando se llega desde «Pendiente de aprobar» o desde la campana, con la entrega en cuestión
 resaltada). El icono de reloj de cada
-fila abre el mismo panel de versiones que en «Documentos», con **Aprobar**/**Rechazar** para
-quien tenga permiso de revisión — ver
-[Revisar una versión pendiente](07-arbol-documental.md#revisar-una-version-pendiente), que se
+fila abre el mismo panel de versiones que en «Documentos», con los botones para decidir
+cuando es tu turno — ver
+[Circuito de aprobación](07-arbol-documental.md#circuito-de-aprobacion), que se
 aplica aquí sin cambios: una entrega **es** un documento de esa carpeta. Si la carpeta tiene
 [formatos de fichero aceptados](07-arbol-documental.md#carpetas-pestana-ver) configurados y al
 docente todavía le queda alguna entrega propia por hacer, un aviso **«Formatos aceptados: ...»**
@@ -271,8 +271,8 @@ aparece encima de «Mis entregas».
 
 **«Mis entregas»** solo incluye las de los perfiles que **tienes de verdad**; su contador («Entregadas
 3/5») cuenta solo esas. Quien gestiona la carpeta, es responsable de calidad o administra el centro
-puede además subir, sustituir y revisar las de los demás, y las ve aparte, en una sección plegable
-**«Entregas que gestionas»**, con un resumen («12 sin entregar, 3 por revisar (de 20)») y con sus
+puede además subir, sustituir y aprobar las de los demás, y las ve aparte, en una sección plegable
+**«Entregas que gestionas»**, con un resumen («12 sin entregar, 3 por aprobar (de 20)») y con sus
 propias zonas de arrastre. Si no tienes ninguna entrega propia, «Mis entregas» lo dice y esa sección
 sale ya desplegada. **«Todas las entregas»** queda para quien no gestiona la carpeta y solo quiere ver
 el estado de las de otros perfiles, en modo lectura.
@@ -329,17 +329,17 @@ y no tiene docente asociado, y ve el resto de Informática en «Entregas que ges
 ![«Entregas que gestionas» de la jefa del departamento de Informática: las entregas de los módulos con sus docentes en gris bajo el nombre y «Sin docente asociado» en ámbar](img/actividades-docentes-entregas.png)
 
 Para que la jefatura **revise** lo que entrega cada docente antes de darlo por bueno, el modelo lleva
-una cadena de aprobación con un paso limitado al elemento del documento: lo decide solo la jefatura
+un circuito de aprobación con un paso limitado al elemento del documento: lo decide solo la jefatura
 del departamento de esa materia, y después, si se quiere, jefatura de estudios (ver
 [Quién decide cada paso](12-modelos-de-documento.md#quien-decide-cada-paso)). En la demo, «Programación»
-espera en la cola de revisión de Claudia Núñez y no en la de Pablo Sánchez (Matemáticas), y
-«Sistemas Informáticos», que entregó la propia Claudia, tiene su paso aprobado y espera a jefatura de
+espera a Claudia Núñez y no a Pablo Sánchez (Matemáticas), y
+«Sistemas Informáticos», que entregó la propia Claudia, tiene ese paso ya decidido y espera a jefatura de
 estudios.
 
 ### Plazos propios de cada elemento {#plazos-propios-de-cada-elemento}
 
 Si un elemento (una materia, un grupo) tiene su propio plazo, **ese es el que manda** en su entrega: en «Mis actividades», el Inicio, el
-calendario, los recordatorios, la cola de revisión y los informes, y también para saber si se puede entregar o va con retraso. Un elemento
+calendario, los recordatorios, «Pendiente de aprobar» y los informes, y también para saber si se puede entregar o va con retraso. Un elemento
 sin plazo propio sigue el general de la actividad.
 
 Con ámbito **Individual**, quien entrega varios elementos ve una tarea por cada uno, con su plazo. Si ninguno tiene plazo propio, ve una sola
@@ -445,36 +445,36 @@ Bajo la fila de una entrega rechazada y aún no sustituida se muestra **quién l
 motivo**, y un formulario **«Subir nueva revisión»**. Puede usarlo quien gestiona la entrega y
 también la persona que subió la versión rechazada, aunque no tenga permiso de gestión.
 
-### Cola de revisión {#cola-de-revision}
+### Pendiente de aprobar {#cola-de-revision}
 
-La página **Revisiones** (`/revisiones`, enlazada desde las tarjetas de revisiones del Inicio)
-reúne las entregas pendientes de visto bueno **por orden de urgencia**: primero las de actividades
+La página **Pendiente de aprobar** (enlazada desde las tarjetas del mismo nombre del Inicio)
+reúne lo que espera tu decisión, sea una entrega, un documento o un modelo, **por orden de urgencia**: primero las de actividades
 cuyo plazo vence en siete días o menos, luego las que llevan esperando siete días o más y después el
-resto. Las que ya tienen el plazo pasado llevan la etiqueta **«Plazo vencido»**. Cada una se puede **aprobar en un clic** o **rechazar** eligiendo un motivo predefinido y, si
+resto. Las que ya tienen el plazo pasado llevan la etiqueta **«Plazo vencido»**. Si te toca aprobar, cada una se puede **aprobar en un clic** o **rechazar** eligiendo un motivo predefinido y, si
 se quiere, añadiendo un texto libre. Los motivos los define cada centro en
-[Motivos de rechazo](05-administrar-el-centro.md#motivos-de-rechazo). Quien revisa ve «Las mías»; responsabilidad de calidad y
-administración pueden alternar a «Todas del centro».
+[Motivos de rechazo](05-administrar-el-centro.md#motivos-de-rechazo). Cada persona ve «Lo mío»; responsabilidad de calidad y
+administración pueden alternar a «Todo lo del centro».
 
-Aquí llegan también los documentos redactados en la aplicación que tu perfil tiene que mirar antes de que sigan adelante: en lugar de
-aprobar o rechazar, pulsa **Está bien** o **Devolver** — ver [Revisado por](07-arbol-documental.md#revisado-por).
+Si lo que te toca es una **revisión previa**, los botones son **Confirmar revisión** y **Devolver**: al confirmarla pasa al paso siguiente. Ver
+[Circuito de aprobación](07-arbol-documental.md#circuito-de-aprobacion) y [Revisado por](07-arbol-documental.md#revisado-por).
 
-### Revisar varias entregas a la vez {#revisar-varias-entregas}
+### Decidir varias entregas a la vez {#revisar-varias-entregas}
 
-Quien revisa la carpeta de la actividad ve, además, un recuadro **«N entregas por revisar»** con
-todas las entregas del curso actual pendientes de visto bueno, cada una con quién la subió, la
+Quien tiene varias entregas esperándole en una actividad ve, además, un recuadro **«N entregas esperan tu decisión»** con
+todas las del curso actual que están en un paso que le toca, cada una con quién la subió, la
 fecha y su descarga (en una entrega individual, quién la subió es lo primero que se ve; el grupo o
 perfil al que corresponde queda al lado, en un tono más discreto). Todas vienen marcadas: basta con
 desmarcar las que no se quieran tocar —o pulsar **Marcar/desmarcar todo**—, escribir si se quiere
 un comentario común y pulsar **Aprobar seleccionadas** o **Rechazar seleccionadas**. Rechazar pide
 confirmación, porque cada docente recibe un aviso para volver a entregarla. El efecto es el mismo
-que revisar una por una: cambia la versión en vigor, se anota en el registro de actividad y se avisa
+que decidir una por una: cada entrega avanza un paso, o entra en vigor si era el último; se anota en el registro de actividad y se avisa
 a quien la subió.
 
 Si queda alguna pendiente de un curso anterior, aparece aparte, con su curso y sin marcar —para no
 aprobarla o rechazarla sin querer junto con las del curso actual—, con su propio **Marcar/desmarcar
 todo**.
 
-![Recuadro de revisión en bloque, con las entregas pendientes marcadas y los botones de aprobar y rechazar](img/actividades-revision-bloque.png)
+![Recuadro para decidir en bloque, con las entregas pendientes marcadas y los botones de aprobar y rechazar](img/actividades-revision-bloque.png)
 
 ### Cada curso, entregas y completados nuevos {#cada-curso}
 
@@ -527,7 +527,7 @@ cursos si se eligió «Todos los cursos» y hay varios: **«2024-2025 a 2026-202
 
 ### Retirar o sustituir una entrega propia
 
-Mientras nadie haya revisado todavía la entrega —está **pendiente de visto bueno**, o ya se
+Mientras la entrega no se haya aprobado —está **pendiente de aprobar**, o ya se
 **rechazó**—, el docente que la subió puede eliminarla con el icono de papelera de su fila, sin
 necesidad de ningún permiso sobre la carpeta: es su única entrega y nadie ha dicho la última
 palabra sobre ella todavía. La entrega eliminada pasa a la
@@ -593,10 +593,10 @@ actividades ya completadas se muestran atenuadas y tachadas.
 La [campana de notificaciones](10-administrar-la-plataforma.md#ajustes-disponibles), en la
 cabecera, avisa solo de lo que el docente puede hacer ahora mismo —actividades pendientes,
 rechazadas, fuera de plazo o vencidas—, de sus tareas de Mejora continua, de los documentos que tiene
-por leer y de sus revisiones pendientes personales (nunca de «Todas
-las revisiones pendientes», que solo se muestra en el Inicio). Lo que está en revisión, lo
-que aún no se ha abierto y lo cerrado no aparece. Las revisiones pendientes se agrupan por
-actividad, igual que en el Inicio, y se separan según lo que sean: **entregas** de
+por leer y de lo que espera su decisión (nunca de «Pendiente de aprobar en
+el centro», que solo se muestra en el Inicio). Lo que está por aprobar, lo
+que aún no se ha abierto y lo cerrado no aparece. Lo pendiente de aprobar se agrupa por
+actividad, igual que en el Inicio, y se separa según lo que sea: **entregas** de
 actividades, **modelos** de documento (una revisión nueva de un modelo, que no es una entrega) y
 otros **documentos** del árbol. El recordatorio diario por correo sigue el mismo
 criterio: incluye las vencidas o fuera de plazo y las pendientes o rechazadas que vencen pronto. La frecuencia de los
@@ -606,14 +606,14 @@ avisos por correo —al instante o en un resumen diario— se configura en
 
 ## Permisos, de un vistazo
 
-| Puede... | Docente sin el perfil de la actividad | Docente con el perfil de la actividad | Perfil responsable/de revisión de la carpeta vinculada | Responsable de calidad / equipo directivo / admin. |
+| Puede... | Docente sin el perfil de la actividad | Docente con el perfil de la actividad | Perfil responsable de la carpeta vinculada, o que aprueba en ella | Responsable de calidad / equipo directivo / admin. |
 | --- | :-: | :-: | :-: | :-: |
 | Ver la actividad en «Todas» (visible por defecto a todo el profesorado) | ✅ | ✅ | ✅ | ✅ |
 | Verla en «Mis actividades», el Inicio y el calendario | — | ✅ | según corresponda | ✅ |
 | Entregar (con carpeta) / marcar como completada (sin carpeta) | — | ✅ | ✅ | ✅ |
 | Retirar o sustituir su propia entrega, mientras esté pendiente o rechazada | — | ✅ (la propia) | ✅ | ✅ |
 | Deshacer un completado manual | — | ✅ (la propia) | ✅ | ✅ |
-| Aprobar o rechazar una entrega pendiente, una a una o varias a la vez | — | — | ✅ (con perfil de revisión) | ✅ |
+| Aprobar o rechazar una entrega pendiente, una a una o varias a la vez | — | — | ✅ (cuando es su paso) | ✅ |
 | Recordar a pendientes | — | — | ✅ | ✅ |
 | «Recordar» una sola entrega desde la [tabla de entregas](12-modelos-de-documento.md#tablas-de-entregas) de un documento que rellena (por ejemplo, la jefatura desde su informe) | ✅ (si rellena ese documento) | ✅ (si rellena ese documento) | ✅ | ✅ |
 | Ver las estadísticas de completado (actividad sin carpeta) | — | — | ✅ (con perfil responsable de la actividad) | ✅ |

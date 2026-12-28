@@ -36,9 +36,9 @@ administradores globales pueden gestionar todos los centros desde la sección **
 ### Funcionalidades
 
 - **Documentos** — estructura de secciones anidables con carpetas restringibles por
-  perfil (responsables, subida, visibilidad y revisión). Documentos con historial de revisiones
-  numeradas, flujo opcional de visto bueno (aprobar/rechazar antes de que una revisión pase a
-  activa), subida por arrastrar y soltar, y búsqueda en tres niveles (global, por sección y
+  perfil (responsables, subida, visibilidad y aprobación). Documentos con historial de revisiones
+  numeradas, circuito de aprobación opcional (revisar y aprobar antes de que una versión entre en
+  vigor), subida por arrastrar y soltar, y búsqueda en tres niveles (global, por sección y
   paleta de comandos **⌘K**). Exportación e importación completa del árbol en JSON.
 - **Responsabilidades** — listas jerárquicas de nombres propias del centro (grupos, departamentos,
   materias…) asociables a perfiles; **perfiles específicos** (tutorías, jefaturas…) que generan
@@ -109,7 +109,7 @@ Capítulos:
 | Informes | Documentos, actividades, mejora continua, perfiles y datos de modelos, en PDF y Excel |
 | Administrar el centro educativo | Referencia de cada sección del hub de centro |
 | Responsabilidades | Catálogo del centro (listas jerárquicas), perfiles específicos con subperfiles e importación desde Séneca |
-| Documentos | Secciones, carpetas, documentos, revisiones y flujo de visto bueno |
+| Documentos | Secciones, carpetas, documentos, revisiones y circuito de aprobación |
 | Actividades | Plazos y tareas periódicas, entregas y completado |
 | Mejora continua | Incidencias, no conformidades y acciones, plan de mejora, indicadores, auditoría interna y revisión por la dirección |
 | Administrar la plataforma | Administración global, ajustes, correo, copias de seguridad |

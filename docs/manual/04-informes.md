@@ -41,7 +41,7 @@ que hacer y cuándo, no si está hecho.
 
 De cada perfil aparecen:
 
-- **Mes a mes**, según cuándo vence: las actividades y entregas; la aprobación de entregas, con el plazo de la entrega; los documentos con
+- **Mes a mes**, según cuándo vence: las actividades y entregas; la revisión y la aprobación de entregas, con el plazo de la entrega; los documentos con
   [próxima revisión](07-arbol-documental.md#renombrar-mover-y-eliminar-documentos) en sus carpetas; las acciones de mejora; los indicadores
   que debe registrar, y los eventos del calendario.
 - **Durante todo el curso**: las carpetas de las que es responsable, donde sube documentos o que aprueba, y los documentos con
@@ -69,7 +69,7 @@ Todos los documentos de la sección [Documentos](07-arbol-documental.md), en el 
 (sección, carpeta y documento), con:
 
 - la **versión en vigor** y su fecha, y quién la subió;
-- su **estado**: *En vigor*, *En vigor (nueva versión en revisión)*, *Pendiente de visto bueno* o
+- su **estado**: *En vigor*, *En vigor (nueva versión pendiente de aprobar)*, *Pendiente de aprobar* o
   *Sin versión aprobada*;
 - los **responsables** de la carpeta;
 - la **fecha de próxima revisión**, si tiene (en rojo si ya pasó, en ámbar si llega en los próximos
@@ -99,13 +99,13 @@ los responsables de la carpeta, que son quienes tienen que hacer la revisión.
 Cómo va cada [actividad](08-actividades.md) en el curso actual:
 
 - en las que llevan **entregas**: cuántas se esperan, cuántas se han enviado, cuántas están
-  aceptadas, en revisión o rechazadas;
+  aceptadas, por aprobar o rechazadas;
 - en las que se completan **a mano**: cuántos docentes del curso activo la han marcado como hecha.
 
 La columna **% hecho** resume el avance (entregas aceptadas o docentes que la han completado,
 sobre el total esperado).
 
-![PDF «Estado de las actividades»: siete actividades con su categoría, plazo, tipo (manual o con entregas) y los contadores de esperadas, enviadas, hechas, en revisión, rechazadas y vencidas](img/informes-pdf-estado-actividades.png)
+![PDF «Estado de las actividades»: siete actividades con su categoría, plazo, tipo (manual o con entregas) y los contadores de esperadas, enviadas, hechas, por aprobar, rechazadas y vencidas](img/informes-pdf-estado-actividades.png)
 
 Se distinguen a primera vista los dos tipos: «Programaciones didácticas» y «Plan de Acción Tutorial»
 son **con entregas** (15 esperadas cada una); las demás son **manuales**

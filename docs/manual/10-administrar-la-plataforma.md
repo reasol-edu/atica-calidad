@@ -278,7 +278,7 @@ se ha leído se puede buscar** desde el primer turno y no se pierde nada si el s
 
 ![Sección «Avisos por correo» de los ajustes globales: registro de avisos, retención, interruptor general, recordatorios, avisos de documentos con «Resumen diario» por defecto, prefijo del asunto y recordatorio de revisión de documentos](img/plataforma-ajustes-avisos.png)
 
-Cada uno de los tres avisos que se envían por correo (documento pendiente de revisar, documento
+Cada uno de los tres avisos que se envían por correo (documento pendiente de revisar o aprobar, documento
 aceptado, documento rechazado) puede configurarse de forma independiente en **Desactivado**,
 **Individual** (un correo al instante por cada aviso) o **Resumen diario** (un único correo, una
 vez al día, con todo lo pendiente desde el último) — este último es el valor por defecto de los
@@ -293,7 +293,7 @@ seguidos.
 | Avisos por correo electrónico | Global, centro, personal | Interruptor general: sin activar, no se envía ningún aviso al docente, sea cual sea el resto de ajustes. |
 | Recordatorio de actividad pendiente de completar | Global, centro, personal | Envía un aviso cuando una [actividad](08-actividades.md) esté pendiente de completar o vencida. |
 | Días de preaviso del recordatorio | Global, centro, personal | Antelación, en días sobre la fecha límite, a partir de la cual se avisa de una actividad pendiente (además de las ya vencidas). |
-| Aviso de documento pendiente de revisar | Global, centro, personal | Desactivado / Individual / Resumen diario — avisa a quien deba revisar una carpeta cuando se suba una versión nueva. |
+| Aviso de documento pendiente de revisar o aprobar | Global, centro, personal | Desactivado / Individual / Resumen diario — avisa a los perfiles de cada paso del [circuito de aprobación](07-arbol-documental.md#circuito-de-aprobacion) cuando un documento espera su decisión. |
 | Aviso de documento aceptado | Global, centro, personal | Desactivado / Individual / Resumen diario — avisa a quien subió una revisión cuando se acepta. |
 | Aviso de documento rechazado | Global, centro, personal | Desactivado / Individual / Resumen diario — avisa a quien subió una revisión cuando se rechaza. |
 | Recordatorio de revisión de documentos | Global, centro, personal | Una vez por semana (el primer día lectivo), la lista de documentos de las carpetas a cargo del docente con la [fecha de próxima revisión](07-arbol-documental.md#renombrar-mover-y-eliminar-documentos) vencida o cerca. Si una carpeta no tiene responsables, lo reciben las personas responsables de calidad del centro. |

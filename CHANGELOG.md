@@ -14,12 +14,15 @@ a [Semantic Versioning](https://semver.org/lang/es/).
   del centro. «Editar» prepara la versión siguiente mientras la actual sigue en vigor; si la última se devolvió, parte de ella y muestra el motivo.
 - **Guiones para empezar a escribir**: en Documentos, quien gestiona la calidad prepara textos de partida que se copian al redactar. Incluye uno
   de ejemplo, «Definición de proceso». No son modelos de documento: no tienen campos ni reúnen datos.
-- **Revisado por**: al enviar un documento redactado se puede elegir el perfil o subperfil que tiene que mirarlo antes. Basta con que
+- **Un solo circuito de aprobación para todos los documentos**: cada carpeta puede tener revisiones previas y una aprobación final, para ficheros
+  subidos, documentos redactados, modelos y entregas. Cada paso admite varios perfiles y se puede limitar a los del elemento del documento.
+- **Revisado por**: al enviar un documento concreto se puede elegir el perfil o subperfil que tiene que mirarlo antes. Basta con que
   responda una de sus personas, y su nombre queda en el documento. Hasta entonces nadie puede aprobarlo.
 - **Motivos propios al devolver un documento redactado**: hablan del texto («Falta un apartado»), no de un fichero. Si el centro tiene su
   propia lista de motivos, se sigue usando esa.
-- **Campos nuevos para el encabezado y el pie**: `{preparado_por}`, `{revisado_por}`, `{fecha_revisado}` y `{aprobado_por}`. Los encabezados
-  que ya tenga cada centro no cambian.
+- **Campos nuevos para el encabezado y el pie**: `{preparado_por}`, `{revisado_por}`, `{fecha_revisado}`, `{aprobado_por}` y
+  `{fecha_aprobado}`. En una entrega, esta última es la fecha en que se aprobó la entrega; `{fecha_aprobacion}` sigue siendo la del modelo.
+  Los encabezados que ya tenga cada centro no cambian.
 - **Informe «Responsabilidades por perfil»**: qué le toca a cada perfil durante el curso, mes a mes, en pantalla, PDF y Excel. Se eligen los
   perfiles y, si se quiere, se indica quién tiene cada uno.
 - **Capítulo «El ciclo de vida de un documento»**: qué tipo de documento conviene en cada caso, y una comparación de cómo nace, quién lo aprueba y
@@ -31,10 +34,17 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Changed
 
+- **«Perfiles de revisión» de una carpeta se llama ahora «Quién aprueba»**, y la cola de revisión, «Pendiente de aprobar». Aprueban las mismas
+  personas.
+- **Los pasos intermedios de los modelos pasan a ser de «Revisar»**, con las mismas personas y en el mismo orden; el último sigue aprobando.
+  Al actualizar, lo que estaba pendiente o a medio aprobar queda en el paso que le tocaba. Lo ya aprobado no cambia, ni sus PDF.
+- **Una versión pendiente en una carpeta sin nadie que apruebe la decide quien gestiona la carpeta**: ni entra en vigor sola ni se queda bloqueada.
+- **Una versión ya aprobada no se puede rechazar después**: para retirarla se elige otra como activa.
+- **El Inicio, la campana y «Pendiente de aprobar» muestran también los pasos de los modelos** que esperan tu decisión.
 - **En las entregas individuales manda el plazo propio de cada elemento**: hasta ahora se podía entregar en esas fechas, pero «Mis actividades»,
   el calendario y los recordatorios mostraban el plazo general. Ahora cada elemento es una tarea con su plazo. **Al actualizar pueden cambiar
   algunos plazos visibles y aparecer varias tareas donde había una.** Lo ya entregado o completado no cambia.
-- **La cola de revisión, el informe de cumplimiento y los borradores automáticos usan el plazo de cada entrega**, también en las entregas por
+- **«Pendiente de aprobar», el informe de cumplimiento y los borradores automáticos usan el plazo de cada entrega**, también en las entregas por
   perfil y con listas que marcan los plazos. El porcentaje «en plazo» de otros cursos puede cambiar.
 - **Presentación nueva, más corta**: 16 diapositivas que cuentan un caso de principio a fin, con capturas que se leen proyectadas, y un anexo
   técnico para quien configura la aplicación o mantiene el servidor.

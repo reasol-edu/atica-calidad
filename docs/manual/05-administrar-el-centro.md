@@ -24,8 +24,8 @@ y sus entradas se eliminan automáticamente pasado el número de días configura
 ![Registro de avisos por correo: ocho avisos de distintos tipos, con su destinatario, evento, asunto y resultado; el de «Mejora continua: incidencia resuelta» figura como fallido](img/centro-registro-avisos.png)
 
 En la captura hay ocho avisos de seis tipos distintos —recordatorios de actividades pendientes,
-documentos aceptados o rechazados, revisiones pendientes, acciones de mejora asignadas y el resumen
-diario de revisiones—. El del 21/10 a la responsable de calidad aparece **fallido** (la columna
+documentos aceptados o rechazados, documentos por aprobar, acciones de mejora asignadas y el resumen
+diario de documentos por aprobar—. El del 21/10 a la responsable de calidad aparece **fallido** (la columna
 *Resultado* lo marca en rojo y guarda el mensaje de error del servidor de correo): es la pista para
 saber que el correo del centro no está llegando y revisar la
 [configuración del correo](10-administrar-la-plataforma.md#correo-electronico-del-servidor).
@@ -37,7 +37,7 @@ Ajustes del centro**. El registro en sí solo lo consultan los administradores d
 
 ## Motivos de rechazo {#motivos-de-rechazo}
 
-Al rechazar una entrega desde la [cola de revisión](08-actividades.md#cola-de-revision), quien revisa
+Al rechazar una entrega desde [Pendiente de aprobar](08-actividades.md#cola-de-revision) se
 puede elegir con un clic uno de los motivos predefinidos y completarlo con su propio texto. Desde
 **Centro educativo → Motivos de rechazo** cada centro decide cuáles ofrecer: una **lista de texto,
 un motivo por línea**. Se ignoran las líneas vacías y repetidas, y cada motivo admite hasta 255
@@ -61,7 +61,7 @@ que se hace en el centro. Si el centro guarda su propia lista, esa se ofrece en 
 
 Se activa con el ajuste **Sellar las revisiones en vigor (cadena de integridad)**, en los ajustes del
 centro o, para todos, en los globales. A partir de entonces, **cada revisión que entra en vigor** queda
-sellada. Una revisión entra en vigor al aprobarse, al subirse a una carpeta sin revisión, al
+sellada. Una revisión entra en vigor al aprobarse, al subirse a una carpeta sin circuito de aprobación, al
 entregarse un formulario o al elegirse a mano como la activa.
 
 El sello guarda:

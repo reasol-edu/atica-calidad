@@ -16,13 +16,13 @@ documento, elige su carpeta. La actividad vale para todos los cursos.
 
 ## Revisar las entregas {.tarea}
 
-El Inicio enseña las **Revisiones pendientes**. Al abrirlas puedes aprobar o rechazar una a una o
+El Inicio enseña lo **Pendiente de aprobar**. Al abrirlo puedes decidir una a una o
 [varias a la vez](08-actividades.md#revisar-varias-entregas). Si rechazas, indica el motivo: es lo que lee
 quien tiene que corregir.
 
 ## Mantener los documentos {.tarea}
 
-En **Documentos** creas las secciones y las carpetas, y decides quién gestiona, sube, ve y revisa cada una.
+En **Documentos** creas las secciones y las carpetas, y decides quién gestiona, sube, ve y [aprueba](07-arbol-documental.md#circuito-de-aprobacion) en cada una.
 Las definiciones de proceso y las normas se pueden [redactar ahí mismo](07-arbol-documental.md#redactar-un-documento), a partir de los guiones que prepares.
 [Qué tipo de documento necesito](25-ciclo-de-vida.md).
 [Permisos sobre una carpeta](07-arbol-documental.md#permisos-sobre-una-carpeta). Si algo deben leerlo todos,

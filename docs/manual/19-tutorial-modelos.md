@@ -52,14 +52,14 @@ Tres datos:
 - **Nombre**: el que verá quien rellene («Programación didáctica (FP)»).
 - **Código**: el que saldrá en la cabecera del PDF (`MD850201`). Es el código del documento en vuestro
   sistema de calidad.
-- **Carpeta**: dónde se guardan los modelos (y quien la revisa decide las revisiones del modelo).
+- **Carpeta**: dónde se guardan los modelos (y quien aprueba en ella decide las revisiones del modelo).
 
 Pulsa **Crear y editar**. El editor se abre con un modelo vacío y el borrador se guarda solo mientras
 escribes.
 
 El esqueleto de cualquier modelo es siempre el mismo:
 
-![Editor del modelo «Programación didáctica (FP)»: arriba el título, el código MD850201, los botones Vista previa y Vista previa en PDF y la barra con «Guardar como nueva revisión»; debajo las pestañas Contenido, Reglas de coherencia, Pasos de aprobación, Indicadores y Ajustes, el índice de secciones a la izquierda y la primera sección, «Datos del módulo», con su primer campo](img/tutorial-editor-estructura.png)
+![Editor del modelo «Programación didáctica (FP)»: arriba el título, el código MD850201, los botones Vista previa y Vista previa en PDF y la barra con «Guardar como nueva revisión»; debajo las pestañas Contenido, Reglas de coherencia, Circuito de aprobación, Indicadores y Ajustes, el índice de secciones a la izquierda y la primera sección, «Datos del módulo», con su primer campo](img/tutorial-editor-estructura.png)
 
 Un modelo se compone de **secciones**, y cada sección de **bloques**: textos, campos y tablas. Empieza
 por lo que tiene todo documento: una sección y un par de campos.
@@ -220,12 +220,12 @@ Tres ajustes más antes de publicar:
   personalizarlo si este modelo es distinto.
 
   ![Pestaña Ajustes del modelo: el encabezado predeterminado del centro con los logotipos, el nombre del centro, el título, el código, la revisión y la página](img/tutorial-editor-encabezado.png)
-- **Pasos de aprobación**: quién tiene que dar el visto bueno a cada documento entregado, y en qué orden.
-  La programación la aprueba primero la jefatura de su departamento y después Jefatura de Estudios.
+- **Circuito de aprobación**: quién tiene que revisar y aprobar cada documento entregado, y en qué orden.
+  La programación la revisa primero la jefatura de su departamento y después la aprueba Jefatura de Estudios.
 
-  ![Pestaña Pasos de aprobación: «Jefatura del departamento» (jefe/a de departamento, del elemento del documento) y «Jefatura de estudios» (cualquiera con ese perfil)](img/tutorial-editor-aprobacion.png)
+  ![Pestaña Circuito de aprobación: «Jefatura del departamento» (jefe/a de departamento, del elemento del documento) y «Jefatura de estudios» (cualquiera con ese perfil)](img/tutorial-editor-aprobacion.png)
 - **Guardar como nueva revisión**: envía el borrador. Si el modelo necesita aprobación, la persona que
-  revisa la carpeta recibe un aviso; cuando la aprueba, es la revisión en vigor. Desde ese momento se
+  aprueba en la carpeta recibe un aviso; cuando la aprueba, es la revisión en vigor. Desde ese momento se
   puede conectar a una **actividad** y rellenar.
 
 Ya tienes el modelo de la programación completo. Crea una actividad «Programación didáctica (FP)» que lo
@@ -347,7 +347,7 @@ Cuando tengas que modelar un documento nuevo del centro, el orden es siempre est
 3. **¿Qué se repite?** Secciones que siguen a una tabla o a un número.
 4. **¿Qué debe leer otro documento?** Nombre interno en esos datos, y una tabla de entregas en el otro
    modelo.
-5. **¿Quién lo rellena, quién lo aprueba y cuándo?** Es la actividad y los pasos de aprobación, no el
+5. **¿Quién lo rellena, quién lo aprueba y cuándo?** Es la actividad y el circuito de aprobación, no el
    modelo.
 
 Y la regla para no perderse: **mide una vez, copia nunca**. Si un dato ya está en un documento entregado,

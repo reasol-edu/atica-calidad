@@ -93,7 +93,7 @@ El Inicio reúne lo pendiente, con lo vencido primero y un botón para resolverl
 
 1. Calidad **la pide** una vez, y le llega a cada docente.
 2. El docente **la rellena** en la propia aplicación.
-3. La jefatura de departamento **la aprueba**.
+3. La jefatura de departamento **la revisa**, y jefatura de estudios la **aprueba**.
 4. El informe del departamento **toma los datos** ya escritos.
 5. Todo queda **guardado** y localizable para la auditoría.
 
@@ -121,9 +121,9 @@ Las sumas se hacen solas y la aplicación avisa de lo que falta.
 
 <!-- _class: captura -->
 
-## 3. La jefatura la aprueba
+## 3. La jefatura la revisa
 
-Quien da el visto bueno lo ve en su lista, y ahí comenta y decide.
+Quien tiene que revisar o aprobar lo ve en su lista, y ahí comenta y decide.
 
 ![](img/aprobar.png)
 
@@ -237,7 +237,9 @@ Cada carpeta tiene cuatro listas de perfiles independientes:
 | Quién la **gestiona** | Organizar la carpeta y sus documentos |
 | Quién puede **subir** | Entregar documentos y versiones nuevas |
 | A quién se le **muestra** | Consultarla |
-| Quién da el **visto bueno** | Aprobar o rechazar lo entregado |
+| Quién **aprueba** | Dar por bueno lo que llega, con revisiones previas si hacen falta |
+
+Es el **circuito de aprobación**, el mismo para ficheros, documentos escritos aquí, modelos y entregas.
 
 Además: **acuse de lectura**, **papelera** y búsqueda **dentro de los documentos**, también en los escaneados si se activa el OCR.
 

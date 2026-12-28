@@ -59,12 +59,12 @@ calendario del móvil…) a sus plazos personales. Desde el calendario, el botó
 calendario** abre una página donde **Activar mi calendario** genera una dirección propia. En el
 calendario aparecen, como eventos de día completo:
 
-- las **actividades** que le tocan y aún no ha completado ni tiene en revisión (incluidas las que
+- las **actividades** que le tocan y aún no ha completado ni tiene por aprobar (incluidas las que
   todavía no se han abierto), en la fecha de su plazo, con enlace a la actividad;
 - sus **tareas de Mejora continua** que tienen fecha límite.
 
 Incluye lo que tienes pendiente en «Tus próximos pasos» y también las actividades cuyo plazo aún no se
-ha abierto, para que puedas verlas venir. Lo que se completa o entra en revisión desaparece en la
+ha abierto, para que puedas verlas venir. Lo que se completa o se entrega para aprobar desaparece en la
 siguiente actualización. Un calendario es **por centro**.
 
 ![Página de suscripción al calendario, con la dirección generada y las instrucciones por aplicación](img/calendario-suscripcion.png)

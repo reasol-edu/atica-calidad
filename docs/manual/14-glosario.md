@@ -87,8 +87,8 @@ restricción no se hereda a sus subsecciones.
 **Carpeta**
 : Contenedor de documentos dentro de una sección de «Documentos». Se crea y configura desde la
 pestaña **Todos**, también reservado a responsable de calidad/equipo directivo/admin. Tiene cuatro
-listas independientes de perfiles/subperfiles — responsables, de subida, de visibilidad y de
-revisión — que determinan quién puede ver y gestionar su contenido (ver
+listas independientes de perfiles/subperfiles — responsables, de subida, de visibilidad y
+de aprobación — que determinan quién puede ver y gestionar su contenido (ver
 [Permisos sobre una carpeta](07-arbol-documental.md#permisos-sobre-una-carpeta)). Puede marcarse
 como **obsoleta** para ocultarla sin eliminar nada.
 
@@ -97,9 +97,12 @@ como **obsoleta** para ocultarla sin eliminar nada.
 Se descarga siempre su **revisión activa**.
 
 **Revisión**
-: Cada versión numerada de un documento, con su propio fichero. Puede quedar **pendiente de visto
-bueno** si la carpeta tiene perfiles de revisión configurados, hasta que alguien con ese permiso la
-apruebe (pasa a ser la revisión activa) o la rechace.
+: Cada versión numerada de un documento, con su propio fichero. Si hay un **circuito de
+aprobación**, queda pendiente hasta que se aprueba (pasa a ser la revisión activa) o se rechaza.
+
+**Circuito de aprobación**
+: Los pasos, de revisar o de aprobar, por los que pasa una versión antes de entrar en vigor. Lo tiene la carpeta y, para sus documentos
+rellenados, puede tenerlo el modelo — ver [Circuito de aprobación](07-arbol-documental.md#circuito-de-aprobacion).
 
 **Revisión activa**
 : La revisión de un documento que se descarga y se muestra por defecto. Se elige automáticamente al
@@ -128,7 +131,7 @@ de «Documentos». Se gestiona en **Actividades → Todas**.
 
 **Entrega**
 : El documento que se sube para completar una actividad con carpeta vinculada — es, técnicamente,
-un documento más de esa carpeta. Su revisión (aprobar/rechazar) sigue las mismas reglas que
+un documento más de esa carpeta. Se aprueba con las mismas reglas que
 cualquier otro documento del centro.
 
 **Ámbito de entrega**

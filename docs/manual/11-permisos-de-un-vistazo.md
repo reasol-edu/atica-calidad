@@ -57,6 +57,6 @@ de administración general. Sí tienen dos efectos reales sobre lo que un docent
 - Si un evento del calendario se restringe a un perfil o subperfil concreto, solo lo verán quienes
   lo tengan asignado (ver [Calendario](03-calendario.md#eventos)).
 - Si una sección o una carpeta de «Documentos» se restringe, o se asocia a un perfil como
-  responsable/de subida/de revisión, solo quienes tengan asignado ese perfil o subperfil podrán
+  responsable, de subida o de aprobación, solo quienes tengan asignado ese perfil o subperfil podrán
   verla o actuar sobre ella en consecuencia (ver
   [Documentos](07-arbol-documental.md#permisos-sobre-una-carpeta)).

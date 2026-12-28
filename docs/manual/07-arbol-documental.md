@@ -96,7 +96,7 @@ ajustes de la carpeta (**⚙ Ajustes de la carpeta**):
   borrar nada. Solo responsable de calidad/administración pueden volver a verla, activando
   **Mostrar obsoletas** en la cabecera de la sección, y solo ellos pueden revertir el estado. Útil
   para retirar documentación superada sin perder su histórico.
-- **Perfiles responsables / de subida / de visibilidad / de revisión** — las cuatro listas que
+- **Perfiles responsables / de subida / de visibilidad, y quién aprueba** — las cuatro listas que
   determinan los permisos sobre el contenido de la carpeta (ver la siguiente sección).
 - **Formatos de fichero aceptados** — restringe lo que se puede subir a la carpeta a uno o varios
   de un conjunto fijo: documento editable (Word, ODT, RTF...), documento no editable (PDF),
@@ -121,7 +121,7 @@ interpreta de forma distinta según cuál sea:
 | **Responsables** | Nadie (aparte de responsable de calidad/admin) puede gestionar el contenido | Solo quien tenga uno de esos perfiles puede gestionar el contenido |
 | **De subida** | Nadie puede subir salvo los responsables | Además de los responsables, quien tenga uno de esos perfiles puede subir documentos nuevos, etiquetados con su propio perfil |
 | **De visibilidad** | La carpeta es visible para todo el profesorado | Solo la ven quienes tengan uno de esos perfiles (más responsable de calidad/admin/auditor/a) |
-| **De revisión** | Las revisiones subidas se publican directamente, sin pasar por «pendiente» | Cada revisión nueva queda pendiente hasta que alguien con uno de estos perfiles la apruebe o la rechace |
+| **Quién aprueba** | Lo que llega a la carpeta entra en vigor al momento | Cada versión nueva espera a que la apruebe alguien con uno de estos perfiles. Se le puede [añadir una revisión previa](#circuito-de-aprobacion) |
 
 Si un perfil está asociado a una lista, en cada una de las cuatro listas puedes elegir el perfil
 entero, un elemento intermedio de la lista (que incluye todas las hojas que cuelgan de él) o una
@@ -137,7 +137,7 @@ las carpetas, siempre, aunque no aparezcan en ninguna de las listas.
     conserva dos permisos sobre ese documento concreto: subir una **nueva** revisión, o **eliminar
     el documento entero** (con todo su historial). No puede, en cambio, elegir qué revisión está
     activa, editar o eliminar una revisión suelta, ni ver el historial completo de versiones —
-    salvo que además tenga permiso de revisión (para aprobar/rechazar) o sea responsable.
+    salvo que además apruebe en esa carpeta o sea responsable.
 
     Estos dos permisos se extienden además a **cualquier docente que tenga el mismo perfil de
     subida con el que se etiquetó el documento** — no hace falta ser quien lo subió en persona,
@@ -158,7 +158,7 @@ las carpetas, siempre, aunque no aparezcan en ninguna de las listas.
 
 ## Documentos y revisiones
 
-![Contenido de una carpeta: documentos con su estado, incluida una revisión pendiente de visto bueno](img/arbol-carpeta-contenido.png)
+![Contenido de una carpeta: documentos con su estado, incluida una versión pendiente de aprobar](img/arbol-carpeta-contenido.png)
 
 ### Subir un documento
 
@@ -179,9 +179,9 @@ de apoyo se guarda en otra carpeta y se enlaza desde la actividad como
 [documento relacionado](08-actividades.md).
 
 Cada documento subido nace con su primera revisión, **versión 1** (o **versión 0**, si el centro numera
-así la edición inicial: ver [Número mínimo de revisión](#numero-minimo-de-revision)). Si la carpeta tiene perfiles de
-revisión configurados, esa primera revisión queda **pendiente de visto bueno** hasta que se apruebe
-o se rechace (ver [Revisar una versión pendiente](#revisar-una-version-pendiente)); si no, se
+así la edición inicial: ver [Número mínimo de revisión](#numero-minimo-de-revision)). Si alguien tiene que
+aprobar lo que llega a la carpeta, esa primera versión queda **pendiente de aprobar** hasta que se apruebe
+o se rechace (ver [Circuito de aprobación](#circuito-de-aprobacion)); si no, se
 activa directamente.
 
 ### Redactar un documento en la aplicación {#redactar-un-documento}
@@ -215,11 +215,11 @@ Al terminar, en **Cuando esté terminado**:
 
 - **Qué cambia en esta versión** (opcional) queda como descripción de la revisión.
 - **Quién lo revisa antes** (opcional) pide a alguien de un perfil que lo mire: ver [Revisado por](#revisado-por).
-- **Enviar a revisión**, o **Publicar** si la carpeta no exige visto bueno, lo guarda como una revisión más, en PDF y con el
+- **Enviar para aprobar**, o **Publicar** si nadie tiene que aprobar en la carpeta, lo guarda como una revisión más, en PDF y con el
   [encabezado y el pie](12-modelos-de-documento.md#encabezado-y-pie) del centro. Cuando se aprueba, el PDF se genera de nuevo
   con la fecha y el nombre de quien lo aprueba, si el encabezado o el pie los incluyen.
 
-![Recuadro «Cuando esté terminado»: qué cambia en esta versión, quién lo revisa antes, con «Tutor/a (todos)» elegido, y los botones «Descartar» y «Enviar a revisión»](img/redactar-terminar.png)
+![Recuadro «Cuando esté terminado»: qué cambia en esta versión, quién lo revisa antes, con «Tutor/a (todos)» elegido, y los botones «Descartar» y «Enviar para aprobar»](img/redactar-terminar.png)
 
 ![El PDF de un documento aprobado: el encabezado del centro con el código y la revisión, los apartados numerados, la tabla del desarrollo y un pie con quién lo preparó, lo revisó y lo aprobó](img/redactar-pdf.png)
 
@@ -234,30 +234,33 @@ versión…, en vigor**: sustituye lo que haya en el borrador. La versión en vi
 
 ![Edición tras una devolución: el aviso «Partes de la versión 2, que devolvió Ana Ruiz Molina», el motivo y el botón «Empezar desde la versión 1, en vigor»](img/redactar-devuelta.png)
 
-- Si hay una versión pendiente de visto bueno, hay que esperar a que se resuelva para volver a editar.
+- Si hay una versión pendiente de aprobar, hay que esperar a que se resuelva para volver a editar.
 - Mientras alguien escribe, o mientras una versión espera a que alguien la [revise antes](#revisado-por), no se puede subir un fichero
   como nueva revisión.
 - Si se subió un fichero como última versión, el documento ya no se edita aquí: la siguiente también se sube.
 
 #### Revisado por: que alguien lo mire antes {#revisado-por}
 
-Al enviar una versión puedes elegir en **Quién lo revisa antes** el perfil que tiene que mirarla. Se elige igual que en los
+Además del [circuito de la carpeta](#circuito-de-aprobacion), puedes pedir que alguien mire un documento concreto antes de que siga adelante. Vale
+para lo que se redacta aquí, para los ficheros que subes y para los modelos; en las entregas de una actividad no se ofrece. En **Quién lo
+revisa antes (opcional)** eliges el perfil. Se elige igual que en los
 [permisos de una carpeta](#permisos-sobre-una-carpeta): un perfil entero («Tutor/a (todos)»), un elemento intermedio de su lista, que vale por
 todo lo que cuelga de él, o un subperfil concreto. Solo salen los que tienen a alguien del curso activo, aparte de ti, que ve la carpeta.
 
-Todas las personas de ese perfil reciben un aviso y encuentran el documento en su [cola de revisión](08-actividades.md#cola-de-revision).
-**Basta con que responda una**: pulsa **Está bien** o **Devolver**, con un motivo, y desaparece de la cola de las demás. Quien la envió no
+Todas las personas de ese perfil reciben un aviso y encuentran el documento en [Pendiente de aprobar](08-actividades.md#cola-de-revision).
+**Basta con que responda una**: pulsa **Confirmar revisión** o **Devolver**, con un motivo, y desaparece de la lista de las demás. Quien la envió no
 puede revisarla, aunque tenga el perfil.
 
-![Cola de revisión de una de las personas que pueden revisarlo antes: el documento con los botones «Abrir», «Está bien» y «Devolver», y el recuadro para escribir el motivo de la devolución](img/redactar-revisado-por.png)
+![«Pendiente de aprobar» de una de las personas que pueden revisarlo antes: el documento con los botones «Abrir», «Confirmar revisión» y «Devolver», y el recuadro para escribir el motivo de la devolución](img/redactar-revisado-por.png)
 
 - Hasta que alguien responde, el documento lleva la etiqueta **«Por revisar»** y **nadie puede aprobarlo ni rechazarlo**.
-- Si se confirma, pasa a quien da el visto bueno en la carpeta; si la carpeta no lo exige, entra en vigor.
-- Si se devuelve, la versión queda rechazada y su autor o autora recibe el motivo. Con **Editar** puede [corregirla](#preparar-la-version-siguiente).
+- Si se confirma, empieza el circuito de la carpeta; si no lo tiene, entra en vigor.
+- Si se devuelve, la versión queda rechazada y su autor o autora recibe el motivo. Si está redactada aquí, con **Editar** puede
+  [corregirla](#preparar-la-version-siguiente); si es un fichero, sube otra versión.
 - Quien la envió, y quien gestiona el documento, puede **cambiar o quitar** el perfil mientras nadie haya respondido, con el icono de
   persona de la fila.
 - Cuenta quien tiene el perfil en cada momento. Si se queda sin nadie, la etiqueta dice **«Sin quien lo revise»**: elige otro perfil o quítalo.
-- Al enviar la versión siguiente se propone el mismo perfil.
+- Al enviar la versión siguiente de un documento redactado aquí se propone el mismo perfil.
 
 El historial de versiones guarda qué persona lo revisó y cuándo. Los campos `{revisado_por}` y `{fecha_revisado}` ponen su nombre y la
 fecha en el encabezado o el pie.
@@ -307,17 +310,39 @@ El número mínimo hace tres cosas:
 
 ![Panel de versiones de un documento: historial de revisiones aprobadas y zona para subir una nueva](img/arbol-revisiones.png)
 
-### Revisar una versión pendiente
+### Circuito de aprobación {#circuito-de-aprobacion}
 
-Quien tiene permiso de revisión sobre la carpeta (responsable, o alguno de los perfiles de
-revisión) ve, en el panel de versiones, las revisiones **pendientes de visto bueno** con botones
-**Aprobar** y **Rechazar** (con un resultado opcional en texto libre). Aprobar una revisión la
-convierte automáticamente en la **revisión activa** del documento — a menos que, después, alguien
-con permiso de gestión la cambie manualmente por otra ya aprobada. Una revisión rechazada no puede
-elegirse como activa, pero queda en el historial.
+El **circuito** es la lista de pasos por los que pasa una versión antes de entrar en vigor. Es el mismo para todo lo que llega a la carpeta:
+ficheros subidos, documentos redactados aquí, modelos y entregas.
 
-Si a una versión redactada en la aplicación le falta la revisión previa, en lugar de los botones se lee qué perfil tiene que
-hacerla: ver [Revisado por](#revisado-por).
+Por defecto no hay ninguno: lo que se sube entra en vigor. En los ajustes de la carpeta (icono de rueda dentada), elige en **Quién aprueba**
+uno o varios perfiles: a partir de entonces, cada versión espera a que una de esas personas la apruebe.
+
+Si antes tiene que mirarla otra persona, pulsa **Añadir revisión previa** y elige su perfil. Puedes añadir varias; se deciden en orden.
+
+![Ajustes de una carpeta: «Revisión previa» con el perfil «Orientador/a», «Quién aprueba» con «Jefe/a de Estudios» y el botón «Añadir revisión previa»](img/arbol-circuito.png)
+
+- En cada paso **decide una sola persona** de las que tienen el perfil.
+- **Revisar** confirma que el contenido es correcto; **aprobar** lo da por bueno. El último paso siempre aprueba.
+- Quien prepara una versión **no puede revisarla**, aunque tenga el perfil, pero **sí aprobarla**. Se cambia, paso a paso, en
+  **Opciones de este paso**. Subirla no la aprueba: hay que hacerlo después.
+- **Solo quien tenga el perfil asociado al elemento del documento** limita un paso: por ejemplo, a la jefatura del departamento de cada
+  materia. Si el documento no tiene elemento, decide cualquiera con el perfil.
+- Cambiar el circuito afecta a lo que se envíe después. Lo que ya espera sigue con los pasos que tenía.
+
+Quien tiene que decidir recibe un aviso y lo encuentra en [Pendiente de aprobar](08-actividades.md#cola-de-revision).
+
+#### Decidir una versión pendiente {#revisar-una-version-pendiente}
+
+En el panel de versiones, o en «Pendiente de aprobar», cada persona ve los botones cuando le llega el turno: **Confirmar revisión** o
+**Devolver** si le toca revisar; **Aprobar** o **Rechazar** si le toca aprobar. El panel enseña todos los pasos, quién decidió cada uno y cuándo.
+
+- Aprobar el último paso convierte la versión en la **[revisión activa](#revision-activa-historial-y-descarga)** del documento.
+- Devolverla o rechazarla **en cualquier paso** termina el circuito: la versión queda rechazada, con su motivo, en el historial. La siguiente
+  empieza desde el primer paso.
+- Lo que ya se ha decidido no se cambia. Para retirar una versión en vigor, elige otra como activa.
+- Si nadie tiene ya el perfil de un paso, o el perfil se eliminó, lo decide **quien gestiona la carpeta**. También puede hacerlo si urge, salvo
+  que haya preparado la versión y el paso no lo permita.
 
 ### Revisión activa, historial y descarga
 
@@ -345,7 +370,7 @@ académico seleccionado encima de la lista (el actual, por defecto) y, si se eli
 cada uno va en su propia subcarpeta, con las de perfil dentro — ver
 [Cada curso, entregas y completados nuevos](08-actividades.md#cada-curso).
 
-Quien es responsable de la carpeta (o tiene permiso de revisión, para poder aprobar con
+Quien es responsable de la carpeta (o decide en su circuito, para poder hacerlo con
 conocimiento del histórico) puede abrir el **historial completo de revisiones**: fecha, quién la
 subió, su estado (activa / pendiente / aprobada / rechazada) y acciones para elegir cuál es la
 activa, editar los metadatos de una revisión o eliminarla individualmente. El resto —incluido quien
@@ -508,7 +533,7 @@ encuentra «Educación»).
   [OCR](10-administrar-la-plataforma.md#ocr-documentos-escaneados), que lee también los PDF
   escaneados y las imágenes (PNG, JPEG, TIFF); un escaneo largo tarda un tiempo en estar completo,
   pero lo ya leído se puede buscar.
-- **Qué versión.** Solo la **revisión en vigor** de cada documento: una versión pendiente de visto
+- **Qué versión.** Solo la **revisión en vigor** de cada documento: una versión pendiente de aprobar
   bueno o una anterior no se buscan.
 - **Quién lo ve.** Lo mismo que al navegar: nunca sale un documento (ni un trozo de su texto) de una
   carpeta que no puedes abrir, ni la entrega de una actividad oculta. También se buscan los ficheros
@@ -525,7 +550,7 @@ encuentra «Educación»).
 
 ## Permisos, de un vistazo
 
-| Puede... | Docente sin perfil sobre la carpeta | Docente con perfil de subida | Docente que subió la última revisión, o comparte su perfil de subida² | Perfil responsable de la carpeta / perfil de revisión (aprobar-rechazar) | Responsable de calidad / equipo directivo / admin. |
+| Puede... | Docente sin perfil sobre la carpeta | Docente con perfil de subida | Docente que subió la última revisión, o comparte su perfil de subida² | Perfil responsable de la carpeta / perfil que aprueba | Responsable de calidad / equipo directivo / admin. |
 | --- | :-: | :-: | :-: | :-: | :-: |
 | Ver la sección/carpeta (si no está restringida) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Ver la sección/carpeta (si está restringida a otros perfiles) | — | — | — | según corresponda | ✅ |
@@ -540,7 +565,7 @@ encuentra «Educación»).
 | Eliminar el documento completo | — | — | ✅ | ✅ | ✅ |
 | Ver el historial completo de revisiones | — | — | — | ✅ | ✅ |
 | Elegir la revisión activa / editar o eliminar una revisión suelta | — | — | — | ✅ (responsable) | ✅ |
-| Aprobar o rechazar una revisión pendiente | — | — | — | ✅ (con perfil de revisión) | ✅ |
+| Decidir un paso del [circuito de aprobación](#circuito-de-aprobacion) | — | — | — | ✅ (si el paso es de su perfil, o es responsable) | ✅ |
 | Renombrar, mover o reordenar documentos | — | — | — | ✅ (responsable) | ✅ |
 | Crear/configurar carpetas, restringir secciones | — | — | — | — | ✅ |
 

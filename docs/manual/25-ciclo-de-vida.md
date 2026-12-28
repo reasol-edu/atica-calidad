@@ -15,10 +15,20 @@ cómo nacen, quién los mira y qué pasa al empezar otro curso.
 
 ## Del primer texto a la versión en vigor
 
-![Recorrido de los cuatro tipos: borrador, si lo tienen; alguien que lo mira antes, solo en los escritos aquí; visto bueno, y en vigor](img/ciclo-de-vida.svg)
+![Recorrido de los cuatro tipos: borrador, si lo tienen; las revisiones previas que se hayan puesto; la aprobación, y en vigor](img/ciclo-de-vida.svg)
 
-Si nadie tiene que dar el visto bueno (la carpeta no tiene [perfiles de revisión](07-arbol-documental.md#permisos-sobre-una-carpeta) y el modelo no
-tiene pasos), la versión entra en vigor al enviarla.
+Los cuatro siguen el mismo **[circuito de aprobación](07-arbol-documental.md#circuito-de-aprobacion)**: ninguna, una o varias revisiones, y una
+aprobación al final. Se define en tres sitios:
+
+1. **En la carpeta**, para todo lo que llega a ella. Sin circuito, la versión entra en vigor al enviarla.
+2. **En el modelo**, para sus documentos rellenados. Si tiene pasos, sustituye al de la carpeta.
+3. **En un documento concreto**, para añadir una revisión antes de todo lo demás ([Revisado por](07-arbol-documental.md#revisado-por)).
+
+Devolver o rechazar en cualquier paso termina el circuito; la versión siguiente empieza desde el primero.
+
+!!! info "¿Se aprueba solo lo que envía quien también aprueba?"
+    Solo en una entrega rellenada con un modelo que tiene **su propio circuito**: el paso que podría decidir quien entrega se da por hecho al
+    entregar. Con el circuito de una **carpeta**, quien sube y también aprueba tiene que aprobarlo después.
 
 ## Qué cambia en cada tipo {.tabla-larga}
 
@@ -26,8 +36,8 @@ tiene pasos), la versión entra en vigor al enviarla.
 |---|---|---|---|---|
 | **Nace** | Al subirlo a una carpeta | Con «Redactar documento», en blanco o desde un [guion](07-arbol-documental.md#guiones) | En «Modelos de documento» | Al subir el fichero o rellenar el modelo que pide la actividad |
 | **Borrador** | No tiene | Lo ven quien lo empezó y quien gestiona la carpeta | Lo ve quien gestiona los modelos | Solo si se rellena: lo ven quienes la entregan y quien gestiona la carpeta |
-| **Alguien lo mira antes** | No | Sí, si se elige un perfil ([Revisado por](07-arbol-documental.md#revisado-por)) | No | No |
-| **Visto bueno** | Quien revisa la carpeta | Quien revisa la carpeta | Quien revisa la carpeta | Quien revisa la carpeta o, si el modelo los tiene, sus [pasos de aprobación](12-modelos-de-documento.md#aprobacion-de-los-documentos-rellenados) |
+| **Quién lo revisa y lo aprueba** | El circuito de la carpeta | El circuito de la carpeta | El circuito de la carpeta | El del modelo, [si lo tiene](12-modelos-de-documento.md#aprobacion-de-los-documentos-rellenados); si no, el de la carpeta |
+| **Pedir una revisión solo para él** | Sí, al subirlo | Sí, al enviarlo | Sí, al enviarlo | No |
 | **Si se rechaza** | Quien lo subió sube otra versión | «Editar» parte del texto devuelto | El borrador sigue ahí: se corrige y se envía otra vez | Se [sube otra versión](08-actividades.md#entregas-rechazadas) o se corrige lo rellenado |
 | **Para cambiarlo** | Se sube otra versión | «Editar» | Se edita y se envía una [revisión nueva](12-modelos-de-documento.md#publicar-una-revision-nueva); lo ya entregado no cambia | Se sube otra versión o se corrige |
 | **[Acuse de lectura](07-arbol-documental.md#acuse-de-lectura)** | Si la carpeta lo pide | Si la carpeta lo pide | Si la carpeta lo pide | No se aplica |

@@ -17,11 +17,11 @@ define los modelos en **Gestión → Modelos de documento**; el resto del profes
 ## Cómo encaja con lo demás
 
 - Un modelo **es un documento más de los de «Documentos»**: vive en una carpeta, tiene versiones
-  («revisiones») y pasa por la revisión de esa carpeta como cualquier documento. Su PDF en blanco es lo
+  («revisiones») y pasa por el [circuito de aprobación](07-arbol-documental.md#circuito-de-aprobacion) de esa carpeta como cualquier documento. Su PDF en blanco es lo
   que ve quien lo busca en el árbol.
 - Un documento rellenado **no se crea suelto**: nace como la **entrega de una actividad** que, en
   lugar de «Subiendo un fichero», se entrega **rellenando un modelo** (campo *Cómo se entrega* de la
-  actividad). Se guarda en la carpeta de la actividad como un PDF y pasa por su revisión.
+  actividad). Se guarda en la carpeta de la actividad como un PDF y pasa por su circuito de aprobación, o por el del modelo si lo tiene.
 - Cada documento rellenado recuerda **con qué revisión del modelo** se hizo: si el modelo cambia
   después, lo ya entregado se sigue viendo tal como se entregó.
 
@@ -33,7 +33,7 @@ escribiendo), y pulsa **Crear y editar**. El editor guarda el borrador solo mien
 escribes; si otra persona o pestaña guarda a la vez, te avisa en vez de pisar sus cambios.
 
 El editor se organiza en **pestañas**: *Contenido* (con el índice a la izquierda), *Reglas de coherencia*,
-*Pasos de aprobación* e *Indicadores* (esta última solo si el modelo tiene campos que ofrecer). Cada pestaña
+*Circuito de aprobación* e *Indicadores* (esta última solo si el modelo tiene campos que ofrecer). Cada pestaña
 muestra su estado: un **punto ámbar** si esa parte difiere de la última revisión enviada y un **número
 rojo** con los problemas que impiden enviarla. Encima de las pestañas, una **barra fija** dice si hay
 cambios sin enviar y tiene el botón de envío.
@@ -54,7 +54,7 @@ muestra 50 cada vez y ofrece **Mostrar más**. Exportar, Duplicar y **Mover a ot
 el menú **⋯** de cada fila; el orden y la agrupación elegidos se recuerdan en el navegador.
 
 **Mover a otra carpeta** lleva el modelo, con todas sus revisiones y su historial, a cualquier carpeta
-del centro (también de otra sección). Desde ese momento sus revisiones las aprueba quien revise la
+del centro (también de otra sección). Desde ese momento sus revisiones siguen el circuito de la
 carpeta de destino; las actividades que lo usan siguen usándolo y lo ya entregado no cambia.
 
 Un modelo se compone de **secciones** (numeradas jerárquicamente, anidables) con estos bloques:
@@ -229,14 +229,14 @@ ya rellenado:
 - **Un documento entregado conserva los nombres con que se entregó.** Si después renombran o borran el
   elemento, el documento, su PDF, la comparación de revisiones y el explorador de datos siguen diciendo
   lo que decían cuando se aprobó. En los indicadores, agrupar por un campo así muestra esos nombres.
-- Un modelo cuya lista **no existe o no tiene ningún elemento activo** no se puede enviar a revisión.
+- Un modelo cuya lista **no existe o no tiene ningún elemento activo** no se puede enviar para aprobar.
 - Las **condiciones** («si el departamento es…») de otros bloques eligen entre los elementos de la
   lista, y siguen funcionando aunque se renombre.
 
 Al **exportar** un modelo a JSON, la lista viaja por sus nombres (no por identificadores del centro); al
 **importarlo** en otro centro se enlaza con la lista que tenga **el mismo nombre y la misma ruta**. Si
 ese centro no la tiene, el campo queda sin opciones, se avisa de cuáles son y hay que elegir una lista
-(o escribir las opciones) antes de enviar el modelo a revisión.
+(o escribir las opciones) antes de enviar el modelo.
 
 #### Qué avisa Responsabilidades al cambiar una lista
 
@@ -369,10 +369,16 @@ hay que completar.
 
 ## Aprobación de los documentos rellenados
 
-En el modelo puedes definir **pasos de aprobación**: cada documento entregado se aprueba en ese orden,
-y lo decide quien tenga el perfil de cada paso. Los pasos **sustituyen a la revisión de la carpeta**:
-aprobar el último aprueba el documento. Sin pasos, lo revisa quien revisa la carpeta; si la carpeta no
-tiene revisión, la entrega queda aprobada al instante.
+En la pestaña **Circuito de aprobación** del modelo puedes definir los pasos por los que pasa cada documento rellenado. Funcionan como los
+de una [carpeta](07-arbol-documental.md#circuito-de-aprobacion), y los **sustituyen**: si el modelo tiene pasos, los de la carpeta no cuentan.
+Sin pasos, manda el circuito de la carpeta; si la carpeta tampoco tiene, la entrega queda aprobada al instante.
+
+En cada paso eliges:
+
+- **Qué hace**: *Revisar* o *Aprobar*. El último siempre aprueba. Los pasos intermedios de los modelos hechos antes de la versión 2.28.0 son
+  ahora de *Revisar*, con las mismas personas y en el mismo orden.
+- **Lo decide quien tenga el perfil**: uno o varios perfiles o subperfiles. Basta con una persona.
+- **También puede decidirlo quien lo ha preparado**: marcado por defecto en los modelos.
 
 ### Quién decide cada paso {#quien-decide-cada-paso}
 
@@ -384,24 +390,24 @@ departamento), el paso ofrece **Quién decide**:
   que está asociado el elemento de esa entrega (la materia, en una actividad con una entrega por
   materia), con las asociaciones que el elemento tenga o herede en el
   [catálogo](06-responsabilidades.md). La programación de Programación la decide la jefatura de
-  Informática; la de Matemáticas no la ve en su cola de revisión ni puede decidirla.
+  Informática; la de Matemáticas no la ve ni puede decidirla.
 
-Cuando un paso empieza a esperar (al entregarse el documento o al aprobarse el paso anterior), quienes
+Cuando un paso empieza a esperar (al entregarse el documento o al decidirse el paso anterior), quienes
 pueden decidirlo reciben **un correo** con el enlace a la entrega. Solo lo reciben quienes tienen el
 perfil del paso (con el límite del elemento, si lo hay), no quien únicamente gestiona la carpeta, ni
 quien acaba de entregar o aprobar. Respeta el ajuste personal «Aviso de documento pendiente de
-revisar»: con «Desactivado» no se envía nada, y con «Resumen diario» el paso aparece en ese resumen
+revisar o aprobar»: con «Desactivado» no se envía nada, y con «Resumen diario» el paso aparece en ese resumen
 (como nuevo el primer día y como pendiente los siguientes) en lugar de llegar suelto. El paso sigue
-estando en su cola de revisión.
+estando en [Pendiente de aprobar](08-actividades.md#cola-de-revision).
 
 También cuenta el subperfil que entrega el documento, si es del mismo perfil: una entrega de la fila
 «Jefe/a de Departamento Informática» la decide esa jefatura aunque su elemento no esté asociado a
 nada. Se mira cómo están las asociaciones en cada momento: si una materia pasa a otro departamento, su
-paso pendiente pasa con ella a la cola de la nueva jefatura.
+paso pendiente pasa con ella a la nueva jefatura.
 
 Si no hay ningún subperfil al que limitarse (el documento no es de un elemento del catálogo, o su
 elemento no está asociado a ningún elemento de la lista del perfil del paso), el paso queda abierto a cualquiera
-con ese perfil, y la página del documento lo dice, para que la cadena no se quede sin nadie que la
+con ese perfil, y la página del documento lo dice, para que el circuito no se quede sin nadie que la
 decida.
 
 Un caso habitual: la entrega de las programaciones de los módulos, que cada docente rellena (ver
@@ -412,8 +418,8 @@ elemento) y **Jefatura de estudios** (cualquiera con el perfil).
 (por ejemplo, la jefa de departamento entrega ella misma la programación de un módulo sin docente), ese
 paso se aprueba solo al entregar, con la nota «Entregado y aprobado por la misma persona.», y el
 documento pasa al siguiente. Gestionar la carpeta no cuenta: si la persona responsable de calidad
-entrega un documento, la cadena sigue entera. Tampoco se aprueba solo un paso que ha quedado abierto
-a cualquiera con el perfil: ese lo tiene que decidir otra persona. Quien aprueba un documento no
+entrega un documento, el circuito sigue entero. Tampoco se aprueba solo un paso que ha quedado abierto
+a cualquiera con el perfil, ni uno en el que no pueda decidir quien lo ha preparado: esos los tiene que decidir otra persona. Quien aprueba un documento no
 recibe el aviso de su propia aprobación.
 
 En un documento entregado, quien lo revisa puede **comentar partes concretas** (un campo, una tabla,
@@ -427,7 +433,7 @@ se numeran en el orden en que están.
 
 ## Publicar una revisión nueva
 
-**Enviar a revisión** (en la barra fija del editor; si la carpeta no exige revisión, el botón dice
+**Enviar para aprobar** (en la barra fija del editor; si nadie tiene que aprobar en la carpeta, el botón dice
 **Guardar como nueva revisión**) congela el borrador como la revisión siguiente del modelo; cuando se
 aprueba, es la que usan las actividades. El botón se desactiva mientras no haya cambios respecto a la última
 revisión enviada, y el panel que abre lista los problemas pendientes, con un enlace a su pestaña. Si ya hay documentos rellenados con revisiones anteriores, el editor
@@ -436,9 +442,13 @@ dice cuántos borradores y entregas se verían afectados y deja elegir:
 - **Actualizar es opcional**: cada cual decide si pasa su documento a la revisión nueva.
 - **Actualizar es obligatorio** (opcionalmente a partir de una fecha): hay que pasar.
 
-Si la carpeta exige revisión y tú puedes revisarla, el panel tiene además **Aprobar nueva revisión**:
+En **Quién lo revisa antes** puedes pedir a un perfil que la mire antes de aprobarla (ver
+[Revisado por](07-arbol-documental.md#revisado-por)).
+
+Si en la carpeta solo hay un paso, el de aprobar, y puedes decidirlo tú, el panel tiene además **Aprobar nueva revisión**:
 crea la revisión ya aprobada por ti y entra en vigor al momento, sin esperar a otra persona (es lo mismo
-que enviarla y aprobarla después desde la carpeta, y queda en el historial con tu nombre como revisor).
+que enviarla y aprobarla después desde la carpeta, y queda en el historial con tu nombre). Si el circuito tiene una revisión previa, no se
+puede saltar.
 
 Al **actualizar** un documento a la revisión vigente, lo ya escrito se conserva por la identidad de
 cada campo, no por su posición ni su título; si algún dato se pierde porque el campo ya no existe, se
@@ -494,7 +504,7 @@ cuánto falta para poder entregarlo. Lo que debes saber:
   dato obligatorio vacío o inválido se marca **en rojo, con su mensaje, en el propio campo**: al salir
   de él, o todos a la vez al pulsar un punto de la lista. **Previsualizar** abre en otra pestaña el
   borrador tal y como quedará entregado, sin entregar nada. Al **Entregar** se genera el PDF y la
-  entrega entra en la revisión de la carpeta.
+  entrega empieza su circuito de aprobación.
 - Una entrega rechazada o a corregir se **corrige** con una versión siguiente; las anteriores se
   conservan.
 - **Siempre a la vista**: una barra fija arriba dice si está guardado y cuántos pendientes quedan
@@ -580,10 +590,18 @@ campo» del editor, o escribiéndolos entre llaves:
 | `{titulo}` | El título del modelo |
 | `{revision}` | El número de la revisión del modelo |
 | `{fecha_revision}` | La fecha en que se hizo esa revisión (en un borrador, la de hoy) |
-| `{fecha_aprobacion}` | La fecha en que se aprobó. Si el modelo no necesita revisión, es la misma que `{fecha_revision}` |
-| `{preparado_por}` | Quien envió la revisión |
-| `{revisado_por}` y `{fecha_revisado}` | Quién la [revisó antes](07-arbol-documental.md#revisado-por) y cuándo. Solo en los documentos redactados en la aplicación; vacíos si no se pidió a nadie |
-| `{aprobado_por}` | Quien la aprobó. Vacío mientras está pendiente o si la carpeta no exige visto bueno |
+| `{fecha_aprobacion}` | La fecha en que se aprobó. En una entrega rellenada, la del **modelo**, no la de la entrega. Si nadie tiene que aprobarlo, es la misma que `{fecha_revision}` |
+| `{preparado_por}` | Quien envió la versión; en una entrega rellenada, quien la entregó |
+| `{revisado_por}` y `{fecha_revisado}` | Quién hizo las [revisiones previas](07-arbol-documental.md#circuito-de-aprobacion) y cuándo. Si hubo varias, los nombres de todas y la última fecha. Vacíos si no hubo ninguna |
+| `{aprobado_por}` | Quien la aprobó; en una entrega rellenada, quien aprobó la entrega. Vacío mientras está pendiente o si nadie tiene que aprobarla |
+| `{fecha_aprobado}` | Cuándo la aprobó «Aprobado por». En una entrega rellenada es la fecha en que se aprobó **la entrega** |
+
+!!! info "¿`{fecha_aprobacion}` o `{fecha_aprobado}`?"
+    En un documento o en un modelo son la misma fecha. En una **entrega rellenada** no: `{fecha_aprobacion}` es la del modelo (qué edición
+    del impreso se usó) y `{fecha_aprobado}`, la de esa entrega (cuándo la aprobó la persona de `{aprobado_por}`). El encabezado y el pie que
+    ya tengas no cambian.
+
+Los PDF de los documentos ya aprobados no se vuelven a generar al cambiar el encabezado o el pie, ni al actualizar la aplicación.
 
 Los logotipos se suben en **Ajustes → Documentos: logotipos, encabezado, pie y márgenes**, como imágenes PNG
 o JPEG de hasta 2 MB: la plataforma puede poner los suyos y cada centro sustituirlos por los propios. Se
@@ -643,7 +661,7 @@ llevan siempre la fecha de aprobación real.
 En **Modelos de documento**:
 
 - **Exportar → JSON (otro centro)** descarga el modelo; **Importar** (arriba a la derecha; el archivo se suelta en la zona de arrastre) lo crea en otro centro
-  (o en el mismo) como un **borrador nuevo**, que hay que revisar y enviar a revisión como cualquier
+  (o en el mismo) como un **borrador nuevo**, que hay que comprobar y enviar como cualquier
   otro. Con el modelo viajan su contenido, sus fórmulas y reglas y **su formato de página: el encabezado y
   el pie propios (si los personalizaba; si no, el modelo importado usa los del centro de destino), el
   encabezado de la primera página, la orientación, el tamaño del contenido y los márgenes**. Los pasos de

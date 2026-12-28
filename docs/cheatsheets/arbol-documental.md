@@ -21,7 +21,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 
 <div class="step">
   <span class="num">2</span>
-  <div class="text"><p>Configurar quién puede verla, subir, gestionar y revisar (opcional).</p></div>
+  <div class="text"><p>Configurar quién puede verla, subir, gestionar y aprobar (opcional).</p></div>
 </div>
 
 <div class="step">
@@ -31,7 +31,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 
 <div class="step">
   <span class="num">4</span>
-  <div class="text"><p>Aprobar la primera revisión, si la carpeta requiere visto bueno.</p></div>
+  <div class="text"><p>Aprobar la primera versión, si la carpeta tiene circuito de aprobación.</p></div>
 </div>
 
 </div>
@@ -76,10 +76,11 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
     <p>Abre <strong>⚙ Ajustes de la carpeta</strong> y elige, para cada una de las cuatro listas,
     qué perfiles/subperfiles de Responsabilidades corresponden: quién la <strong>gestiona</strong>
     por completo, quién solo puede <strong>subir</strong>, a quién se le <strong>muestra</strong> y
-    quién debe dar el <strong>visto bueno</strong> a cada revisión nueva.</p>
+    quién <strong>aprueba</strong> cada versión nueva. Con <strong>Añadir revisión previa</strong>,
+    alguien la mira antes.</p>
     <p>Deja una lista vacía para el comportamiento más abierto: visible para todo el mundo, o —en
-    el caso del visto bueno— publicación directa sin revisión.</p>
-    <img class="captura-escritorio" src="img/ficha-arbol-2-ajustes.png" alt="Ajustes de una carpeta: perfiles responsables, de subida, de visibilidad y de revisión">
+    el caso de quién aprueba— publicación directa.</p>
+    <img class="captura-escritorio" src="img/ficha-arbol-2-ajustes.png" alt="Ajustes de una carpeta: perfiles responsables, de subida, de visibilidad y quién aprueba">
   </div>
 </div>
 
@@ -126,18 +127,18 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
 
 <p class="kicker">ÁTICA Calidad · Ficha rápida</p>
 
-# 4. Aprobar o rechazar una revisión pendiente
+# 4. Decidir una versión pendiente
 
 <div class="steps sin-capturas">
 
 <div class="step">
   <span class="num">1</span>
   <div class="text">
-    <p>Si la carpeta tiene perfiles de revisión configurados, la revisión recién subida queda
-    <strong>pendiente de visto bueno</strong> hasta que alguien con ese permiso la apruebe o la
-    rechace, con un resultado opcional en texto libre.</p>
-    <p>Aprobarla la convierte automáticamente en la revisión activa del documento.</p>
-    <img class="captura-escritorio" src="img/ficha-arbol-4-revision.png" alt="Documentos pendientes de revisión con los botones de aprobar y rechazar">
+    <p>Si alguien tiene que aprobar en la carpeta, la versión recién subida queda
+    <strong>pendiente de aprobar</strong>. Si hay una revisión previa, primero se confirma o se devuelve;
+    después se aprueba o se rechaza.</p>
+    <p>Al aprobarla pasa a ser la versión en vigor. Si se devuelve, la siguiente empieza de nuevo.</p>
+    <img class="captura-escritorio" src="img/ficha-arbol-4-revision.png" alt="Documentos pendientes de aprobar con los botones de aprobar y rechazar">
   </div>
 </div>
 
