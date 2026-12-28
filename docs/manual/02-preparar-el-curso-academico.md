@@ -74,7 +74,7 @@ asignados o sin actividades) lo dicen, **«Nada que revisar todavía»**, en lug
 7. **Revisar las actividades.** Las actividades se reutilizan cada curso; este paso señala las que
    piden algo a perfiles sin nadie en el curso o no se lo piden a nadie.
 
-![«Preparar el nuevo curso», con los pasos hechos marcados y los pendientes numerados: en «Materias y sus docentes», la materia «Fase de Formación en Empresa u Organismo Equiparado (FFEOE)» sigue a nombre de un docente que ya no está, con los botones «Importar materias de Séneca» y «Ver el catálogo»; en «Asignación de perfiles», su asignación de «Coordinador/a TIC»](img/curso-preparar.png)
+![«Preparar el nuevo curso», con los pasos hechos marcados y los pendientes numerados: en «Materias y sus docentes», la materia «Fase de Formación en Empresa u Organismo Equiparado (FFEOE)» sigue a nombre de un docente que ya no está, con los botones «Importar materias de Séneca» y «Ver el catálogo»; en «Asignación de perfiles», su asignación de «Coordinador/a TDE»](img/curso-preparar.png)
 
 Las actividades y las revisiones de documentos no necesitan preparación: sus plazos se calculan
 solos según el curso.
@@ -114,7 +114,7 @@ hereda lo del sustituido. Hay tres maneras de empezar una sustitución, todas co
 Al empezar la sustitución, quien sustituye recibe:
 
 - **Una copia de los perfiles específicos** del sustituido —los perfiles completos y los
-  subperfiles de un elemento de lista, como «Coordinador/a de Nivel › 2º DAW» o «Tutor/a › 2º DAM»—.
+  subperfiles de un elemento de lista, como «Coordinador/a de FFEOE › 2º DAW» o «Tutor/a › 2º DAM»—.
 - **Una copia de los elementos de lista** a los que el sustituido está asociado (las materias que
   imparte, los grupos que tutoriza…), de modo que también le llegan sus entregas «por docente».
 - **Sus responsabilidades vigentes, que se le pasan** (no se copian, porque cada una tiene un único

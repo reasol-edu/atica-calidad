@@ -8,7 +8,7 @@
  * exported: it runs scripts/seed-sustitucion.php on it.
  *
  * Uses the demo data from `app:load-demo-data` (see skills/screenshots.md): Noelia Bravo Escudero
- * (profiles Coordinador/a de Nivel 2º DAM, Coordinador/a de FFEOE 2º DAM and Tutor/a 2º DAM; she
+ * (profiles Coordinador/a de Área Formación Profesional, Coordinador/a de FFEOE 2º DAM and Tutor/a 2º DAM; she
  * teaches Programación and Bases de Datos) is the teacher who is replaced, and the substitute is a
  * new teacher, Lucía Escudero Ríos, registered by the script (so it MUTATES the database: run it after
  * the read-only ones and before `capture-gestion-shots.mjs`). Requires a server already running at

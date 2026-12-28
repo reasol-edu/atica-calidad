@@ -82,7 +82,7 @@ class LoadDemoDataCommand extends Command
 
     /** A second, nearly empty centre, only so that one user ("multicentro") has to choose a centre at login. */
     private const SECOND_CENTRE_CODE = '18700123';
-    private const SECOND_CENTRE_NAME = 'CEIP Miguel Hernández';
+    private const SECOND_CENTRE_NAME = 'IES Miguel Hernández';
     private const SECOND_CENTRE_CITY = 'Granada';
 
     /** @var list<array{0: string, 1: string, 2: string, 3: string}> username, password, first name, last name */
@@ -191,8 +191,11 @@ class LoadDemoDataCommand extends Command
 
         $ensenanza = $this->createEnsenanzaList($centre, $io);
 
+        // Flat, for the coordinators of area: the four of the Andalusian ETCP.
+        $areaLeaves = $this->createFlatList('Área', ['Sociolingüística', 'Científico-tecnológica', 'Cultural-artística', 'Formación Profesional'], $centre);
+
         $io->section('Perfiles específicos');
-        $profiles = $this->createProfiles($centre, $departamentoLeaves, $grupoLeaves, $ensenanza, $io);
+        $profiles = $this->createProfiles($centre, $departamentoLeaves, $grupoLeaves, $ensenanza, $areaLeaves, $io);
 
         $this->associateMaterias($profiles['Jefe/a de Departamento'], $departamentoLeaves, $materiaLeaves, $materiaDepartamento, $io);
         $this->associateEnsenanza($profiles, $ensenanza, $departamentoLeaves, $grupoLeaves, $io);
@@ -622,6 +625,7 @@ class LoadDemoDataCommand extends Command
      * @param  array<string, ListItem> $departamentoLeaves
      * @param  array<string, ListItem> $grupoLeaves
      * @param  array<string, ListItem> $ensenanza the nested list, see createEnsenanzaList()
+     * @param  array<string, ListItem> $areaLeaves
      * @return array<string, SpecificProfile> name => profile
      */
     private function createProfiles(
@@ -629,6 +633,7 @@ class LoadDemoDataCommand extends Command
         array $departamentoLeaves,
         array $grupoLeaves,
         array $ensenanza,
+        array $areaLeaves,
         SymfonyStyle $io,
     ): array {
         $departamentoRoot = $this->firstLeaf($departamentoLeaves)->getParent() ?? throw new \LogicException('Departamento root missing.');
@@ -694,28 +699,28 @@ class LoadDemoDataCommand extends Command
         // Teachers are all rank-and-file: none of them is "direccion" or "calidad", whose screens
         // other chapters already show.
 
-        // A profile on the WHOLE nested list: one subprofile per leaf (11, one of them inactive),
-        // and intermediate nodes («ESO», «Formación Profesional», «DAM»...) usable as "(todos)".
-        // «2º DAW» is left WITHOUT a teacher on purpose: an unassigned subprofile.
-        $nivel = $this->makeProfile('Coordinador/a de Nivel', $centre, $ensenanza['Enseñanza']);
+        // The areas of the ETCP of an Andalusian secondary school: a profile on a whole flat list, one subprofile per area.
+        $area = $this->makeProfile('Coordinador/a de Área', $centre, $this->firstLeaf($areaLeaves)->getParent());
         foreach ([
-            '1º ESO' => 'Javier Ramos Ortega', '2º ESO' => 'Lucía Moreno Castro', '3º ESO' => 'Álvaro Domínguez Vega',
-            '4º ESO' => 'Irene Campos Lozano', '1º Bachillerato' => 'Silvia Méndez Carrasco', '2º Bachillerato' => 'Alba Rey Nieto',
-            '1º DAM' => 'Claudia Núñez Aguilar', '2º DAM' => 'Noelia Bravo Escudero', '1º DAW' => 'Marcos Pardo Esteban',
+            'Sociolingüística' => 'Lucía Moreno Castro',
+            'Científico-tecnológica' => 'Javier Ramos Ortega',
+            'Cultural-artística' => 'Álvaro Domínguez Vega',
+            'Formación Profesional' => 'Noelia Bravo Escudero',
         ] as $leaf => $fullName) {
-            $nivel->addAssignment($this->teacher($fullName), $ensenanza[$leaf]);
+            $area->addAssignment($this->teacher($fullName), $areaLeaves[$leaf]);
         }
 
         // A profile tied to a NON-ROOT element: only the leaves under «Formación Profesional»
-        // become subprofiles, «ESO» and «Bachillerato» are ignored.
+        // become subprofiles, «ESO» and «Bachillerato» are ignored, and its cycles («DAM», «DAW») can be
+        // chosen as "(todos)". The two first years are left WITHOUT a teacher on purpose.
         $ffeoe = $this->makeProfile('Coordinador/a de FFEOE', $centre, $ensenanza['Formación Profesional']);
         $ffeoe->addAssignment($this->teacher('Noelia Bravo Escudero'), $ensenanza['2º DAM']);
         $ffeoe->addAssignment($this->teacher('Rocío Serrano Vicente'), $ensenanza['2º DAW']);
 
         // Direct assignment (no list). The second teacher no longer belongs to the course.
-        $tic = $this->makeProfile('Coordinador/a TIC', $centre);
-        $tic->addAssignment($this->teacher('Adrián Gil Santos'));
-        $tic->addAssignment($this->teachers[self::FORMER_TEACHER[0]]);
+        $tde = $this->makeProfile('Coordinador/a TDE', $centre);
+        $tde->addAssignment($this->teacher('Adrián Gil Santos'));
+        $tde->addAssignment($this->teachers[self::FORMER_TEACHER[0]]);
 
         // An INACTIVE profile that still keeps the teacher it had.
         $aldea = $this->makeProfile('Coordinador/a del Programa ALDEA', $centre);
@@ -725,9 +730,9 @@ class LoadDemoDataCommand extends Command
         $io->text('12 perfiles específicos creados y asignados (4 de ellos añadidos para el manual).');
 
         return [
-            'Coordinador/a de Nivel' => $nivel,
+            'Coordinador/a de Área' => $area,
             'Coordinador/a de FFEOE' => $ffeoe,
-            'Coordinador/a TIC' => $tic,
+            'Coordinador/a TDE' => $tde,
             'Coordinador/a del Programa ALDEA' => $aldea,
             'Responsable de calidad' => $calidad,
             'Tutor/a' => $tutor,

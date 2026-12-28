@@ -204,9 +204,9 @@ await settle();
 await shot('responsabilidades-perfiles');
 
 for (const [name, file] of [
-    ['Coordinador/a de Nivel', 'perfil-subperfiles'],
+    ['Coordinador/a de Área', 'perfil-subperfiles'],
     ['Coordinador/a de FFEOE', 'perfil-no-raiz'],
-    ['Coordinador/a TIC', 'perfil-directo'],
+    ['Coordinador/a TDE', 'perfil-directo'],
 ]) {
     await page.goto(profiles);
     await settle();
@@ -214,9 +214,9 @@ for (const [name, file] of [
     await settle();
     await shot(`responsabilidades-${file}`);
 
-    if (file === 'perfil-subperfiles') {
-        // «2º DAW» has no teacher yet: the panel to look one up and assign them.
-        await page.getByRole('button', { name: /Coordinador\/a de Nivel 2º DAW/ }).first().click();
+    if (file === 'perfil-no-raiz') {
+        // «1º DAW» has no teacher yet: the panel to look one up and assign them.
+        await page.getByRole('button', { name: /Coordinador\/a de FFEOE 1º DAW/ }).first().click();
         await settle();
         await shot('responsabilidades-perfil-asignar-docente');
     }
@@ -228,7 +228,7 @@ await page.goto(`${baseUrl}/eventos/nuevo`);
 await settle();
 await page.getByText('Restringido a perfiles').click();
 await page.locator('#profiles + .ts-wrapper .ts-control, .ts-wrapper:has(#profiles) .ts-control').first().click();
-await page.keyboard.type('Nivel (todos)');
+await page.keyboard.type('FFEOE (todos)');
 await page.waitForTimeout(400);
 await shot('responsabilidades-selector-todos', { fullPage: true });
 

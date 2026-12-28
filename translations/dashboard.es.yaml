@@ -121,7 +121,7 @@ onboarding.teachers.hint: 'Impórtalo desde Séneca o añádelo a mano, para pod
 onboarding.quality.title: 'Nombrar al responsable de calidad'
 onboarding.quality.hint: 'Es quien coordina el sistema de calidad: prepara las actividades, los documentos y las responsabilidades.'
 onboarding.profiles.title: 'Asignar responsabilidades'
-onboarding.profiles.hint: 'Indica quién coordina cada nivel, quién es tutor/a de cada grupo, quién lleva cada departamento…'
+onboarding.profiles.hint: 'Indica quién coordina cada área, quién es tutor/a de cada grupo, quién lleva cada departamento…'
 onboarding.documents.title: 'Crear la estructura de documentos'
 onboarding.documents.hint: 'Crea las carpetas de «Documentos», o impórtalas de otro centro.'
 onboarding.activities.title: 'Programar la primera actividad'

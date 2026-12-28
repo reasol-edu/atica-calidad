@@ -29,9 +29,10 @@ El catálogo del centro reúne las **listas** del centro, y cada lista es una je
 profundidad que necesites — no hay límite de niveles. Al hablar de ellas en conjunto, la aplicación
 dice «el catálogo»: «selecciona un elemento del catálogo», «selecciona una lista del catálogo».
 Los ejemplos de este capítulo usan los datos de demostración (el centro «IES Ada Lovelace»), que
-traen cinco listas. Cuatro son **planas** —sus elementos cuelgan directamente de la raíz—. Estas son
-tres de ellas; la cuarta, «Evaluación», reúne las evaluaciones del curso (1ª, 2ª, Ord., Extr., Final 1
-y Final 2):
+traen seis listas. Cinco son **planas** —sus elementos cuelgan directamente de la raíz—. Estas son
+tres de ellas; las otras dos son «Área», con las cuatro áreas del ETCP (Sociolingüística,
+Científico-tecnológica, Cultural-artística y Formación Profesional), y «Evaluación», con las evaluaciones
+del curso (1ª, 2ª, Ord., Extr., Final 1 y Final 2):
 
 ```
 Grupo                 Departamento              Materia
@@ -66,14 +67,14 @@ Enseñanza
 ```
 
 No hay una entidad "Lista" separada de sus elementos: cada elemento raíz (aquí, «Grupo»,
-«Departamento», «Materia», «Evaluación» y «Enseñanza») es simplemente un elemento sin padre, y toda la jerarquía
+«Departamento», «Materia», «Enseñanza», «Área» y «Evaluación») es simplemente un elemento sin padre, y toda la jerarquía
 que cuelga de él se gestiona igual que el resto. Estas listas son permanentes por centro, igual que
 los perfiles fijos: no se repiten cada curso académico.
 
 !!! tip "Una lista por cada «cosa» que se repite"
     Piensa en una lista por cada eje por el que se reparten responsabilidades: los **grupos** (para
     las tutorías), los **departamentos** (para las jefaturas), las **materias** (para las
-    programaciones), los **niveles** (para coordinaciones de nivel o de ciclo). No hace falta que
+    programaciones), las **áreas** (para sus coordinaciones). No hace falta que
     todas tengan varios niveles: la mayoría son listas planas, y una estructura anidada solo se
     justifica cuando de verdad hay ramas que tratar juntas, como «ESO» o «Formación Profesional».
 
@@ -87,7 +88,7 @@ siguen en la pantalla del catálogo. Importar un fichero **sustituye el catálog
 se puede hacer si ningún elemento está en uso (lo mismo que impide
 [eliminarlos](#eliminar-elementos)): sirve para empezar un catálogo, no para rehacer uno que ya se usa.
 
-![Pantalla del catálogo del centro con las cinco listas del centro de demostración (Departamento, Grupo, Materia, Enseñanza y Evaluación), cada una con su número de elementos, flechas para ordenarlas y el formulario para crear una nueva](img/responsabilidades-listas.png)
+![Pantalla del catálogo del centro con las seis listas del centro de demostración (Departamento, Grupo, Materia, Enseñanza, Área y Evaluación), cada una con su número de elementos, flechas para ordenarlas y el formulario para crear una nueva](img/responsabilidades-listas.png)
 
 El número junto al nombre cuenta **todos** los elementos de la lista, de cualquier nivel (en
 «Enseñanza», los 16: tres ramas, dos ciclos y once cursos).
@@ -127,7 +128,7 @@ reordena con las flechas ↑/↓ del panel de edición. Un formulario en la part
 nivel añade elementos nuevos ahí mismo. El botón de ordenar (icono de flechas) reordena
 alfabéticamente todos los elementos del nivel actual de una vez.
 
-![La lista «Enseñanza» en un móvil, dentro de la rama «Formación Profesional»: migas de pan «Enseñanza › Formación Profesional», y los elementos DAM y DAW, cada uno con el número de hijos y una flecha para entrar](img/responsabilidades-lista-movil.png)
+![La lista «Enseñanza» en un móvil, dentro de la rama «Formación Profesional»: migas de pan «Enseñanza › Formación Profesional», y los elementos DAM y DAW, cada uno con el número de hijos y una flecha para entrar](img/responsabilidades-lista-movil.png){.movil}
 
 Las migas de pan de arriba (**Enseñanza › Formación Profesional**) dicen dónde estás; tocar
 **Enseñanza** vuelve al primer nivel. El número de cada fila es la cantidad de hijos que tiene.
@@ -317,8 +318,8 @@ elegirse en sitios nuevos (por ejemplo, al asociar un perfil específico a un el
 pero siguen viéndose con normalidad donde ya se estuvieran usando — no desaparece nada de golpe.
 Útil, por ejemplo, para retirar un grupo del curso anterior sin perder su histórico. En
 «Enseñanza», «Programa de Mejora (extinguido)» es un ejemplo: ya no se imparte, así que está
-inactivo (el ojo tachado del árbol), y su subperfil «Coordinador/a de Nivel Programa de Mejora
-(extinguido)» figura como inactivo en [Quién hace qué](#asignar-perfiles) y en el informe de
+inactivo (el ojo tachado del árbol). Si un perfil estuviera asociado a «Enseñanza», su subperfil de
+ese elemento figuraría como inactivo en [Quién hace qué](#asignar-perfiles) y en el informe de
 [perfiles y docentes asignados](04-informes.md#perfiles-y-docentes-asignados).
 
 ### Eliminar elementos
@@ -474,13 +475,13 @@ compararlos.
 
 Un perfil específico es una responsabilidad personalizada del centro — a diferencia de los perfiles
 fijos (responsable de calidad, auditor/a interno/a), cada centro define los suyos con el nombre que
-necesite: «Tutor/a», «Jefe/a de Departamento», «Coordinador/a TIC»... Se crean y configuran desde
+necesite: «Tutor/a», «Jefe/a de Departamento», «Coordinador/a TDE»... Se crean y configuran desde
 **Responsabilidades → Quién hace qué → Crear y organizar perfiles**.
 
 ![Perfiles específicos: trece perfiles, cada uno con el número de docentes asignados y, si procede, un icono de lista (asociado a una lista) o de ojo tachado (inactivo), y el formulario para crear uno nuevo](img/responsabilidades-perfiles.png)
 
 La lista muestra, a la derecha de cada perfil, tres pistas: el **icono de lista** si está
-asociado a una (como «Tutor/a», «Jefe/a de Departamento», «Coordinador/a de Nivel» y «Coordinador/a de
+asociado a una (como «Tutor/a», «Jefe/a de Departamento», «Coordinador/a de Área» y «Coordinador/a de
 FFEOE»), el **ojo tachado** si está inactivo («Coordinador/a del Programa ALDEA») y el **número de
 docentes** asignados. Pulsar un perfil abre su panel de edición debajo.
 
@@ -489,9 +490,9 @@ docentes** asignados. Pulsar un perfil abre su panel de edición debajo.
 En su forma más simple, un perfil específico no está asociado a ninguna lista: se crea con un
 nombre y se le asignan directamente uno o varios docentes, buscándolos por nombre en el propio panel
 de detalle. Es el caso adecuado para responsabilidades que no se repiten por grupo, departamento ni
-ningún otro criterio — por ejemplo, «Coordinador/a TIC».
+ningún otro criterio — por ejemplo, «Coordinador/a TDE».
 
-![Panel de «Coordinador/a TIC»: sin elemento del catálogo asociado («Sin asociar»), y dos docentes asignados, con un buscador para añadir más](img/responsabilidades-perfil-directo.png)
+![Panel de «Coordinador/a TDE»: sin elemento del catálogo asociado («Sin asociar»), y dos docentes asignados, con un buscador para añadir más](img/responsabilidades-perfil-directo.png)
 
 En el panel, **Elemento del catálogo asociado** dice «Sin asociar», y **Docentes asignados** lista a quien
 ya tiene el perfil (aquí, dos: «Fuentes Mora, Ricardo» y «Gil Santos, Adrián»), cada uno con una cruz
@@ -512,20 +513,18 @@ derivan solos de la lista.
 El nombre de cada subperfil es el del perfil seguido del nombre de la hoja. Dos ejemplos de los
 datos de demostración:
 
-- Perfil **«Coordinador/a de Nivel»** asociado a la raíz **«Enseñanza»** → aparecen los subperfiles
-  **«Coordinador/a de Nivel 1º ESO»**, **«… 2º ESO»**, **«… 1º Bachillerato»**, **«… 1º DAM»**, etc. —
-  uno por cada curso, 11 en total, pase lo que pase con las ramas intermedias («ESO», «DAM»...), que
-  no generan subperfil propio porque no son hojas.
+- Perfil **«Coordinador/a de Área»** asociado a la lista **«Área»** → aparecen los subperfiles
+  **«Coordinador/a de Área Sociolingüística»**, **«… Científico-tecnológica»**, **«…
+  Cultural-artística»** y **«… Formación Profesional»**: uno por cada área.
 - Perfil **«Coordinador/a de FFEOE»** asociado al elemento **«Formación Profesional»** (que cuelga
   de «Enseñanza») → aparecen solo los cuatro subperfiles **«Coordinador/a de FFEOE 1º DAM»**,
   **«… 2º DAM»**, **«… 1º DAW»** y **«… 2º DAW»** — los de esa rama, sin los de «ESO» ni
-  «Bachillerato».
+  «Bachillerato». Los ciclos («DAM» y «DAW») no generan subperfil propio, porque no son hojas.
 
-![Panel de «Coordinador/a de Nivel»: asociado a la lista «Enseñanza», con 11 subperfiles (uno por curso); los de «2º DAW» y «Programa de Mejora (extinguido)» tienen 0 docentes](img/responsabilidades-perfil-subperfiles.png)
+![Panel de «Coordinador/a de Área»: asociado a la lista «Área», con cuatro subperfiles (uno por área), cada uno con un docente](img/responsabilidades-perfil-subperfiles.png)
 
 En la lista de **Subperfiles** del panel, la cifra de la derecha es el número de docentes de cada
-uno. Los dos que tienen **0** (en gris) son «2º DAW», que simplemente aún no tiene coordinador/a, y
-«Programa de Mejora (extinguido)», cuyo elemento del catálogo está inactivo.
+uno. Un **0** (en gris) indica que esa responsabilidad está sin cubrir.
 
 Nótese que el elemento asociado no tiene por qué ser una raíz: en el segundo ejemplo, el perfil se
 asocia a «Formación Profesional», un hijo de «Enseñanza», así que solo genera subperfiles a partir de
@@ -535,29 +534,28 @@ sus propias hojas, ignorando las demás ramas.
 
 Para asignar docentes, selecciona primero el subperfil que corresponda en la lista de la sección
 **Subperfiles** y después búscalos por nombre, igual que en la asignación directa. Al pulsar
-«Coordinador/a de Nivel 2º DAW», el panel pasa a decir «Docentes asignados — Coordinador/a de Nivel
-2º DAW» y «Todavía no hay docentes asignados», con el buscador para añadir uno.
+«Coordinador/a de FFEOE 1º DAW», el panel pasa a decir «Docentes asignados — Coordinador/a de FFEOE
+1º DAW» y «Todavía no hay docentes asignados», con el buscador para añadir uno.
 
-![Panel de «Coordinador/a de Nivel» con el subperfil «2º DAW» seleccionado: «Todavía no hay docentes asignados» y el buscador de docentes](img/responsabilidades-perfil-asignar-docente.png)
+![Panel de «Coordinador/a de FFEOE» con el subperfil «1º DAW» seleccionado: «Todavía no hay docentes asignados» y el buscador de docentes](img/responsabilidades-perfil-asignar-docente.png)
 
 #### Elegir un perfil con subperfiles en un permiso {#elegir-subperfiles-en-un-permiso}
 
 Los docentes se asignan siempre a hojas, pero al **elegir perfiles** para los permisos de una carpeta
 o de una sección, para una actividad o para un evento del calendario hay tres niveles de precisión.
-Tomando el ejemplo de «Coordinador/a de Nivel» asociado a «Enseñanza»:
+Tomando el ejemplo de «Coordinador/a de FFEOE» asociado a «Formación Profesional»:
 
-- **«Coordinador/a de Nivel (todos)»**: cualquiera que tenga alguna hoja del perfil.
-- **«Coordinador/a de Nivel Formación Profesional (todos)»**: un elemento intermedio. Vale para todas
-  las hojas que cuelgan de él: quien coordine 1º o 2º de DAM o de DAW, pero no quien coordine 3º de ESO.
-  Hay uno por cada rama («ESO», «Bachillerato», «Formación Profesional») y por cada ciclo («DAM»,
-  «DAW»).
-- **«Coordinador/a de Nivel 2º DAW»**: una hoja concreta.
+- **«Coordinador/a de FFEOE (todos)»**: cualquiera que tenga alguna hoja del perfil.
+- **«Coordinador/a de FFEOE DAM (todos)»**: un elemento intermedio. Vale para todas las hojas que
+  cuelgan de él: quien coordine 1º o 2º de DAM, pero no quien coordine los cursos de DAW. Hay uno por
+  cada ciclo («DAM», «DAW»); en una lista con más niveles, habría uno por cada rama.
+- **«Coordinador/a de FFEOE 2º DAW»**: una hoja concreta.
 
 El buscador del selector filtra también los elementos intermedios por su nombre. La captura es el
-selector de un evento del calendario restringido a perfiles, tras escribir «Nivel (todos)»: aparecen
+selector de un evento del calendario restringido a perfiles, tras escribir «FFEOE (todos)»: aparecen
 primero el perfil entero, y después una opción por cada elemento intermedio.
 
-![Selector de perfiles de un evento del calendario, filtrado por «Nivel (todos)»: «Coordinador/a de Nivel (todos)», «… ESO (todos)», «… DAM (todos)», «… DAW (todos)», «… Bachillerato (todos)» y «… Formación Profesional (todos)»](img/responsabilidades-selector-todos.png)
+![Selector de perfiles de un evento del calendario, filtrado por «FFEOE (todos)»: «Coordinador/a de FFEOE (todos)», «… DAM (todos)» y «… DAW (todos)»](img/responsabilidades-selector-todos.png)
 
 !!! warning "Cambiar o quitar la asociación borra las asignaciones existentes"
     Si cambias el elemento del catálogo asociado a un perfil, o quitas la asociación (**Quitar
@@ -623,13 +621,13 @@ docentes ya no están. Tiene dos pestañas:
 
 Ambas pestañas incluyen buscador (por nombre de perfil/subperfil o de docente) y paginación.
 
-![Pestaña «Perfiles» de Quién hace qué: «Coordinador/a TIC» con «Fuentes Mora, Ricardo» resaltado en rojo, subperfiles con «Sin docentes asignados», buscador, los botones «Mostrar inactivos» y «Quitar docentes fuera de curso (1)», y paginación (46 en total)](img/responsabilidades-asignar-perfiles.png)
+![Pestaña «Perfiles» de Quién hace qué: «Coordinador/a TDE» con «Fuentes Mora, Ricardo» resaltado en rojo, subperfiles con «Sin docentes asignados», buscador, los botones «Mostrar inactivos» y «Quitar docentes fuera de curso (1)», y paginación (40 en total)](img/responsabilidades-asignar-perfiles.png)
 
 En la captura, la primera fila ya enseña el aviso más útil: **«Fuentes Mora, Ricardo»**, en rojo y
 con un triángulo, es un docente que **ya no pertenece al curso activo** pero sigue asignado a
-«Coordinador/a TIC». Debajo hay subperfiles con *«Sin docentes asignados»* (una responsabilidad sin
+«Coordinador/a TDE». Debajo hay subperfiles con *«Sin docentes asignados»* (una responsabilidad sin
 cubrir). El botón **Quitar docentes fuera de curso** lleva un contador —aquí, 1— con las personas a
-las que afectaría. En total hay 46 perfiles y subperfiles activos en tres páginas.
+las que afectaría. En total hay 40 perfiles y subperfiles activos en dos páginas.
 
 Los perfiles y subperfiles **inactivos** no salen por defecto. **Mostrar inactivos** los incorpora a
 la lista, atenuados y con la marca *(Perfil inactivo.)*; en la captura se ha buscado «ALDEA» para
@@ -643,8 +641,8 @@ ofrece para asignaciones nuevas.
 La pestaña **Docentes** da la vuelta a la vista: una fila por docente, con todos sus perfiles. Aquí
 se ha buscado «Bravo» y se ha abierto el panel de la primera coincidencia:
 
-![Pestaña «Docentes» filtrada por «Bravo»: «Bravo Escudero, Noelia» con tres perfiles (Coordinador/a de FFEOE 2º DAM, Coordinador/a de Nivel 2º DAM y Tutor/a 2º DAM), y debajo el panel con sus perfiles, una cruz para quitar cada uno y el buscador con botones «Añadir»; «Crespo Bravo, Fernando» muestra «Tutor/a 4º ESO A»](img/responsabilidades-asignar-docentes.png)
+![Pestaña «Docentes» filtrada por «Bravo»: «Bravo Escudero, Noelia» con tres perfiles (Coordinador/a de FFEOE 2º DAM, Coordinador/a de Área Formación Profesional y Tutor/a 2º DAM), y debajo el panel con sus perfiles, una cruz para quitar cada uno y el buscador con botones «Añadir»; «Crespo Bravo, Fernando» muestra «Tutor/a 4º ESO A»](img/responsabilidades-asignar-docentes.png)
 
-Una misma docente puede reunir varios cargos a la vez: «Bravo Escudero, Noelia» coordina el nivel
-2º DAM, la FFEOE de 2º DAM y es tutora de 2º DAM. El panel de debajo lista sus perfiles (cada uno con
+Una misma docente puede reunir varios cargos a la vez: «Bravo Escudero, Noelia» coordina el área de
+Formación Profesional y la FFEOE de 2º DAM y es tutora de 2º DAM. El panel de debajo lista sus perfiles (cada uno con
 una cruz para quitarlo) y un buscador con un botón **Añadir** por cada perfil o subperfil disponible.

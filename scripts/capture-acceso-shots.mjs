@@ -4,7 +4,7 @@
  * centre selection screen and the sidebar header with its "change centre" button.
  *
  * Needs the demo data from `app:load-demo-data`: the user «multicentro» belongs to both the IES
- * Ada Lovelace and the CEIP Miguel Hernández, so they are the only one who is asked to choose.
+ * Ada Lovelace and the IES Miguel Hernández, so they are the only one who is asked to choose.
  * Read-only. Requires a server already running at SHOTS_BASE_URL on a DISPOSABLE database.
  */
 import { chromium } from 'playwright';

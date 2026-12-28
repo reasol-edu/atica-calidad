@@ -104,8 +104,8 @@ final class LoadDemoDataCommandTest extends RepositoryTestCase
         /** @var ListItemRepository $items */
         $items = self::getContainer()->get(ListItemRepository::class);
         $roots = $items->findRootsByCentre($centre);
-        self::assertCount(5, $roots, 'the Departamento/Grupo/Materia roots CentreProvisioner creates must be reused, not duplicated, by the demo data, plus the nested Enseñanza list and Evaluación');
-        self::assertSame(['Departamento', 'Grupo', 'Materia', 'Enseñanza', 'Evaluación'], array_map(static fn (ListItem $r): string => $r->getName(), $roots));
+        self::assertCount(6, $roots, 'the Departamento/Grupo/Materia roots CentreProvisioner creates must be reused, not duplicated, by the demo data, plus the nested Enseñanza list, Área and Evaluación');
+        self::assertSame(['Departamento', 'Grupo', 'Materia', 'Enseñanza', 'Área', 'Evaluación'], array_map(static fn (ListItem $r): string => $r->getName(), $roots));
 
         // «Materia» is associated with «Departamento» (its subjects' departments) and with «Evaluación».
         self::assertSame(['Departamento', 'Evaluación'], array_map(static fn (ListItem $l): string => $l->getName(), $roots[2]->getLinkedLists()));

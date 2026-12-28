@@ -124,7 +124,7 @@ Un mismo servidor puede alojar varios centros educativos con datos completamente
 tiene acceso a más de uno elige con cuál trabajar al entrar, y puede cambiar de centro en cualquier
 momento desde el icono junto al nombre del centro, en el menú lateral.
 
-![Pantalla de selección de centro: dos centros, el CEIP Miguel Hernández (Granada) y el IES Ada Lovelace (Málaga), con su localidad y código](img/acceso-seleccion-centro.png)
+![Pantalla de selección de centro: dos centros, el IES Miguel Hernández (Granada) y el IES Ada Lovelace (Málaga), con su localidad y código](img/acceso-seleccion-centro.png)
 
 La pantalla de selección solo aparece a quien pertenece a más de un centro (en los datos de
 demostración, el usuario `multicentro`). Cada centro se muestra con su localidad y su código. Ya

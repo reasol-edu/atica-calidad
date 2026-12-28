@@ -8,7 +8,7 @@ Cada informe se descarga en **PDF** —con la plantilla de membrete del centro, 
 configurada en **Ajustes del centro → Plantillas de informes**— o en **Excel**, para trabajar con
 los datos. La portada de la sección resume qué contiene cada uno antes de descargarlo.
 
-![Portada de Informes: una tarjeta por informe con su descripción, un resumen (por ejemplo «8 actividades» o «48 perfiles y subperfiles») y, al pie, los botones PDF y Excel; algunas llevan además un enlace («Ver en pantalla», «Quién hace qué») dentro de la tarjeta](img/informes-indice.png)
+![Portada de Informes: una tarjeta por informe con su descripción, un resumen (por ejemplo «8 actividades» o «41 perfiles y subperfiles») y, al pie, los botones PDF y Excel; algunas llevan además un enlace («Ver en pantalla», «Quién hace qué») dentro de la tarjeta](img/informes-indice.png)
 
 Casi todas las tarjetas terminan igual, con los botones **PDF** y **Excel** (los que piden elegir algo
 antes los tienen en su pantalla). Los informes que también se pueden ver en pantalla, o que llevan a otra
@@ -150,7 +150,7 @@ Cada tipo de ficha tiene su propio código: **NC** (no conformidad), **OB** (obs
 Debajo del título de la NC-2026-002 se ve la **causa raíz** que registró el análisis, y en la
 columna *Acciones hechas* cuántas de sus acciones están terminadas (0/2).
 
-## Plan de mejora {#plan-de-mejora}
+## Plan de mejora
 
 El [plan de mejora](09-mejora-continua.md#plan-de-mejora) del curso activo: cada acción preventiva o
 de mejora con su código, lo que se quiere conseguir, el proceso, su responsable, el plazo, su estado
@@ -194,12 +194,12 @@ apellidos y nombre y si el perfil o subperfil está *Activo* o *Inactivo*. En Ex
 cuántos docentes tiene cada uno. Sirve para demostrar en una auditoría quién desempeña cada
 responsabilidad.
 
-![PDF «Perfiles y docentes asignados»: 48 perfiles y subperfiles con su estado y los docentes de cada uno; «Coordinador/a de Nivel 2º DAW» sin docentes, «Programa de Mejora (extinguido)» inactivo y «Coordinador/a TIC» con dos](img/informes-pdf-perfiles-asignados.png)
+![PDF «Perfiles y docentes asignados»: 41 perfiles y subperfiles con su estado y los docentes de cada uno; «Coordinador/a de FFEOE 1º DAM» y «1º DAW» sin docentes, «Coordinador/a del Programa ALDEA» inactivo y «Coordinador/a TDE» con dos](img/informes-pdf-perfiles-asignados.png)
 
 En la captura se ven los casos que conviene mirar en una auditoría: un subperfil **sin ningún
-docente** («—», como «Coordinador/a de Nivel 2º DAW»: es una responsabilidad sin cubrir), un
-subperfil **inactivo** (el de un elemento del catálogo retirado) y un perfil con **más de un docente**
-(«Coordinador/a TIC»).
+docente** («—», como «Coordinador/a de FFEOE 1º DAW»: es una responsabilidad sin cubrir), un
+perfil **inactivo** («Coordinador/a del Programa ALDEA») y un perfil con **más de un docente**
+(«Coordinador/a TDE»).
 
 La tarjeta del informe tiene un enlace **Quién hace qué** que lleva a
 [Responsabilidades → Quién hace qué](06-responsabilidades.md#asignar-perfiles), donde se

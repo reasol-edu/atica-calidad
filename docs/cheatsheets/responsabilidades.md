@@ -93,7 +93,7 @@ footer: 'v{{VERSION}} ({{PUB_DATE}}) · ÁTICA Calidad'
     corresponda (por ejemplo, <strong>Grupo</strong>) y selecciónalo.</p>
     <p>Cada hoja descendiente pasa a ser un <strong>subperfil</strong> automático: <em>Tutor/a 1º
     ESO-A</em>, <em>Tutor/a 1º ESO-B</em>...</p>
-    <img class="captura-escritorio" src="img/ficha-resp-3-asociar.png" alt="Panel del perfil «Coordinador/a de Nivel»: el elemento del catálogo asociado y los subperfiles que genera">
+    <img class="captura-escritorio" src="img/ficha-resp-3-asociar.png" alt="Panel del perfil «Coordinador/a de Área»: el elemento del catálogo asociado y los subperfiles que genera">
   </div>
 </div>
 
