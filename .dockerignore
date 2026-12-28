@@ -9,6 +9,8 @@
 .idea
 .vscode
 .claude
+.agents
+mate
 var
 vendor
 node_modules

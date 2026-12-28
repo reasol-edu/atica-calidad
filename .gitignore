@@ -62,6 +62,9 @@
 /.claude/skills/*/*
 !/.claude/skills/*/SKILL.md
 /CLAUDE.local.md
+# Lo genera Symfony AI Mate («mate discover», tras cada «composer install»): solo importa AGENTS.md. También crea en .claude/skills
+# enlaces a .agents/skills, que la lista de arriba deja fuera.
+/CLAUDE.md
 # Capturas y registros del navegador que maneja el agente.
 /.playwright-mcp/
 ###< editors/tools ###
