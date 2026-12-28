@@ -40,6 +40,7 @@ use App\Service\OwnCompletionManager;
 use App\Service\ProfileAssignmentRowBuilder;
 use App\Service\SlotResponsibility;
 use App\Service\TrashService;
+use App\Twig\Components\Concerns\ActivityCategoryEditing;
 use App\Twig\Components\Concerns\ActivityCategoryNavigation;
 use App\Twig\Components\Concerns\ActivityCompletion;
 use App\Twig\Components\Concerns\ActivityFormActions;
@@ -59,14 +60,12 @@ use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
- * "Ver" tab of Actividades: browses the category tree (any teacher) and, within a category, lists
+ * "Todas" tab of Actividades: browses the category tree (any teacher) and, within a category, lists
  * its activities — the whole tree by default; turning $showAllProfiles off narrows both down to
  * whichever are relevant to the current teacher's own folder profiles/roles (a relevance filter,
  * never an access gate: a category/activity's own folder visibility is still always enforced
- * underneath, see DocumentTreeAccessChecker::isActivityRelevantToTeacher()). Activity CRUD is reserved to
- * EducationalCentreVoter::RESPONSIBILITIES, done inline here (not in the separate "Editar
- * categorías" tab) — mirrors exactly how Folder creation/editing lives in Document Tree's "Ver"
- * tab, not its "Editar árbol" tab. Everything about a submission's underlying Document (new
+ * underneath, see DocumentTreeAccessChecker::isActivityRelevantToTeacher()). Creating and editing categories
+ * and activities is reserved to EducationalCentreVoter::RESPONSIBILITIES and done right here. Everything about a submission's underlying Document (new
  * revision, download, approve, reject) reuses FolderController's own routes unchanged; only the
  * revision-management LiveActions (edit/delete a revision, pick the active one) are duplicated here
  * from SectionBrowserComponent, adapted to resolve the folder from the activity instead of a URL id.
@@ -79,6 +78,7 @@ class ActivityBrowserComponent extends AbstractController
     use ComponentToolsTrait;
     use FlashesInPlace;
     use ActivityCategoryNavigation;
+    use ActivityCategoryEditing;
     use ActivityFormOptions;
     use ActivityFormActions;
     use ActivitySubmissions;
@@ -96,7 +96,7 @@ class ActivityBrowserComponent extends AbstractController
 
     /**
      * Relevance filter, available to any teacher — never an access gate (a category/activity's own
-     * folder/section visibility is still always enforced underneath). On by default: the "Ver" tab
+     * folder/section visibility is still always enforced underneath). On by default: the "Todas" tab
      * shows the whole tree to begin with, and turning this off is how a teacher narrows it down to
      * just what's relevant to their own profiles.
      */
@@ -249,7 +249,7 @@ class ActivityBrowserComponent extends AbstractController
         $this->confirmingDeleteDocumentId = '';
         $this->editingRevisionId          = '';
         $this->confirmingDeleteRevisionId = '';
-        $this->errors                     = [];
+        $this->resetCategoryEditing();
     }
 
     private function teacher(): Teacher

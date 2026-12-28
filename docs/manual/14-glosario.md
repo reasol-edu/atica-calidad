@@ -80,13 +80,13 @@ sistema de gestión de la calidad: secciones, carpetas, documentos y revisiones.
 
 **Sección (de «Documentos»)**
 : Nodo de la estructura de «Documentos», con la profundidad que se necesite. Se gestiona desde
-la pestaña **Editar árbol**, reservada a responsable de calidad, equipo directivo/admin. del centro
+la pestaña **Editar secciones**, reservada a responsable de calidad, equipo directivo/admin. del centro
 y admin. de la plataforma. Puede restringirse a perfiles/subperfiles de Responsabilidades; la
 restricción no se hereda a sus subsecciones.
 
 **Carpeta**
 : Contenedor de documentos dentro de una sección de «Documentos». Se crea y configura desde la
-pestaña **Ver**, también reservado a responsable de calidad/equipo directivo/admin. Tiene cuatro
+pestaña **Todos**, también reservado a responsable de calidad/equipo directivo/admin. Tiene cuatro
 listas independientes de perfiles/subperfiles — responsables, de subida, de visibilidad y de
 revisión — que determinan quién puede ver y gestionar su contenido (ver
 [Permisos sobre una carpeta](07-arbol-documental.md#permisos-sobre-una-carpeta)). Puede marcarse
@@ -124,7 +124,7 @@ mano). Ver [Actividades](08-actividades.md).
 
 **Categoría de actividades**
 : Nodo que agrupa actividades, con la profundidad que se necesite — misma idea que las secciones
-de «Documentos». Se gestiona en **Actividades → Editar categorías**.
+de «Documentos». Se gestiona en **Actividades → Todas**.
 
 **Entrega**
 : El documento que se sube para completar una actividad con carpeta vinculada — es, técnicamente,
@@ -135,7 +135,7 @@ cualquier otro documento del centro.
 : Si una actividad es **por perfil** (una entrega compartida por todos los que tienen ese
 perfil/subperfil) o **individual** (cada docente entrega la suya).
 
-**Una entrega por**
+**Una entrega por cada…**
 : Listas del catálogo por las que una actividad con carpeta multiplica sus entregas: con «Evaluación»,
 una revisión por materia y evaluación. Una de ellas puede marcar los plazos (cada evaluación con sus
 fechas) — ver [Una entrega por…](08-actividades.md#una-entrega-por).

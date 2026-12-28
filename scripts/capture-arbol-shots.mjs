@@ -37,14 +37,14 @@ await page.waitForLoadState('networkidle');
 await hideToolbar();
 
 // ── 1. Edit tree: section structure ──────────────────────────────────────────
-await page.click('text=Editar árbol');
+await page.click('text=Editar secciones');
 await page.waitForTimeout(300);
 await hideToolbar();
 await page.screenshot({ path: `${outDir}/arbol-editar.png` });
 
-// ── Navigate to Ver → 8. Operación → 8.1 → Programaciones didácticas ────────
-// The «Ver» tab itself (a bare text=Ver also matches «Ver todas mis actividades» in the bell).
-await page.click('main a:text-is("Ver")');
+// ── Navigate to Todos → 8. Operación → 8.1 → Programaciones didácticas ────────
+// The «Todos» tab itself, by its whole text.
+await page.click('main a:text-is("Todos")');
 await page.waitForTimeout(200);
 await page.click('text=8. Operación');
 await page.waitForSelector('text=8.1 Planificación y control operacional');
@@ -101,7 +101,7 @@ await page.locator('button:has-text("Aprobar")').first().scrollIntoViewIfNeeded(
 await page.screenshot({ path: `${outDir}/arbol-revisiones.png` });
 
 // ── 5. Global search ──────────────────────────────────────────────────────────
-await page.click('text=Raíz');
+await page.click('text=Todas las secciones');
 await page.waitForLoadState('networkidle');
 await page.fill('input[aria-label="Buscar en Documentos"]', 'program');
 await page.waitForTimeout(1500);

@@ -2,8 +2,7 @@ page_title: 'Actividades'
 
 tabs.aria: 'Pestañas de Actividades'
 tabs.mine: 'Mis actividades'
-tabs.view: 'Ver'
-tabs.edit_categories: 'Editar categorías'
+tabs.view: 'Todas'
 tabs.tracking: 'Seguimiento'
 tracking.title: 'Seguimiento de actividades'
 tracking.intro: 'Cómo va cada actividad en su ciclo actual. Las que tienen algo pendiente van primero; entra en una para ver quién falta y recordárselo.'
@@ -37,7 +36,7 @@ tracking.history_empty: 'Todavía no se ha enviado ningún recordatorio de esta 
 tracking.sent_by: 'por %name%'
 tracking.not_delivered: 'no recibido'
 
-breadcrumb.root: 'Raíz'
+breadcrumb.root: 'Todas las categorías'
 
 sidebar.title: 'Índice'
 sidebar.toggle: 'Mostrar/ocultar el índice — arrastra para cambiar su ancho'
@@ -234,7 +233,7 @@ obligation.detail.upcoming: 'Se abre el %start% · vence el %end%'
 obligation.detail.closed: 'Plazo cerrado el %date%'
 obligation.detail.completed: 'Completada'
 
-# ── Avance global de las entregas (tarjetas de «Ver», para quien gestiona o revisa la carpeta) ──
+# ── Avance global de las entregas (tarjetas de «Todas», para quien gestiona o revisa la carpeta) ──
 progress.title: 'Entregas de todos los perfiles en este curso'
 dimensions.line: 'Una entrega por cada elemento de «%element%» y %lists%.'
 dimensions.line_grouped: 'Una entrega por %lists%, con los elementos de «%element%» de cada responsable.'
@@ -266,7 +265,7 @@ history.field.description: 'Descripción'
 history.field.category: 'Categoría'
 history.field.deadline: 'Plazo general'
 history.field.element_deadlines: 'Elementos con plazo propio'
-history.field.list_item: 'Elemento del catálogo'
+history.field.list_item: 'Una entrega por cada…'
 # Las etiquetas de las actividades ya no existen: se conserva para los historiales antiguos.
 history.field.tags: 'Etiquetas'
 history.field.folder: 'Carpeta'
@@ -284,7 +283,7 @@ history.field.general: 'Para todo el profesorado'
 history.field.related_documents: 'Documentos relacionados'
 
 # ── Edición en bloque ──
-tabs.bulk: 'Edición en bloque'
+bulk.back_to_all: 'Volver a todas las actividades'
 bulk.title: 'Edición en bloque'
 bulk.intro: 'Aplica un mismo cambio a varias actividades a la vez. Antes de guardar verás qué cambiaría en cada una.'
 bulk.step_change: '1. Qué quieres cambiar'

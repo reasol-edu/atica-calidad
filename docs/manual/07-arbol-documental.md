@@ -8,24 +8,24 @@ depende de los permisos que se describen en este capítulo.
 
 La sección tiene dos pestañas:
 
-- **Ver** — navegar por el árbol, y también donde se crean y configuran las carpetas y se gestionan
+- **Todos** — navegar por el árbol, y también donde se crean y configuran las carpetas y se gestionan
   los documentos. Pensada para el uso diario: responsable de calidad, equipo directivo y cualquier
   docente con algún permiso sobre una carpeta concreta.
-- **Editar árbol** — la estructura de secciones en sí (crear, renombrar, mover, eliminar,
+- **Editar secciones** — la estructura de secciones en sí (crear, renombrar, mover, eliminar,
   restringir por perfil). Solo la ve quien tiene el mismo permiso que da acceso a
   [Responsabilidades](06-responsabilidades.md#acceso): responsable de calidad, equipo directivo /
   administración del centro, o administración de la plataforma.
 
 !!! info "Quién crea qué"
-    Crear y configurar una **sección** requiere ese mismo permiso (pestaña **Editar árbol**).
+    Crear y configurar una **sección** requiere ese mismo permiso (pestaña **Editar secciones**).
     Crear y configurar una **carpeta** requiere también ese permiso, pero se hace desde la pestaña
-    **Ver**, no desde Editar árbol — al fin y al cabo, una carpeta es contenido de una sección, no
+    **Todos**, no desde Editar secciones — al fin y al cabo, una carpeta es contenido de una sección, no
     parte de su estructura. Una vez creada, quien sea **responsable** de esa carpeta concreta (ver
     [Permisos sobre una carpeta](#permisos-sobre-una-carpeta) más abajo) puede gestionar su
     contenido, pero no sus ajustes ni su existencia — eso sigue siendo cosa de responsable de
     calidad/administración.
 
-## Secciones (pestaña «Editar árbol»)
+## Secciones (pestaña «Editar secciones») {#secciones-pestana-editar-arbol}
 
 Una sección es un nodo del árbol, con la profundidad que se necesite — igual que las
 [listas de Responsabilidades](06-responsabilidades.md#catalogo-del-centro), pero pensada para organizar
@@ -41,9 +41,9 @@ Calidad
     └── Auditorías internas
 ```
 
-![La pestaña «Editar árbol», con la estructura de secciones del centro](img/arbol-editar.png)
+![La pestaña «Editar secciones», con la estructura de secciones del centro](img/arbol-editar.png)
 
-Desde **Documentos → Editar árbol** se añaden secciones raíz o subsecciones, se renombran, se
+Desde **Documentos → Editar secciones** se añaden secciones principales o subsecciones, se renombran, se
 reordenan (arrastrando, lo que también permite mover una sección a otro padre) y se eliminan
 (bloqueado si tiene subsecciones: hay que vaciarlas primero). Cada sección puede además
 **restringirse a uno o varios perfiles/subperfiles** de Responsabilidades, con el mismo selector de
@@ -58,7 +58,7 @@ restringe, solo la ven quienes tengan asignado alguno de esos perfiles o subperf
 
 ### Exportar e importar
 
-**Editar árbol → Exportar** descarga la estructura completa de secciones del centro en un fichero
+**Editar secciones → Exportar** descarga la estructura completa de secciones del centro en un fichero
 JSON (nombres, jerarquía y restricciones de perfil, por nombre). **Importar** hace el camino
 inverso: **sustituye por completo** el árbol de secciones actual por el del fichero — no se puede
 deshacer. Las asociaciones a perfiles/subperfiles se reconstruyen buscándolos por nombre; si alguno
@@ -73,7 +73,7 @@ antes de una reorganización grande.
     bien el resumen de la importación antes de confirmar en un centro que ya tiene documentación
     subida.
 
-## Carpetas (pestaña «Ver»)
+## Carpetas (pestaña «Todos») {#carpetas-pestana-ver}
 
 Dentro de cada sección, quien tiene permiso de administración ve un botón **Añadir carpeta**. Cada
 carpeta tiene un nombre y varios interruptores/listas independientes que controlan quién puede
@@ -329,7 +329,7 @@ confirmación.
 
 En pantallas anchas, un **índice** fijo a la izquierda muestra toda la estructura de secciones del
 centro de un vistazo (solo las que cada docente puede ver), con la sección actual resaltada; tocar
-cualquiera lleva directamente a ella, sin tener que volver antes a la Raíz. Se ensancha o se
+cualquiera lleva directamente a ella, sin tener que volver antes a «Todas las secciones». Se ensancha o se
 estrecha arrastrando el borde entre el índice y el contenido, y el botón redondo sobre ese mismo
 borde lo oculta del todo (o lo vuelve a mostrar) sin perder el ancho elegido — la aplicación
 recuerda ambas cosas para la próxima vez, en este navegador. En pantallas estrechas no aparece: ahí
@@ -338,14 +338,14 @@ se navega con las migas de pan de siempre.
 Dentro de una sección, se pueden tener **varias carpetas abiertas a la vez** — abrir una no cierra
 las demás — para comparar el contenido de dos carpetas sin ir abriendo y cerrando.
 
-La aplicación recuerda, por centro, **la última sección que se visitó**: entrar en «Documentos» desde el menú lateral lleva directamente ahí en vez de a la Raíz. Basta con volver a
-la Raíz para que deje de recordarla.
+La aplicación recuerda, por centro, **la última sección que se visitó**: entrar en «Documentos» desde el menú lateral lleva directamente ahí en vez de a «Todas las secciones». Basta con volver
+ahí para que deje de recordarla.
 
-### Accesos rápidos en la Raíz
+### Accesos rápidos en «Todas las secciones»
 
-![La Raíz de «Documentos» con «Pendientes de leer» y «Actualizados recientemente» encima de las secciones](img/arbol-raiz-accesos.png)
+![«Todas las secciones» de «Documentos», con «Pendientes de leer» y «Actualizados recientemente» encima de las secciones](img/arbol-raiz-accesos.png)
 
-En la **Raíz**, encima de las secciones, aparecen dos listas cortas (solo si tienen algo):
+En **Todas las secciones**, encima de las secciones, aparecen dos listas cortas (solo si tienen algo):
 
 - **Pendientes de leer** — los documentos con acuse de lectura que aún no has confirmado, los mismos
   que muestra el inicio. Con el número de pendientes junto al título.
@@ -363,7 +363,7 @@ en una sección desaparecen.
 Hay tres formas de buscar, cada una para un caso distinto (cada buscador lleva su nombre, que un
 lector de pantalla anuncia, y el de la sección explica su alcance al pasar el ratón):
 
-- **Búsqueda global** (encima del árbol, en la pestaña Ver) — busca en **todo** el árbol del
+- **Búsqueda global** (encima del árbol, en la pestaña Todos) — busca en **todo** el árbol del
   centro: secciones, carpetas y documentos por nombre, y además el perfil de subida y el nombre de
   quien subió la revisión activa de cada documento. A partir de dos letras, los resultados
   sustituyen a la miga de pan, agrupados en **Secciones**, **Carpetas** y **Documentos**; tocar uno

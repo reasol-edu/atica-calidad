@@ -10,9 +10,12 @@
 <div class="px-6 py-8 max-w-7xl mx-auto space-y-6" data-controller="bulk-action">
     <h1 class="text-2xl font-bold text-gray-900">{{ 'page_title'|trans({}, 'activity_content') }}</h1>
 
-    {% include 'activity/_tabs.html.twig' with {active: 'bulk'} only %}
+    {% include 'activity/_tabs.html.twig' with {active: 'view'} only %}
 
     <div>
+        <a href="{{ path('app_activities', {tab: 'view'}) }}" class="mb-1 inline-flex items-center gap-1 text-sm text-gray-500 transition-colors hover:text-forest-600">
+            {{ ux_icon('heroicons:chevron-left', {class: 'h-4 w-4'}) }}{{ 'bulk.back_to_all'|trans({}, 'activity_content') }}
+        </a>
         <h2 class="text-lg font-semibold text-gray-900">{{ 'bulk.title'|trans({}, 'activity_content') }}</h2>
         <p class="mt-1 text-sm text-gray-500">{{ 'bulk.intro'|trans({}, 'activity_content') }}</p>
     </div>

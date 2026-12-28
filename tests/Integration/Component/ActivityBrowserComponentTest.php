@@ -1043,8 +1043,8 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
 
         $mode = $crawler->filter('[id^="activity-form-name-mode-"]');
         self::assertCount(1, $mode);
-        self::assertStringContainsString('Incluir la ruta completa del elemento del catálogo', $mode->text());
-        self::assertStringContainsString('Solo el nombre del elemento hoja', $mode->text());
+        self::assertStringContainsString('La ruta completa', $mode->text());
+        self::assertStringContainsString('Solo el último nombre', $mode->text());
         self::assertCount(2, $mode->filter('input[type="radio"][name="activity_name_full_path"]'));
         self::assertCount(1, $mode->filter('input[type="radio"][value="1"][checked]'), 'the full path is the default');
         self::assertStringContainsString('«Ciencias › Física»', $mode->text(), 'a real example of the full path');
@@ -3102,7 +3102,7 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
         self::assertSame('upcoming', $instance->getActivityStatus($future));
         self::assertSame('completed', $instance->getActivityStatus($completed));
 
-        // ...and the card in the "Ver" tab carries the matching background/border.
+        // ...and the card in the "Todas" tab carries the matching background/border.
         $html = (string) $component->render()->crawler()->html();
         self::assertStringContainsString('border-red-200', $html);
         self::assertStringContainsString('border-amber-200', $html);

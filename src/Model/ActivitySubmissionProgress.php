@@ -7,7 +7,7 @@ namespace App\Model;
 /**
  * How an activity's expected submissions stand overall, for this academic year: every slot
  * counted once, however many teachers or profiles it belongs to. Built by
- * ActivitySubmissionProgressCalculator for the "Ver" cards of whoever manages or reviews the
+ * ActivitySubmissionProgressCalculator for the "Todas" cards of whoever manages or reviews the
  * activity's folder.
  */
 final readonly class ActivitySubmissionProgress

@@ -140,9 +140,10 @@ await page.waitForSelector('text=¿Confirmar como completada?');
 await hideToolbar();
 await page.screenshot({ path: `${outDir}/actividades-completar.png` });
 
-// ── 6. Edit categories (admin) ───────────────────────────────────────────────
-await page.goto(`${baseUrl}/actividades?tab=edit`);
+// ── 6. Edit categories (admin): the menu of one of them, in the same list ─────
+await page.goto(`${baseUrl}/actividades?tab=view`);
 await page.waitForLoadState('networkidle');
+await page.click('button[aria-label="Acciones de «Sensibilización y compromiso»"]');
 await hideToolbar();
 await page.screenshot({ path: `${outDir}/actividades-editar-categorias.png` });
 

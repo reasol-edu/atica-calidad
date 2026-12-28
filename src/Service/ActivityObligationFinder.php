@@ -20,7 +20,7 @@ use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Every activity obligation a teacher owns, and where each one stands (ActivityObligationStatus)
- * — the one place that decides it, shared by the dashboard, "Mis actividades", the "Ver" cards,
+ * — the one place that decides it, shared by the dashboard, "Mis actividades", the "Todas" cards,
  * the notification bell and the reminder emails, so they can never disagree.
  *
  * An obligation's status combines three things: whether it's completed, the state of its own

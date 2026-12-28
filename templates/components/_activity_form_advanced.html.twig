@@ -28,6 +28,8 @@
     </p>
 </div>
 
+{# Only deliveries are split; kept for an old reminder that has an element. #}
+{% if formWithSubmissions or formListItemId != '' %}
 {{ form.section('one_per', 4) }}
 <div class="sm:col-span-2" id="activity-form-list-item-{{ formActivityId ?: 'new' }}" data-live-ignore>
     <label class="mb-1 block text-xs font-medium text-gray-600">{{ 'activity.field.list_item'|trans({}, 'admin') }}</label>
@@ -42,6 +44,7 @@
     </select>
     <p class="mt-1 text-xs text-gray-400">{{ 'activity.field.list_item_help'|trans({}, 'admin') }}</p>
 </div>
+{% endif %}
 
 {# «Una entrega por»: the lists the submissions are multiplied by (only with submissions). #}
 {% if formWithSubmissions %}

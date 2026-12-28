@@ -101,13 +101,12 @@ final class ActivityControllerTest extends ControllerTestCase
 
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
         $body = (string) $this->client->getResponse()->getContent();
-        // "Mis actividades"/"Ver" are open to every teacher, but "Editar categorías" — and the
-        // category tree it mounts — must never appear without RESPONSIBILITIES.
         self::assertStringContainsString('Pestañas de Actividades', $body);
-        self::assertStringNotContainsString('Editar categorías', $body);
+        self::assertStringContainsString('MyActivitiesComponent', $body);
+        self::assertStringNotContainsString('Nueva categoría', $body);
     }
 
-    public function testEditTabIsAvailableToAnAdmin(): void
+    public function testAnOldLinkToEditCategoriesOpensAllTheActivities(): void
     {
         $centre = $this->centre();
         $admin  = $this->admin();
@@ -119,7 +118,9 @@ final class ActivityControllerTest extends ControllerTestCase
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
         $body = (string) $this->client->getResponse()->getContent();
         self::assertStringContainsString('Pestañas de Actividades', $body);
-        self::assertStringContainsString('Categorías', $body, 'the edit tab must mount the category tree component');
+        self::assertStringContainsString('ActivityBrowserComponent', $body);
+        self::assertStringContainsString('Nueva categoría', $body);
+        self::assertCount(3, $this->client->getCrawler()->filter('nav[aria-label="Pestañas de Actividades"] a'));
     }
 
     public function testABareVisitDefaultsToTheMineTab(): void

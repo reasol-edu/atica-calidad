@@ -1,16 +1,14 @@
 {#
-   The tab bar of «Actividades», shared by every page that is one of its tabs (the three of the
-   index, «Edición en bloque» and «Seguimiento»), so moving between them never loses it.
-   active: 'mine' | 'view' | 'edit' | 'bulk' | 'tracking'.
+   The tab bar of «Actividades», shared by every page of the section (the two of the index, «Seguimiento»
+   and «Edición en bloque», which belongs to «Todas»), so moving between them never loses it.
+   active: 'mine' | 'view' | 'tracking'.
 #}
 {% set tabs_centre = active_centre() %}
 {% set can_edit = tabs_centre and is_granted('educational_centre.responsibilities', tabs_centre) %}
 {% set can_track = can_edit or (tabs_centre and is_granted('educational_centre.reports', tabs_centre)) %}
 {% set tabs = [
     {key: 'mine',     url: path('app_activities', {tab: 'mine'}), icon: 'heroicons:clipboard-document-check', label: 'tabs.mine',            show: true},
-    {key: 'view',     url: path('app_activities', {tab: 'view'}), icon: 'heroicons:eye',                      label: 'tabs.view',            show: true},
-    {key: 'edit',     url: path('app_activities', {tab: 'edit'}), icon: 'heroicons:pencil-square',            label: 'tabs.edit_categories', show: can_edit},
-    {key: 'bulk',     url: path('app_activity_bulk'),             icon: 'heroicons:queue-list',               label: 'tabs.bulk',            show: can_edit},
+    {key: 'view',     url: path('app_activities', {tab: 'view'}), icon: 'heroicons:rectangle-group',          label: 'tabs.view',            show: true},
     {key: 'tracking', url: path('app_activity_tracking'),         icon: 'heroicons:chart-bar',                label: 'tabs.tracking',        show: can_track},
 ] %}
 <div class="flex flex-col-reverse gap-3 border-b border-gray-200 sm:flex-row sm:items-center sm:justify-between sm:gap-6">

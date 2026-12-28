@@ -155,9 +155,10 @@
                             class="shrink-0 text-xs font-medium text-gray-600 hover:text-gray-900">{{ 'ui.cancel'|trans }}</button>
                 </div>
                 {% if choices is empty %}
-                    <a href="{{ path('app_activities', {tab: 'edit'}) }}" class="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-forest-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-forest-700">
+                    <button type="button" data-action="live#action" data-live-action-param="startAddCategory"
+                            class="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-forest-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-forest-700">
                         {{ ux_icon('heroicons:plus', {class: 'h-4 w-4'}) }}{{ 'new_activity.create_category'|trans({}, 'activity_content') }}
-                    </a>
+                    </button>
                 {% else %}
                     <ul class="mt-3 max-h-80 space-y-1 overflow-y-auto">
                         {% for choice in choices %}
@@ -190,24 +191,51 @@
                     </button>
                 {% endfor %}
             </nav>
-            <button type="button" data-action="live#action" data-live-action-param="toggleShowAllProfiles"
-                    class="shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors
-                           {{ not showAllProfiles ? 'border-forest-300 bg-forest-50 text-forest-700' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50' }}">
-                {{ ux_icon(showAllProfiles ? 'heroicons:funnel' : 'heroicons:eye', {class: 'h-3.5 w-3.5'}) }}
-                {{ 'show_all_profiles'|trans({}, 'activity_content') }}
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-action="live#action" data-live-action-param="toggleShowAllProfiles"
+                        class="shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors
+                               {{ not showAllProfiles ? 'border-forest-300 bg-forest-50 text-forest-700' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50' }}">
+                    {{ ux_icon(showAllProfiles ? 'heroicons:funnel' : 'heroicons:eye', {class: 'h-3.5 w-3.5'}) }}
+                    {{ 'show_all_profiles'|trans({}, 'activity_content') }}
+                </button>
+                {% if can_edit %}
+                    <button type="button" data-action="live#action" data-live-action-param="startAddCategory"
+                            class="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50">
+                        {{ ux_icon('heroicons:plus', {class: 'h-3.5 w-3.5'}) }}
+                        {{ (current is null ? 'activity_category.new' : 'activity_category.new_child')|trans({}, 'admin') }}
+                    </button>
+                    <a href="{{ path('app_activity_bulk') }}"
+                       class="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50">
+                        {{ ux_icon('heroicons:queue-list', {class: 'h-3.5 w-3.5'}) }}
+                        {{ 'bulk.title'|trans({}, 'activity_content') }}
+                    </a>
+                {% endif %}
+            </div>
         </div>
 
         {# ── Child categories ──────────────────────────────────────────── #}
+        {% if can_edit and addingCategory %}
+            <form data-action="submit->live#action:prevent" data-live-action-param="addCategory" class="rounded-xl border border-forest-200 bg-forest-50/50 p-4">
+                <label for="new-category-name" class="block text-sm font-semibold text-gray-900">
+                    {{- current is null ? 'activity_category.new_title'|trans({}, 'admin') : 'activity_category.new_title_in'|trans({'%name%': current.name}, 'admin') -}}
+                </label>
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                    <input type="text" id="new-category-name" data-model="norender|newCategoryName" value="{{ newCategoryName }}" autofocus
+                           placeholder="{{ 'activity_category.field.name_placeholder'|trans({}, 'admin') }}"
+                           class="min-w-0 flex-1 basis-56 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-forest-500 focus:outline-none focus:ring-2 focus:ring-forest-500/20">
+                    <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-forest-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-forest-700">
+                        {{ ux_icon('heroicons:check', {class: 'h-4 w-4'}) }}{{ 'activity_category.create'|trans({}, 'admin') }}
+                    </button>
+                    <button type="button" data-action="live#action" data-live-action-param="cancelAddCategory"
+                            class="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-600 hover:bg-gray-50">{{ 'activity_category.cancel'|trans({}, 'admin') }}</button>
+                </div>
+                {% if errors.addCategory is defined %}<p class="mt-1 text-xs text-red-600">{{ errors.addCategory }}</p>{% endif %}
+            </form>
+        {% endif %}
         {% if child_categories is not empty %}
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {% for category in child_categories %}
-                    <button type="button" data-action="live#action" data-live-action-param="openLevel" data-live-id-param="{{ category.id.toRfc4122 }}"
-                            class="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-left hover:border-forest-300 hover:bg-forest-50/40 transition-colors">
-                        {{ ux_icon('heroicons:rectangle-group', {class: 'h-5 w-5 shrink-0 text-gray-400'}) }}
-                        <span class="min-w-0 flex-1 line-clamp-2 text-sm font-medium text-gray-800" title="{{ category.name }}">{{ category.name }}</span>
-                        {{ ux_icon('heroicons:chevron-right', {class: 'h-4 w-4 shrink-0 text-gray-300'}) }}
-                    </button>
+                    {% include 'components/_activity_category_card.html.twig' with {category: category, can_edit: can_edit} %}
                 {% endfor %}
             </div>
         {% elseif current is null %}

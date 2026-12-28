@@ -6,7 +6,7 @@ namespace App\Model;
 
 /**
  * Where one of a teacher's activity obligations stands — the single status model every screen
- * (dashboard, "Mis actividades", "Ver" cards, the bell) and the reminder emails share, computed by
+ * (dashboard, "Mis actividades", "Todas" cards, the bell) and the reminder emails share, computed by
  * ActivityObligationFinder. Each status belongs to one group() that answers "whose move is it?".
  */
 enum ActivityObligationStatus: string

@@ -62,7 +62,7 @@ export default class extends Controller {
     }
 
     // Only when the URL names no section at all — a plain click on "Árbol documental" in the
-    // menu, not a deep link, a search result, or the "Editar árbol" tab's own "?tab=edit" (which
+    // menu, not a deep link, a search result, or the "Editar secciones" tab's own "?tab=edit" (which
     // never touches "section" either, but never reaches this component to begin with).
     async restoreRememberedSectionIfLandingFresh() {
         if (new URL(window.location.href).searchParams.has('section')) {

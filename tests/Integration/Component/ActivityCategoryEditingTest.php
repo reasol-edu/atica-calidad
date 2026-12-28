@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Integration\Component\Admin;
+namespace App\Tests\Integration\Component;
 
 use App\Entity\Activity;
 use App\Entity\ActivityCategory;
@@ -15,7 +15,7 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 
-final class ActivityCategoryTreeComponentTest extends ControllerTestCase
+final class ActivityCategoryEditingTest extends ControllerTestCase
 {
     use InteractsWithLiveComponents;
 
@@ -62,17 +62,22 @@ final class ActivityCategoryTreeComponentTest extends ControllerTestCase
         return $value;
     }
 
-    public function testMountDeniesAccessWithoutResponsibilitiesPermission(): void
+    public function testBrowsingIsForEverybodyButEditingNeedsPermission(): void
     {
-        $centre  = $this->centre();
-        $teacher = $this->teacher('docente');
-        $this->persist($centre, $teacher);
+        $centre   = $this->centre();
+        $category = $this->category($centre);
+        $teacher  = $this->teacher('docente');
+        $this->persist($centre, $category, $teacher);
 
         $this->loginAs($teacher, $centre);
-        $component = $this->createLiveComponent('Admin:ActivityCategoryTreeComponent', ['centre' => $centre], $this->client);
+        $component = $this->createLiveComponent('ActivityBrowserComponent', ['centre' => $centre], $this->client);
+        $html      = $component->render()->toString();
+        self::assertStringContainsString('Categoría', $html);
+        self::assertStringNotContainsString('startRenameCategory', $html);
+        self::assertStringNotContainsString('Nueva categoría', $html);
 
         $this->expectException(AccessDeniedException::class);
-        $component->render();
+        $component->set('newCategoryName', 'Intrusa')->call('addCategory');
     }
 
     public function testAddCategoryCreatesARootCategory(): void
@@ -82,8 +87,8 @@ final class ActivityCategoryTreeComponentTest extends ControllerTestCase
         $this->persist($centre, $admin);
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ActivityCategoryTreeComponent', ['centre' => $centre], $this->client);
-        $component->set('addValue', 'Programaciones didácticas')->call('addCategory');
+        $component = $this->createLiveComponent('ActivityBrowserComponent', ['centre' => $centre], $this->client);
+        $component->set('newCategoryName', 'Programaciones didácticas')->call('addCategory');
 
         $this->em->clear();
         /** @var ActivityCategoryRepository $categories */
@@ -100,8 +105,8 @@ final class ActivityCategoryTreeComponentTest extends ControllerTestCase
         $this->persist($centre, $admin);
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ActivityCategoryTreeComponent', ['centre' => $centre], $this->client);
-        $component->set('addValue', '   ')->call('addCategory');
+        $component = $this->createLiveComponent('ActivityBrowserComponent', ['centre' => $centre], $this->client);
+        $component->set('newCategoryName', '   ')->call('addCategory');
 
         $this->em->clear();
         /** @var ActivityCategoryRepository $categories */
@@ -117,11 +122,11 @@ final class ActivityCategoryTreeComponentTest extends ControllerTestCase
         $this->persist($centre, $root, $admin);
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ActivityCategoryTreeComponent', [
+        $component = $this->createLiveComponent('ActivityBrowserComponent', [
             'centre' => $centre,
         ], $this->client);
         $component->call('openLevel', ['id' => $root->getId()->toRfc4122()]);
-        $component->set('addValue', 'Hija')->call('addCategory');
+        $component->set('newCategoryName', 'Hija')->call('addCategory');
 
         $this->em->clear();
         /** @var ActivityCategoryRepository $categories */
@@ -142,11 +147,11 @@ final class ActivityCategoryTreeComponentTest extends ControllerTestCase
         $categoryId = $category->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ActivityCategoryTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('startRename', ['id' => $categoryId]);
-        self::assertSame('Antiguo nombre', $this->stringProp($component, 'renameValue'));
+        $component = $this->createLiveComponent('ActivityBrowserComponent', ['centre' => $centre], $this->client);
+        $component->call('startRenameCategory', ['id' => $categoryId]);
+        self::assertSame('Antiguo nombre', $this->stringProp($component, 'renamedCategoryName'));
 
-        $component->set('renameValue', 'Nuevo nombre')->call('saveRename');
+        $component->set('renamedCategoryName', 'Nuevo nombre')->call('saveRenameCategory');
 
         $this->em->clear();
         /** @var ActivityCategoryRepository $categories */
@@ -165,9 +170,9 @@ final class ActivityCategoryTreeComponentTest extends ControllerTestCase
         $categoryId = $category->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ActivityCategoryTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('startRename', ['id' => $categoryId]);
-        $component->set('renameValue', '   ')->call('saveRename');
+        $component = $this->createLiveComponent('ActivityBrowserComponent', ['centre' => $centre], $this->client);
+        $component->call('startRenameCategory', ['id' => $categoryId]);
+        $component->set('renamedCategoryName', '   ')->call('saveRenameCategory');
 
         $this->em->clear();
         /** @var ActivityCategoryRepository $categories */
@@ -186,7 +191,7 @@ final class ActivityCategoryTreeComponentTest extends ControllerTestCase
         $categoryId = $category->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ActivityCategoryTreeComponent', ['centre' => $centre], $this->client);
+        $component = $this->createLiveComponent('ActivityBrowserComponent', ['centre' => $centre], $this->client);
         $component->call('deleteCategory', ['id' => $categoryId]);
 
         $this->em->clear();
@@ -206,7 +211,7 @@ final class ActivityCategoryTreeComponentTest extends ControllerTestCase
         $parentId = $parent->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ActivityCategoryTreeComponent', ['centre' => $centre], $this->client);
+        $component = $this->createLiveComponent('ActivityBrowserComponent', ['centre' => $centre], $this->client);
         $component->call('deleteCategory', ['id' => $parentId]);
 
         $this->em->clear();
@@ -225,7 +230,7 @@ final class ActivityCategoryTreeComponentTest extends ControllerTestCase
         $categoryId = $category->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ActivityCategoryTreeComponent', ['centre' => $centre], $this->client);
+        $component = $this->createLiveComponent('ActivityBrowserComponent', ['centre' => $centre], $this->client);
         $component->call('deleteCategory', ['id' => $categoryId]);
 
         $this->em->clear();
@@ -246,11 +251,11 @@ final class ActivityCategoryTreeComponentTest extends ControllerTestCase
         $childId  = $child->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ActivityCategoryTreeComponent', ['centre' => $centre], $this->client);
+        $component = $this->createLiveComponent('ActivityBrowserComponent', ['centre' => $centre], $this->client);
         $component->call('openLevel', ['id' => $childId]);
         $component->call('deleteCategory', ['id' => $childId]);
 
-        self::assertSame($parentId, $this->stringProp($component, 'currentParentId'));
+        self::assertSame($parentId, $this->stringProp($component, 'currentCategoryId'));
     }
 
     public function testMoveUpAndMoveDownSwapSiblingPositions(): void
@@ -264,8 +269,8 @@ final class ActivityCategoryTreeComponentTest extends ControllerTestCase
         $secondId = $second->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ActivityCategoryTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('moveDown', ['id' => $firstId]);
+        $component = $this->createLiveComponent('ActivityBrowserComponent', ['centre' => $centre], $this->client);
+        $component->call('moveCategoryDown', ['id' => $firstId]);
 
         $this->em->clear();
         /** @var ActivityCategoryRepository $categories */
@@ -277,7 +282,7 @@ final class ActivityCategoryTreeComponentTest extends ControllerTestCase
         self::assertSame(1, $reloadedFirst->getPosition());
         self::assertSame(0, $reloadedSecond->getPosition());
 
-        $component->call('moveUp', ['id' => $firstId]);
+        $component->call('moveCategoryUp', ['id' => $firstId]);
         $this->em->clear();
         $reloadedFirst  = $categories->findByIdAndCentre($firstId, $centre);
         $reloadedSecond = $categories->findByIdAndCentre($secondId, $centre);
@@ -297,8 +302,8 @@ final class ActivityCategoryTreeComponentTest extends ControllerTestCase
         $firstId = $first->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ActivityCategoryTreeComponent', ['centre' => $centre], $this->client);
-        $component->call('moveUp', ['id' => $firstId]);
+        $component = $this->createLiveComponent('ActivityBrowserComponent', ['centre' => $centre], $this->client);
+        $component->call('moveCategoryUp', ['id' => $firstId]);
 
         $this->em->clear();
         /** @var ActivityCategoryRepository $categories */
@@ -308,23 +313,30 @@ final class ActivityCategoryTreeComponentTest extends ControllerTestCase
         self::assertSame(0, $reloadedFirst->getPosition());
     }
 
-    public function testACategoryListsItsActivitiesAndOffersToAddOne(): void
+    public function testTheLevelOnScreenOffersToAddRenameAndDelete(): void
     {
         $centre   = $this->centre();
-        $category = $this->category($centre);
+        $category = $this->category($centre, 'Programaciones');
         $activity = (new Activity())->setCategory($category)->setTitle('Memoria final')->setStart(1, 9)->setEnd(30, 9);
         $admin    = $this->admin();
         $this->persist($centre, $category, $activity, $admin);
-        $categoryId = $category->getId()->toRfc4122();
+        $id = $category->getId()->toRfc4122();
 
         $this->loginAs($admin, $centre);
-        $component = $this->createLiveComponent('Admin:ActivityCategoryTreeComponent', ['centre' => $centre], $this->client);
-        self::assertStringNotContainsString('Memoria final', $component->render()->crawler()->html(), 'not at the root');
+        $component = $this->createLiveComponent('ActivityBrowserComponent', ['centre' => $centre], $this->client);
+        $html      = $component->render()->toString();
+        self::assertStringContainsString('Nueva categoría', $html);
+        self::assertStringContainsString('Edición en bloque', $html);
 
-        $crawler = $component->call('openLevel', ['id' => $categoryId])->render()->crawler();
+        self::assertStringContainsString('¿Cómo se llama la nueva categoría?', $component->call('startAddCategory')->render()->toString());
+        self::assertCount(1, $component->call('startRenameCategory', ['id' => $id])->render()->crawler()->filter('input[data-model$="renamedCategoryName"][value="Programaciones"]'));
+        self::assertStringNotContainsString('¿Cómo se llama', $component->render()->toString(), 'one thing open at a time');
 
-        self::assertStringContainsString('Memoria final', $crawler->html());
-        self::assertStringContainsString('Esta categoría no tiene subcategorías.', $crawler->html());
-        self::assertCount(1, $crawler->filter('a[href*="new=1"][href*="category=' . $categoryId . '"]'));
+        self::assertStringContainsString('¿Eliminar la categoría «Programaciones»?', $component->call('askDeleteCategory', ['id' => $id])->render()->toString());
+        $crawler = $component->call('deleteCategory', ['id' => $id])->render()->crawler();
+        self::assertStringContainsString('tiene actividades', $crawler->text());
+        self::assertCount(0, $crawler->filter('[data-live-action-param="deleteCategory"]'), 'no point in insisting');
+
+        self::assertStringContainsString('¿Cómo se llama la nueva subcategoría de «Programaciones»?', $component->call('openLevel', ['id' => $id])->call('startAddCategory')->render()->toString());
     }
 }

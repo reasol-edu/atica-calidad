@@ -20,11 +20,10 @@ Una actividad puede llevar, o no, una **carpeta de «Documentos»** vinculada:
   actividad](#campos-de-una-actividad)).
 
 La sección tiene tres pestañas: **Mis actividades** (vista personal, la que se abre por defecto),
-**Ver** (navegación por categorías, con lo que le corresponde a cada uno y, opcionalmente, lo de
-todo el mundo) y **Editar categorías**, reservada a responsable de calidad, equipo
-directivo/admin. del centro y admin. de la plataforma — el mismo papel que edita «Documentos».
-Quien puede editarlas ve además, junto a las pestañas, el botón
-[**Nueva actividad**](#nueva-actividad).
+**Todas** (todas las actividades del centro, por categorías) y [**Seguimiento**](#seguimiento), solo para
+quien puede verlo. El equipo directivo, la administración y la persona responsable de calidad —el mismo
+papel que edita «Documentos»— crean y editan las categorías y las actividades en la propia pestaña
+**Todas**, y tienen además, junto a las pestañas, el botón [**Nueva actividad**](#nueva-actividad).
 
 ## Panel principal
 
@@ -86,7 +85,7 @@ mostrando por separado, porque agrupan precisamente por eso.
 
 ### Estado de cada actividad {#estado-de-cada-actividad}
 
-Todas las pantallas —el panel principal, esta lista, las tarjetas de la pestaña **Ver** y la
+Todas las pantallas —el panel principal, esta lista, las tarjetas de la pestaña **Todas** y la
 campana— muestran el mismo estado para cada actividad, con la misma etiqueta y el mismo color, y
 los recordatorios por correo se basan en él:
 
@@ -102,17 +101,17 @@ los recordatorios por correo se basan en él:
 | **Cerrada** | Gris | El plazo (obligatorio) y su periodo de gracia terminaron sin completarla; ya no admite entregas. | No |
 
 Si un docente tiene varias obligaciones en la misma actividad (por ejemplo, dos perfiles), la
-tarjeta de la pestaña **Ver** muestra la más urgente. Una actividad que no le corresponde al
+tarjeta de la pestaña **Todas** muestra la más urgente. Una actividad que no le corresponde al
 docente no se colorea: su fecha no es asunto suyo.
 
-En la pestaña **Ver**, dentro de una categoría, las tarjetas de actividad llevan el mismo color en
+En la pestaña **Todas**, dentro de una categoría, las tarjetas de actividad llevan el mismo color en
 un tono más suave:
 
-![Tarjetas de actividad en la pestaña «Ver», con el borde y el fondo teñidos según el estado](img/actividades-ver-colores.png)
+![Tarjetas de actividad en la pestaña «Todas», con el borde y el fondo teñidos según el estado](img/actividades-ver-colores.png)
 
-## Ver (categorías)
+## Todas las actividades {#ver-categorias}
 
-![Pestaña «Ver», con las categorías de actividades del centro](img/actividades-ver.png)
+![Pestaña «Todas», con las categorías de actividades del centro](img/actividades-ver.png)
 
 Navegación por migas de pan, igual que en «Documentos», con un **índice** lateral (en
 pantallas anchas) que lista todas las categorías y subcategorías para saltar directamente a
@@ -134,8 +133,8 @@ perfil sigue en **Estadísticas**, dentro de la actividad. El resto del profesor
 
 ### Seguimiento {#seguimiento}
 
-> Seguimiento y Edición en bloque son pestañas de Actividades igual que las otras: la barra de
-> pestañas se ve también en ellas, así que se pasa de una a otra sin volver atrás.
+> La barra de pestañas se ve también en Seguimiento y en la edición en bloque, así que se pasa de una a
+> otra sin volver atrás.
 
 La pestaña **Seguimiento** (para quien gestiona las actividades) lista una fila por actividad con
 su plazo y los días que quedan, el progreso y los pendientes. Al abrir una, muestra **quién falta**,
@@ -160,23 +159,23 @@ El botón **Nueva actividad**, a la derecha de las pestañas, pregunta **en qué
 formulario (ver [Campos de una actividad](#campos-de-una-actividad)). Si el centro no tiene todavía
 ninguna categoría, ofrece crear la primera. Solo lo ve quien puede editar actividades.
 
-## Editar categorías
+## Crear y editar categorías {#editar-categorias}
 
-Reservada a responsable de calidad, equipo directivo/admin. del centro y admin. de la plataforma —
-mismo papel que [Editar árbol](07-arbol-documental.md#secciones-pestana-editar-arbol). Las
-categorías son nodos con la profundidad que se necesite (crear, renombrar, reordenar, eliminar),
-igual que las secciones de «Documentos»; dentro de cada una se crean y editan las actividades.
+Se hace en la misma pestaña **Todas**, si eres responsable de calidad, del equipo directivo o de la
+administración — mismo papel que [edita las secciones](07-arbol-documental.md#secciones-pestana-editar-arbol)
+de «Documentos». Las categorías pueden tener subcategorías, con la profundidad que se necesite:
+
+- **Nueva categoría**, encima de la lista, pide el nombre y la crea en el nivel que se está viendo. Dentro
+  de una categoría, el botón es **Nueva subcategoría**.
+- El menú **⋮** de cada categoría la **renombra**, la **sube** o la **baja** en la lista, o la **elimina**.
+  Solo se puede eliminar una categoría vacía: si tiene subcategorías o actividades, lo dice.
+- Al entrar en una categoría se ven sus subcategorías y sus actividades, y **Añadir actividad** abre el
+  formulario de una nueva.
+
 Una actividad eliminada, con sus completados, pasa a la
 [papelera](07-arbol-documental.md#papelera), desde donde se puede recuperar.
 
-![Pestaña «Editar categorías»: las cinco categorías del centro de demostración, cada una con flechas para reordenarla, un menú ⋮ y una flecha para entrar en ella, y debajo el formulario para añadir una](img/actividades-editar-categorias.png)
-
-La pantalla empieza en la **raíz**, con las categorías de primer nivel (en el centro de demostración,
-cinco: «Sobre programaciones didácticas», «Sobre planes de acción tutorial», «Sensibilización y
-compromiso», «Seguimiento del SGC» y «Memorias finales»). Las flechas ↑/↓ las reordenan, el menú **⋮** las renombra o
-elimina, y pulsar su nombre o la flecha de la derecha **entra** en la categoría. Dentro se ven sus
-subcategorías y, debajo, sus **actividades**: cada una abre su ficha en la pestaña «Ver», y **Añadir
-actividad** abre el formulario de una nueva en esa categoría. Por último, el campo de abajo crea una categoría nueva en el nivel actual.
+![Pestaña «Todas» de quien puede editar: «Nueva categoría» y «Edición en bloque» encima de las cinco categorías del centro de demostración, con el menú ⋮ de una de ellas abierto (Renombrar, Subir, Bajar y Eliminar)](img/actividades-editar-categorias.png)
 
 ### Historial de cambios {#historial-de-cambios}
 
@@ -193,7 +192,7 @@ conserva aunque la actividad pase por la papelera y se borra solo si se elimina 
 
 ### Edición en bloque {#edicion-en-bloque}
 
-La pestaña **Edición en bloque** aplica un mismo cambio a varias actividades a la vez, en tres pasos:
+El botón **Edición en bloque**, en la pestaña **Todas**, aplica un mismo cambio a varias actividades a la vez, en tres pasos:
 
 1. **Qué cambiar**: *mover a otra categoría* (pasan al final de la lista de la categoría de destino),
    *ocultar o mostrar*, *cambiar el plazo general* (día y mes de inicio y de fin) o *marcar como
@@ -224,17 +223,17 @@ error en una, el bloque sale desplegado.
 | Título / Descripción | Texto libre. |
 | Fecha de inicio / Fecha de fin | Solo **día y mes** (sin año): la actividad se repite automáticamente cada curso académico en esas fechas. Cada fecha se sitúa dentro del curso en vigor según el ajuste [Inicio del curso académico](10-administrar-la-plataforma.md#curso-academico) (15 de septiembre por defecto): una actividad de enero a febrero, consultada en octubre, se refiere a la del próximo enero, no a la del enero ya pasado. |
 | Carpeta | Opcional. Si se elige una, la actividad pasa a tener entregas (ver [Entregas y revisión](#entregas-y-revision)); si se deja vacía, se completa a mano. |
-| Elemento del catálogo | Opcional. Un elemento del [Catálogo del centro](06-responsabilidades.md#catalogo-del-centro) (p. ej. «Materia», o una rama concreta): **cada hoja que cuelga de él** —a cualquier profundidad— es una entrega esperada, con nombre igual a su **ruta bajo el elemento elegido** (p. ej. «Ciencias › Física»; ver *Nombre del documento* abajo para dejar solo «Física»). Si la carpeta tiene un único perfil de subida, todas las hojas cuentan; si tiene varios, solo cuentan las hojas [asociadas](06-responsabilidades.md#asociar-un-elemento-con-un-perfil) (directamente o por heredarlo de su elemento padre) a un elemento de la lista de alguno de ellos —o a ese perfil, si no tiene lista—, que además determina a quién le corresponde. Una hoja con varias asociaciones, o asociada a un elemento intermedio de esa lista, se pide **una vez por cada subperfil** que abarca (p. ej. «FP» abarca «Informática» y «Sanidad»: cada jefatura entrega la suya), siempre que la carpeta acepte subidas de ese subperfil. Si dos perfiles de la carpeta usan la misma lista, los dos la deben. |
-| Una entrega por | Solo con carpeta. Hasta tres listas del catálogo por las que se multiplican las entregas (una por materia y evaluación, una por departamento y trimestre…), cuál marca los plazos y si se pide una por cada elemento o una por responsable con todos sus elementos — ver [Una entrega por…](#una-entrega-por). |
-| Plazos por elemento | Aparece al elegir un elemento del catálogo: un plazo propio opcional para cada elemento hoja. Con una lista que marca los plazos en «Una entrega por», son las fechas de cada uno de sus elementos (cada evaluación). |
-| Nombre del documento de cada entrega | Aparece al elegir un elemento del catálogo y se elige con dos opciones: **Incluir la ruta completa del elemento del catálogo** (lo que se hacía hasta ahora: «Ciencias › Física») o **Solo el nombre del elemento hoja** («Física»), más corto. Con la segunda, cada hoja necesita un nombre distinto: si dos se llaman igual (por ejemplo, «Física» en «Ciencias» y en «Letras»), el formulario no deja guardar y dice cuáles. Si la actividad ya tiene entregas, al cambiar la opción se **renombran** con el nuevo criterio para que cada una siga en su fila. Si todas las hojas cuelgan directamente del elemento, las dos opciones dan el mismo nombre y el formulario lo indica. |
+| Una entrega por cada… | Solo con carpeta. Opcional. Un elemento del [Catálogo del centro](06-responsabilidades.md#catalogo-del-centro) (p. ej. «Materia», o una rama concreta): **cada hoja que cuelga de él** —a cualquier profundidad— es una entrega esperada, con nombre igual a su **ruta bajo el elemento elegido** (p. ej. «Ciencias › Física»; ver *Nombre del documento* abajo para dejar solo «Física»). Si la carpeta tiene un único perfil de subida, todas las hojas cuentan; si tiene varios, solo cuentan las hojas [asociadas](06-responsabilidades.md#asociar-un-elemento-con-un-perfil) (directamente o por heredarlo de su elemento padre) a un elemento de la lista de alguno de ellos —o a ese perfil, si no tiene lista—, que además determina a quién le corresponde. Una hoja con varias asociaciones, o asociada a un elemento intermedio de esa lista, se pide **una vez por cada subperfil** que abarca (p. ej. «FP» abarca «Informática» y «Sanidad»: cada jefatura entrega la suya), siempre que la carpeta acepte subidas de ese subperfil. Si dos perfiles de la carpeta usan la misma lista, los dos la deben. |
+| Y además, por cada… | Solo con carpeta. Hasta tres listas del catálogo por las que se multiplican las entregas (una por materia y evaluación, una por departamento y trimestre…), cuál marca los plazos y si se pide una por cada elemento o una por responsable con todos sus elementos — ver [Una entrega por…](#una-entrega-por). |
+| Plazos por elemento | Aparece al rellenar «Una entrega por cada…»: un plazo propio opcional para cada elemento hoja. Con una lista que marca los plazos en «Y además, por cada…», son las fechas de cada uno de sus elementos (cada evaluación). |
+| Nombre del documento de cada entrega | Aparece al rellenar «Una entrega por cada…» y se elige con dos opciones: **La ruta completa** («Ciencias › Física») o **Solo el último nombre** («Física»), más corto. Con la segunda, cada hoja necesita un nombre distinto: si dos se llaman igual (por ejemplo, «Física» en «Ciencias» y en «Letras»), el formulario no deja guardar y dice cuáles. Si la actividad ya tiene entregas, al cambiar la opción se **renombran** con el nuevo criterio para que cada una siga en su fila. Si todas las hojas cuelgan directamente del elemento, las dos opciones dan el mismo nombre y el formulario lo indica. |
 | Los docentes asociados a cada elemento también lo entregan | Casilla que aparece solo con un elemento del catálogo, desmarcada por defecto. Con entrega **Individual**, cada docente asociado entrega su propio documento (ver abajo). Marcada, cada docente [asociado al elemento](06-responsabilidades.md#docentes-asociados) ve su entrega en «Mis actividades» y puede rellenarla y entregarla; quien tenga el perfil asociado al elemento (por ejemplo, la jefatura del departamento) también puede. Ver [Docentes asociados a cada elemento](#docentes-asociados-a-cada-elemento). El resumen del formulario añade, con la casilla marcada, cuántos elementos están «sin docente asociado» («· 3 sin docente asociado»). Duplicar la actividad copia la casilla; la edición en bloque no la toca. |
 | Datos de otras entregas | Solo cuando se entrega rellenando un modelo con [tablas de una fila por entrega de otra actividad](12-modelos-de-documento.md#tablas-de-entregas): de qué actividad salen los datos de cada una (de las que se rellenan con el modelo que pide la tabla). Es obligatorio, y avisa si esa actividad vence después que esta, porque al rellenar puede que todavía falten entregas (con [Una entrega por…](#una-entrega-por), evaluación por evaluación). |
 | Documentos relacionados | Documentos del centro enlazados como lectura de apoyo, independientes de la carpeta de entregas. |
 | Obligatoria / Opcional | Solo informativo: se muestra como etiqueta, no cambia ningún permiso. |
 | Completado: Al entregar / A mano | Solo si hay carpeta. **Al entregar**: la actividad se da por completada en cuanto se publican todos los documentos que hay que entregar, sin botón de completar; el docente solo tiene que entregar. **A mano**: entregar no la completa, hay que pulsar el botón. Está justo debajo de Obligatoria / Opcional, en las opciones avanzadas. |
 | Ámbito de entrega | **Por perfil** (una entrega compartida por todo el que tenga el perfil/subperfil) o **Individual** (cada docente con ese perfil entrega la suya). En un recordatorio para todo el profesorado está en las opciones avanzadas. |
-| A quién se le pide | Solo si **no** hay carpeta (con carpeta, lo deciden sus propios perfiles de subida — ver [Permisos sobre una carpeta](07-arbol-documental.md#permisos-sobre-una-carpeta)). **A todo el profesorado** (por defecto) o **Solo a ciertos perfiles**, eligiendo uno o varios perfiles o subperfiles en un desplegable con buscador — igual que al [restringir un evento del calendario](03-calendario.md). El resto del profesorado la sigue viendo en **Ver**, pero no le es pendiente ni puede completarla. |
+| A quién se le pide | Solo si **no** hay carpeta (con carpeta, lo deciden sus propios perfiles de subida — ver [Permisos sobre una carpeta](07-arbol-documental.md#permisos-sobre-una-carpeta)). **A todo el profesorado** (por defecto) o **Solo a ciertos perfiles**, eligiendo uno o varios perfiles o subperfiles en un desplegable con buscador — igual que al [restringir un evento del calendario](03-calendario.md). El resto del profesorado la sigue viendo en **Todas**, pero no le es pendiente ni puede completarla. |
 | Perfiles responsables | Solo si **no** hay carpeta (con carpeta, lo deciden sus propios perfiles responsables). Opcional: uno o varios perfiles o subperfiles que, además de responsable de calidad y equipo directivo/admin., pueden ver las **estadísticas de completado** de la actividad (ver [Completar una actividad manual](#completar-una-actividad-manual)). |
 | Prefijo de entrega | Opcional. Sustituye al título como lo primero que lleva el nombre del fichero al descargar una entrega — ver [Nombre del fichero descargado](#nombre-del-fichero-descargado). Vacío por defecto: se usa el título. Un guion («-») a solas quita el prefijo del todo. |
 
@@ -329,9 +328,9 @@ otras listas del catálogo. Por ejemplo, una **revisión de la programación por
 **informe por departamento y evaluación** o un **acta por departamento y trimestre**: una sola actividad
 que dura todo el curso, en vez de una por evaluación.
 
-![Sección «Una entrega por» del formulario de la «Revisión de la programación»: la lista «Evaluación», «Según cada elemento» y «Marca los plazos», el aviso de que ya hay entregas y la tabla con las fechas de cada evaluación](img/actividades-una-entrega-por-formulario.png)
+![Campo «Y además, por cada…» del formulario de la «Revisión de la programación»: la lista «Evaluación», «Según cada elemento» y «Marca los plazos», el aviso de que ya hay entregas y la tabla con las fechas de cada evaluación](img/actividades-una-entrega-por-formulario.png)
 
-Se configura en la sección **Una entrega por** del formulario, con hasta tres listas:
+Se configura en **Opciones avanzadas**, en el campo **Y además, por cada…**, con hasta tres listas:
 
 - **Añadir lista…** ofrece las listas del catálogo y sus ramas (por ejemplo, «Evaluación»). Cada una sale
   con una etiqueta que dice qué valores toma cada elemento:
@@ -342,7 +341,7 @@ Se configura en la sección **Una entrega por** del formulario, con hasta tres l
     - **Todos sus elementos**: la lista no está asociada. Cada entrega se repite por todos sus elementos;
       por ejemplo, el acta de cada departamento en el 1T, el 2T y el 3T.
 
-  Si la actividad **no tiene elemento del catálogo**, los elementos son los subperfiles del perfil de
+  Si la actividad **no tiene nada en «Una entrega por cada…»**, los elementos son los subperfiles del perfil de
   subida. Con «Tutor/a (todos)», por ejemplo, cada subperfil es un grupo. Si la lista de esos
   subperfiles («Grupo») tiene la lista asociada, cada uno usa solo sus valores. Basta con asociar la
   rama «ESO» con 1ª, 2ª y Ord., y la rama «FP» con las suyas: cada grupo hereda las de su rama, y el
@@ -359,7 +358,7 @@ Se configura en la sección **Una entrega por** del formulario, con hasta tres l
 
 El resumen del formulario cuenta las entregas que se pedirán. Una vez que la actividad tiene alguna
 entrega o borrador en el curso, **ya no se puede cambiar cómo se reparten** (las listas, «Cada
-elemento» ni el elemento del catálogo): el formulario lo dice y, para repartirlas de otra forma, se
+elemento» ni la lista de «Una entrega por cada…»): el formulario lo dice y, para repartirlas de otra forma, se
 duplica la actividad. Las fechas sí se pueden cambiar. **Duplicar** copia las listas y las fechas de
 cada valor.
 
@@ -481,7 +480,7 @@ de quien la subió al final: **«2026-2027 - Programación didáctica - Tutor/a 
 **«2026-2027 - Tutor/a - García, Ana.pdf»**, con el guion) — al ser una entrega personal, y no
 compartida por todo el que tenga el perfil, identifica de un vistazo de quién es cada fichero
 descargado. Un documento del árbol que no sea la entrega de ninguna actividad sigue llevando solo su
-propio nombre, sin cambios. Cuando la actividad pide un elemento del catálogo, el nombre del
+propio nombre, sin cambios. Cuando la actividad pide una entrega por cada elemento de una lista, el nombre del
 documento es la ruta completa de la hoja («Ciencias › Física») o solo su nombre («Física»), según la
 opción **Nombre del documento de cada entrega** de la actividad.
 
@@ -580,7 +579,7 @@ avisos por correo —al instante o en un resumen diario— se configura en
 
 | Puede... | Docente sin el perfil de la actividad | Docente con el perfil de la actividad | Perfil responsable/de revisión de la carpeta vinculada | Responsable de calidad / equipo directivo / admin. |
 | --- | :-: | :-: | :-: | :-: |
-| Ver la actividad en «Ver» (visible por defecto a todo el profesorado) | ✅ | ✅ | ✅ | ✅ |
+| Ver la actividad en «Todas» (visible por defecto a todo el profesorado) | ✅ | ✅ | ✅ | ✅ |
 | Verla en «Mis actividades», el panel principal y el calendario | — | ✅ | según corresponda | ✅ |
 | Entregar (con carpeta) / marcar como completada (sin carpeta) | — | ✅ | ✅ | ✅ |
 | Retirar o sustituir su propia entrega, mientras esté pendiente o rechazada | — | ✅ (la propia) | ✅ | ✅ |

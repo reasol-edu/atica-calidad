@@ -33,8 +33,8 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * "Actividades": the index page (mounts ActivityBrowserComponent/Admin:ActivityCategoryTreeComponent,
- * same Ver/Editar categorías split as DocumentTreeController), the upload route, and the two
+ * "Actividades": the index page (mounts MyActivitiesComponent or, in "Todas",
+ * ActivityBrowserComponent), the upload route, and the two
  * actions on the activity as a whole: reviewing several submissions at once and reminding whoever
  * is still pending. Everything that happens to one submission's Document once it exists —
  * new revision, download, approve, reject — reuses FolderController's own routes unchanged (see
@@ -192,17 +192,17 @@ class ActivityController extends AbstractController
         // defaults to "mine", the personal at-a-glance list most teachers actually want first.
         $hasDeepLink  = $request->query->get('category') !== null || $request->query->get('activity') !== null;
         $tab          = match (true) {
-            $canEdit && $requestedTab === 'edit' => 'edit',
             $requestedTab === 'view' => 'view',
+            // The old "Editar categorías" tab, in saved links: categories are now edited in "Todas".
+            $canEdit && $requestedTab === 'edit' => 'view',
             $requestedTab === 'mine' => 'mine',
             $hasDeepLink => 'view',
             default => 'mine',
         };
 
         return $this->render('activity/index.html.twig', [
-            'centre'  => $centre,
-            'canEdit' => $canEdit,
-            'tab'     => $tab,
+            'centre' => $centre,
+            'tab'    => $tab,
         ]);
     }
 

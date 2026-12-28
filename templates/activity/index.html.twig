@@ -10,11 +10,7 @@
     {# ── Tabs ─────────────────────────────────────────────────────────── #}
     {% include 'activity/_tabs.html.twig' with {active: tab} only %}
 
-    {% if tab == 'edit' and canEdit %}
-        <div class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
-            <twig:Admin:ActivityCategoryTreeComponent :centre="centre" />
-        </div>
-    {% elseif tab == 'mine' %}
+    {% if tab == 'mine' %}
         <div class="rounded-2xl border border-gray-200 bg-white shadow-xs p-6">
             <twig:MyActivitiesComponent :centre="centre" />
         </div>

@@ -81,6 +81,11 @@ final class ActivityLogSubscriber
         'ActivityBrowserComponent' => [
             'openLevel'             => 'activity.category_open',
             'toggleRevisionPanel'  => 'document.open',
+            'addCategory'          => 'activity_category.created',
+            'saveRenameCategory'   => 'activity_category.updated',
+            'deleteCategory'       => 'activity_category.deleted',
+            'moveCategoryUp'       => 'activity_category.reorder',
+            'moveCategoryDown'     => 'activity_category.reorder',
             'saveActivity'         => 'activity.save',
             'deleteActivity'       => 'activity.trash',
             'markCompleted'        => 'activity.mark_complete',
@@ -117,13 +122,6 @@ final class ActivityLogSubscriber
             'moveDown'                 => 'document_section.reorder',
             'moveSection'              => 'document_section.reorder',
             'toggleProfileRestriction' => 'document_section.restrictions_update',
-        ],
-        'Admin:ActivityCategoryTreeComponent' => [
-            'addCategory'    => 'activity_category.created',
-            'saveRename'     => 'activity_category.updated',
-            'deleteCategory' => 'activity_category.deleted',
-            'moveUp'         => 'activity_category.reorder',
-            'moveDown'       => 'activity_category.reorder',
         ],
         'Admin:SpecificProfileTreeComponent' => [
             'addProfile'           => 'specific_profile.created',

@@ -7,17 +7,20 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
-Primera entrega de la revisión de la interfaz: lo habitual, con menos pasos. Sin migraciones.
+Revisión de la interfaz para todos los perfiles: lo habitual, con menos pasos. Sin migraciones.
 
 ### Added
 
 - **Botón «Nueva actividad»**, visible desde cualquier pestaña de Actividades para quien puede editarlas: pregunta en qué categoría va y
-  abre el formulario. Antes había que entrar primero en la categoría desde «Ver».
-- **«Editar categorías» muestra las actividades de cada categoría**, con un enlace a cada una y otro para añadir una nueva. También se
-  entra en una categoría pulsando su nombre.
+  abre el formulario. Antes había que entrar primero en la categoría.
 
 ### Changed
 
+- **Actividades pasa de cinco pestañas a tres**: «Mis actividades», «Todas» (antes «Ver») y «Seguimiento». Las categorías se crean, renombran,
+  ordenan y eliminan en la propia pestaña «Todas», y la edición en bloque es un botón de esa pestaña. Los enlaces guardados a «Editar
+  categorías» llevan a «Todas».
+- **Palabras más claras**: «Raíz» es ahora «Todas las categorías», «Todas las secciones» o «Todas las listas», según la pantalla; en Documentos, las pestañas se
+  llaman «Todos» y «Editar secciones»; y en el formulario de una actividad, «Elemento del catálogo» es «Una entrega por cada…».
 - **El formulario de una actividad pide solo lo básico**: título, fechas, qué se pide y a quién. Lo demás está en «Opciones avanzadas», por
   grupos, y se despliega solo si la actividad ya usa alguna de esas opciones o si hay un error en una de ellas.
 - **El Inicio lo reúne todo en una lista.** «Tus próximos pasos» incluye también los documentos por leer, que estaban en otra tarjeta, y un

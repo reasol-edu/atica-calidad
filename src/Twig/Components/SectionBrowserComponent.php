@@ -45,7 +45,7 @@ use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
- * The "Ver" tab of Document Tree: browse the section tree (any teacher, respecting each
+ * The "Todos" tab of Documentos: browse the section tree (any teacher, respecting each
  * section's own profile restrictions), and within a section manage its folders and browse/act on
  * their documents. Folder structural configuration (create/rename/reorder/delete, the three
  * switches, the four profile lists) is reserved to quality manager/management
