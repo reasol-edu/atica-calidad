@@ -177,7 +177,7 @@ final class ProfileDutyReportBuilderTest extends RepositoryTestCase
         $mechanic = $this->item('Mecánica', $subjects)->addProfileAssociation($this->head, $this->physics);
         $optics   = $this->item('Óptica', $subjects)->addProfileAssociation($this->head, $this->physics);
         $cells    = $this->item('Células', $subjects)->addProfileAssociation($this->head, $this->biology);
-        $folder   = $this->folder('Programaciones')->addUploadProfile($this->head)->addReviewProfile($this->plain)->addResponsibleProfile($this->plain);
+        $folder   = $this->folder('Programaciones')->addUploadProfile($this->head)->addApprover($this->plain)->addResponsibleProfile($this->plain);
         $activity = $this->activity('Programación', $folder)->setListItem($subjects)->setSubmissionScope(ActivitySubmissionScope::ByProfile);
         $activity->setDeadlineOverride($optics, 1, 10, 31, 10);
         $this->persist($subjects, $mechanic, $optics, $cells, $folder, $activity);
@@ -191,8 +191,8 @@ final class ProfileDutyReportBuilderTest extends RepositoryTestCase
         self::assertSame(['2027-02' => ['deliver|Programación|Células|01/02/2027 – 28/02/2027']], $report['Jefatura Biología']);
         self::assertSame([], $report['Jefatura Letras']);
         self::assertSame([
-            '2026-10' => ['review|Programación|Óptica|01/10/2026 – 31/10/2026'],
-            '2027-02' => ['review|Programación||01/02/2027 – 28/02/2027'],
+            '2026-10' => ['approve|Programación|Óptica|01/10/2026 – 31/10/2026'],
+            '2027-02' => ['approve|Programación||01/02/2027 – 28/02/2027'],
             'todo'    => ['folder|Programaciones|responsable|'],
         ], $report['Orientación']);
     }
@@ -254,7 +254,7 @@ final class ProfileDutyReportBuilderTest extends RepositoryTestCase
 
     public function testFoldersDocumentsActionsAndEvents(): void
     {
-        $folder = $this->folder('Actas')->addResponsibleProfile($this->head, $this->science)->addUploadProfile($this->head)->addReviewProfile($this->head, $this->letters)
+        $folder = $this->folder('Actas')->addResponsibleProfile($this->head, $this->science)->addUploadProfile($this->head)->addApprover($this->head, $this->letters)
             ->addVisibilityProfile($this->head)->setRequiresReadAcknowledgement(true);
         $open   = $this->folder('Normas')->setRequiresReadAcknowledgement(true);
         $old    = $this->folder('Vieja')->addResponsibleProfile($this->plain)->setRequiresReadAcknowledgement(true)->setObsolete(true);
@@ -323,7 +323,7 @@ final class ProfileDutyReportBuilderTest extends RepositoryTestCase
     public function testAllTheProfilesCostNoMoreQueriesThanOne(): void
     {
         $folder = $this->folder('Actas')->addResponsibleProfile($this->head)->addUploadProfile($this->head)->addVisibilityProfile($this->head)->setRequiresReadAcknowledgement(true);
-        $work   = $this->folder('Entregas')->addUploadProfile($this->head)->addReviewProfile($this->plain);
+        $work   = $this->folder('Entregas')->addUploadProfile($this->head)->addApprover($this->plain);
         $this->persist($folder, $work, $this->activity('Entrega', $work), $this->activity('Tarea')->setGeneral(false)->addProfileRestriction($this->head));
         $this->document($folder, 'Acta')->setNextReviewAt(new \DateTimeImmutable('2027-03-01'));
         $this->em->flush();

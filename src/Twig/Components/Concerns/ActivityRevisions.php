@@ -42,6 +42,12 @@ trait ActivityRevisions
         return $this->access->canReviewFolder($this->teacher(), $folder);
     }
 
+    /** Whether the step $revision is at is this teacher's to decide. */
+    public function canDecide(DocumentRevision $revision): bool
+    {
+        return $this->circuitRules->canDecide($this->teacher(), $revision->getCurrentStep());
+    }
+
     /** The author of a rejected revision may answer it with a new version — see DocumentTreeAccessChecker::canResubmitRejected(). */
     public function canResubmitRejected(Document $document): bool
     {

@@ -8,7 +8,6 @@ use App\Entity\Document;
 use App\Entity\DocumentDraft;
 use App\Entity\DocumentOutline;
 use App\Entity\DocumentRevision;
-use App\Entity\DocumentRevisionCheck;
 use App\Entity\Folder;
 use App\Entity\ListItem;
 use App\Entity\SpecificProfile;
@@ -17,7 +16,6 @@ use App\Entity\WrittenRevision;
 use App\Model\ProfileAssignmentRow;
 use App\Repository\DocumentDraftRepository;
 use App\Repository\DocumentRepository;
-use App\Repository\DocumentRevisionCheckRepository;
 use App\Repository\WrittenRevisionRepository;
 use App\Service\ActivityLogger;
 use App\Service\DocumentCreationService;
@@ -42,7 +40,6 @@ final class WrittenDocumentService
         private readonly DocumentRepository $documents,
         private readonly DocumentDraftRepository $drafts,
         private readonly WrittenRevisionRepository $writtenRevisions,
-        private readonly DocumentRevisionCheckRepository $checks,
         private readonly WrittenContent $content,
         private readonly WrittenImages $images,
         private readonly WrittenPdfBuilder $pdf,
@@ -174,7 +171,7 @@ final class WrittenDocumentService
      * Turns the draft into the next revision of its document and deletes it.
      *
      * @param ?int $version the number of the revision, for whoever may choose it (already checked); by default, the next one
-     * @param ?ProfileAssignmentRow $checker the profile that has to confirm it before it goes on (RevisionCheckers::chosen()); null for nobody
+     * @param ?ProfileAssignmentRow $checker the profile that has to confirm it before it goes on (PriorReviewers::chosen()); null for nobody
      *
      * @throws WritingException `stale`, `empty`, `folder` (it no longer takes written documents), `pending_revision`
      */
@@ -197,11 +194,8 @@ final class WrittenDocumentService
         }
 
         $version ??= $this->nextVersion($document);
-        $pdf      = $this->build($document, $draft->getContent(), $draft->getCode(), $version, $this->clock->now(), null, $checker !== null || $folder->requiresReview(), FormLayoutResolver::people($by));
-        $revision = $this->creation->addRevision($document, $this->creation->storeFile($pdf, 'application/pdf', $document->getName() . '.pdf'), $by, $description, $checker !== null, $version);
-        if ($checker !== null) {
-            $this->em->persist(new DocumentRevisionCheck($revision, $checker->profile, $checker->listItem));
-        }
+        $pdf      = $this->build($document, $draft->getContent(), $draft->getCode(), $version, $this->clock->now(), null, $checker !== null || $folder->requiresApproval(), FormLayoutResolver::people($by));
+        $revision = $this->creation->addRevision($document, $this->creation->storeFile($pdf, 'application/pdf', $document->getName() . '.pdf'), $by, $description, null, $version, $checker);
         $this->em->persist(new WrittenRevision($revision, $draft->getContent(), $draft->getCode()));
         $this->em->remove($draft);
         $this->em->flush();
@@ -243,7 +237,7 @@ final class WrittenDocumentService
             return;
         }
         $document = $revision->getDocument();
-        $pdf      = $this->build($document, $written->getContent(), $written->getCode(), $revision->getVersion(), $revision->getRevisedAt(), $revision->getApprovedAt(), $revision->isPendingReview(), FormLayoutResolver::peopleOf($revision, $this->checks->findByRevision($revision)));
+        $pdf      = $this->build($document, $written->getContent(), $written->getCode(), $revision->getVersion(), $revision->getRevisedAt(), $revision->getApprovedAt(), $revision->isPendingReview(), FormLayoutResolver::peopleOf($revision));
         $revision->replaceFile($this->creation->storeFile($pdf, 'application/pdf', $document->getName() . '.pdf'));
     }
 

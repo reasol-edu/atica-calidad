@@ -42,8 +42,8 @@ final class ReviewQueueComponentTest extends ControllerTestCase
         $section  = (new DocumentSection())->setEducationalCentre($centre)->setName('Sección');
         $plain    = (new Folder())->setDocumentSection($section)->setName('Procedimientos');
         $folder   = (new Folder())->setDocumentSection($section)->setName('Memorias');
-        $plain->addReviewProfile($profile);
-        $folder->addReviewProfile($profile);
+        $plain->addApprover($profile);
+        $folder->addApprover($profile);
         $category = (new ActivityCategory())->setEducationalCentre($centre)->setName('Seguimiento');
         // Due 2026-10-08: three days away, so its submissions are "critical".
         $activity = (new Activity())->setCategory($category)->setTitle('Memoria')->setStart(1, 9)->setEnd(8, 10)->setFolder($folder);
@@ -108,8 +108,8 @@ final class ReviewQueueComponentTest extends ControllerTestCase
         $component->call('setScope', ['scope' => 'mine']);
         $html = $component->render()->crawler()->html();
 
-        self::assertStringContainsString('Hay 3 revisiones pendientes en el centro', $html);
-        self::assertStringContainsString('Ver las del centro', $html);
+        self::assertStringContainsString('En el centro hay 3 documentos pendientes', $html);
+        self::assertStringContainsString('Ver los del centro', $html);
     }
 
     public function testAReviewerWithPendingWorkOfTheirOwnStaysOnTheirQueue(): void
@@ -200,7 +200,7 @@ final class ReviewQueueComponentTest extends ControllerTestCase
 
         $component = $this->createLiveComponent('ReviewQueueComponent', ['centre' => $centre], $this->client);
 
-        $this->expectException(\Symfony\Component\Security\Core\Exception\AccessDeniedException::class);
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\NotFoundHttpException::class);
         $component->call('approve', ['id' => $revisions['Antiguo']->getId()->toRfc4122()]);
     }
 

@@ -202,7 +202,7 @@ final class ActivityDimensionSlotsTest extends RepositoryTestCase
         /** @var \App\Service\ActivitySlots $slots */
         $slots    = self::getContainer()->get(\App\Service\ActivitySlots::class);
         $identity = $slots->findOrCreate($activity, $first, $builder->cycleKeyFor($activity, $first));
-        $document = $creation->createFromStoredFile($folder, $first->displayName, $first->profile, $first->listItem, $file, $uploader, null, false, $identity);
+        $document = $creation->createFromStoredFile($folder, $first->displayName, $first->profile, $first->listItem, $file, $uploader, null, null, $identity);
         $this->em->flush();
 
         self::assertSame([$this->items['Evaluación/1ª']], $document->getActivitySlot()?->getValues());

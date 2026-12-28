@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Twig\Components\Concerns;
 
+use App\Entity\ApprovalStep;
 use App\Entity\Document;
 use App\Entity\DocumentDraft;
 use App\Entity\DocumentRevision;
-use App\Entity\DocumentRevisionCheck;
 use App\Entity\Folder;
 use App\Entity\FormModel;
+use App\Model\ProfileAssignmentRow;
 use App\Service\Writing\WrittenDocumentService;
 
 /**
@@ -34,33 +35,28 @@ trait SectionWriting
     /** @var array<string, true> ids of the revisions written here, among those of the documents listed in this render */
     private array $writtenRevisionIds = [];
 
-    /** @var array<string, DocumentRevisionCheck> revision id => who checks it («Revisado por»), for the documents listed in this render */
-    private array $checkByRevision = [];
-
-    /** Who checks $revision, or checked it; null when nobody was asked. */
-    public function getRevisionCheck(DocumentRevision $revision): ?DocumentRevisionCheck
+    /** The step whose turn it is in the circuit of the version of $document that waits; null when none does. */
+    public function getWaitingStep(Document $document): ?ApprovalStep
     {
-        $this->loadWriting([$revision->getDocument()]);
+        $this->loadWriting([$document]);
 
-        return $this->checkByRevision[$revision->getId()->toRfc4122()] ?? null;
+        return $document->getPendingRevision()?->getCurrentStep();
     }
 
-    /** The check somebody still has to make in $document; null when there is none. */
-    public function getOpenCheck(Document $document): ?DocumentRevisionCheck
+    public function canDecide(DocumentRevision $revision): bool
     {
-        foreach ($document->getRevisions() as $revision) {
-            $check = $this->getRevisionCheck($revision);
-            if ($check?->isOpen() === true) {
-                return $check;
-            }
-        }
-
-        return null;
+        return $this->circuitRules->canDecide($this->teacher(), $revision->getCurrentStep());
     }
 
-    public function canChangeChecker(DocumentRevisionCheck $check): bool
+    public function canChangeReviewer(?ApprovalStep $step): bool
     {
-        return $this->checking->canChange($this->teacher(), $check);
+        return $this->circuitRules->canChange($this->teacher(), $step);
+    }
+
+    /** @return list<ProfileAssignmentRow> who may be asked to look at a file uploaded to $folder before it goes on («Revisado por») */
+    public function getPriorReviewers(Folder $folder): array
+    {
+        return $this->priorReviewers->offered($folder, $this->teacher());
     }
 
     public function canWriteInFolder(Folder $folder): bool
@@ -141,6 +137,6 @@ trait SectionWriting
             $this->draftByDocument[$id] = $drafts[$id] ?? null;
         }
         $this->writtenRevisionIds += $this->writtenRevisions->revisionIdsOf($documents);
-        $this->checkByRevision += $this->checks->findByDocuments($documents);
+        $this->steps->preloadForDocuments($documents);
     }
 }

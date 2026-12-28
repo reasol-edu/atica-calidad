@@ -1,0 +1,18 @@
+{# Deciding the step a revision is at, for whoever may: confirming a review or giving the approval, or sending it back.
+   folder, document, revision #}
+{% set review = revision.currentStep.review %}
+{% set ids = {folderId: folder.id.toRfc4122, documentId: document.id.toRfc4122, revisionId: revision.id.toRfc4122} %}
+{% set comment = 'decide.comment'|trans({}, 'approval') %}
+<form method="post" action="{{ path('app_folder_document_revision_approve', ids) }}" class="flex min-w-0 flex-wrap items-center gap-2">
+    <input type="hidden" name="_token" value="{{ csrf_token('folder_document_revision_review_' ~ ids.revisionId) }}">
+    <input type="hidden" name="step" value="{{ revision.currentStep.id.toRfc4122 }}">
+    <input type="text" name="reviewResult" placeholder="{{ comment }}" aria-label="{{ comment }}"
+           class="min-w-[10rem] flex-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-forest-500/20">
+    <button type="submit" class="shrink-0 rounded-md bg-forest-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-forest-700">
+        {{ (review ? 'decide.confirm' : 'decide.approve')|trans({}, 'approval') }}
+    </button>
+    <button type="submit" formaction="{{ path('app_folder_document_revision_reject', ids) }}"
+            class="shrink-0 rounded-md border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50">
+        {{ (review ? 'decide.return' : 'decide.reject')|trans({}, 'approval') }}
+    </button>
+</form>

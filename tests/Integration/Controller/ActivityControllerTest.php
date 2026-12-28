@@ -225,7 +225,7 @@ final class ActivityControllerTest extends ControllerTestCase
         $profile  = (new SpecificProfile())->setEducationalCentre($centre)->setName('Secretario/a');
         $folder->addUploadProfile($profile);
         $reviewProfile = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
-        $folder->addReviewProfile($reviewProfile);
+        $folder->addApprover($reviewProfile);
         $activity   = $this->activity($category)->setFolder($folder);
         $teacher    = $this->teacher('secretario');
         $assignment = new SpecificProfileAssignment($profile, null, $teacher);

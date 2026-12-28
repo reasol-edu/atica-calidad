@@ -6,9 +6,9 @@ namespace App\Tests\Integration\Controller;
 
 use App\Entity\AcademicYear;
 use App\Entity\CentreSettingValue;
+use App\Entity\ApprovalStep;
 use App\Entity\Document;
 use App\Entity\DocumentRevision;
-use App\Entity\DocumentRevisionCheck;
 use App\Entity\DocumentSection;
 use App\Entity\EducationalCentre;
 use App\Entity\Folder;
@@ -22,7 +22,7 @@ use App\Entity\SpecificProfileAssignment;
 use App\Entity\Teacher;
 use App\Model\ProfileAssignmentRow;
 use App\Repository\DocumentRepository;
-use App\Repository\DocumentRevisionCheckRepository;
+use App\Repository\ApprovalStepRepository;
 use App\Repository\EmailNotificationLogRepository;
 use App\Repository\FolderRepository;
 use App\Repository\TeacherRepository;
@@ -33,14 +33,15 @@ use App\Service\DocumentTreeAccessChecker;
 use App\Service\Integrity\RevisionIntegrity;
 use App\Service\ListItemUsage;
 use App\Service\PendingReviewFinder;
-use App\Service\Writing\RevisionCheckers;
-use App\Service\Writing\RevisionCheckService;
+use App\Service\Approval\ApprovalCircuit;
+use App\Service\Approval\PriorReviewers;
 use App\Service\Writing\WritingException;
 use App\Tests\Integration\ControllerTestCase;
 use App\Twig\Components\ReviewQueueComponent;
 use App\Twig\Components\SectionBrowserComponent;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /** «Revisado por»: the people of the profile asked to look at a written document before it goes on, and that nobody gets round them. */
@@ -75,7 +76,7 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         $writers      = $this->writers = (new SpecificProfile())->setEducationalCentre($this->centre)->setName('Redacción');
         $approvers    = (new SpecificProfile())->setEducationalCentre($this->centre)->setName('Aprobación');
         $this->folder->addUploadProfile($writers);
-        $this->folder->addReviewProfile($approvers);
+        $this->folder->addApprover($approvers);
         foreach (['author' => 'autora', 'checker' => 'revisora', 'approver' => 'aprobadora', 'other' => 'otra', 'quality' => 'calidad'] as $property => $username) {
             $this->{$property} = (new Teacher(new PersonName('Nombre', ucfirst($username))))->setUsername($username)->setEmail($username . '@example.test');
             $this->{$property}->addAcademicYear($year);
@@ -122,11 +123,11 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         try {
             $this->service(DocumentRevisionReviewer::class)->approve($this->revision($id), $this->now($this->approver), null, $this->centreNow());
             self::fail('The reviewers cannot get round the check.');
-        } catch (WritingException $e) {
-            self::assertSame('awaiting_check', $e->reason);
+        } catch (AccessDeniedException) {
+            self::assertTrue($this->revision($id)->isPendingReview());
         }
 
-        $this->queueAction($this->checker, 'confirmCheck', $id);
+        $this->queueAction($this->checker, 'approve', $id);
         $revision = $this->revision($id);
         self::assertTrue($revision->isPendingReview(), 'the folder still asks for approval');
         self::assertNull($revision->getDocument()->getActiveRevision());
@@ -146,7 +147,7 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         self::assertTrue($this->revision($id)->isPendingReview());
         self::assertNull($this->revision($id)->getDocument()->getActiveRevision());
 
-        $this->queueAction($this->checker, 'confirmCheck', $id);
+        $this->queueAction($this->checker, 'approve', $id);
         $revision = $this->revision($id);
         self::assertSame($revision, $revision->getDocument()->getActiveRevision());
         self::assertNull($revision->getReviewedBy(), 'nobody approved it: the folder asks for none');
@@ -183,7 +184,7 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         $id = $this->send($this->checking);
         self::assertSame('Falta un apartado', $this->reasonsFor($this->checker, $id)[0]);
 
-        $this->queueAction($this->checker, 'confirmCheck', $id);
+        $this->queueAction($this->checker, 'approve', $id);
         $reasons = $this->reasonsFor($this->approver, $id);
         self::assertCount(6, $reasons);
         self::assertSame('Falta un apartado', $reasons[0], 'whoever approves it gets them too');
@@ -209,7 +210,7 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
     {
         $id = $this->send($this->checking);
         foreach ([$this->author, $this->other, $this->approver, $this->quality] as $person) {
-            foreach (['confirmCheck', 'approve', 'startReject'] as $action) {
+            foreach (['approve', 'startReject'] as $action) {
                 try {
                     $this->queueAction($person, $action, $id);
                     self::fail($person->getUsername() . ' should not be able to ' . $action);
@@ -235,9 +236,9 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('Redacción', $this->client->getCrawler()->filter('#checker')->html(), 'only whoever sent it holds that one');
         $this->client->request('POST', $url, ['_token' => $this->csrfToken('write_checker_' . $id), 'checker' => $this->writers->getId()->toRfc4122()]);
-        self::assertSame('Revisión', $this->check($id)?->getProfileName());
+        self::assertSame('Revisión', $this->check($id)?->getProfileNames());
         $this->client->request('POST', $url, ['_token' => $this->csrfToken('write_checker_' . $id), 'checker' => $this->others->getId()->toRfc4122()]);
-        self::assertSame('Otra revisión', $this->check($id)?->getProfileName());
+        self::assertSame('Otra revisión', $this->check($id)?->getProfileNames());
         self::assertSame([], $this->queueOf($this->checker));
         self::assertSame([$id], $this->queueOf($this->other));
 
@@ -309,7 +310,7 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
 
         $id = $this->send($this->checking);
         self::assertSame(['Nombre Revisora'], $this->toldToReview());
-        $this->queueAction($this->checker, 'confirmCheck', $id);
+        $this->queueAction($this->checker, 'approve', $id);
         self::assertSame(['Nombre Revisora', 'Nombre Aprobadora'], $this->toldToReview());
     }
 
@@ -318,11 +319,11 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
     {
         $this->persist((new SettingDefinition())->setKey(RevisionIntegrity::SETTING)->setType(SettingType::Boolean)->setDefaultValue('true')->setGlobalScope(true)->setCentreScope(true));
         $approved = $this->send($this->checking);
-        $this->queueAction($this->checker, 'confirmCheck', $approved);
+        $this->queueAction($this->checker, 'approve', $approved);
         $this->decide($approved, $this->approver, 'aprobar');
         $this->withoutApproval();
         $confirmed = $this->send($this->checking);
-        $this->queueAction($this->checker, 'confirmCheck', $confirmed);
+        $this->queueAction($this->checker, 'approve', $confirmed);
 
         self::assertTrue($this->revision($confirmed)->isApproved());
         $report = $this->service(RevisionIntegrity::class)->verify($this->centreNow());
@@ -346,7 +347,7 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
     {
         $this->em->clear();
 
-        return array_map(static fn (ProfileAssignmentRow $r): string => $r->displayName, $this->service(RevisionCheckers::class)->offered($this->folderNow(), $this->now($this->author)));
+        return array_map(static fn (ProfileAssignmentRow $r): string => $r->displayName, $this->service(PriorReviewers::class)->offered($this->folderNow(), $this->now($this->author)));
     }
 
     /** The whole profile, an intermediate element of its list, and a leaf: each reaches who holds a leaf under it. */
@@ -364,7 +365,7 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
             foreach ([$this->checker, $this->other, $this->approver] as $person) {
                 self::assertSame(\in_array($person->getUsername(), $expected, true), \in_array($id, $this->queueOf($person), true), $person->getUsername() . ' ' . $item?->getName());
             }
-            $people = array_map(static fn (Teacher $t): string => $t->getUsername(), $this->service(RevisionCheckers::class)->people($this->check($id) ?? self::fail('No check.')));
+            $people = array_map(static fn (Teacher $t): string => $t->getUsername(), $this->service(ApprovalCircuit::class)->teachersOf($this->check($id) ?? self::fail('No check.')));
             self::assertEqualsCanonicalizing($expected, $people);
         }
     }
@@ -380,14 +381,15 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         $this->loginAs($this->now($this->other), $this->centreNow());
         $late = $this->createLiveComponent('ReviewQueueComponent', ['centre' => $this->centreNow()], $this->client);
         $late->call('startReject', ['id' => $revisionId])->set('rejectReason', 'No me convence');
-        $this->service(RevisionCheckService::class)->confirm($this->check($id) ?? self::fail('No check.'), $this->now($this->checker));
+        $seen = $this->check($id)?->getId()->toRfc4122();
+        $this->service(DocumentRevisionReviewer::class)->approve($this->revision($id), $this->now($this->checker), null, $this->centreNow());
 
         self::assertSame([], $this->queueOf($this->other));
         $late->call('confirmReject');
-        $late->call('confirmCheck', ['id' => $revisionId]);
+        $late->call('approve', ['id' => $revisionId, 'step' => $seen]);
         $check = $this->check($id);
-        self::assertSame('revisora', $check?->getCheckedBy()?->getUsername());
-        self::assertNotNull($check->getConfirmedAt());
+        self::assertSame('revisora', $check?->getDecidedBy()?->getUsername());
+        self::assertNotNull($check->getDecidedAt());
         self::assertTrue($this->revision($id)->isPendingReview(), 'the late answer changes nothing');
         self::assertStringContainsString('Revisa Nombre Revisora (', $this->pdfOf($id), 'the person, not the profile');
     }
@@ -398,21 +400,21 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         $this->persist(new SpecificProfileAssignment($this->checking, null, $this->other));
         $id      = $this->send($this->checking);
         $check   = $this->check($id) ?? self::fail('No check.');
-        $service = $this->service(RevisionCheckService::class);
-        $row     = array_find($this->service(RevisionCheckers::class)->offered($check->getRevision()->getDocument()->getFolder(), $check->getRevision()->getUploadedBy()), static fn (ProfileAssignmentRow $r): bool => $r->displayName === 'Otra revisión');
+        $service = $this->service(DocumentRevisionReviewer::class);
+        $row     = array_find($this->service(PriorReviewers::class)->offered($check->getRevision()->getDocument()->getFolder(), $check->getRevision()->getUploadedBy()), static fn (ProfileAssignmentRow $r): bool => $r->displayName === 'Otra revisión');
         self::assertNotNull($row);
-        // Somebody else's answer, in another request: this one still has it as open.
-        self::assertTrue($this->service(DocumentRevisionCheckRepository::class)->claim($check, $this->now($this->checker)));
-        $late = $this->now($this->other);
-        $asked = $this->em->getConnection()->executeStatement('UPDATE document_revision_check SET checked_by_id = NULL, profile_id = (SELECT id FROM specific_profile WHERE name = ?)', ['Otra revisión']);
-        self::assertSame(1, $asked);
-        self::assertFalse($this->service(DocumentRevisionCheckRepository::class)->claim($check, $late), 'another profile is asked now');
-        $this->em->getConnection()->executeStatement('UPDATE document_revision_check SET checked_by_id = (SELECT id FROM teacher WHERE username = ?), profile_id = (SELECT id FROM specific_profile WHERE name = ?)', ['revisora', 'Revisión']);
+        $late   = $this->now($this->other);
+        $centre = $this->centreNow();
+        $change = fn (string $sql, array $with = []): int|string => $this->em->getConnection()->executeStatement($sql, $with);
+        // Another request asks somebody else, and that one answers: this one still has the step as it was.
+        $change('UPDATE approval_step SET turn = turn + 1');
+        self::assertFalse($this->service(ApprovalStepRepository::class)->claim($check), 'another profile is asked now');
+        $change("UPDATE approval_step SET turn = turn + 1, state = 'approved', decided_by_id = (SELECT id FROM teacher WHERE username = ?) WHERE position = 1", ['revisora']);
         foreach ([
-            static fn () => $service->confirm($check, $late),
-            static fn () => $service->sendBack($check, $late, 'No'),
-            static fn () => $service->change($check, $row),
-            static fn () => $service->change($check, null),
+            static fn () => $service->approve($check->getRevision(), $late, null, $centre),
+            static fn () => $service->reject($check->getRevision(), $late, 'No', $centre),
+            static fn () => $service->changeReviewer($check->getRevision(), $row, $late),
+            static fn () => $service->changeReviewer($check->getRevision(), null, $late),
         ] as $answer) {
             try {
                 $answer();
@@ -421,8 +423,8 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
                 self::assertSame('check_settled', $e->reason);
             }
         }
-        self::assertSame('revisora', $this->check($id)?->getCheckedBy()?->getUsername());
-        self::assertSame('Revisión', $this->check($id)?->getProfileName());
+        self::assertSame('revisora', $this->check($id)?->getDecidedBy()?->getUsername());
+        self::assertSame('Revisión', $this->check($id)?->getProfileNames());
         self::assertTrue($this->revision($id)->isPendingReview());
     }
 
@@ -432,7 +434,7 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         $id = $this->send($this->checking);
         self::assertSame([], $this->queueOf($this->author));
         $this->expectException(NotFoundHttpException::class);
-        $this->queueAction($this->author, 'confirmCheck', $id);
+        $this->queueAction($this->author, 'approve', $id);
     }
 
     public function testWhoHoldsTheProfileIsReadEachTimeAndSaidWhenNobodyDoes(): void
@@ -443,7 +445,7 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         }
         $this->em->flush();
         self::assertSame([], $this->queueOf($this->checker));
-        self::assertSame(RevisionCheckers::NOBODY, $this->service(RevisionCheckers::class)->stateOf($this->check($id) ?? self::fail('No check.')));
+        self::assertSame(ApprovalCircuit::NOBODY, $this->service(ApprovalCircuit::class)->stateOf($this->check($id) ?? self::fail('No check.')));
         self::assertStringContainsString('Ahora nadie puede revisarlo: ninguna otra persona del curso con el perfil «Revisión» ve esta carpeta.', $this->treeOf($id));
         self::assertNotContains('Revisión', $this->offered());
 
@@ -454,7 +456,7 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         self::assertSame('', $this->client->getCrawler()->filter('#checker option[selected]')->attr('value'));
         foreach ([[], ['checker' => '']] as $nothing) {
             $this->client->request('POST', $url, ['_token' => $this->csrfToken('write_checker_' . $id)] + $nothing);
-            self::assertTrue($this->check($id)?->isOpen());
+            self::assertTrue($this->check($id)?->isPending());
         }
 
         $this->em->persist(new SpecificProfileAssignment($this->em->getReference(SpecificProfile::class, $this->checking->getId()), null, $this->now($this->other)));
@@ -467,13 +469,13 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         $this->persist(new SpecificProfileAssignment($this->tutors, $this->first, $this->checker));
         $id       = $this->send($this->tutors, $this->eso);
         $blockers = $this->service(DeletionBlockers::class);
-        $profile  = $this->check($id)?->getProfile() ?? self::fail('No profile.');
+        $profile  = $this->check($id)?->getLiveProfiles()[0]->getSpecificProfile() ?? self::fail('No profile.');
         self::assertContains(['checks', 'Evaluación'], array_map(static fn (array $b): array => [$b['group'], $b['label']], $blockers->ofProfile($profile)));
         self::assertContains(['checks', 'Evaluación'], array_map(static fn (array $b): array => [$b['group'], $b['label']], $blockers->ofListItems($this->centreNow(), [$this->eso->getId()->toRfc4122()])));
         self::assertArrayHasKey($this->eso->getId()->toRfc4122(), $this->service(ListItemUsage::class)->blocking($this->centreNow()));
 
-        $this->queueAction($this->checker, 'confirmCheck', $id);
-        self::assertNotContains('checks', array_column($blockers->ofProfile($this->check($id)?->getProfile() ?? self::fail('No profile.')), 'group'), 'answered, it holds nothing');
+        $this->queueAction($this->checker, 'approve', $id);
+        self::assertNotContains('checks', array_column($blockers->ofProfile($this->check($id)?->getLiveProfiles()[0]->getSpecificProfile() ?? self::fail('No profile.')), 'group'), 'answered, it holds nothing');
     }
 
     /** It can only happen with the document in the trash: once back, it must not become the whole profile's, nor be anybody's to approve. */
@@ -481,7 +483,7 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
     {
         $this->persist(new SpecificProfileAssignment($this->tutors, $this->second, $this->other));
         $id = $this->send($this->tutors, $this->second);
-        $this->em->getConnection()->executeStatement('UPDATE document_revision_check SET list_item_id = NULL');
+        $this->em->getConnection()->executeStatement('UPDATE approval_step_profile SET list_item_id = NULL');
         self::assertTrue($this->check($id)?->isLost());
         self::assertSame([], $this->queueOf($this->other));
         self::assertStringContainsString('el perfil elegido ya no existe', $this->treeOf($id));
@@ -498,7 +500,7 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
     public function testTheNextVersionProposesTheSameProfile(): void
     {
         $id = $this->send($this->checking);
-        $this->queueAction($this->checker, 'confirmCheck', $id);
+        $this->queueAction($this->checker, 'approve', $id);
         $this->decide($id, $this->approver, 'aprobar');
         $this->loginAs($this->now($this->author), $this->centreNow());
         $this->client->request('GET', '/arbol-documental');
@@ -538,7 +540,7 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         $this->service(\App\Service\TrashService::class)->trashDocument($this->document($id), $this->now($this->quality));
         $this->em->clear();
         $this->expectException(NotFoundHttpException::class);
-        $component->call('confirmCheck', ['id' => $revisionId]);
+        $component->call('approve', ['id' => $revisionId]);
     }
 
     private function treeOf(string $id): string
@@ -560,8 +562,8 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
     private function withoutApproval(): void
     {
         $folder = $this->folderNow();
-        foreach ($folder->getReviewProfiles()->toArray() as $restriction) {
-            $folder->getReviewProfiles()->removeElement($restriction);
+        foreach ($folder->getApprovers()->toArray() as $restriction) {
+            $folder->getApprovers()->removeElement($restriction);
             $this->em->remove($restriction);
         }
         $this->em->flush();
@@ -602,7 +604,6 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         $this->loginAs($this->now($person), $this->centreNow());
         $this->client->request('GET', '/revisiones');
         $this->client->request('POST', "/arbol-documental/carpetas/{$folderId}/documentos/{$id}/revisiones/{$revisionId}/{$decision}", ['_token' => $this->csrfToken('folder_document_revision_review_' . $revisionId)]);
-        self::assertResponseRedirects();
     }
 
     private function queueAction(Teacher $person, string $action, string $id): void
@@ -631,9 +632,9 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         return (string) preg_replace('/\s+/', ' ', (new PdfExtractor())->extract($path, 100000));
     }
 
-    private function check(string $id): ?DocumentRevisionCheck
+    private function check(string $id): ?ApprovalStep
     {
-        return $this->service(DocumentRevisionCheckRepository::class)->findByRevision($this->revision($id));
+        return $this->revision($id)->getAddedStep();
     }
 
     /** The only revision of the document, as it is now in the database. */

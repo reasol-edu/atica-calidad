@@ -41,11 +41,11 @@ final class RevisionIntegrityTest extends RepositoryTestCase
             'teacher_scope' => false, 'category' => 'settings.category.documents', 'category_order' => 8, 'position' => 30,
         ], ['uuid', \Doctrine\DBAL\ParameterType::STRING, \Doctrine\DBAL\ParameterType::STRING, \Doctrine\DBAL\ParameterType::STRING, \Doctrine\DBAL\ParameterType::BOOLEAN, \Doctrine\DBAL\ParameterType::BOOLEAN, \Doctrine\DBAL\ParameterType::BOOLEAN, \Doctrine\DBAL\ParameterType::STRING, \Doctrine\DBAL\ParameterType::INTEGER, \Doctrine\DBAL\ParameterType::INTEGER]);
         $this->centre  = (new EducationalCentre())->setCode('29000002')->setName('IES Prueba')->setCity('Málaga');
-        $this->teacher = (new Teacher(new PersonName('Ana', 'Ruiz')))->setUsername('a.ruiz');
+        $this->teacher = (new Teacher(new PersonName('Ana', 'Ruiz')))->setUsername('a.ruiz')->setAdmin(true);
         $section       = (new DocumentSection())->setEducationalCentre($this->centre)->setName('Calidad');
         $this->open    = (new Folder())->setDocumentSection($section)->setName('Actas');
         $profile       = (new SpecificProfile())->setEducationalCentre($this->centre)->setName('Calidad');
-        $this->reviewed = (new Folder())->setDocumentSection($section)->setName('Procedimientos')->addReviewProfile($profile);
+        $this->reviewed = (new Folder())->setDocumentSection($section)->setName('Procedimientos')->addApprover($profile);
         $this->persist($this->centre, $this->teacher, $section, $this->open, $profile, $this->reviewed);
     }
 

@@ -94,8 +94,8 @@ final class ActivityBulkReviewAndReminderTest extends ControllerTestCase
         $folder   = (new Folder())->setDocumentSection($section)->setName('Entregas');
         $other    = (new Folder())->setDocumentSection($section)->setName('Otra');
         $profile  = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
-        $folder->addReviewProfile($profile);
-        $other->addReviewProfile($profile);
+        $folder->addApprover($profile);
+        $other->addApprover($profile);
         $activity = (new Activity())->setCategory($category)->setTitle('Programaciones')->setStart(1, 9)->setEnd(30, 6)->setFolder($folder);
         $reviewer = $this->teacher('revisor');
         $uploader = $this->teacher('subidor');
@@ -126,7 +126,7 @@ final class ActivityBulkReviewAndReminderTest extends ControllerTestCase
         $this->client->request('GET', '/actividades?category=' . $activity->getCategory()->getId()->toRfc4122() . '&activity=' . $aid);
         $content = (string) $this->client->getResponse()->getContent();
 
-        self::assertStringContainsString('1 entrega por revisar', $content);
+        self::assertStringContainsString('1 entrega espera tu decisión', $content);
         self::assertStringContainsString('1 entrega de un curso anterior', $content);
         self::assertStringContainsString(ActivityDeadlineChecker::academicYearLabel($last), $content);
         self::assertMatchesRegularExpression('/value="' . $one->getId()->toRfc4122() . '"\s+checked/', $content);
@@ -169,7 +169,7 @@ final class ActivityBulkReviewAndReminderTest extends ControllerTestCase
         $section  = (new DocumentSection())->setEducationalCentre($centre)->setName('Sección');
         $folder   = (new Folder())->setDocumentSection($section)->setName('Entregas');
         $profile  = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
-        $folder->addReviewProfile($profile);
+        $folder->addApprover($profile);
         $activity = (new Activity())->setCategory($category)->setTitle('Plan de Acción Tutorial')->setStart(1, 9)->setEnd(30, 6)->setFolder($folder)->setSubmissionScope(ActivitySubmissionScope::Individual);
         $reviewer = $this->teacher('revisor');
         $uploader = $this->teacher('subidor');
@@ -196,7 +196,7 @@ final class ActivityBulkReviewAndReminderTest extends ControllerTestCase
 
         $this->loginAs($reviewer, $centre);
         $this->client->request('GET', '/actividades?category=' . $activity->getCategory()->getId()->toRfc4122() . '&activity=' . $aid);
-        self::assertStringContainsString('2 entregas por revisar', (string) $this->client->getResponse()->getContent());
+        self::assertStringContainsString('2 entregas esperan tu decisión', (string) $this->client->getResponse()->getContent());
 
         $this->client->request('POST', "/actividades/{$aid}/revisar", [
             '_token'       => $this->csrfToken('activity_bulk_review_' . $aid),

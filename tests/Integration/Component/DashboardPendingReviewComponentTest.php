@@ -55,7 +55,7 @@ final class DashboardPendingReviewComponentTest extends ControllerTestCase
         $profile = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor')->setPosition(0);
         $section = (new DocumentSection())->setEducationalCentre($centre)->setName('Sección')->setPosition(0);
         $folder  = (new Folder())->setDocumentSection($section)->setName('Carpeta de calidad')->setPosition(0);
-        $folder->addReviewProfile($profile, null);
+        $folder->addApprover($profile, null);
         $assignment = new SpecificProfileAssignment($profile, null, $reviewer);
 
         return ['profile' => $profile, 'section' => $section, 'folder' => $folder, 'assignment' => $assignment];
@@ -86,7 +86,7 @@ final class DashboardPendingReviewComponentTest extends ControllerTestCase
         $component = $this->createLiveComponent('DashboardPendingReviewComponent', ['centre' => $centre], $this->client);
 
         $html = (string) $component->render()->crawler()->html();
-        self::assertStringContainsString('¡Todo revisado!', $html);
+        self::assertStringContainsString('¡Todo al día!', $html);
     }
 
     public function testListsAPendingRevision(): void
@@ -115,7 +115,7 @@ final class DashboardPendingReviewComponentTest extends ControllerTestCase
         $section  = (new DocumentSection())->setEducationalCentre($centre)->setName('Sección');
         $folder   = (new Folder())->setDocumentSection($section)->setName('Programaciones');
         $profile  = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisión');
-        $folder->addReviewProfile($profile);
+        $folder->addApprover($profile);
         $category = (new \App\Entity\ActivityCategory())->setEducationalCentre($centre)->setName('Categoría');
         $activity = (new \App\Entity\Activity())->setCategory($category)->setTitle('Programación didáctica')->setStart(1, 10)->setEnd(31, 10)->setFolder($folder);
         $reviewer = $this->teacher('revisor');
@@ -136,7 +136,7 @@ final class DashboardPendingReviewComponentTest extends ControllerTestCase
 
         self::assertCount(1, $crawler->filter('ul > li'), 'one line for the whole activity');
         self::assertStringContainsString('Programación didáctica', $html);
-        self::assertStringContainsString('3 entregas por revisar', $html);
+        self::assertStringContainsString('3 entregas pendientes', $html);
         self::assertStringContainsString('/actividades?', (string) $crawler->filter('ul > li a')->attr('href'));
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Form;
 
+use App\Entity\ApprovalStepType;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -222,6 +223,42 @@ final class FormDefinition
         }
 
         return $out;
+    }
+
+    /** What the steps before the last of a chain defined before 2.28.0 are: they had no type. */
+    private const ApprovalStepType EARLIER_STEP_TYPE = ApprovalStepType::Review;
+
+    /**
+     * The approval circuit of a definition, whichever version of ÁTICA wrote it. Until 2.28.0 a step had one profile (`profile`, not
+     * `profiles`), no type, and whoever delivered could decide it: that is how it is read. The last one always approves.
+     *
+     * @param array<string, mixed> $definition
+     *
+     * @return list<array{key: string, type: 'review'|'approve', name: string, profiles: list<array{profile: string, item: string}>, scope: 'any'|'element', preparer: bool}>
+     */
+    public static function approvalSteps(array $definition): array
+    {
+        $raw   = self::listOf($definition['approval'] ?? []);
+        $steps = [];
+        foreach ($raw as $i => $step) {
+            $profiles = [];
+            foreach (\array_key_exists('profiles', $step) ? self::listOf($step['profiles']) : [['profile' => $step['profile'] ?? '']] as $asked) {
+                if (self::str($asked['profile'] ?? '') !== '') {
+                    $profiles[] = ['profile' => self::str($asked['profile'] ?? ''), 'item' => self::str($asked['item'] ?? '')];
+                }
+            }
+            $type    = $i === \count($raw) - 1 ? ApprovalStepType::Approve : ApprovalStepType::tryFrom(self::str($step['type'] ?? '')) ?? self::EARLIER_STEP_TYPE;
+            $steps[] = [
+                'key'      => self::str($step['key'] ?? ''),
+                'type'     => $type->value,
+                'name'     => self::str($step['name'] ?? ''),
+                'profiles' => $profiles,
+                'scope'    => ($step['scope'] ?? '') === 'element' ? 'element' : 'any',
+                'preparer' => \is_bool($step['preparer'] ?? null) ? $step['preparer'] : true,
+            ];
+        }
+
+        return $steps;
     }
 
     /** An integer out of whatever came in (JSON numbers, numeric strings); 0 for anything else. */

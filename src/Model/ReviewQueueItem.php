@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Model;
 
 use App\Entity\Activity;
+use App\Entity\ApprovalStep;
 use App\Entity\DocumentRevision;
-use App\Entity\DocumentRevisionCheck;
 
 /** One revision in the review queue (ReviewQueueBuilder), with what decides how soon it needs looking at. */
 final readonly class ReviewQueueItem
@@ -27,7 +27,7 @@ final readonly class ReviewQueueItem
         public ?\DateTimeImmutable $deadline,
         /** Whole days to $deadline (negative once past); null without one. */
         public ?int $daysToDeadline,
-        /** Who has to check it before anybody can approve it, while they have not; null when it is the reviewers' turn. */
-        public ?DocumentRevisionCheck $check = null,
+        /** The step of its circuit whose turn it is. */
+        public ?ApprovalStep $step = null,
     ) {}
 }

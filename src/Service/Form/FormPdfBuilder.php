@@ -87,8 +87,9 @@ final class FormPdfBuilder
      * @param array<string, mixed>  $data
      * @param array<string, string> $context
      * @param array<string, array{name: string, mime: string, content: string}> $files the files of the fields «Adjuntos», by id
+     * @param ?array<string, string> $people who made and decided the delivery; those of the model when it is blank
      */
-    public function buildForRevision(FormModelRevision $revision, array $definition, array $data, EducationalCentre $centre, string $title, bool $blank = false, array $context = [], array $files = []): string
+    public function buildForRevision(FormModelRevision $revision, array $definition, array $data, EducationalCentre $centre, string $title, bool $blank = false, array $context = [], array $files = [], ?array $people = null): string
     {
         $document = $revision->getRevision();
 
@@ -105,7 +106,7 @@ final class FormPdfBuilder
             $document->getRevisedAt(),
             $document->getApprovedAt(),
             files: $files,
-            people: $this->layouts->peopleOf($document),
+            people: $people ?? $this->layouts->peopleOf($document),
         );
     }
 

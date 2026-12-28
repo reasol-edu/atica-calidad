@@ -16,7 +16,6 @@ use App\Entity\SpecificProfile;
 use App\Entity\SpecificProfileAssignment;
 use App\Entity\Teacher;
 use App\Repository\DocumentRepository;
-use App\Repository\FormApprovalStepRepository;
 use App\Repository\FormSubmissionRepository;
 use App\Service\ActivityDeadlineChecker;
 use App\Service\Form\FormDefinition;
@@ -177,7 +176,7 @@ final class FormChainElementTest extends ControllerTestCase
     private function states(string $revisionId): array
     {
         $this->em->clear();
-        $steps = self::getContainer()->get(FormApprovalStepRepository::class)->findByRevision($this->em->getRepository(DocumentRevision::class)->find($revisionId));
+        $steps = array_values($this->em->getRepository(DocumentRevision::class)->find($revisionId)->getSteps()->toArray());
 
         return array_map(static fn ($s): string => $s->getState()->value, $steps);
     }
@@ -192,7 +191,7 @@ final class FormChainElementTest extends ControllerTestCase
         $steps   = [];
         foreach ($builder->build($centre, $builder->rowsFor($centre, null)) as $section) {
             foreach (array_merge([], ...array_values($section->months)) as $duty) {
-                if (\in_array($duty->kind, ['step', 'review'], true)) {
+                if (\in_array($duty->kind, ['approve', 'review'], true)) {
                     $steps[$section->row->displayName ?? '*'][] = $duty->detail;
                 }
             }
@@ -215,14 +214,14 @@ final class FormChainElementTest extends ControllerTestCase
         // Pablo heads another department: the step is not in his queue and he cannot decide it.
         $this->loginAs($this->pablo, $this->centre);
         $this->client->request('GET', '/revisiones');
-        self::assertStringNotContainsString('Paso «Jefatura del departamento»', (string) $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('paso «Jefatura del departamento»', (string) $this->client->getResponse()->getContent());
         self::assertSame(403, $this->decide($this->pablo, $rev)->getStatusCode());
         self::assertSame(['pending', 'waiting'], $this->states($rev));
 
         // Claudia heads Informática, the department of «Programación».
         $this->loginAs($this->claudia, $this->centre);
         $this->client->request('GET', '/revisiones');
-        self::assertStringContainsString('Paso «Jefatura del departamento»', (string) $this->client->getResponse()->getContent());
+        self::assertStringContainsString('paso «Jefatura del departamento»', (string) $this->client->getResponse()->getContent());
         self::assertTrue($this->decide($this->claudia, $rev)->isRedirect());
         self::assertSame(['approved', 'pending'], $this->states($rev));
 
@@ -237,7 +236,7 @@ final class FormChainElementTest extends ControllerTestCase
 
         self::assertSame(['approved', 'pending'], $this->states($rev), 'her own step, approved by delivering; the next waits for its people');
         $this->em->clear();
-        $steps = self::getContainer()->get(FormApprovalStepRepository::class)->findByRevision($this->em->getRepository(DocumentRevision::class)->find($rev));
+        $steps = array_values($this->em->getRepository(DocumentRevision::class)->find($rev)->getSteps()->toArray());
         self::assertSame('claudia', $steps[0]->getDecidedBy()?->getUsername());
         self::assertSame('Entregado y aprobado por la misma persona.', $steps[0]->getNote());
         self::assertTrue($this->em->getRepository(DocumentRevision::class)->find($rev)?->isPendingReview(), 'one step is not the revision');
@@ -275,15 +274,15 @@ final class FormChainElementTest extends ControllerTestCase
         $coordination = (new SpecificProfile())->setEducationalCentre($centre)->setName('Coordinación de área')->setListItem($areas);
         $filled       = self::getContainer()->get(\App\Repository\FormSubmissionRevisionRepository::class)->findByRevisionId($rev);
         self::assertNotNull($filled);
-        $step = new \App\Entity\FormApprovalStep($filled, 9, 'Coordinación', $coordination, \App\Entity\FormApprovalStepState::Pending, true);
+        $step = new \App\Entity\ApprovalStep($filled->getRevision(), 0, new \App\Model\ApprovalStepPlan(\App\Entity\ApprovalStepType::Review, 'Coordinación', [[$coordination, null]], true), \App\Entity\ApprovalStepState::Pending);
         $this->persist($areas, $sciences, $coordination, new SpecificProfileAssignment($coordination, $sciences, $pablo), $step);
 
-        $chain = self::getContainer()->get(\App\Service\Form\FormApprovalChain::class);
+        $chain = self::getContainer()->get(\App\Service\Approval\ApprovalCircuit::class);
         self::assertTrue($chain->isLimitedWithoutElement($step));
-        self::assertTrue($chain->holdsStepProfile($pablo, $step), 'anyone with the profile');
+        self::assertTrue($chain->holdsStep($pablo, $step), 'anyone with the profile');
 
         $this->loginAs($this->pablo, $this->centre);
         $this->client->request('GET', "/formularios/revision/{$rev}");
-        self::assertStringContainsString('puede decidir cualquiera con ese perfil', (string) $this->client->getResponse()->getContent());
+        self::assertStringContainsString('puede decidirlo cualquiera con el perfil', (string) $this->client->getResponse()->getContent());
     }
 }

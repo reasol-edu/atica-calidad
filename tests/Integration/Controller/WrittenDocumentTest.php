@@ -55,7 +55,7 @@ final class WrittenDocumentTest extends ControllerTestCase
         $this->uploaders = (new SpecificProfile())->setEducationalCentre($this->centre)->setName('Redacción');
         $reviewers       = (new SpecificProfile())->setEducationalCentre($this->centre)->setName('Calidad');
         $this->folder->addUploadProfile($this->uploaders);
-        $this->folder->addReviewProfile($reviewers);
+        $this->folder->addApprover($reviewers);
         $this->manager   = $this->teacher('gestora')->setAdmin(true);
         $this->author    = $this->teacher('autora');
         $this->colleague = $this->teacher('companera');

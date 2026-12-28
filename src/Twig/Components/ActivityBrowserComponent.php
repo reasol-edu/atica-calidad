@@ -13,7 +13,7 @@ use App\Repository\ActivityCategoryRepository;
 use App\Repository\ActivityChangeRepository;
 use App\Repository\ActivityRepository;
 use App\Repository\DocumentRepository;
-use App\Repository\DocumentRevisionCheckRepository;
+use App\Repository\ApprovalStepRepository;
 use App\Repository\DocumentRevisionRepository;
 use App\Repository\DocumentSectionRepository;
 use App\Repository\FolderRepository;
@@ -24,6 +24,7 @@ use App\Repository\TeacherRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use App\Service\ActivityChangeRecorder;
 use App\Service\ActivityCompletionChecker;
+use App\Service\Approval\ApprovalCircuit;
 use App\Service\ActivityDeadlineChecker;
 use App\Service\ActivityDeadlineSummaryBuilder;
 use App\Service\ActivityLogger;
@@ -57,6 +58,7 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
+use App\Twig\Components\Concerns\CircuitEditing;
 use App\Twig\Components\Concerns\FlashesInPlace;
 use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
@@ -81,6 +83,7 @@ class ActivityBrowserComponent extends AbstractController
     use FlashesInPlace;
     use ActivityCategoryNavigation;
     use ActivityCategoryEditing;
+    use CircuitEditing;
     use ActivityFormOptions;
     use ActivityFormActions;
     use ActivitySubmissions;
@@ -130,7 +133,8 @@ class ActivityBrowserComponent extends AbstractController
         private readonly ActivityChangeRepository $activityChanges,
         private readonly ActivityChangeRecorder $changeRecorder,
         private readonly DocumentRepository $documents,
-        private readonly DocumentRevisionCheckRepository $checks,
+        private readonly ApprovalStepRepository $steps,
+        private readonly ApprovalCircuit $circuitRules,
         private readonly FormModelUse $modelUse,
         private readonly DocumentRevisionRepository $revisions,
         private readonly TeacherRepository $teachers,
@@ -203,7 +207,7 @@ class ActivityBrowserComponent extends AbstractController
             $activity = $document?->getFolder()->getActivity();
             if ($activity !== null) {
                 $this->highlightedDocumentId = $initialHighlightDocumentId;
-                // Landing here from "Revisiones pendientes" / the bell: open the activity's full
+                // Landing here from «Pendiente de aprobar» / the bell: open the activity's full
                 // submission list — collapsed by default for someone with submissions of their own
                 // — so the highlighted one (and the rest waiting for review) is right there.
                 $this->expandedAllSubmissions[] = $activity->getId()->toRfc4122();

@@ -94,7 +94,7 @@
             </div>
         {% endif %}
 
-        {% if folder.requiresReview %}
+        {% if folder.requiresApproval %}
             <span title="{{ 'folder.requires_review_hint'|trans({}, 'admin') }}" class="shrink-0 inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-700">
                 {{ ux_icon('heroicons:shield-check', {class: 'h-3 w-3'}) }}
             </span>
@@ -162,7 +162,6 @@
                     {list: 'responsible', label: 'folder.field.responsible_profiles', selected: responsibleProfileKeys},
                     {list: 'upload', label: 'folder.field.upload_profiles', selected: uploadProfileKeys},
                     {list: 'visibility', label: 'folder.field.visibility_profiles', selected: visibilityProfileKeys},
-                    {list: 'review', label: 'folder.field.review_profiles', selected: reviewProfileKeys},
                 ] %}
                     <div>
                         <p class="mb-1.5 text-xs font-medium text-gray-600">{{ entry.label|trans({}, 'admin') }}</p>
@@ -178,6 +177,7 @@
                         </select>
                     </div>
                 {% endfor %}
+                {% include 'components/_circuit.html.twig' with {circuit: circuit, rows: available_profile_rows, scope: 'folder-' ~ fid, help: 'circuit.approvers_help'|trans({}, 'approval')} only %}
             {% endif %}
 
             <div>

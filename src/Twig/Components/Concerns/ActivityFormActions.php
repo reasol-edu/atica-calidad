@@ -638,7 +638,7 @@ trait ActivityFormActions
             $this->formFolderResponsibleKeys,
             $this->formFolderUploadKeys,
             $this->formFolderVisibilityKeys,
-            $this->formFolderReviewKeys,
+            $this->circuit,
             $rowsByKey,
         );
     }

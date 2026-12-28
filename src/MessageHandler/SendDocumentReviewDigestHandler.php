@@ -16,7 +16,6 @@ use App\Repository\TeacherRepository;
 use App\Service\AppSettingsInterface;
 use App\Service\DocumentReviewNotifier;
 use App\Service\DocumentReviewOutcomeNotifier;
-use App\Service\Form\FormApprovalChain;
 use App\Service\NonWorkingDayChecker;
 use App\Service\NotificationMailer;
 use App\Service\PendingReviewFinder;
@@ -50,7 +49,6 @@ final class SendDocumentReviewDigestHandler
         private readonly PendingReviewFinder $pendingReviewFinder,
         private readonly DocumentReviewNotifier $reviewNotifier,
         private readonly DocumentReviewOutcomeNotifier $outcomeNotifier,
-        private readonly FormApprovalChain $chain,
         private readonly NotificationMailer $mailer,
         private readonly NonWorkingDayChecker $nonWorkingDays,
         private readonly EntityManagerInterface $em,
@@ -94,8 +92,8 @@ final class SendDocumentReviewDigestHandler
                 $revision = $event->getDocumentRevision();
                 $id       = $revision->getId()->toRfc4122();
                 $mine     = match ($event->getKind()) {
-                    DocumentReviewNotificationKind::PendingReview => in_array($teacher, $this->reviewNotifier->recipientsOf($revision), true),
-                    DocumentReviewNotificationKind::ApprovalStep  => $this->holdsCurrentStep($teacher, $revision),
+                    DocumentReviewNotificationKind::PendingReview,
+                    DocumentReviewNotificationKind::ApprovalStep  => in_array($teacher, $this->reviewNotifier->recipientsOf($revision), true),
                     default                                       => false,
                 };
                 if (!$mine || isset($newIds[$id])) {
@@ -107,15 +105,6 @@ final class SendDocumentReviewDigestHandler
 
             foreach ($this->pendingReviewFinder->forTeacher($teacher, $centre) as $revision) {
                 if (isset($newIds[$revision->getId()->toRfc4122()])) {
-                    continue;
-                }
-                $pendingRest[] = $revision;
-                $newIds[$revision->getId()->toRfc4122()] = true;
-            }
-            // The steps still waiting for this teacher from earlier days (those of a chain are not in the folder's review profiles).
-            foreach ($this->chain->pendingFor($teacher, $centre) as $step) {
-                $revision = $step->getRevision()->getRevision();
-                if (isset($newIds[$revision->getId()->toRfc4122()]) || !$this->chain->holdsStepProfile($teacher, $step)) {
                     continue;
                 }
                 $pendingRest[] = $revision;
@@ -151,14 +140,6 @@ final class SendDocumentReviewDigestHandler
             $this->urlGenerator->generate('app_document_tree', [], UrlGeneratorInterface::ABSOLUTE_URL),
             $this->translator->trans('emails.document_review_digest.cta', [], 'emails'),
         );
-    }
-
-    /** Whether the revision is still waiting at a step the teacher holds by profile (if it was decided meanwhile there is nothing to tell). */
-    private function holdsCurrentStep(Teacher $teacher, DocumentRevision $revision): bool
-    {
-        $step = $this->chain->currentStep($revision);
-
-        return $step !== null && $this->chain->holdsStepProfile($teacher, $step);
     }
 
     /**

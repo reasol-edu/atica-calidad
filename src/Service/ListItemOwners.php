@@ -12,7 +12,7 @@ use App\Repository\ListItemRepository;
 /**
  * Who owes an element of a list: the one rule, for the submissions of an activity (ActivitySubmissionSlotBuilder), the rows and copies
  * a model takes from a list (FormListOptions), the tables of deliveries (FormDeliveredRows) and the steps limited to the element
- * (FormApprovalChain). An element is associated with elements of other lists (and, rarely, with plain profiles); a profile that has a
+ * (ApprovalCircuit). An element is associated with elements of other lists (and, rarely, with plain profiles); a profile that has a
  * list owes it through the element of its list the element is associated with — whatever that profile is: two profiles on the same
  * list both owe it. Associations accumulate down the tree (ListItem::getEffectiveAssociations()).
  *
@@ -118,7 +118,7 @@ final class ListItemOwners
 
     /**
      * The elements of $list (a profile's list, or a node of it) that $item is associated with, own and inherited: the subprofiles a
-     * step limited to the element is decided by (FormApprovalChain).
+     * step limited to the element is decided by (ApprovalCircuit).
      *
      * @return list<ListItem>
      */

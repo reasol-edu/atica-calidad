@@ -127,7 +127,7 @@ final class NotificationBellComponentTest extends ControllerTestCase
         $uploader = $this->teacher('subidor');
         $section  = (new DocumentSection())->setEducationalCentre($centre)->setName('Sección')->setPosition(0);
         $folder   = (new Folder())->setDocumentSection($section)->setName('Carpeta de calidad')->setPosition(0);
-        $folder->addReviewProfile($profile, null);
+        $folder->addApprover($profile, null);
         $assignment = new SpecificProfileAssignment($profile, null, $manager);
         $document   = new Document($folder, 'Acta de la reunión');
         $file       = new DocumentFile(hash('sha256', 'x'), 'x', 'text/plain', 'f.txt', 1);
@@ -168,7 +168,7 @@ final class NotificationBellComponentTest extends ControllerTestCase
         $uploader = $this->teacher('subidor');
         $section  = (new DocumentSection())->setEducationalCentre($centre)->setName('Sección')->setPosition(0);
         $folder   = (new Folder())->setDocumentSection($section)->setName('Carpeta')->setPosition(0);
-        $folder->addReviewProfile($profile, null);
+        $folder->addApprover($profile, null);
         $assignment = new SpecificProfileAssignment($profile, null, $manager);
         $document   = new Document($folder, 'Acta');
         $file       = new DocumentFile(hash('sha256', 'x'), 'x', 'text/plain', 'f.txt', 1);
@@ -194,7 +194,7 @@ final class NotificationBellComponentTest extends ControllerTestCase
         $profile = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor')->setPosition(0);
         $section = (new DocumentSection())->setEducationalCentre($centre)->setName('Sección')->setPosition(0);
         $folder  = (new Folder())->setDocumentSection($section)->setName('Modelos')->setPosition(0);
-        $folder->addReviewProfile($profile, null);
+        $folder->addApprover($profile, null);
         $this->persist($centre, $manager, $profile, new SpecificProfileAssignment($profile, null, $manager), $section, $folder);
 
         /** @var \App\Service\Form\FormModelService $models */

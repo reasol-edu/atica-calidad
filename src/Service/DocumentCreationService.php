@@ -13,6 +13,8 @@ use App\Entity\ListItem;
 use App\Entity\SpecificProfile;
 use App\Entity\Teacher;
 use App\EventListener\DocumentFileIndexingListener;
+use App\Model\ApprovalStepPlan;
+use App\Model\ProfileAssignmentRow;
 use App\Repository\DocumentFileRepository;
 use App\Repository\DocumentRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -95,17 +97,21 @@ final class DocumentCreationService
         Teacher $uploader,
         ?int $version = null,
         ?ActivitySlot $slot = null,
+        ?ProfileAssignmentRow $reviewer = null,
     ): Document {
         $content      = (string) file_get_contents($file->getPathname());
         $documentFile = $this->storeFile($content, $file->getMimeType() ?? 'application/octet-stream', $file->getClientOriginalName());
 
-        return $this->createFromStoredFile($folder, $name, $profile, $listItem, $documentFile, $uploader, $version, false, $slot);
+        return $this->createFromStoredFile($folder, $name, $profile, $listItem, $documentFile, $uploader, $version, null, $slot, $reviewer);
     }
 
     /**
      * The same as createWithFirstRevision() for a file already stored (the PDF a filled document generates). $slot is the activity
      * submission it is (ActivitySlots::findOrCreate()), set before persisting: the document takes its cycle from it
      * (DocumentActivityCycleListener).
+     *
+     * @param ?list<ApprovalStepPlan> $circuit  what it has to go through instead of the circuit of the folder (a model's own)
+     * @param ?ProfileAssignmentRow   $reviewer who has to look at it before that («Revisado por»)
      */
     public function createFromStoredFile(
         Folder $folder,
@@ -115,8 +121,9 @@ final class DocumentCreationService
         DocumentFile $documentFile,
         Teacher $uploader,
         ?int $version = null,
-        bool $forceReview = false,
+        ?array $circuit = null,
         ?ActivitySlot $slot = null,
+        ?ProfileAssignmentRow $reviewer = null,
     ): Document {
         $version ??= $this->versioning->minimum($folder->getEducationalCentre());
 
@@ -127,9 +134,9 @@ final class DocumentCreationService
         $document->setPosition($this->documents->nextPositionInFolder($folder) + $this->pendingDocumentsIn($folder));
         $this->em->persist($document);
 
-        // $forceReview: a document with an approval chain of its own is pending whatever the folder asks.
-        $pendingReview = $forceReview || $folder->requiresReview();
-        $revision      = new DocumentRevision($document, $version, $documentFile, $pendingReview, $uploader);
+        $circuit       = self::circuitFor($folder, $circuit, $reviewer);
+        $pendingReview = $circuit !== [];
+        $revision      = new DocumentRevision($document, $version, $documentFile, $pendingReview, $uploader, $circuit);
         $this->em->persist($revision);
         // DocumentRevision's constructor only sets its own $document reference (the owning
         // side); this manually keeps Document::$revisions consistent too, so a caller that
@@ -148,11 +155,15 @@ final class DocumentCreationService
     /**
      * A new revision of an existing document, with the next version number (or $version, already checked): pending when the folder requires review, active at
      * once otherwise (the same rule as an upload in the tree). Persists but never flushes, and does not notify the reviewers.
+     *
+     * @param ?list<ApprovalStepPlan> $circuit  see createFromStoredFile()
+     * @param ?ProfileAssignmentRow   $reviewer see createFromStoredFile()
      */
-    public function addRevision(Document $document, DocumentFile $documentFile, Teacher $uploader, ?string $description = null, bool $forceReview = false, ?int $version = null): DocumentRevision
+    public function addRevision(Document $document, DocumentFile $documentFile, Teacher $uploader, ?string $description = null, ?array $circuit = null, ?int $version = null, ?ProfileAssignmentRow $reviewer = null): DocumentRevision
     {
-        $pendingReview = $forceReview || $document->getFolder()->requiresReview();
-        $revision      = new DocumentRevision($document, $version ?? $document->getNextVersion(), $documentFile, $pendingReview, $uploader);
+        $circuit       = self::circuitFor($document->getFolder(), $circuit, $reviewer);
+        $pendingReview = $circuit !== [];
+        $revision      = new DocumentRevision($document, $version ?? $document->getNextVersion(), $documentFile, $pendingReview, $uploader, $circuit);
         $revision->setDescription($description);
         $this->em->persist($revision);
         $document->getRevisions()->add($revision);
@@ -162,5 +173,17 @@ final class DocumentCreationService
         }
 
         return $revision;
+    }
+
+    /**
+     * What a new revision goes through before it is in force; empty when it is in force at once.
+     *
+     * @param ?list<ApprovalStepPlan> $circuit
+     *
+     * @return list<ApprovalStepPlan>
+     */
+    private static function circuitFor(Folder $folder, ?array $circuit, ?ProfileAssignmentRow $reviewer): array
+    {
+        return [...($reviewer === null ? [] : [ApprovalStepPlan::priorReview($reviewer)]), ...($circuit ?? $folder->getApprovalPlan())];
     }
 }

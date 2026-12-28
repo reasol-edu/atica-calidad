@@ -25,6 +25,7 @@ final class FormDefinitionNormalizer
     public const int MAX_FIXED_ROWS = 200;
     public const int MAX_RULES      = 100;
     public const int MAX_APPROVAL_STEPS = 10;
+    private const int MAX_STEP_PROFILES = 30;
 
     private int $sections = 0;
     private int $blocks   = 0;
@@ -68,16 +69,19 @@ final class FormDefinitionNormalizer
             ];
         }
 
-        // The approval chain: ordered steps, each decided by whoever holds a profile of the centre.
+        // The approval circuit: ordered steps, each decided by whoever holds one of its profiles (a whole one, or a node of its list).
         $approval = [];
-        foreach (array_slice(FormDefinition::listOf($raw['approval'] ?? []), 0, self::MAX_APPROVAL_STEPS) as $step) {
-            $approval[] = [
-                'key'     => $this->key($step['key'] ?? null),
-                'name'    => $this->text($step['name'] ?? '', 255),
-                'profile' => $this->reference($step['profile'] ?? null) ?? '',
-                // 'element': decided only by whoever holds the profile with a subprofile associated with the document's element.
-                'scope'   => FormDefinition::str($step['scope'] ?? '') === 'element' ? 'element' : 'any',
-            ];
+        foreach (FormDefinition::approvalSteps(['approval' => array_slice(FormDefinition::listOf($raw['approval'] ?? []), 0, self::MAX_APPROVAL_STEPS)]) as $step) {
+            $profiles = [];
+            foreach (array_slice($step['profiles'], 0, self::MAX_STEP_PROFILES) as $asked) {
+                $profile = $this->reference($asked['profile']);
+                $item    = $asked['item'] === '' ? '' : $this->reference($asked['item']);
+                if ($profile !== null && $item !== null) {
+                    $profiles[$profile . ':' . $item] = ['profile' => $profile, 'item' => $item];
+                }
+            }
+            // `scope`: 'element', decided only by whoever holds the profile with a subprofile associated with the document's element.
+            $approval[] = ['key' => $this->key($step['key']), 'name' => $this->text($step['name'], 255), 'profiles' => array_values($profiles)] + $step;
         }
 
         return [
@@ -144,13 +148,13 @@ final class FormDefinitionNormalizer
             $problems[] = ['code' => 'empty', 'params' => []];
         }
         $this->checkCalculations($definition, $problems);
-        foreach (FormDefinition::listOf($definition['approval'] ?? []) as $step) {
-            if (FormDefinition::str($step['name'] ?? '') === '') {
+        foreach (FormDefinition::approvalSteps($definition) as $step) {
+            if ($step['name'] === '') {
                 $problems[] = ['code' => 'approval_step_without_name', 'params' => []];
             }
             // A chain imported from another centre arrives without profiles: it cannot be approved until each step has one.
-            if (FormDefinition::str($step['profile'] ?? '') === '') {
-                $problems[] = ['code' => 'approval_step_without_profile', 'params' => ['%name%' => FormDefinition::str($step['name'] ?? '')]];
+            if ($step['profiles'] === []) {
+                $problems[] = ['code' => 'approval_step_without_profile', 'params' => ['%name%' => $step['name']]];
             }
         }
 

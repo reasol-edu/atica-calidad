@@ -106,7 +106,7 @@ final class DocumentCreationServiceTest extends RepositoryTestCase
         $centre   = $this->centre();
         $folder   = $this->folder($centre);
         $reviewer = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
-        $folder->addReviewProfile($reviewer);
+        $folder->addApprover($reviewer);
         $teacher = $this->teacher();
         $this->persist($centre, $folder->getDocumentSection(), $folder, $reviewer, $teacher);
 

@@ -4,121 +4,192 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\ApprovalStep;
 use App\Entity\DocumentReviewNotificationKind;
 use App\Entity\DocumentRevision;
 use App\Entity\EducationalCentre;
 use App\Entity\Teacher;
-use App\Repository\DocumentRevisionCheckRepository;
-use App\Service\Form\FormApprovalChain;
+use App\Model\ProfileAssignmentRow;
+use App\Repository\ApprovalStepRepository;
+use App\Service\Approval\ApprovalCircuit;
+use App\Service\Approval\PriorReviewers;
+use App\Service\Form\DeliveredPdf;
 use App\Service\Form\FormModelService;
 use App\Service\Form\FormModelUse;
-use App\Service\Form\FormStepNotifier;
-use App\Service\Writing\WrittenDocumentService;
 use App\Service\Writing\WritingException;
+use App\Service\Writing\WrittenDocumentService;
+use Doctrine\DBAL\Exception\RetryableException;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 /**
- * Approves or rejects a revision pending review — one at a time from a folder or an activity
- * submission (FolderController), or several of an activity's submissions at once
- * (ActivityController::bulkReview()) — always with the same effects: the revision's state, the
- * document's version in force, the activity log entry and the email to whoever uploaded it.
- * Permission checks are the caller's (FolderVoter::REVIEW on the revision's folder). What somebody has to check first («Revisado por»,
- * RevisionCheckService) cannot be decided here, whatever screen asks.
+ * The one way in for everything that is decided about a pending revision, whatever the document and the screen: it decides the step of
+ * its circuit whose turn it is, so nothing can be approved around a step. The last approval puts the version in force and a rejection
+ * at any step ends it — always with the same effects: the revision's state, the document's version in force, the PDF with the names of
+ * who decided, the activity log and the e-mails. Of two people answering at once the first counts and the other gets `check_settled`.
  */
 final class DocumentRevisionReviewer
 {
     public function __construct(
         private readonly EntityManagerInterface $em,
+        private readonly ApprovalStepRepository $steps,
+        private readonly ApprovalCircuit $circuit,
         private readonly ActivityLogger $activityLogger,
+        private readonly DocumentReviewNotifier $notifier,
         private readonly DocumentReviewOutcomeNotifier $outcomeNotifier,
-        private readonly FormApprovalChain $chain,
         private readonly FormModelService $models,
-        private readonly FormStepNotifier $stepNotifier,
         private readonly WrittenDocumentService $written,
-        private readonly DocumentRevisionCheckRepository $checks,
+        private readonly DeliveredPdf $delivered,
         private readonly FormModelUse $modelUse,
     ) {}
 
     /**
-     * A revision delivered through a model with an approval chain is approved step by step: this decides the current step (for
-     * whoever may) and only the last approval approves the revision. The people of the next step are e-mailed, unless the caller
-     * says it will (FormSubmissionService approves the steps of whoever delivers in a row and tells only the last one's people).
+     * Says yes to the current step: on to the next one, whose people are e-mailed — unless the caller says it will
+     * (FormSubmissionService approves the steps of whoever delivers in a row and tells only the last one's people) —, or into force.
      *
-     * @throws WritingException `awaiting_check` | `not_the_model` (a file uploaded as a version of a model)
+     * @throws WritingException      `check_settled` | `not_the_model` (a file uploaded as a version of a model)
+     * @throws AccessDeniedException when it is not $reviewer's to decide
      */
     public function approve(DocumentRevision $revision, Teacher $reviewer, ?string $result, EducationalCentre $centre, bool $notifyNextStep = true): void
     {
-        $this->refuseIfAwaitingCheck($revision);
+        $step = $this->stepFor($revision, $reviewer);
         if ($this->modelUse->isLooseFile($revision)) {
             throw new WritingException('not_the_model');
         }
-        if ($this->chain->hasOpenChain($revision)
-            && $this->chain->decide($revision, $reviewer, true, $this->normalise($result)) === FormApprovalChain::NEXT
-        ) {
-            $this->activityLogger->record('form_submission.step_approved', [
-                'folder'   => $revision->getDocument()->getFolder()->getName(),
-                'document' => $revision->getDocument()->getName(),
-                'version'  => $revision->getVersion(),
-            ], $centre);
+        $this->claim($step, function () use ($revision, $step, $reviewer, $result): void {
+            $step->decide(true, $reviewer, $this->normalise($result));
+            $this->goOn($revision, $step->isReview() ? null : $reviewer, $this->normalise($result));
+        });
+
+        if ($revision->isPendingReview()) {
+            $this->log($step->isReview() ? 'document.check_confirm' : 'document.step_approve', $revision, $centre);
             if ($notifyNextStep) {
-                $this->stepNotifier->notifyCurrentStep($revision, $reviewer);
+                $this->notifier->notifyReviewers($revision, $reviewer);
             }
 
             return;
         }
-
-        $document = $revision->getDocument();
-        $revision->approve($reviewer, $this->normalise($result));
-        $document->setActiveRevision($revision);
-        $this->models->refreshBlankPdf($revision);
-        $this->written->refreshPdf($revision);
-
-        $this->finish($revision, 'document.revision_approve', DocumentReviewNotificationKind::Approved, $centre);
+        $this->log($step->isReview() ? 'document.check_confirm' : 'document.revision_approve', $revision, $centre);
+        $this->outcomeNotifier->notifyOutcome($revision, DocumentReviewNotificationKind::Approved);
     }
 
-    /** @throws WritingException `awaiting_check` */
+    /**
+     * Sends it back at the current step: the revision is rejected and the steps left are not decided.
+     *
+     * @throws WritingException      `check_settled`
+     * @throws AccessDeniedException when it is not $reviewer's to decide
+     */
     public function reject(DocumentRevision $revision, Teacher $reviewer, ?string $result, EducationalCentre $centre): void
     {
-        $this->refuseIfAwaitingCheck($revision);
-        if ($this->chain->hasOpenChain($revision)) {
-            $this->chain->decide($revision, $reviewer, false, $this->normalise($result));
-        }
-
-        $document = $revision->getDocument();
-        $revision->reject($reviewer, $this->normalise($result));
-        if ($document->getActiveRevision() === $revision) {
-            $document->setActiveRevision(null);
-        }
-
-        $this->finish($revision, 'document.revision_reject', DocumentReviewNotificationKind::Rejected, $centre);
+        $step = $this->stepFor($revision, $reviewer);
+        $this->claim($step, function () use ($revision, $step, $reviewer, $result): void {
+            $step->decide(false, $reviewer, $this->normalise($result));
+            while (($next = $revision->getNextStep()) !== null) {
+                $next->cancel();
+            }
+            $revision->reject($reviewer, $this->normalise($result));
+            $this->em->flush();
+        });
+        $this->log($step->isReview() ? 'document.check_return' : 'document.revision_reject', $revision, $centre);
+        $this->outcomeNotifier->notifyOutcome($revision, DocumentReviewNotificationKind::Rejected);
     }
 
-    /** Whether somebody still has to check it — or sent it back: either way it is not the reviewers' to decide. */
-    public function isAwaitingCheck(DocumentRevision $revision): bool
+    /**
+     * «Revisado por»: asks another profile, or — with null — nobody: then the revision goes on without it. Whether it may be changed is
+     * the caller's to check (ApprovalCircuit::canChange()).
+     *
+     * @throws WritingException `check_settled`
+     */
+    public function changeReviewer(DocumentRevision $revision, ?ProfileAssignmentRow $row, Teacher $by): void
     {
-        $check = $this->checks->findByRevision($revision);
+        $step = $revision->getCurrentStep();
+        if ($step === null || !$step->isAdded()) {
+            throw new WritingException('check_settled');
+        }
+        if ($row !== null && $row->key() === PriorReviewers::keyOf($revision)) {
+            return;
+        }
+        $this->claim($step, function () use ($revision, $step, $row): void {
+            if ($row !== null) {
+                $step->ask($row->profile, $row->listItem);
+                $this->em->flush();
 
-        return $check !== null && $check->getConfirmedAt() === null;
-    }
-
-    private function refuseIfAwaitingCheck(DocumentRevision $revision): void
-    {
-        if ($this->isAwaitingCheck($revision)) {
-            throw new WritingException('awaiting_check');
+                return;
+            }
+            $revision->removeStep($step);
+            $this->goOn($revision, null, null);
+        });
+        $this->log('document.check_change', $revision, $revision->getDocument()->getFolder()->getEducationalCentre());
+        if ($revision->isPendingReview()) {
+            $this->notifier->notifyReviewers($revision, $by);
         }
     }
 
-    private function finish(DocumentRevision $revision, string $actionType, DocumentReviewNotificationKind $kind, EducationalCentre $centre): void
+    /** The step whose turn it is, when it is $teacher's. */
+    private function stepFor(DocumentRevision $revision, Teacher $teacher): ApprovalStep
     {
+        $step = $revision->getCurrentStep() ?? throw new WritingException('check_settled');
+        if (!$this->circuit->canDecide($teacher, $step)) {
+            throw new AccessDeniedException('Only the people of the current step can decide it.');
+        }
+
+        return $step;
+    }
+
+    /**
+     * On to the next step or, after the last one, into force: approved by $by, or by nobody when all it had was a review. Flushes.
+     */
+    private function goOn(DocumentRevision $revision, ?Teacher $by, ?string $result): void
+    {
+        $next = $revision->getNextStep();
+        if ($next !== null) {
+            $next->activate();
+        } else {
+            $by === null ? $revision->release() : $revision->approve($by, $result);
+            $revision->getDocument()->setActiveRevision($revision);
+            $this->models->refreshBlankPdf($revision);
+        }
+        // The names and dates of the header and footer have changed. In the same flush that puts it in force: the integrity chain seals
+        // the file it finds then (RevisionSealListener), and replacing it afterwards would look like tampering.
+        $this->written->refreshPdf($revision);
+        $this->delivered->refresh($revision);
         $this->em->flush();
+    }
 
+    /**
+     * Does $then only if nobody has done anything with $step since it was read: in the same transaction, so that whoever comes second
+     * finds everything done.
+     *
+     * @param \Closure(): void $then
+     *
+     * @throws WritingException `check_settled`
+     */
+    private function claim(ApprovalStep $step, \Closure $then): void
+    {
+        $connection = $this->em->getConnection();
+        $connection->beginTransaction();
+        try {
+            if (!$this->steps->claim($step)) {
+                throw new WritingException('check_settled');
+            }
+            $then();
+            $connection->commit();
+        } catch (\Throwable $e) {
+            $connection->rollBack();
+
+            // SQLite does not always wait for the other one to finish: it gives up, which here means the same.
+            throw $e instanceof RetryableException ? new WritingException('check_settled') : $e;
+        }
+    }
+
+    private function log(string $action, DocumentRevision $revision, EducationalCentre $centre): void
+    {
         $document = $revision->getDocument();
-        $this->activityLogger->record($actionType, [
+        $this->activityLogger->record($action, [
             'folder'   => $document->getFolder()->getName(),
             'document' => $document->getName(),
             'version'  => $revision->getVersion(),
         ], $centre);
-        $this->outcomeNotifier->notifyOutcome($revision, $kind);
     }
 
     private function normalise(?string $result): ?string

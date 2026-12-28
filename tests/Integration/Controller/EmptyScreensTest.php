@@ -100,7 +100,7 @@ final class EmptyScreensTest extends ControllerTestCase
         $this->loginWithRole('quality');
         $this->client->request('GET', '/revisiones');
 
-        self::assertStringContainsString('Cuando alguien entregue un documento', (string) $this->client->getResponse()->getContent());
+        self::assertStringContainsString('Cuando alguien envíe un documento', (string) $this->client->getResponse()->getContent());
     }
 
     /** @return iterable<string, array{string, string, string}> */

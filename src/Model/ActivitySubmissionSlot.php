@@ -89,7 +89,7 @@ final readonly class ActivitySubmissionSlot
 
     /**
      * The id of the element (leaf) a slot was named after, read back from its key (see key()): its third part. Null for a key that is
-     * not one or a slot with no element — what a step of an approval chain limited to the element looks at (FormApprovalChain).
+     * not one or a slot with no element — what a step of an approval chain limited to the element looks at (ApprovalCircuit).
      */
     public static function leafOf(string $key): ?string
     {

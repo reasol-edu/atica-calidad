@@ -7,7 +7,6 @@ namespace App\Service;
 use App\Entity\Activity;
 use App\Entity\Document;
 use App\Entity\DocumentRevision;
-use App\Entity\DocumentRevisionCheck;
 use App\Entity\EducationalCentre;
 use App\Entity\ListItem;
 use App\Entity\Teacher;
@@ -50,8 +49,7 @@ class ReviewQueueBuilder
             : $this->pending->forTeacher($teacher, $centre);
 
         $today = $this->clock->now()->setTime(0, 0);
-        $checks = $this->pending->openChecks($centre);
-        $items = array_map(fn (DocumentRevision $r): ReviewQueueItem => $this->item($r, $today, $checks[$r->getId()->toRfc4122()] ?? null), $revisions);
+        $items = array_map(fn (DocumentRevision $r): ReviewQueueItem => $this->item($r, $today), $revisions);
 
         $rank = [ReviewQueueItem::CRITICAL => 0, ReviewQueueItem::WAITING => 1, ReviewQueueItem::NORMAL => 2];
         usort($items, static fn (ReviewQueueItem $a, ReviewQueueItem $b): int => [$rank[$a->urgency], $a->revision->getRevisedAt()] <=> [$rank[$b->urgency], $b->revision->getRevisedAt()]);
@@ -59,7 +57,7 @@ class ReviewQueueBuilder
         return $items;
     }
 
-    private function item(DocumentRevision $revision, \DateTimeImmutable $today, ?DocumentRevisionCheck $check): ReviewQueueItem
+    private function item(DocumentRevision $revision, \DateTimeImmutable $today): ReviewQueueItem
     {
         $activity    = $revision->getDocument()->getFolder()->getActivity();
         $deadline    = $activity === null ? null : $this->deadline->currentCycleEndDate($activity, $this->datesOf($activity, $revision->getDocument()));
@@ -77,7 +75,7 @@ class ReviewQueueBuilder
             $activity,
             $deadline,
             $daysTo,
-            $check,
+            $revision->getCurrentStep(),
         );
     }
 

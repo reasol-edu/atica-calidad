@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Repository\DocumentRevisionRepository;
+use App\Model\ApprovalStepPlan;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
@@ -68,7 +71,18 @@ class DocumentRevision
     #[ORM\JoinColumn(nullable: false)]
     private DocumentFile $file;
 
-    public function __construct(Document $document, int $version, DocumentFile $file, bool $pendingReview, Teacher $uploadedBy)
+    /** @var Collection<int, ApprovalStep> */
+    #[ORM\OneToMany(targetEntity: ApprovalStep::class, mappedBy: 'revision', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending])]
+    private Collection $steps;
+
+    /**
+     * A pending revision always has its circuit: $circuit, or the one its folder has now — and, when that is none, a step that whoever
+     * manages the folder decides.
+     *
+     * @param ?list<ApprovalStepPlan> $circuit
+     */
+    public function __construct(Document $document, int $version, DocumentFile $file, bool $pendingReview, Teacher $uploadedBy, ?array $circuit = null)
     {
         $this->document      = $document;
         $this->version       = $version;
@@ -76,6 +90,56 @@ class DocumentRevision
         $this->pendingReview = $pendingReview;
         $this->uploadedBy    = $uploadedBy;
         $this->revisedAt     = now();
+        $this->steps         = new ArrayCollection();
+        if ($pendingReview) {
+            $circuit ??= $document->getFolder()->getApprovalPlan();
+            foreach ($circuit === [] ? [new ApprovalStepPlan(ApprovalStepType::Approve)] : $circuit as $i => $plan) {
+                $this->steps->add(new ApprovalStep($this, $i + 1, $plan, $i === 0 ? ApprovalStepState::Pending : ApprovalStepState::Waiting));
+            }
+        }
+    }
+
+    /** @return Collection<int, ApprovalStep> in order; empty when nobody had to approve it, or for what was decided before there were circuits */
+    public function getSteps(): Collection
+    {
+        return $this->steps;
+    }
+
+    /** The step that waits for a decision; null once it is decided. */
+    public function getCurrentStep(): ?ApprovalStep
+    {
+        return $this->pendingReview ? $this->stepIn(ApprovalStepState::Pending) : null;
+    }
+
+    /** The first step whose turn has not come yet. */
+    public function getNextStep(): ?ApprovalStep
+    {
+        return $this->stepIn(ApprovalStepState::Waiting);
+    }
+
+    private function stepIn(ApprovalStepState $state): ?ApprovalStep
+    {
+        return $this->steps->findFirst(static fn (int $i, ApprovalStep $s): bool => $s->getState() === $state);
+    }
+
+    /** @return list<ApprovalStep> the reviews already made, in order */
+    public function getReviewsDone(): array
+    {
+        return array_values($this->steps->filter(static fn (ApprovalStep $s): bool => $s->isReview() && $s->getState() === ApprovalStepState::Approved)->toArray());
+    }
+
+    /** «Revisado por», when whoever sent it asked for it. */
+    public function getAddedStep(): ?ApprovalStep
+    {
+        return $this->steps->findFirst(static fn (int $i, ApprovalStep $s): bool => $s->isAdded());
+    }
+
+    /** Takes a step away (only «Revisado por» while it waits). */
+    public function removeStep(ApprovalStep $step): static
+    {
+        $this->steps->removeElement($step);
+
+        return $this;
     }
 
     public function getId(): Uuid
@@ -168,7 +232,7 @@ class DocumentRevision
         return $this;
     }
 
-    /** Lets it go into force without anybody approving it: its folder asks for no approval, but somebody had to look at it first (DocumentRevisionCheck). */
+    /** Lets it go into force without anybody approving it: its folder asks for no approval, but somebody had to look at it first («Revisado por»). */
     public function release(): static
     {
         $this->pendingReview = false;

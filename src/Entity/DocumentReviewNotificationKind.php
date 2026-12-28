@@ -8,7 +8,7 @@ namespace App\Entity;
 enum DocumentReviewNotificationKind: string
 {
     case PendingReview = 'pending_review';
-    /** A step of an approval chain started waiting (FormStepNotifier): listed under «pending» for whoever holds the step's profile. */
+    /** As PendingReview: what the versions before 2.28.0 queued for the step of an approval chain. */
     case ApprovalStep  = 'approval_step';
     case Approved      = 'approved';
     case Rejected      = 'rejected';

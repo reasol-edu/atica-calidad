@@ -166,6 +166,8 @@
 
                 <p data-file-drop-target="clientError" class="mt-1 text-xs text-red-600 hidden"></p>
 
+                {% include 'components/_upload_reviewer.html.twig' with {id: 'upload-checker-' ~ fid, folder: folder, checkers: this.getPriorReviewers(folder)} only %}
+
                 <button type="submit" data-file-drop-target="submit" class="hidden mt-2 items-center gap-1.5 rounded-md bg-forest-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-forest-700">
                     {{ ux_icon('heroicons:arrow-up-tray', {class: 'h-4 w-4'}) }}
                     {{ 'upload.submit'|trans({}, 'document_content') }}

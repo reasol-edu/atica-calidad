@@ -67,10 +67,6 @@ trait SectionFolders
     #[LiveProp(writable: true)]
     public array $visibilityProfileKeys = [];
 
-    /** @var string[] */
-    #[LiveProp(writable: true)]
-    public array $reviewProfileKeys = [];
-
     /**
      * AllowedFileFormat::value strings currently checked in the settings panel.
      *
@@ -287,7 +283,7 @@ trait SectionFolders
         $this->responsibleProfileKeys = $this->folderProfiles->keysFor($folder->getResponsibleProfiles());
         $this->uploadProfileKeys      = $this->folderProfiles->keysFor($folder->getUploadProfiles());
         $this->visibilityProfileKeys  = $this->folderProfiles->keysFor($folder->getVisibilityProfiles());
-        $this->reviewProfileKeys      = $this->folderProfiles->keysFor($folder->getReviewProfiles());
+        $this->circuit                = $this->folderProfiles->circuitOf($folder);
         $this->allowedFormatKeys      = array_map(static fn (AllowedFileFormat $f): string => $f->value, $folder->getAllowedFormats());
         $this->editDescriptionValue   = $folder->getDescription() ?? '';
     }

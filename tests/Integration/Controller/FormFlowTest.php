@@ -236,7 +236,7 @@ final class FormFlowTest extends ControllerTestCase
     public function testAModelInAFolderThatAsksForReviewWaitsForApproval(): void
     {
         $reviewers = (new SpecificProfile())->setEducationalCentre($this->centre)->setName('Revisión');
-        $this->modelFolder->addReviewProfile($reviewers);
+        $this->modelFolder->addApprover($reviewers);
         $this->persist($reviewers);
 
         $service = self::getContainer()->get(FormModelService::class);
@@ -257,7 +257,7 @@ final class FormFlowTest extends ControllerTestCase
     public function testWhoMayReviewTheFolderApprovesTheNewRevisionFromTheEditor(): void
     {
         $reviewers = (new SpecificProfile())->setEducationalCentre($this->centre)->setName('Revisión');
-        $this->modelFolder->addReviewProfile($reviewers);
+        $this->modelFolder->addApprover($reviewers);
         $this->persist($reviewers);
         $service = self::getContainer()->get(FormModelService::class);
         $model   = $service->create($this->modelFolder, 'Ficha', null);
@@ -329,7 +329,7 @@ final class FormFlowTest extends ControllerTestCase
     public function testApprovingAModelRevisionMakesItsBlankPdfAgain(): void
     {
         $reviewers = (new SpecificProfile())->setEducationalCentre($this->centre)->setName('Revisión');
-        $this->modelFolder->addReviewProfile($reviewers);
+        $this->modelFolder->addApprover($reviewers);
         $this->persist($reviewers);
 
         $service = self::getContainer()->get(FormModelService::class);

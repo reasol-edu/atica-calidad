@@ -12,7 +12,7 @@ use App\Entity\Teacher;
 use App\Model\ProfileAssignmentRow;
 use App\Repository\DocumentDraftRepository;
 use App\Repository\DocumentRepository;
-use App\Repository\DocumentRevisionCheckRepository;
+use App\Repository\ApprovalStepRepository;
 use App\Repository\DocumentRevisionRepository;
 use App\Repository\DocumentSectionRepository;
 use App\Repository\FolderRepository;
@@ -29,13 +29,15 @@ use App\Service\FolderProfileSynchronizer;
 use App\Service\ProfileAssignmentRowBuilder;
 use App\Service\ReadAcknowledgementService;
 use App\Service\TrashService;
-use App\Service\Writing\RevisionCheckService;
+use App\Service\Approval\ApprovalCircuit;
+use App\Service\Approval\PriorReviewers;
 use App\Service\Writing\WrittenDocumentAccess;
 use App\Twig\Components\Concerns\SectionDocuments;
 use App\Twig\Components\Concerns\SectionFolders;
 use App\Twig\Components\Concerns\SectionNavigation;
 use App\Twig\Components\Concerns\SectionReadAcknowledgement;
 use App\Twig\Components\Concerns\SectionRevisions;
+use App\Twig\Components\Concerns\CircuitEditing;
 use App\Twig\Components\Concerns\SectionSearch;
 use App\Twig\Components\Concerns\SectionWriting;
 use Doctrine\ORM\EntityManagerInterface;
@@ -68,6 +70,7 @@ class SectionBrowserComponent extends AbstractController
     use ComponentToolsTrait;
     use FlashesInPlace;
     use SectionNavigation;
+    use CircuitEditing;
     use SectionFolders;
     use SectionReadAcknowledgement;
     use SectionDocuments;
@@ -103,9 +106,10 @@ class SectionBrowserComponent extends AbstractController
         private readonly DocumentDraftRepository $drafts,
         private readonly WrittenRevisionRepository $writtenRevisions,
         private readonly WrittenDocumentAccess $writing,
-        private readonly DocumentRevisionCheckRepository $checks,
+        private readonly ApprovalStepRepository $steps,
         private readonly FormModelUse $modelUse,
-        private readonly RevisionCheckService $checking,
+        private readonly ApprovalCircuit $circuitRules,
+        private readonly PriorReviewers $priorReviewers,
     ) {}
 
     /** The lowest revision number the centre allows (0 or 1): the starting version offered on an upload and the floor of every number typed. */

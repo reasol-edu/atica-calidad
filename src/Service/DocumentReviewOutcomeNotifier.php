@@ -10,7 +10,6 @@ use App\Entity\DocumentReviewNotificationKind;
 use App\Entity\DocumentRevision;
 use App\Entity\Folder;
 use App\Entity\Teacher;
-use App\Repository\DocumentRevisionCheckRepository;
 use App\Repository\SpecificProfileAssignmentRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -30,7 +29,6 @@ final class DocumentReviewOutcomeNotifier
 {
     public function __construct(
         private readonly SpecificProfileAssignmentRepository $assignments,
-        private readonly DocumentRevisionCheckRepository $checks,
         private readonly AppSettingsInterface $settings,
         private readonly NotificationMailer $mailer,
         private readonly EntityManagerInterface $em,
@@ -110,11 +108,11 @@ final class DocumentReviewOutcomeNotifier
     public function recipientsFor(Folder $folder, DocumentRevision $revision): array
     {
         // Whoever took the decision is not told about it (the head who delivers and approves her own document, among others).
-        $check      = $this->checks->findByRevision($revision);
-        $decidedBy  = $revision->getReviewedBy() ?? $check?->getCheckedBy();
+        $asked      = $revision->getAddedStep();
+        $decidedBy  = $revision->getReviewedBy() ?? $asked?->getDecidedBy();
         $candidates = $this->candidatesFor($folder, $revision);
         // Whoever asked somebody to check it is waiting for the answer, even when they hold no upload profile (a folder's manager).
-        if ($check !== null && !\in_array($revision->getUploadedBy(), $candidates, true)) {
+        if ($asked !== null && !\in_array($revision->getUploadedBy(), $candidates, true)) {
             $candidates[] = $revision->getUploadedBy();
         }
 

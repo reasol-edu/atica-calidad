@@ -8,7 +8,7 @@ namespace App\Model;
 final readonly class ProfileDuty
 {
     /** In the order they are listed on the same day; each is `profile_duties.kind.*` in the texts. */
-    public const array KINDS = ['deliver', 'do', 'review', 'step', 'document_review', 'action', 'indicator', 'event', 'read', 'folder'];
+    public const array KINDS = ['deliver', 'do', 'review', 'approve', 'document_review', 'action', 'indicator', 'event', 'read', 'folder'];
 
     public function __construct(
         /** @var value-of<self::KINDS> */

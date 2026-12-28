@@ -4,20 +4,19 @@ declare(strict_types=1);
 
 namespace App\Twig\Components;
 
+use App\Entity\ApprovalStep;
 use App\Entity\DocumentRevision;
-use App\Entity\DocumentRevisionCheck;
 use App\Entity\EducationalCentre;
 use App\Entity\Teacher;
 use App\Model\ReviewQueueItem;
-use App\Repository\DocumentRevisionCheckRepository;
 use App\Repository\DocumentRevisionRepository;
+use App\Repository\FormSubmissionRevisionRepository;
 use App\Repository\WrittenRevisionRepository;
 use App\Security\Voter\FolderVoter;
 use App\Service\DocumentRevisionReviewer;
 use App\Service\RejectionReasonProvider;
 use App\Service\ReviewQueueBuilder;
-use App\Service\Writing\RevisionCheckers;
-use App\Service\Writing\RevisionCheckService;
+use App\Service\Approval\ApprovalCircuit;
 use App\Service\Writing\WritingException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -31,7 +30,7 @@ use App\Twig\Components\Concerns\AuthorizedOnEveryRequest;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
- * The review queue ("Cola de revisión"): the revisions waiting for the current teacher, most
+ * The review queue («Pendiente de aprobar»): the revisions waiting for the current teacher, most
  * pressing first (ReviewQueueBuilder), each approvable in one click or rejectable with a reason —
  * typed or picked from the usual ones — without leaving the list. Administration and quality
  * managers can switch to the whole centre's queue.
@@ -54,6 +53,10 @@ class ReviewQueueComponent extends AbstractController
     #[LiveProp]
     public string $rejectingId = '';
 
+    /** The step it was at when the form was opened. */
+    #[LiveProp]
+    public string $rejectingStep = '';
+
     #[LiveProp(writable: true)]
     public string $rejectReason = '';
 
@@ -64,12 +67,11 @@ class ReviewQueueComponent extends AbstractController
         private readonly ReviewQueueBuilder $queue,
         private readonly DocumentRevisionRepository $revisions,
         private readonly DocumentRevisionReviewer $reviewer,
-        private readonly DocumentRevisionCheckRepository $checks,
-        private readonly RevisionCheckService $checking,
-        private readonly RevisionCheckers $checkers,
+        private readonly ApprovalCircuit $circuit,
         private readonly TranslatorInterface $translator,
         private readonly RejectionReasonProvider $reasonProvider,
         private readonly WrittenRevisionRepository $written,
+        private readonly FormSubmissionRevisionRepository $filled,
     ) {}
 
     /**
@@ -103,10 +105,16 @@ class ReviewQueueComponent extends AbstractController
         return $this->queue->canSeeAll($this->teacher(), $this->centre);
     }
 
-    /** Whether checking $item is this teacher's to do (in the queue of the whole centre most are somebody else's). */
-    public function isMyCheck(ReviewQueueItem $item): bool
+    /** Whether the step $item is at is this teacher's to decide (in the queue of the whole centre some are not). */
+    public function canDecide(ReviewQueueItem $item): bool
     {
-        return $item->check !== null && $this->checking->canDecide($this->teacher(), $item->check);
+        return $this->circuit->canDecide($this->teacher(), $item->step);
+    }
+
+    /** Whether it is a delivery filled in here, which is read — with its comments and what has changed — in a page of its own. */
+    public function isFilledIn(DocumentRevision $revision): bool
+    {
+        return $this->filled->findByRevision($revision) !== null;
     }
 
     /** @return list<ReviewQueueItem> */
@@ -122,10 +130,15 @@ class ReviewQueueComponent extends AbstractController
         $this->closeRejection();
     }
 
+    /** Says yes to the step it is at: a review is confirmed, an approval given. */
     #[LiveAction]
-    public function approve(#[LiveArg] string $id): void
+    public function approve(#[LiveArg] string $id, #[LiveArg] string $step = ''): void
     {
-        $revision = $this->requireReviewable($id);
+        $revision = $this->requireDecidable($id, $step);
+        if ($revision === null) {
+            return;
+        }
+        $review = $revision->getCurrentStep()?->isReview() === true;
         try {
             $this->reviewer->approve($revision, $this->teacher(), null, $this->centre);
         } catch (WritingException $e) {
@@ -134,40 +147,20 @@ class ReviewQueueComponent extends AbstractController
             return;
         }
         $this->closeRejection();
-        $this->flash('success', 'review.flash.approved');
-    }
-
-    /** «Revisado por»: one of the people of the profile that was asked says it is right. */
-    #[LiveAction]
-    public function confirmCheck(#[LiveArg] string $id): void
-    {
-        if ($this->isAnswered($id, false)) {
-            return;
-        }
-        $check = $this->checkOf($this->requirePending($id)) ?? throw $this->createNotFoundException();
-        try {
-            $this->checking->confirm($check, $this->teacher());
-        } catch (WritingException $e) {
-            $this->refuse($e);
-
-            return;
-        }
-        $this->closeRejection();
-        $this->flash('success', 'review.flash.checked');
+        $this->flash('success', $review ? 'review.flash.checked' : 'review.flash.approved');
     }
 
     #[LiveAction]
-    public function startReject(#[LiveArg] string $id): void
+    public function startReject(#[LiveArg] string $id, #[LiveArg] string $step = ''): void
     {
-        if ($this->isAnswered($id)) {
+        $revision = $this->requireDecidable($id, $step);
+        if ($revision === null) {
             return;
         }
-        if ($this->checkOf($this->requirePending($id)) === null) {
-            $this->requireReviewable($id);
-        }
-        $this->rejectingId  = $id;
-        $this->rejectReason = '';
-        $this->rejectError  = '';
+        $this->rejectingId   = $id;
+        $this->rejectingStep = $revision->getCurrentStep()?->getId()->toRfc4122() ?? '';
+        $this->rejectReason  = '';
+        $this->rejectError   = '';
     }
 
     #[LiveAction]
@@ -204,11 +197,10 @@ class ReviewQueueComponent extends AbstractController
     #[LiveAction]
     public function confirmReject(): void
     {
-        if ($this->isAnswered($this->rejectingId)) {
+        $revision = $this->requireDecidable($this->rejectingId, $this->rejectingStep);
+        if ($revision === null) {
             return;
         }
-        $check    = $this->checkOf($this->requirePending($this->rejectingId));
-        $revision = $check?->getRevision() ?? $this->requireReviewable($this->rejectingId);
 
         // A rejection without a reason only leaves the uploader guessing.
         if (trim($this->rejectReason) === '') {
@@ -217,40 +209,16 @@ class ReviewQueueComponent extends AbstractController
             return;
         }
 
-        if ($check !== null) {
-            try {
-                $this->checking->sendBack($check, $this->teacher(), trim($this->rejectReason));
-            } catch (WritingException $e) {
-                $this->refuse($e);
-
-                return;
-            }
-        } else {
+        $review = $revision->getCurrentStep()?->isReview() === true;
+        try {
             $this->reviewer->reject($revision, $this->teacher(), $this->rejectReason, $this->centre);
+        } catch (WritingException $e) {
+            $this->refuse($e);
+
+            return;
         }
         $this->closeRejection();
-        $this->flash('success', $check !== null ? 'review.flash.returned' : 'review.flash.rejected');
-    }
-
-    /**
-     * Whether somebody else of the same profile answered while this person had the queue open: says so instead of failing. Anybody
-     * else asking about it gets the usual «not found».
-     *
-     * @param bool $mayReject whether, once checked, it may be this same person's turn to reject it
-     */
-    private function isAnswered(string $id, bool $mayReject = true): bool
-    {
-        $revision = $this->revisions->findByIdAndCentre($id, $this->centre);
-        $check    = $revision === null ? null : $this->checks->findByRevision($revision);
-        if ($check?->getCheckedBy() === null || !$this->checkers->includes($check, $this->teacher())) {
-            return false;
-        }
-        if ($mayReject && $check->getRevision()->isPendingReview() && $this->isGranted(FolderVoter::REVIEW, $check->getRevision()->getDocument()->getFolder())) {
-            return false;
-        }
-        $this->refuse(new WritingException('check_settled'));
-
-        return true;
+        $this->flash('success', $review ? 'review.flash.returned' : 'review.flash.rejected');
     }
 
     private function refuse(WritingException $e): void
@@ -261,36 +229,27 @@ class ReviewQueueComponent extends AbstractController
 
     private function closeRejection(): void
     {
-        $this->rejectingId  = '';
-        $this->rejectReason = '';
-        $this->rejectError  = '';
+        $this->rejectingId   = '';
+        $this->rejectingStep = '';
+        $this->rejectReason  = '';
+        $this->rejectError   = '';
     }
 
-    /** The check of $revision when it is this teacher's to make now; null otherwise (nobody was asked, or somebody else). */
-    private function checkOf(DocumentRevision $revision): ?DocumentRevisionCheck
+    /**
+     * The revision, if it is at a step this teacher decides — the id is client-supplied. Null, having said so, when somebody answered
+     * while they had the queue open ($stepId is the step they were looking at): deciding the next step instead would be a surprise.
+     */
+    private function requireDecidable(string $id, string $stepId): ?DocumentRevision
     {
-        $check = $this->checks->findByRevision($revision);
+        $revision = $this->revisions->findByIdAndCentre($id, $this->centre) ?? throw $this->createNotFoundException();
+        $step     = $revision->getCurrentStep();
+        $seen     = $stepId === '' ? $step : $revision->getSteps()->findFirst(static fn (int $i, ApprovalStep $s): bool => $s->getId()->toRfc4122() === $stepId);
+        if ($seen !== null && $seen !== $step && ($this->circuit->holdsStep($this->teacher(), $seen) || $this->isGranted(FolderVoter::MANAGE, $revision->getDocument()->getFolder()))) {
+            $this->refuse(new WritingException('check_settled'));
 
-        return $check !== null && $this->checking->canDecide($this->teacher(), $check) ? $check : null;
-    }
-
-    /** The revision, if it is the reviewers' turn and the teacher is one of them: what somebody has to check first is not theirs yet. */
-    private function requireReviewable(string $id): DocumentRevision
-    {
-        $revision = $this->requirePending($id);
-        if ($this->reviewer->isAwaitingCheck($revision)) {
-            throw $this->createNotFoundException();
+            return null;
         }
-        $this->denyAccessUnlessGranted(FolderVoter::REVIEW, $revision->getDocument()->getFolder());
-
-        return $revision;
-    }
-
-    /** The revision, if it is still waiting and belongs to this centre — the id is client-supplied. */
-    private function requirePending(string $id): DocumentRevision
-    {
-        $revision = $this->revisions->findByIdAndCentre($id, $this->centre);
-        if ($revision === null || !$revision->isPendingReview()) {
+        if (!$this->circuit->canDecide($this->teacher(), $step)) {
             throw $this->createNotFoundException();
         }
 

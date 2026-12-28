@@ -1,0 +1,4 @@
+{# text: approval_step (a step with a name), pending_review_reminder (a review) or pending_approval #}
+<p style="margin: 0;">
+    {{ ('emails.' ~ text ~ '.body')|trans({'%name%': sender.name.full, '%document%': document.name, '%folder%': folder.name, '%step%': step.name}, 'emails') }}
+</p>

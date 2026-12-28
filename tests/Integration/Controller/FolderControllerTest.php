@@ -1137,7 +1137,7 @@ final class FolderControllerTest extends ControllerTestCase
         $centre           = $this->centre();
         $folder           = $this->folder($centre);
         $reviewerProfile  = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
-        $folder->addReviewProfile($reviewerProfile);
+        $folder->addApprover($reviewerProfile);
         $reviewer   = $this->teacher('revisor');
         $assignment = new SpecificProfileAssignment($reviewerProfile, null, $reviewer);
         $submitter  = $this->teacher('subidor');
@@ -1194,12 +1194,12 @@ final class FolderControllerTest extends ControllerTestCase
         self::assertSame(403, $this->client->getResponse()->getStatusCode());
     }
 
-    public function testRejectClearsTheActiveRevisionWhenItWasTheRejectedOne(): void
+    public function testAVersionAlreadyInForceIsNotRejected(): void
     {
         $centre           = $this->centre();
         $folder           = $this->folder($centre);
         $reviewerProfile  = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
-        $folder->addReviewProfile($reviewerProfile);
+        $folder->addApprover($reviewerProfile);
         $reviewer   = $this->teacher('revisor');
         $assignment = new SpecificProfileAssignment($reviewerProfile, null, $reviewer);
         $submitter  = $this->teacher('subidor');
@@ -1226,7 +1226,7 @@ final class FolderControllerTest extends ControllerTestCase
         $documents = self::getContainer()->get(DocumentRepository::class);
         $reloaded  = $documents->findById($documentId);
         self::assertNotNull($reloaded);
-        self::assertNull($reloaded->getActiveRevision());
+        self::assertNotNull($reloaded->getActiveRevision(), 'what is decided is decided: there is no step left to say no at');
     }
 
     public function testRejectRejectedWithInvalidCsrfToken(): void
@@ -1234,7 +1234,7 @@ final class FolderControllerTest extends ControllerTestCase
         $centre           = $this->centre();
         $folder           = $this->folder($centre);
         $reviewerProfile  = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
-        $folder->addReviewProfile($reviewerProfile);
+        $folder->addApprover($reviewerProfile);
         $reviewer   = $this->teacher('revisor');
         $assignment = new SpecificProfileAssignment($reviewerProfile, null, $reviewer);
         $submitter  = $this->teacher('subidor');
@@ -1345,7 +1345,7 @@ final class FolderControllerTest extends ControllerTestCase
         $centre  = $this->centre();
         $folder  = $this->folder($centre);
         $profile = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
-        $folder->addReviewProfile($profile);
+        $folder->addApprover($profile);
         $reviewer = $this->teacher('revisor')->setEmail('revisor@example.com');
         $assign   = new SpecificProfileAssignment($profile, null, $reviewer);
         $admin    = $this->admin();
@@ -1374,7 +1374,7 @@ final class FolderControllerTest extends ControllerTestCase
         $centre  = $this->centre();
         $folder  = $this->folder($centre);
         $profile = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
-        $folder->addReviewProfile($profile);
+        $folder->addApprover($profile);
         $reviewer = $this->teacher('revisor')->setEmail('revisor@example.com');
         $assign   = new SpecificProfileAssignment($profile, null, $reviewer);
         $uploader = $this->teacher('subidor');
@@ -1405,7 +1405,7 @@ final class FolderControllerTest extends ControllerTestCase
         $centre  = $this->centre();
         $folder  = $this->folder($centre);
         $profile = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
-        $folder->addReviewProfile($profile);
+        $folder->addApprover($profile);
         $admin = $this->admin();
         $this->persist($centre, $folder->getDocumentSection(), $folder, $profile, $admin, ...$this->reviewNotificationSettingsEnabled());
         $folderId = $folder->getId()->toRfc4122();

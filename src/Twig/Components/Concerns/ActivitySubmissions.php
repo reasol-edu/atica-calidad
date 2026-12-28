@@ -295,7 +295,7 @@ trait ActivitySubmissions
      */
     public function getStats(Activity $activity): array
     {
-        $needsReview = $activity->getFolder()?->requiresReview() ?? false;
+        $needsReview = $activity->getFolder()?->requiresApproval() ?? false;
         $groups      = [];
 
         foreach ($this->getAllSlots($activity) as $slot) {
@@ -376,8 +376,8 @@ trait ActivitySubmissions
     }
 
     /**
-     * The activity's submissions awaiting review, for its bulk review box — only for whoever
-     * reviews its folder; empty for everyone else. Split between the current occurrence's and
+     * The activity's submissions awaiting review, for its bulk review box — only those at a
+     * step the teacher decides. Split between the current occurrence's and
      * those left from earlier ones (by their document's cycle key, see
      * DocumentActivityCycleListener), so last year's are never approved or rejected along with
      * this year's by mistake; the latter carry the academic year they belong to.
@@ -393,7 +393,12 @@ trait ActivitySubmissions
 
         $current = [];
         $older   = [];
-        foreach ($this->revisions->findPendingReviewByFolder($folder) as $revision) {
+        $pending = $this->revisions->findPendingReviewByFolder($folder);
+        $this->steps->preload($pending);
+        foreach ($pending as $revision) {
+            if (!$this->canDecide($revision)) {
+                continue;
+            }
             $year = $revision->getDocument()->getActivityCycleYear();
             $item = $activity->getListItemDeadlines()->isEmpty() ? null : $this->submissionSlots->findDeadlineItemForDocument($activity, $revision->getDocument());
             if ($year === $this->deadline->currentCycleKey($activity, $item)) {
@@ -427,7 +432,7 @@ trait ActivitySubmissions
      */
     public function getMySubmissionStats(Activity $activity): array
     {
-        $needsReview = $activity->getFolder()?->requiresReview() ?? false;
+        $needsReview = $activity->getFolder()?->requiresApproval() ?? false;
         $total       = $delivered = $accepted = $rejected = 0;
 
         foreach ($this->getOwnedSlots($activity) as $slot) {

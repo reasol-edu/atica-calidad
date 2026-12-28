@@ -1,7 +1,0 @@
-<p style="margin: 0;">
-    {% if sender %}
-        {{ 'emails.pending_review_reminder.body_check'|trans({'%name%': sender.name.full, '%document%': document.name, '%folder%': folder.name}, 'emails') }}
-    {% else %}
-        {{ 'emails.pending_review_reminder.body'|trans({'%document%': document.name, '%folder%': folder.name}, 'emails') }}
-    {% endif %}
-</p>

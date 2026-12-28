@@ -41,9 +41,10 @@ class FolderRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
 
-        foreach (['visibilityProfiles', 'responsibleProfiles', 'uploadProfiles', 'reviewProfiles'] as $field) {
+        foreach (['visibilityProfiles', 'responsibleProfiles', 'uploadProfiles', 'approvers'] as $field) {
             $this->preloadCollection(Folder::class, $folders, $field, ['specificProfile', 'listItem']);
         }
+        $this->preloadCollection(Folder::class, $folders, 'approvalSteps');
 
         return $folders;
     }
@@ -68,9 +69,10 @@ class FolderRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
 
-        foreach (['visibilityProfiles', 'responsibleProfiles', 'uploadProfiles', 'reviewProfiles'] as $field) {
+        foreach (['visibilityProfiles', 'responsibleProfiles', 'uploadProfiles', 'approvers'] as $field) {
             $this->preloadCollection(Folder::class, $folders, $field, ['specificProfile', 'listItem']);
         }
+        $this->preloadCollection(Folder::class, $folders, 'approvalSteps');
 
         return $folders;
     }
@@ -98,18 +100,18 @@ class FolderRepository extends ServiceEntityRepository
     }
 
     /**
-     * Every folder of the centre's tree with its review profiles (and their profile and subprofile)
-     * and its backing activity already loaded — for walking all of them asking who reviews, which
+     * Every folder of the centre's tree with the people of its circuit (and their profile and subprofile)
+     * and its backing activity already loaded — for walking all of them asking who decides, which
      * would otherwise cost a few queries per folder.
      *
      * @return list<Folder>
      */
-    public function findAllByCentreWithReviewProfiles(EducationalCentre $centre): array
+    public function findAllByCentreWithApprovers(EducationalCentre $centre): array
     {
         return $this->createQueryBuilder('f')
             ->join('f.documentSection', 's')
             ->leftJoin('f.activity', 'a')->addSelect('a')
-            ->leftJoin('f.reviewProfiles', 'rv')->addSelect('rv')
+            ->leftJoin('f.approvers', 'rv')->addSelect('rv')
             ->leftJoin('rv.specificProfile', 'rvp')->addSelect('rvp')
             ->leftJoin('rv.listItem', 'rvl')->addSelect('rvl')
             ->where('s.educationalCentre = :centre')

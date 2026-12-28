@@ -22,7 +22,7 @@ trait PreloadsCollections
 {
     /**
      * @param class-string                                            $class  the owners' entity
-     * @param list<Activity>|list<Folder>|list<SchoolEvent>|list<Document> $owners
+     * @param list<Activity>|list<Folder>|list<SchoolEvent|\App\Entity\DocumentRevision|\App\Entity\ApprovalStep>|list<Document> $owners
      * @param list<string>                                            $joins  associations of the collection's elements to bring along
      */
     private function preloadCollection(string $class, array $owners, string $field, array $joins = []): void

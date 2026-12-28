@@ -6,7 +6,6 @@ namespace App\Controller;
 
 use App\Attribute\CurrentCentre;
 use App\Entity\EducationalCentre;
-use App\Entity\FormApprovalStep;
 use App\Entity\FormApprovalStepState;
 use App\Entity\FormComment;
 use App\Entity\FormSubmissionRevision;
@@ -17,7 +16,7 @@ use App\Security\Voter\DocumentVoter;
 use App\Security\Voter\FolderVoter;
 use App\Service\DocumentRevisionReviewer;
 use App\Service\DocumentTreeAccessChecker;
-use App\Service\Form\FormApprovalChain;
+use App\Service\Approval\ApprovalCircuit;
 use App\Service\Form\FormDiff;
 use App\Service\Form\FormResolver;
 use App\Service\Form\FormSlotAccess;
@@ -41,7 +40,7 @@ class FormReviewController extends AbstractController
     public function __construct(
         private readonly FormSubmissionRevisionRepository $revisions,
         private readonly FormCommentRepository $comments,
-        private readonly FormApprovalChain $chain,
+        private readonly ApprovalCircuit $circuit,
         private readonly DocumentRevisionReviewer $reviewer,
         private readonly FormResolver $resolver,
         private readonly \App\Service\Form\FormOfficeWriter $office,
@@ -68,11 +67,9 @@ class FormReviewController extends AbstractController
         $activity = $folder->getActivity();
         $token    = $this->csrf->getToken('form_review_' . $revisionId)->getValue();
 
-        $steps   = $this->chain->stepsOf($revision);
-        $current = $this->chain->currentStep($revision);
-        $canDecide = $current !== null
-            ? $this->chain->canDecide($teacher, $current)
-            : ($revision->isPendingReview() && $this->isGranted(FolderVoter::REVIEW, $folder));
+        $steps   = array_values($revision->getSteps()->toArray());
+        $current = $revision->getCurrentStep();
+        $canDecide = $this->circuit->canDecide($teacher, $current);
 
         // `grouped`: the comments on a whole section or block, by «path|key»; `cells`: those on a row or cell of a table, by the same.
         $grouped = $cells = [];
@@ -110,11 +107,6 @@ class FormReviewController extends AbstractController
             'revision'   => $revision,
             'folder'     => $folder,
             'steps'      => $steps,
-            // The steps limited to the element whose element has no subprofile of their profile: anyone with it decides them.
-            'openSteps'  => array_values(array_map(
-                static fn (FormApprovalStep $step): string => $step->getId()->toRfc4122(),
-                array_filter($steps, fn (FormApprovalStep $step): bool => $this->chain->isLimitedWithoutElement($step)),
-            )),
             'current'    => $current,
             'canDecide'  => $canDecide,
             'others'     => $others,
@@ -168,9 +160,8 @@ class FormReviewController extends AbstractController
         $teacher  = $this->teacher();
         $this->checkToken($request, $revisionId);
 
-        $current = $this->chain->currentStep($revision);
-        $allowed = $current !== null ? $this->chain->canDecide($teacher, $current) : $this->isGranted(FolderVoter::REVIEW, $folder);
-        if (!$allowed || !$revision->isPendingReview() || $this->reviewer->isAwaitingCheck($revision)) {
+        $current = $revision->getCurrentStep();
+        if (!$this->circuit->canDecide($teacher, $current)) {
             throw $this->createAccessDeniedException();
         }
 
@@ -291,9 +282,9 @@ class FormReviewController extends AbstractController
         if ($this->access->canReviewFolder($teacher, $folder)) {
             return true;
         }
-        foreach ($this->chain->stepsOf($filled->getRevision()) as $step) {
-            // A step limited to the element counts only for the people of that element (FormApprovalChain::holdsStepProfile()).
-            if ($this->chain->holdsStepProfile($teacher, $step)) {
+        foreach ($filled->getRevision()->getSteps() as $step) {
+            // A step limited to the element counts only for the people of that element (ApprovalCircuit::holdsStep()).
+            if ($this->circuit->holdsStep($teacher, $step)) {
                 return true;
             }
         }

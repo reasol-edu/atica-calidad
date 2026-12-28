@@ -63,7 +63,7 @@ trait ActivityFormOptions
 
     /**
      * The picked folder's own profile lists, editable from the form (saved onto the folder with the
-     * activity): who manages it, who is asked to upload, who sees it, who reviews. ProfileAssignmentRow
+     * activity): who manages it, who is asked to upload, who sees it (and its circuit, CircuitEditing). ProfileAssignmentRow
      * keys; loaded from the folder whenever it is picked — see loadFolderProfileKeys().
      *
      * @var string[]
@@ -78,10 +78,6 @@ trait ActivityFormOptions
     /** @var string[] */
     #[LiveProp(writable: true)]
     public array $formFolderVisibilityKeys = [];
-
-    /** @var string[] */
-    #[LiveProp(writable: true)]
-    public array $formFolderReviewKeys = [];
 
     /**
      * Whether the activity collects documents (and so has a folder) rather than being a plain
@@ -105,7 +101,7 @@ trait ActivityFormOptions
     #[LiveProp]
     public string $folderProfilesNotice = '';
 
-    /** The folder whose profiles the four formFolder*Keys lists were loaded from ('' for none). */
+    /** The folder whose profiles the formFolder*Keys lists and the circuit were loaded from ('' for none). */
     #[LiveProp]
     public string $formLoadedFolderId = '';
 
@@ -654,7 +650,7 @@ trait ActivityFormOptions
         }
     }
 
-    /** Whether the four folder-profile lists differ from what the folder they were loaded from holds now. */
+    /** Whether the folder-profile lists or the circuit differ from what the folder they were loaded from holds now. */
     private function hasUnsavedFolderProfileEdits(): bool
     {
         $loaded = $this->formLoadedFolderId === '' ? null : $this->resolveAvailableFolder($this->formLoadedFolderId);
@@ -671,7 +667,7 @@ trait ActivityFormOptions
         return !$same($this->formFolderResponsibleKeys, $this->folderProfiles->keysFor($loaded->getResponsibleProfiles()))
             || !$same($this->formFolderUploadKeys, $this->folderProfiles->keysFor($loaded->getUploadProfiles()))
             || !$same($this->formFolderVisibilityKeys, $this->folderProfiles->keysFor($loaded->getVisibilityProfiles()))
-            || !$same($this->formFolderReviewKeys, $this->folderProfiles->keysFor($loaded->getReviewProfiles()));
+            || $this->folderProfiles->isCircuitChanged($loaded, $this->circuit);
     }
 
     private function loadFolderProfileKeys(?Folder $folder): void
@@ -680,7 +676,7 @@ trait ActivityFormOptions
         $this->formFolderResponsibleKeys = $folder === null ? [] : $this->folderProfiles->keysFor($folder->getResponsibleProfiles());
         $this->formFolderUploadKeys      = $folder === null ? [] : $this->folderProfiles->keysFor($folder->getUploadProfiles());
         $this->formFolderVisibilityKeys  = $folder === null ? [] : $this->folderProfiles->keysFor($folder->getVisibilityProfiles());
-        $this->formFolderReviewKeys      = $folder === null ? [] : $this->folderProfiles->keysFor($folder->getReviewProfiles());
+        $this->circuit                   = $this->folderProfiles->circuitOf($folder);
     }
 
     /** LiveProp(onUpdated:) hook for $formListItemId — see seedOverrideArraysForCurrentListItem(). */

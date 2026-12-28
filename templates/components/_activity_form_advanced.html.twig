@@ -315,7 +315,6 @@
     </div>
     {% for entry in [
         {list: 'Responsible', label: 'folder.field.responsible_profiles', help: 'activity.field.folder_responsible_help', selected: formFolderResponsibleKeys},
-        {list: 'Review',      label: 'folder.field.review_profiles',      help: 'activity.field.folder_review_help',      selected: formFolderReviewKeys},
         {list: 'Visibility',  label: 'folder.field.visibility_profiles',  help: 'activity.field.folder_visibility_help',  selected: formFolderVisibilityKeys},
     ] %}
         <div id="activity-form-folder-profiles-{{ entry.list|lower }}-{{ formFolderId }}" data-live-ignore>
@@ -332,6 +331,7 @@
             <p class="mt-1 text-xs text-gray-400">{{ entry.help|trans({}, 'admin') }}</p>
         </div>
     {% endfor %}
+    {% include 'components/_circuit.html.twig' with {circuit: circuit, rows: this.getAvailableProfileRows, scope: 'activity-form-' ~ formFolderId, help: 'circuit.approvers_help_activity'|trans({}, 'approval')} only %}
 </div>
 {% endif %}
 

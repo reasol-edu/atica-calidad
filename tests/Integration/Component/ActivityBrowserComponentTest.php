@@ -799,7 +799,7 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
         $instance = $component->component();
         self::assertSame([$a->getId()->toRfc4122()], $instance->formFolderUploadKeys);
         self::assertSame([$b->getId()->toRfc4122()], $instance->formFolderResponsibleKeys);
-        self::assertSame([], $instance->formFolderReviewKeys);
+        self::assertSame([[]], array_column($instance->circuit, 'keys'));
 
         $component->set('formFolderId', '');
         self::assertSame([], $component->component()->formFolderUploadKeys);
@@ -828,14 +828,14 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
             ->set('formEndDay', '30')->set('formEndMonth', '6')
             ->set('formFolderId', $folder->getId()->toRfc4122())
             ->set('formFolderUploadKeys', [$b->getId()->toRfc4122()])
-            ->set('formFolderReviewKeys', [$a->getId()->toRfc4122()])
+            ->set('circuit', [['type' => 'approve', 'name' => '', 'keys' => [$a->getId()->toRfc4122()], 'scoped' => false, 'preparer' => true]])
             ->call('saveActivity');
 
         $this->em->clear();
         $reloaded = $this->em->find(Folder::class, $folder->getId());
         self::assertNotNull($reloaded);
         self::assertSame(['Perfil B'], array_map(static fn ($r) => $r->getSpecificProfile()->getName(), $reloaded->getUploadProfiles()->toArray()));
-        self::assertSame(['Perfil A'], array_map(static fn ($r) => $r->getSpecificProfile()->getName(), $reloaded->getReviewProfiles()->toArray()));
+        self::assertSame(['Perfil A'], array_map(static fn ($r) => $r->getSpecificProfile()->getName(), $reloaded->getApprovers()->toArray()));
     }
 
     /**
@@ -1227,7 +1227,7 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
     {
         [$component] = $this->formWithBranches('Lengua');
         $basics   = ['formTitle', 'formStartDay', 'formEndMonth', 'formWithSubmissions', 'formFolderId', 'formModelId', 'formFolderUploadKeys', 'formScope'];
-        $advanced = ['formStartDateEnforced', 'formEndDateEnforced', 'formListItemId', 'formDimensionToAdd', 'formSubmissionPrefix', 'formRequired', 'formAutoComplete', 'relatedDocumentSearchQuery', 'formFolderReviewKeys', 'formHidden'];
+        $advanced = ['formStartDateEnforced', 'formEndDateEnforced', 'formListItemId', 'formDimensionToAdd', 'formSubmissionPrefix', 'formRequired', 'formAutoComplete', 'relatedDocumentSearchQuery', 'circuit.0.keys', 'formHidden'];
         $fields   = static fn (array $names): array => array_values(array_filter($names, static fn (string $name): bool => $component->render()->crawler()->filter(sprintf('[data-model$="%s"]', $name))->count() > 0));
 
         self::assertSame($basics, $fields($basics));
@@ -2145,7 +2145,7 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
         $profile = (new SpecificProfile())->setEducationalCentre($centre)->setName('Perfil');
         $folder->addUploadProfile($profile);
         $reviewerProfile = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
-        $folder->addReviewProfile($reviewerProfile); // needsReview=true, so "aceptadas" also renders
+        $folder->addApprover($reviewerProfile); // needsReview=true, so "aceptadas" also renders
         $activity = $this->activity($category)->setFolder($folder);
 
         $teacher    = $this->teacher('docente');
@@ -2230,7 +2230,7 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
         $uploadProfile  = (new SpecificProfile())->setEducationalCentre($centre)->setName('Ajeno');
         $reviewProfile  = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
         $folder->addUploadProfile($uploadProfile);
-        $folder->addReviewProfile($reviewProfile);
+        $folder->addApprover($reviewProfile);
         $activity = $this->activity($category)->setFolder($folder);
 
         $reviewer  = $this->teacher('revisor');
@@ -3188,7 +3188,7 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
 
         self::assertStringContainsString('Perfil Propio Alfa', $html, 'their own profile is under "Mis entregas"');
         self::assertStringContainsString('Entregas que gestionas', $html);
-        self::assertStringContainsString('1 sin entregar, 0 por revisar (de 1)', $html);
+        self::assertStringContainsString('1 sin entregar, 0 por aprobar (de 1)', $html);
         self::assertStringNotContainsString('Perfil Ajeno Zeta', $html, 'the managed rows start folded away');
         self::assertStringContainsString('Entregadas 0/1', $html, 'the counter counts only their own');
     }
@@ -3255,7 +3255,7 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
         $profile         = (new SpecificProfile())->setEducationalCentre($centre)->setName('Tutor/a');
         $reviewerProfile = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor/a');
         $folder->addUploadProfile($profile);
-        $folder->addReviewProfile($reviewerProfile);
+        $folder->addApprover($reviewerProfile);
         $activity = $this->activity($category)->setFolder($folder)->setSubmissionScope(ActivitySubmissionScope::Individual);
         $uploader = $this->teacher('docente');
         $reviewer = $this->teacher('revisor');
@@ -3922,7 +3922,7 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
         ], $this->client)->render()->crawler()->html();
 
         self::assertStringContainsString('1/2 entregadas', $html);
-        self::assertStringContainsString('1 en revisión', $html);
+        self::assertStringContainsString('1 por aprobar', $html);
     }
 
     public function testATeacherWhoNeitherManagesNorReviewsTheFolderDoesNotSeeIt(): void

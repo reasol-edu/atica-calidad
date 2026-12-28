@@ -77,7 +77,7 @@
     <section id="publicar" class="mt-8 scroll-mt-20 rounded-2xl border border-gray-200 bg-white p-5 shadow-xs sm:p-6">
         <h2 class="text-base font-semibold text-gray-900">{{ 'publish.title'|trans({}, 'writing') }}</h2>
         <p class="mt-1 text-sm {{ offered ? 'text-gray-500' : 'text-amber-800' }}">
-            {{ (offered ? (folder.requiresReview ? 'publish.review_help' : 'publish.direct_help') : 'publish.folder_help')|trans({}, 'writing') }}
+            {{ (offered ? (folder.requiresApproval ? 'publish.review_help' : 'publish.direct_help') : 'publish.folder_help')|trans({}, 'writing') }}
         </p>
         {% if offered %}
             <form id="publish-form" method="post" action="{{ path('app_document_tree_write_publish', {documentId: did}) }}" data-action="submit->document-writer#publish"
@@ -100,7 +100,7 @@
                         <label for="publish-checker" class="block text-sm font-medium text-gray-700">{{ 'publish.checker'|trans({}, 'writing') }}</label>
                         {% include 'writing/_checker_select.html.twig' with {id: 'publish-checker', checkers: checkers, selected: lastChecker} only %}
                         {% if gone %}<p class="mt-1 text-xs text-amber-700">{{ 'publish.checker_gone'|trans({}, 'writing') }}</p>{% endif %}
-                        <p class="mt-1 text-xs text-gray-500">{{ (folder.requiresReview ? 'publish.checker_help_review' : 'publish.checker_help_direct')|trans({}, 'writing') }}</p>
+                        <p class="mt-1 text-xs text-gray-500">{{ (folder.requiresApproval ? 'publish.checker_help_review' : 'publish.checker_help_direct')|trans({}, 'writing') }}</p>
                     </div>
                 {% endif %}
             </form>
@@ -114,7 +114,7 @@
             </form>
             {% if offered %}
                 <button type="submit" form="publish-form" class="w-full rounded-xl bg-forest-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-forest-700 sm:w-auto">
-                    {{ (folder.requiresReview ? 'publish.send' : 'publish.publish')|trans({}, 'writing') }}
+                    {{ (folder.requiresApproval ? 'publish.send' : 'publish.publish')|trans({}, 'writing') }}
                 </button>
             {% endif %}
         </div>

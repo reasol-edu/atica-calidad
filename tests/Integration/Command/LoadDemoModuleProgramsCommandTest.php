@@ -12,7 +12,7 @@ use App\Repository\EducationalCentreRepository;
 use App\Repository\FormModelRevisionRepository;
 use App\Repository\FormSubmissionRepository;
 use App\Repository\TeacherRepository;
-use App\Service\Form\FormApprovalChain;
+use App\Service\PendingReviewFinder;
 use App\Service\Form\FormDefinition;
 use App\Service\ActivityCompletionChecker;
 use App\Service\ActivityObligationFinder;
@@ -145,10 +145,10 @@ final class LoadDemoModuleProgramsCommandTest extends ControllerTestCase
     {
         $centre = self::getContainer()->get(EducationalCentreRepository::class)->findByCode('29700456');
         self::assertNotNull($centre);
-        $chain   = self::getContainer()->get(FormApprovalChain::class);
+        $finder  = self::getContainer()->get(PendingReviewFinder::class);
         $waiting = fn (string $username): array => array_map(
-            static fn ($step): string => $step->getRevision()->getRevision()->getDocument()->getName() . ' · ' . $step->getName(),
-            $chain->pendingFor($this->teacher($username), $centre),
+            static fn ($revision): string => $revision->getDocument()->getName() . ' · ' . $revision->getCurrentStep()?->getName(),
+            $finder->forTeacher($this->teacher($username), $centre),
         );
 
         self::assertContains('Programación · Jefatura del departamento', $waiting('c.núñez'));
@@ -161,7 +161,7 @@ final class LoadDemoModuleProgramsCommandTest extends ControllerTestCase
             $sistemas = $document->getName() === 'Sistemas Informáticos' ? $document : $sistemas;
         }
         self::assertNotNull($sistemas);
-        $steps = $chain->stepsOf($sistemas->getRevisions()->last() ?: throw new \LogicException('no revision'));
+        $steps = array_values(($sistemas->getRevisions()->last() ?: throw new \LogicException('no revision'))->getSteps()->toArray());
         self::assertSame(['approved', 'pending'], array_map(static fn ($s): string => $s->getState()->value, $steps), 'Claudia delivered it: her step is approved');
         self::assertSame('Entregado y aprobado por la misma persona.', $steps[0]->getNote());
     }

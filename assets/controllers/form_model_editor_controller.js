@@ -451,43 +451,72 @@ export default class extends Controller {
         }
     }
 
-    /** The approval chain of the documents filled with this model: ordered steps, each decided by whoever holds a profile of the centre. */
+    /**
+     * The approval circuit of the documents filled with this model: ordered steps, each decided by whoever holds one of its profiles
+     * (whole, or a node of its list). The last one always approves.
+     */
     approvalEl() {
         this.def.approval = Array.isArray(this.def.approval) ? this.def.approval : [];
         const steps = this.def.approval;
         const profiles = this.configValue.profiles || [];
-        const hasList = (id) => profiles.some((p) => p.id === id && p.hasList);
-        const rows = steps.map((step, i) => h('div', { class: 'flex flex-wrap items-end gap-2 rounded-xl border border-gray-200 bg-white p-3' }, [
-            h('span', { class: 'w-6 pb-2 text-sm text-gray-400', text: (i + 1) + '.' }),
-            this.textInput(step, 'name', this.l.step_name, 'flex-1 basis-48', 255),
-            this.labelled(this.l.step_profile, this.select(step.profile || '', [['', this.l.no_profile], ...profiles.map((p) => [p.id, p.name])], (v) => {
-                step.profile = v;
-                // Only a profile of a list can be limited to the element: another one goes back to «anyone with the profile».
-                if (!hasList(v)) {
+        // Only a whole profile of a list can be limited to the element.
+        const canScope = (step) => step.profiles.some((p) => p.item === '' && profiles.some((o) => o.key === p.profile && o.hasList));
+        const rows = steps.map((step, i) => {
+            const last = i === steps.length - 1;
+            step.profiles = Array.isArray(step.profiles) ? step.profiles : [];
+            step.type = last ? 'approve' : (step.type === 'approve' ? 'approve' : 'review');
+            const chosen = step.profiles.map((p) => (p.item === '' ? p.profile : `${p.profile}:${p.item}`));
+            const people = h('select', { multiple: true, 'data-step-profile': '', 'aria-label': this.l.step_profile, class: 'w-full min-w-[12rem]', onchange: (e) => {
+                const before = canScope(step);
+                step.profiles = [...e.target.selectedOptions].map((o) => { const [profile, item = ''] = o.value.split(':'); return { profile, item }; });
+                if (!canScope(step)) {
                     step.scope = 'any';
                 }
-                // Only this tab is redrawn (to show or hide «Quién decide»), and the focus stays on the profile being chosen. After the
-                // event: the search box that fired it is one of those replaced.
-                setTimeout(() => {
-                    this.redrawApproval();
-                    this.approvalTarget.querySelectorAll('select[data-step-profile]')[i]?.tomselect?.focus();
-                }, 0);
                 this.touch();
-            }, this.l.step_profile, { 'data-step-profile': '' }), 'basis-48'),
-            // Who of those decides: anyone with the profile (as always), or only the subprofile associated with the document's element.
-            hasList(step.profile) ? this.labelled(this.l.step_scope, this.select(step.scope === 'element' ? 'element' : 'any', [['any', this.l.step_scope_any], ['element', this.l.step_scope_element]], (v) => { step.scope = v; this.touch(); }, this.l.step_scope), 'basis-56') : null,
-            h('div', { class: 'flex items-center gap-1 pb-0.5' }, [
-                h('button', { type: 'button', class: BTN, title: this.l.up, 'aria-label': this.l.up, text: '↑', disabled: i === 0, onclick: () => this.moveIn(steps, i, -1) }),
-                h('button', { type: 'button', class: BTN, title: this.l.down, 'aria-label': this.l.down, text: '↓', disabled: i === steps.length - 1, onclick: () => this.moveIn(steps, i, 1) }),
-                h('button', { type: 'button', class: BTN + ' text-red-700', title: this.l.remove, 'aria-label': this.l.remove, text: '✕', onclick: () => this.removeFrom(steps, i) }),
-            ]),
-        ]));
+                // Only this tab is redrawn, when «Quién decide» comes or goes, and the focus stays where it was. After the event: the search
+                // box that fired it is one of those replaced.
+                if (before !== canScope(step)) {
+                    setTimeout(() => {
+                        this.redrawApproval();
+                        this.approvalTarget.querySelectorAll('select[data-step-profile]')[i]?.tomselect?.focus();
+                    }, 0);
+                }
+            } }, profiles.map((p) => h('option', { value: p.key, text: p.name, selected: chosen.includes(p.key) })));
+            this.pendingSelects.push(people);
+
+            return h('div', { class: 'space-y-2 rounded-xl border border-gray-200 bg-white p-3' }, [
+                h('div', { class: 'flex flex-wrap items-end gap-2' }, [
+                    h('span', { class: 'w-6 pb-2 text-sm text-gray-400', text: (i + 1) + '.' }),
+                    this.labelled(this.l.step_type, last
+                        ? h('p', { class: 'py-2 text-sm font-medium text-gray-800', text: this.l.step_approve })
+                        : this.select(step.type, [['review', this.l.step_review], ['approve', this.l.step_approve]], (v) => { step.type = v; this.touch(); }, this.l.step_type), 'basis-32'),
+                    this.textInput(step, 'name', this.l.step_name, 'flex-1 basis-48', 255),
+                    h('div', { class: 'flex items-center gap-1 pb-0.5' }, [
+                        h('button', { type: 'button', class: BTN, title: this.l.up, 'aria-label': this.l.up, text: '↑', disabled: i === 0, onclick: () => this.moveIn(steps, i, -1) }),
+                        h('button', { type: 'button', class: BTN, title: this.l.down, 'aria-label': this.l.down, text: '↓', disabled: last, onclick: () => this.moveIn(steps, i, 1) }),
+                        h('button', { type: 'button', class: BTN + ' text-red-700', title: this.l.remove, 'aria-label': this.l.remove, text: '✕', onclick: () => this.removeFrom(steps, i) }),
+                    ]),
+                ]),
+                h('div', { class: 'flex flex-wrap items-end gap-2 sm:pl-8' }, [
+                    this.labelled(this.l.step_profile, people, 'flex-1 basis-64'),
+                    // Who of those decides: anyone with the profile, or only the subprofile associated with the document's element.
+                    canScope(step) ? this.labelled(this.l.step_scope, this.select(step.scope === 'element' ? 'element' : 'any', [['any', this.l.step_scope_any], ['element', this.l.step_scope_element]], (v) => { step.scope = v; this.touch(); }, this.l.step_scope), 'basis-56') : null,
+                ]),
+                h('div', { class: 'sm:pl-8' }, [this.checkbox(step, 'preparer', this.l.step_preparer)]),
+            ]);
+        });
 
         return h('section', { class: 'rounded-2xl border border-gray-200 bg-white p-3 shadow-xs sm:p-4' }, [
             h('h2', { class: 'text-base font-semibold text-gray-900', text: this.l.approval }),
             h('p', { class: 'mt-1 text-xs text-gray-500', text: this.l.approval_help }),
             h('div', { class: 'mt-3 space-y-2' }, rows),
-            h('button', { type: 'button', class: BTN + ' mt-3', text: '+ ' + this.l.add_step, onclick: () => { const s = { key: uid(), name: '', profile: '', scope: 'any' }; steps.push(s); this.changed(s.key); } }),
+            h('button', { type: 'button', class: BTN + ' mt-3', text: '+ ' + this.l.add_step, onclick: () => {
+                // The first one is the approval; the ones after it are reviews before that, which whoever delivers does not decide.
+                const first = steps.length === 0;
+                const s = { key: uid(), type: first ? 'approve' : 'review', name: '', profiles: [], scope: 'any', preparer: first };
+                steps.splice(Math.max(0, steps.length - 1), 0, s);
+                this.changed(s.key);
+            } }),
         ]);
     }
 
@@ -686,7 +715,7 @@ export default class extends Controller {
     enhanceSelects() {
         for (const el of this.pendingSelects) {
             if (el.isConnected) {
-                this.tomSelects.push(new TomSelect(el, { create: false, maxOptions: null, allowEmptyOption: true, dropdownParent: 'body', render: { option: pathRow, item: pathRow } }));
+                this.tomSelects.push(new TomSelect(el, { create: false, maxOptions: null, allowEmptyOption: true, dropdownParent: 'body', plugins: el.multiple ? ['remove_button', 'checkbox_options'] : [], render: { option: pathRow, item: pathRow } }));
             }
         }
         this.pendingSelects = [];

@@ -35,7 +35,7 @@ final class FormLayout
      * The fields the header and footer can show, as they are written in the text. The page numbers and the logos are drawn by whoever
      * makes the file (the PDF library, the word processor); the rest are known when the file is made.
      */
-    public const array TOKENS = ['centro', 'localidad', 'logo', 'logo2', 'pagina', 'paginas', 'codigo', 'titulo', 'revision', 'fecha_revision', 'fecha_aprobacion', 'preparado_por', 'revisado_por', 'fecha_revisado', 'aprobado_por'];
+    public const array TOKENS = ['centro', 'localidad', 'logo', 'logo2', 'pagina', 'paginas', 'codigo', 'titulo', 'revision', 'fecha_revision', 'fecha_aprobacion', 'preparado_por', 'revisado_por', 'fecha_revisado', 'aprobado_por', 'fecha_aprobado'];
 
     public const array PAGE_TOKENS = ['pagina', 'paginas'];
 

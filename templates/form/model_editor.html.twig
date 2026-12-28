@@ -234,6 +234,10 @@
     step_profile: 'editor.step_profile'|trans({}, 'forms'),
     no_profile: 'editor.no_profile'|trans({}, 'forms'),
     step_scope: 'editor.step_scope'|trans({}, 'forms'),
+    step_type: 'circuit.type'|trans({}, 'approval'),
+    step_review: 'type.review'|trans({}, 'approval'),
+    step_approve: 'type.approve'|trans({}, 'approval'),
+    step_preparer: 'circuit.preparer'|trans({}, 'approval'),
     step_scope_any: 'editor.step_scope_any'|trans({}, 'forms'),
     step_scope_element: 'editor.step_scope_element'|trans({}, 'forms'),
 } %}
@@ -284,7 +288,7 @@
         </div>
     </div>
 
-    {% set send_label = (document.folder.requiresReview ? 'editor.send' : 'editor.save_revision')|trans({}, 'forms') %}
+    {% set send_label = (document.folder.requiresApproval ? 'editor.send' : 'editor.save_revision')|trans({}, 'forms') %}
 
     {# The bar stays in view while editing: how the draft is saved, what is still to send, and the way to send it (the panel opens under it). #}
     <div class="sticky top-0 z-30 -mx-4 mt-3 border-b border-gray-200 bg-white/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6" data-form-model-editor-target="bar">
@@ -300,7 +304,7 @@
 
         <section id="send-panel" hidden data-form-model-editor-target="panel" class="mt-3 max-h-[70vh] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-4 shadow-lg sm:p-5">
             <h2 class="text-base font-semibold text-gray-900">{{ send_label }}</h2>
-            <p class="mt-1 text-sm text-gray-500">{{ (document.folder.requiresReview ? 'editor.send_review' : 'editor.send_direct')|trans({}, 'forms') }}</p>
+            <p class="mt-1 text-sm text-gray-500">{{ (document.folder.requiresApproval ? 'editor.send_review' : 'editor.send_direct')|trans({}, 'forms') }}</p>
             <ul class="mt-3 space-y-1 text-sm text-amber-800" data-form-model-editor-target="problems"></ul>
             {% if impact.drafts + impact.delivered > 0 %}
                 <p class="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="send-impact">{{ 'editor.impact'|trans({'%drafts%': impact.drafts, '%delivered%': impact.delivered}, 'forms') }}</p>
@@ -334,6 +338,13 @@
                     <label for="send-description" class="block text-sm font-medium text-gray-700">{{ 'editor.send_description'|trans({}, 'forms') }}</label>
                     <input id="send-description" name="description" maxlength="2000" class="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-forest-500 focus:ring-forest-500">
                 </div>
+                {% if checkers is not empty %}
+                    <div class="w-full">
+                        <label for="send-checker" class="block text-sm font-medium text-gray-700">{{ 'publish.checker'|trans({}, 'writing') }}</label>
+                        {% include 'writing/_checker_select.html.twig' with {id: 'send-checker', checkers: checkers, selected: 'none'} only %}
+                        <p class="mt-1 text-xs text-gray-500">{{ (document.folder.requiresApproval ? 'publish.checker_help_review' : 'publish.checker_help_direct')|trans({}, 'writing') }}</p>
+                    </div>
+                {% endif %}
                 <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
                     <button type="submit" data-form-model-editor-target="send" class="w-full rounded-xl bg-forest-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-forest-700 disabled:cursor-not-allowed disabled:bg-gray-300 sm:w-auto">{{ send_label }}</button>
                     {# Whoever may review the model's folder can send the revision and approve it at once (it goes into force). #}

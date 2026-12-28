@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Entity\Activity;
 use App\Entity\ActivityCategory;
 use App\Entity\ActivitySubmissionScope;
+use App\Entity\ApprovalStepType;
 use App\Entity\DocumentSection;
 use App\Entity\EducationalCentre;
 use App\Entity\Folder;
@@ -14,6 +15,7 @@ use App\Entity\ImprovementAction;
 use App\Entity\ListItem;
 use App\Entity\SpecificProfile;
 use App\Model\ActivitySubmissionSlot;
+use App\Model\ApprovalStepPlan;
 use App\Model\ProfileAssignmentRow;
 use App\Model\ProfileDuty;
 use App\Model\ProfileDutySection;
@@ -24,8 +26,7 @@ use App\Repository\FolderRepository;
 use App\Repository\FormModelRevisionRepository;
 use App\Repository\ImprovementActionRepository;
 use App\Repository\SchoolEventRepository;
-use App\Repository\SpecificProfileRepository;
-use App\Service\Form\FormApprovalChain;
+use App\Service\Approval\ApprovalCircuit;
 use App\Service\Form\FormDefinition;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -38,7 +39,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * the subprofiles under it, and what is asked of them is asked of each (DocumentTreeAccessChecker::coversRow()).
  *
  * The rules are the ones the teachers' own lists go by: the submissions and dates of an activity (ActivitySubmissionSlotBuilder,
- * ActivityDeadlineChecker), who owes each (SlotResponsibility), who decides a step (FormApprovalChain). Everything is read once for the
+ * ActivityDeadlineChecker), who owes each (SlotResponsibility), who decides a step (ApprovalCircuit). Everything is read once for the
  * centre, so asking for every profile costs about the same as asking for one.
  */
 final class ProfileDutyReportBuilder
@@ -60,7 +61,7 @@ final class ProfileDutyReportBuilder
         private readonly SlotResponsibility $responsibility,
         private readonly ActivityDeadlineChecker $deadline,
         private readonly FormModelRevisionRepository $models,
-        private readonly SpecificProfileRepository $profiles,
+        private readonly ApprovalCircuit $circuit,
         private readonly FolderRepository $folders,
         private readonly DocumentSectionRepository $sections,
         private readonly DocumentRepository $documents,
@@ -128,15 +129,11 @@ final class ProfileDutyReportBuilder
     private function addActivities(EducationalCentre $centre): void
     {
         $inForce  = $this->models->findAllInForceByCentre($centre);
-        $profiles = [];
-        foreach ($this->profiles->findByCentre($centre) as $profile) {
-            $profiles[$profile->getId()->toRfc4122()] = $profile;
-        }
         foreach ($this->activities->findAllByCentre($centre) as $activity) {
             if ($activity->requiresSubmissions()) {
                 $model = $activity->isForm() ? $activity->getFormModel() : null;
-                $steps = $model === null ? [] : FormDefinition::listOf(($inForce[$model->getId()->toRfc4122()] ?? null)?->getDefinition()['approval'] ?? []);
-                $this->addDeliveries($activity, self::stepsOf($steps, $profiles), $steps !== []);
+                $plan  = $model === null ? [] : $this->circuit->planOf(($inForce[$model->getId()->toRfc4122()] ?? null)?->getDefinition() ?? [], $centre);
+                $this->addDeliveries($activity, $plan !== [] ? $plan : ($activity->getFolder()?->getApprovalPlan() ?? []));
 
                 continue;
             }
@@ -151,18 +148,17 @@ final class ProfileDutyReportBuilder
 
     /**
      * The deliveries of an activity for whoever owes them, one duty per dates with its elements together, and their review for whoever
-     * decides it: the steps of the model when it has them, or else who reviews the folder.
+     * decides it: the steps of its circuit, the model's or else the folder's.
      *
-     * @param list<array{name: string, profile: SpecificProfile, scoped: bool}> $steps
+     * @param list<ApprovalStepPlan> $plan
      */
-    private function addDeliveries(Activity $activity, array $steps, bool $hasSteps): void
+    private function addDeliveries(Activity $activity, array $plan): void
     {
         $folder = $activity->getFolder();
         if ($folder === null) {
             return;
         }
         $id    = $activity->getId()->toRfc4122();
-        $seen  = [];
         $slots = $this->slots->buildSlotsByRow($activity);
         $individual = $activity->getSubmissionScope() === ActivitySubmissionScope::Individual;
         // With dates of their own, each review says which elements or evaluation it is of.
@@ -184,26 +180,14 @@ final class ProfileDutyReportBuilder
             }
 
             $of = $ownDates && $dated !== null && $activity->getDeadlineOverride($dated) !== null ? $dated->getName() : '';
-            if (!$hasSteps) {
-                $duty = $this->activityDuty('review', $activity, $dated);
-                if (!isset($seen[$duty->when() . '|' . $of])) {
-                    $this->addToRows($duty, fn (ProfileAssignmentRow $row): bool => $this->access->coversRow($folder->getReviewProfiles(), $row), $of, $id);
-                }
-                $seen[$duty->when() . '|' . $of] = true;
-
-                continue;
-            }
-            foreach ($steps as $step) {
-                $limited = $step['scoped']
-                    ? FormApprovalChain::subprofilesFor($step['profile'], $slot->nameListItem, $slot->profile === $step['profile'] ? $slot->listItem : null)
-                    : [];
+            foreach ($plan as $step) {
+                $scoped = $step->elementScoped ? self::limited($step->people, $slot) : [];
+                $duty   = $this->activityDuty($step->type->value, $activity, $dated, $step->name);
+                $people = $scoped === [] ? $step->people : $scoped;
                 $this->addToRows(
-                    $this->activityDuty('step', $activity, $dated, $step['name']),
-                    fn (ProfileAssignmentRow $row): bool => array_any(
-                        $limited === [] ? [null] : $limited,
-                        fn (?ListItem $subprofile): bool => $this->access->pairCoversRow($step['profile'], $subprofile, $row),
-                    ),
-                    $limited === [] ? $of : $detail,
+                    $duty,
+                    fn (ProfileAssignmentRow $row): bool => array_any($people, fn (array $pair): bool => $this->access->pairCoversRow($pair[0], $pair[1], $row)),
+                    $scoped === [] ? $of : $detail,
                     $id,
                 );
             }
@@ -211,22 +195,28 @@ final class ProfileDutyReportBuilder
     }
 
     /**
-     * @param list<array<string, mixed>>     $steps
-     * @param array<string, SpecificProfile> $profiles the centre's, by id
+     * The people of a step limited to the element for the delivery of $slot, as ApprovalCircuit works them out for a document; empty when
+     * the element has no subprofile of theirs: then the step is anyone's who holds its profiles.
      *
-     * @return list<array{name: string, profile: SpecificProfile, scoped: bool}> those whose profile still exists
+     * @param list<array{SpecificProfile, ?ListItem}> $people
+     *
+     * @return list<array{SpecificProfile, ?ListItem}>
      */
-    private static function stepsOf(array $steps, array $profiles): array
+    private static function limited(array $people, ActivitySubmissionSlot $slot): array
     {
-        $found = [];
-        foreach ($steps as $step) {
-            $profile = $profiles[FormDefinition::str($step['profile'] ?? '')] ?? null;
-            if ($profile !== null) {
-                $found[] = ['name' => FormDefinition::str($step['name'] ?? ''), 'profile' => $profile, 'scoped' => ($step['scope'] ?? '') === 'element' && $profile->getListItem() !== null];
+        $limited = $fixed = [];
+        foreach ($people as [$profile, $listItem]) {
+            if ($listItem !== null || $profile->getListItem() === null) {
+                $fixed[] = [$profile, $listItem];
+
+                continue;
+            }
+            foreach (ApprovalCircuit::subprofilesFor($profile, $slot->nameListItem, $slot->profile === $profile ? $slot->listItem : null) as $subprofile) {
+                $limited[] = [$profile, $subprofile];
             }
         }
 
-        return $found;
+        return $limited === [] ? [] : [...$fixed, ...$limited];
     }
 
     private function addFolders(EducationalCentre $centre): void
@@ -235,7 +225,10 @@ final class ProfileDutyReportBuilder
             $roles = ['responsible' => $folder->getResponsibleProfiles()];
             if ($folder->getActivity() === null) {
                 // Of an activity's folder, uploading and reviewing are already said, with their dates.
-                $roles += ['upload' => $folder->getUploadProfiles(), 'review' => $folder->getReviewProfiles()];
+                $roles += ['upload' => $folder->getUploadProfiles()];
+                foreach ($folder->getApprovalSteps() as $step) {
+                    $roles[$step->getType()->value] = [...$roles[$step->getType()->value] ?? [], ...$step->getApprovers()];
+                }
             }
             $duty = new ProfileDuty('folder', $folder->getName(), place: self::sectionPath($folder->getDocumentSection()));
             foreach ($roles as $role => $profiles) {
@@ -321,7 +314,7 @@ final class ProfileDutyReportBuilder
         }
     }
 
-    /** @param 'do'|'deliver'|'review'|'step' $kind */
+    /** @param 'do'|'deliver'|'review'|'approve' $kind */
     private function activityDuty(string $kind, Activity $activity, ?ListItem $dated, string $step = ''): ProfileDuty
     {
         return new ProfileDuty(

@@ -38,13 +38,17 @@ emails.document_next_review_reminder.cta: 'Ir a Documentos'
 
 emails.pending_review_reminder.subject: 'Documento pendiente de revisar'
 emails.pending_review_reminder.heading: 'Tienes un documento pendiente de revisar'
-emails.pending_review_reminder.body: 'Se ha subido «%document%» en la carpeta «%folder%» y está pendiente de tu revisión.'
-emails.pending_review_reminder.body_check: '%name% te pide que revises «%document%», de la carpeta «%folder%», antes de que siga adelante. Puedes confirmarlo o devolverlo con un motivo.'
+emails.pending_review_reminder.body: '%name% te pide que revises «%document%», de la carpeta «%folder%», antes de que siga adelante. Puedes confirmarlo o devolverlo con un motivo.'
 emails.pending_review_reminder.cta: 'Revisar documento'
 
-emails.approval_step.subject: 'Documento pendiente de tu aprobación'
-emails.approval_step.heading: 'Te toca aprobar: %step%'
-emails.approval_step.body: 'El documento «%document%» de la carpeta «%folder%» espera tu decisión en el paso «%step%» de su aprobación.'
+emails.pending_approval.subject: 'Documento pendiente de aprobar'
+emails.pending_approval.heading: 'Tienes un documento pendiente de aprobar'
+emails.pending_approval.body: '«%document%», de la carpeta «%folder%», está pendiente de tu aprobación.'
+emails.pending_approval.cta: 'Ver el documento'
+
+emails.approval_step.subject: 'Documento pendiente de tu decisión'
+emails.approval_step.heading: 'Te toca decidir: %step%'
+emails.approval_step.body: 'El documento «%document%» de la carpeta «%folder%» espera tu decisión en el paso «%step%» de su circuito de aprobación.'
 emails.approval_step.cta: 'Ver y decidir'
 
 emails.document_accepted.subject: 'Documento aceptado'

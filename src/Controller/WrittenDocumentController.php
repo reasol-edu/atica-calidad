@@ -7,22 +7,21 @@ namespace App\Controller;
 use App\Attribute\CurrentCentre;
 use App\Entity\Document;
 use App\Entity\DocumentDraft;
-use App\Entity\DocumentRevisionCheck;
 use App\Entity\EducationalCentre;
 use App\Entity\Folder;
 use App\Entity\Teacher;
 use App\Repository\DocumentDraftRepository;
 use App\Repository\DocumentOutlineRepository;
 use App\Repository\DocumentRepository;
-use App\Repository\DocumentRevisionCheckRepository;
 use App\Repository\FolderRepository;
 use App\Repository\WrittenImageRepository;
 use App\Security\Voter\DocumentVoter;
 use App\Service\AttachmentDownloadResponder;
 use App\Service\DocumentTreeAccessChecker;
 use App\Service\DocumentVersioning;
-use App\Service\Writing\RevisionCheckers;
-use App\Service\Writing\RevisionCheckService;
+use App\Service\Approval\ApprovalCircuit;
+use App\Service\Approval\PriorReviewers;
+use App\Service\DocumentRevisionReviewer;
 use App\Service\Writing\WrittenContent;
 use App\Service\Writing\WrittenDocumentAccess;
 use App\Service\Writing\WrittenDocumentService;
@@ -53,9 +52,9 @@ final class WrittenDocumentController extends AbstractController
         private readonly WrittenImages $images,
         private readonly WrittenDocumentService $service,
         private readonly WrittenDocumentAccess $writing,
-        private readonly RevisionCheckService $checking,
-        private readonly RevisionCheckers $checkers,
-        private readonly DocumentRevisionCheckRepository $checks,
+        private readonly ApprovalCircuit $circuit,
+        private readonly DocumentRevisionReviewer $reviewer,
+        private readonly PriorReviewers $checkers,
         private readonly DocumentTreeAccessChecker $access,
         private readonly DocumentVersioning $versioning,
         private readonly AttachmentDownloadResponder $downloads,
@@ -244,7 +243,7 @@ final class WrittenDocumentController extends AbstractController
                 $description === '' ? null : mb_substr($description, 0, 2000),
                 $this->teacher(),
                 $this->chosenVersion($request, $document, $centre),
-                $this->checkers->chosen($request->request->getString('checker', RevisionCheckers::NONE), $document->getFolder(), $this->teacher()),
+                $this->checkers->chosen($request->request->getString('checker', PriorReviewers::NONE), $document->getFolder(), $this->teacher()),
             );
         } catch (WritingException $e) {
             $this->addFlash('error', $e->trans($this->translator));
@@ -261,16 +260,17 @@ final class WrittenDocumentController extends AbstractController
     public function checker(string $documentId, Request $request, #[CurrentCentre] EducationalCentre $centre): Response
     {
         $document = $this->documents->findByIdAndCentre($documentId, $centre);
-        $check    = $document === null ? null : array_find($this->checks->findByDocuments([$document]), static fn (DocumentRevisionCheck $c): bool => $c->isOpen());
-        if ($document === null || $check === null || !$this->checking->canChange($this->teacher(), $check)) {
+        $revision = $document?->getPendingRevision();
+        $step     = $revision?->getCurrentStep();
+        if ($document === null || $revision === null || !$this->circuit->canChange($this->teacher(), $step)) {
             throw $this->createNotFoundException();
         }
         $folder = $document->getFolder();
-        $sender = $check->getRevision()->getUploadedBy();
+        $sender = $revision->getUploadedBy();
         if ($request->isMethod('POST')) {
             $this->checkToken($request, 'write_checker_' . $documentId);
             try {
-                $this->checking->change($check, $this->checkers->chosen($request->request->getString('checker'), $folder, $sender));
+                $this->reviewer->changeReviewer($revision, $this->checkers->chosen($request->request->getString('checker'), $folder, $sender), $this->teacher());
                 $this->addFlash('success', $this->translator->trans('flash.checker', [], 'writing'));
             } catch (WritingException $e) {
                 $this->addFlash('error', $e->trans($this->translator));
@@ -283,9 +283,10 @@ final class WrittenDocumentController extends AbstractController
             'centre'   => $centre,
             'document' => $document,
             'folder'   => $folder,
-            'check'    => $check,
+            'revision' => $revision,
+            'step'     => $step,
             'checkers' => $this->checkers->offered($folder, $sender),
-            'selected' => RevisionCheckers::keyOf($check),
+            'selected' => PriorReviewers::keyOf($revision),
         ]);
     }
 
@@ -296,9 +297,8 @@ final class WrittenDocumentController extends AbstractController
         foreach ($document->getRevisions() as $revision) {
             $latest = $latest === null || $revision->getVersion() > $latest->getVersion() ? $revision : $latest;
         }
-        $check = $latest === null ? null : $this->checks->findByRevision($latest);
 
-        return $check === null ? RevisionCheckers::NONE : RevisionCheckers::keyOf($check);
+        return PriorReviewers::keyOf($latest);
     }
 
     /** Starts the draft again from the version in force, instead of the one that was sent back. */

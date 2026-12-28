@@ -65,7 +65,7 @@ final class DashboardAllPendingReviewComponentTest extends ControllerTestCase
 
         $html = (string) $component->render()->crawler()->html();
         self::assertStringContainsString('Acta de la reunión', $html);
-        self::assertStringContainsString('Todas las revisiones pendientes', $html);
+        self::assertStringContainsString('Pendiente de aprobar en el centro', $html);
     }
 
     public function testShowsThePositiveEmptyStateForAnAdminWithNothingPending(): void
@@ -79,6 +79,6 @@ final class DashboardAllPendingReviewComponentTest extends ControllerTestCase
         $component = $this->createLiveComponent('DashboardAllPendingReviewComponent', ['centre' => $centre], $this->client);
 
         $html = (string) $component->render()->crawler()->html();
-        self::assertStringContainsString('¡Todo revisado!', $html);
+        self::assertStringContainsString('¡Todo al día!', $html);
     }
 }

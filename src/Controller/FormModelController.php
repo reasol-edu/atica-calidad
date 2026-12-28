@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Service\Approval\PriorReviewers;
+use App\Service\Writing\WritingException;
 use App\Attribute\CurrentCentre;
 use App\Entity\EducationalCentre;
 use App\Entity\FormModel;
 use App\Entity\FormUpdatePolicy;
-use App\Entity\SpecificProfile;
+use App\Model\ProfileAssignmentRow;
 use App\Entity\Teacher;
 use App\Repository\FolderRepository;
 use App\Repository\FormModelRepository;
-use App\Repository\SpecificProfileRepository;
+use App\Service\ProfileAssignmentRowBuilder;
 use App\Security\Voter\FolderVoter;
 use App\Security\Voter\QualityVoter;
 use App\Service\DocumentRevisionReviewer;
@@ -45,7 +47,7 @@ class FormModelController extends AbstractController
     public function __construct(
         private readonly FormModelRepository $models,
         private readonly FolderRepository $folders,
-        private readonly SpecificProfileRepository $profiles,
+        private readonly ProfileAssignmentRowBuilder $rows,
         private readonly FormModelService $service,
         private readonly FormUpdateService $updates,
         private readonly \App\Service\Form\FormSourceChoices $sourceChoices,
@@ -59,6 +61,8 @@ class FormModelController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly CsrfTokenManagerInterface $csrf,
         private readonly DocumentRevisionReviewer $reviewer,
+        private readonly \App\Service\Approval\ApprovalCircuit $circuit,
+        private readonly PriorReviewers $priorReviewers,
         private readonly \App\Repository\ActivityRepository $activities,
         private readonly \App\Repository\FormModelRevisionRepository $modelRevisions,
     ) {}
@@ -181,20 +185,22 @@ class FormModelController extends AbstractController
             'modelIndicators'  => $indicators,
             'hasRevisions' => $model->getDocument()->getRevisions()->count() > 0,
             'canApprove'   => $this->canApprove($model),
+            'checkers'     => $this->priorReviewers->offered($model->getDocument()->getFolder(), $this->teacher()),
             // The header, footer, orientation and font scale of the model, and the header and footer it would have without its own.
             'layout'    => $this->definitions->normalize($model->getDraftDefinition())['layout'],
             'inherited' => $this->layouts->inherited($centre),
             'editor'   => [
                 'problems'   => $this->translateProblems($this->service->problems($this->definitions->normalize($model->getDraftDefinition()), $centre, $model)),
                 'changes'    => $this->service->changes($model),
-                'requiresReview' => $model->getDocument()->getFolder()->requiresReview(),
-                'definition' => $model->getDraftDefinition(),
+                'requiresReview' => $model->getDocument()->getFolder()->requiresApproval(),
+                'definition' => ['approval' => FormDefinition::approvalSteps($model->getDraftDefinition())] + $model->getDraftDefinition(),
                 'version'    => $model->getDraftVersion(),
                 'code'       => $model->getCode(),
                 'saveUrl'    => $this->generateUrl('app_form_model_save', ['id' => $id]),
                 'csrf'       => $this->csrf->getToken('form_model_' . $id)->getValue(),
-                // hasList: a profile of a list (it has subprofiles), whose step can be limited to the one of the document's element.
-                'profiles'   => array_map(static fn (SpecificProfile $p): array => ['id' => $p->getId()->toRfc4122(), 'name' => $p->getName(), 'hasList' => $p->getListItem() !== null], $this->profiles->findByCentre($centre)),
+                // As in a folder's permissions: whole profiles, intermediate elements and subprofiles. hasList: a whole profile of a list, whose
+                // step can be limited to the subprofile of the document's element.
+                'profiles'   => array_map(static fn (ProfileAssignmentRow $r): array => ['key' => $r->key(), 'name' => $r->displayName, 'hasList' => $r->listItem === null && $r->profile->getListItem() !== null], $this->rows->buildActiveRowsForPicker($centre)),
                 // The lists of Responsabilidades a choice can take its options from, with what each offers now.
                 'lists'      => $this->lists->pickable($centre),
                 // The models a table of deliveries can read (another one of the centre, with a revision in force), and where to ask for
@@ -236,7 +242,7 @@ class FormModelController extends AbstractController
 
         return new JsonResponse([
             'version'    => $model->getDraftVersion(),
-            'definition' => $model->getDraftDefinition(),
+            'definition' => ['approval' => FormDefinition::approvalSteps($model->getDraftDefinition())] + $model->getDraftDefinition(),
             'problems'   => $this->translateProblems($this->service->problems($model->getDraftDefinition(), $centre, $model)),
             'changes'    => $this->service->changes($model),
         ]);
@@ -314,7 +320,13 @@ class FormModelController extends AbstractController
                 $mandatory ? FormUpdatePolicy::Mandatory : FormUpdatePolicy::Optional,
                 $deadline === false ? null : $deadline,
                 !$approve,
+                // «Aprobar nueva revisión» is one step, theirs: nobody is asked to look at it before.
+                $approve ? null : $this->priorReviewers->chosen($request->request->getString('checker', PriorReviewers::NONE), $model->getDocument()->getFolder(), $this->teacher()),
             );
+        } catch (WritingException $e) {
+            $this->addFlash('error', $e->trans($this->translator));
+
+            return $this->redirectToRoute('app_form_model_edit', ['id' => $id]);
         } catch (FormException $e) {
             $this->addFlash('error', $this->translator->trans('model.' . $e->getMessage(), [], 'forms'));
 
@@ -403,9 +415,8 @@ class FormModelController extends AbstractController
 
     private function canApprove(FormModel $model): bool
     {
-        $folder = $model->getDocument()->getFolder();
-
-        return $folder->requiresReview() && $this->isGranted(FolderVoter::REVIEW, $folder);
+        // With more than one step it goes through its circuit, whoever sends it.
+        return $this->circuit->decidesAlone($this->teacher(), $model->getDocument());
     }
 
     private function requireModel(string $id, EducationalCentre $centre): FormModel

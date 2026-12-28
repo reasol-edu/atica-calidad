@@ -8,13 +8,13 @@ use App\Attribute\CurrentCentre;
 use App\Entity\Document;
 use App\Entity\DocumentFile;
 use App\Entity\DocumentRevision;
-use App\Entity\DocumentRevisionCheck;
 use App\Entity\EducationalCentre;
 use App\Entity\Folder;
 use App\Entity\Teacher;
+use App\Model\ProfileAssignmentRow;
 use App\Repository\DocumentDraftRepository;
 use App\Repository\DocumentRepository;
-use App\Repository\DocumentRevisionCheckRepository;
+use App\Service\Approval\PriorReviewers;
 use App\Repository\DocumentRevisionRepository;
 use App\Repository\FolderRepository;
 use App\Repository\FormModelRepository;
@@ -70,7 +70,7 @@ class FolderController extends AbstractController
         private readonly UploadLimits $uploadLimits,
         private readonly DocumentVersioning $versioning,
         private readonly DocumentDraftRepository $drafts,
-        private readonly DocumentRevisionCheckRepository $checks,
+        private readonly PriorReviewers $priorReviewers,
         private readonly FormModelRepository $formModels,
     ) {}
 
@@ -127,6 +127,11 @@ class FolderController extends AbstractController
 
         $created           = 0;
         $pendingReviewDocs = [];
+        $reviewer = $this->chosenReviewer($request, $folder, $teacher);
+        if ($reviewer === false) {
+            return $this->redirectToFolder($folder, $request);
+        }
+
         foreach ($uploadedFiles as $i => $file) {
             if (!$file instanceof UploadedFile || !$file->isValid()) {
                 continue;
@@ -153,8 +158,8 @@ class FolderController extends AbstractController
                 }
             }
 
-            $document = $this->documentCreation->createWithFirstRevision($folder, $name, $profile, $listItem, $file, $teacher, $version);
-            if ($folder->requiresReview()) {
+            $document = $this->documentCreation->createWithFirstRevision($folder, $name, $profile, $listItem, $file, $teacher, $version, reviewer: $reviewer);
+            if ($document->isPendingApproval()) {
                 $pendingReviewDocs[] = $document;
             }
 
@@ -216,7 +221,7 @@ class FolderController extends AbstractController
             return $this->redirectToFolder($folder, $request);
         }
         // Somebody still has to check a version: confirming it later would put it in force over this newer one.
-        if (array_any($this->checks->findByDocuments([$document]), static fn (DocumentRevisionCheck $check): bool => $check->isOpen())) {
+        if ($document->getPendingRevision()?->getCurrentStep()?->isAdded() === true) {
             $this->addFlash('error', $this->t('revision.error.being_checked'));
 
             return $this->redirectToFolder($folder, $request);
@@ -239,6 +244,11 @@ class FolderController extends AbstractController
                 '%filename%' => $file->getClientOriginalName(),
             ], 'document_content'));
 
+            return $this->redirectToFolder($folder, $request);
+        }
+
+        $reviewer = $this->chosenReviewer($request, $folder, $teacher);
+        if ($reviewer === false) {
             return $this->redirectToFolder($folder, $request);
         }
 
@@ -267,13 +277,7 @@ class FolderController extends AbstractController
         $content      = (string) file_get_contents($file->getPathname());
         $documentFile = $this->documentCreation->storeFile($content, $file->getMimeType() ?? 'application/octet-stream', $file->getClientOriginalName());
 
-        $pendingReview = $folder->requiresReview();
-        $revision      = new DocumentRevision($document, $version, $documentFile, $pendingReview, $teacher);
-        $this->em->persist($revision);
-
-        if (!$pendingReview) {
-            $document->setActiveRevision($revision);
-        }
+        $revision     = $this->documentCreation->addRevision($document, $documentFile, $teacher, version: $version, reviewer: $reviewer);
 
         $this->em->flush();
         $this->activityLogger->record('document.revision_upload', [
@@ -284,7 +288,7 @@ class FolderController extends AbstractController
 
         $this->addFlash('success', $this->t('revision.flash.uploaded'));
 
-        if ($pendingReview) {
+        if ($revision->isPendingReview()) {
             $this->reviewNotifier->notifyReviewers($revision);
         }
 
@@ -365,8 +369,6 @@ class FolderController extends AbstractController
         $folder   = $this->requireFolder($folderId, $centre);
         $document = $this->requireDocument($documentId, $folder);
         $teacher  = $this->requireTeacher();
-        $this->denyAccessUnlessGranted(FolderVoter::REVIEW, $folder);
-
         if (!$this->isCsrfTokenValid('folder_document_revision_review_' . $revisionId, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException();
         }
@@ -376,9 +378,11 @@ class FolderController extends AbstractController
             throw $this->createNotFoundException();
         }
 
+        $review = $revision->getCurrentStep()?->isReview() === true;
         try {
+            $this->refuseIfDecided($revision, $request);
             $this->reviewer->approve($revision, $teacher, $request->request->getString('reviewResult'), $centre);
-            $this->addFlash('success', $this->t('review.flash.approved'));
+            $this->addFlash('success', $this->t($review ? 'review.flash.confirmed' : 'review.flash.approved'));
         } catch (WritingException $e) {
             $this->addFlash('error', $e->trans($this->translator));
         }
@@ -392,8 +396,6 @@ class FolderController extends AbstractController
         $folder   = $this->requireFolder($folderId, $centre);
         $document = $this->requireDocument($documentId, $folder);
         $teacher  = $this->requireTeacher();
-        $this->denyAccessUnlessGranted(FolderVoter::REVIEW, $folder);
-
         if (!$this->isCsrfTokenValid('folder_document_revision_review_' . $revisionId, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException();
         }
@@ -403,14 +405,37 @@ class FolderController extends AbstractController
             throw $this->createNotFoundException();
         }
 
+        $review = $revision->getCurrentStep()?->isReview() === true;
         try {
+            $this->refuseIfDecided($revision, $request);
             $this->reviewer->reject($revision, $teacher, $request->request->getString('reviewResult'), $centre);
-            $this->addFlash('success', $this->t('review.flash.rejected'));
+            $this->addFlash('success', $this->t($review ? 'review.flash.returned' : 'review.flash.rejected'));
         } catch (WritingException $e) {
             $this->addFlash('error', $e->trans($this->translator));
         }
 
         return $this->redirectToFolder($folder, $request);
+    }
+
+    /** The page was showing one step and somebody has decided it since: what is asked for is not about the next one. */
+    private function refuseIfDecided(DocumentRevision $revision, Request $request): void
+    {
+        $seen = $request->request->getString('step');
+        if ($seen !== '' && $seen !== $revision->getCurrentStep()?->getId()->toRfc4122()) {
+            throw new WritingException('check_settled');
+        }
+    }
+
+    /** «Revisado por», as picked in the form of an upload; null for nobody, false (having said why) when it cannot be asked. */
+    private function chosenReviewer(Request $request, Folder $folder, Teacher $teacher): ProfileAssignmentRow|false|null
+    {
+        try {
+            return $this->priorReviewers->chosen($request->request->getString('checker', PriorReviewers::NONE), $folder, $teacher);
+        } catch (WritingException $e) {
+            $this->addFlash('error', $e->trans($this->translator));
+
+            return false;
+        }
     }
 
     private function requireFolder(string $folderId, EducationalCentre $centre): Folder

@@ -40,7 +40,7 @@ final class FolderTest extends TestCase
     {
         $folder = $this->folder($this->centre());
 
-        self::assertFalse($folder->requiresReview());
+        self::assertFalse($folder->requiresApproval());
     }
 
     public function testRequiresReviewTrueWithAtLeastOneReviewProfile(): void
@@ -49,9 +49,9 @@ final class FolderTest extends TestCase
         $folder  = $this->folder($centre);
         $profile = $this->profile($centre);
 
-        $folder->addReviewProfile($profile);
+        $folder->addApprover($profile);
 
-        self::assertTrue($folder->requiresReview());
+        self::assertTrue($folder->requiresApproval());
     }
 
     public function testAddResponsibleProfileDoesNotDuplicateSamePair(): void
@@ -118,10 +118,10 @@ final class FolderTest extends TestCase
         $folder  = $this->folder($centre);
         $profile = $this->profile($centre);
 
-        $folder->addReviewProfile($profile);
-        $folder->addReviewProfile($profile);
+        $folder->addApprover($profile);
+        $folder->addApprover($profile);
 
-        self::assertCount(1, $folder->getReviewProfiles());
+        self::assertCount(1, $folder->getApprovers());
     }
 
     public function testIsLeafReflectsDocuments(): void

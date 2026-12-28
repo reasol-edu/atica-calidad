@@ -66,9 +66,8 @@ final class DocumentReviewNotifierTest extends RepositoryTestCase
         );
 
         return new DocumentReviewNotifier(
-            self::getContainer()->get(SpecificProfileAssignmentRepository::class),
-            self::getContainer()->get(\App\Repository\DocumentRevisionCheckRepository::class),
-            self::getContainer()->get(\App\Service\Writing\RevisionCheckers::class),
+            self::getContainer()->get(\App\Service\Approval\ApprovalCircuit::class),
+            self::getContainer()->get(\App\Repository\FormSubmissionRevisionRepository::class),
             self::getContainer()->get(AppSettingsInterface::class),
             $notificationMailer,
             self::getContainer()->get(EntityManagerInterface::class),
@@ -117,7 +116,7 @@ final class DocumentReviewNotifierTest extends RepositoryTestCase
         $section  = (new DocumentSection())->setEducationalCentre($centre)->setName('Sección');
         $folder   = (new Folder())->setDocumentSection($section)->setName('Carpeta');
         $profile  = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
-        $folder->addReviewProfile($profile);
+        $folder->addApprover($profile);
         $reviewer = $this->teacher('revisor');
         $assign   = new SpecificProfileAssignment($profile, null, $reviewer);
         $uploader = $this->teacher('subidor');
@@ -146,7 +145,7 @@ final class DocumentReviewNotifierTest extends RepositoryTestCase
         $section  = (new DocumentSection())->setEducationalCentre($centre)->setName('Sección');
         $folder   = (new Folder())->setDocumentSection($section)->setName('Carpeta');
         $profile  = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
-        $folder->addReviewProfile($profile);
+        $folder->addApprover($profile);
         $uploader = $this->teacher('subidor');
         $fixture  = $this->pendingRevisionFixture($centre, $folder, $uploader);
 
@@ -164,7 +163,7 @@ final class DocumentReviewNotifierTest extends RepositoryTestCase
         $section  = (new DocumentSection())->setEducationalCentre($centre)->setName('Sección');
         $folder   = (new Folder())->setDocumentSection($section)->setName('Carpeta');
         $profile  = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
-        $folder->addReviewProfile($profile);
+        $folder->addApprover($profile);
         $reviewer = $this->teacher('revisor');
         $assign   = new SpecificProfileAssignment($profile, null, $reviewer);
         $uploader = $this->teacher('subidor');
@@ -187,7 +186,7 @@ final class DocumentReviewNotifierTest extends RepositoryTestCase
         $section  = (new DocumentSection())->setEducationalCentre($centre)->setName('Sección');
         $folder   = (new Folder())->setDocumentSection($section)->setName('Carpeta');
         $profile  = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
-        $folder->addReviewProfile($profile);
+        $folder->addApprover($profile);
         $reviewer = $this->teacher('revisor');
         $assign   = new SpecificProfileAssignment($profile, null, $reviewer);
         $uploader = $this->teacher('subidor');

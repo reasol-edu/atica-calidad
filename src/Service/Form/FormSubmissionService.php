@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Form;
 
+use App\Service\Approval\ApprovalCircuit;
 use App\Entity\Activity;
 use App\Entity\DocumentRevision;
 use App\Entity\FormFieldChange;
@@ -47,7 +48,7 @@ final class FormSubmissionService
         private readonly ActivitySubmissionSlotBuilder $slots,
         private readonly ActivityLogger $logger,
         private readonly ClockInterface $clock,
-        private readonly FormApprovalChain $chain,
+        private readonly ApprovalCircuit $circuit,
         private readonly FormFlatData $flat,
         private readonly FormFieldChangeRepository $changes,
         private readonly FormPrefiller $prefiller,
@@ -58,7 +59,6 @@ final class FormSubmissionService
         private readonly FormListOptions $lists,
         private readonly FormAttachmentService $attachments,
         private readonly DocumentRevisionReviewer $reviewer,
-        private readonly FormStepNotifier $stepNotifier,
         private readonly TranslatorInterface $translator,
         private readonly LoggerInterface $errors,
         private readonly FormDeliveredRows $deliveredRows,
@@ -555,33 +555,31 @@ final class FormSubmissionService
         // (A pre-filled or updated draft may still point at another document's files until it is saved: never deliver those.)
         $data       = $this->attachments->restrict($submission, $definition, $data);
 
-        $content = $this->pdf->buildForRevision($modelRevision, $definition, $data, $folder->getEducationalCentre(), $slot->displayName, false, $this->contextFor($activity, $slot, $submission->getCycleYear()), $this->attachments->contents($submission, $definition, $data));
+        $content = $this->pdf->buildForRevision($modelRevision, $definition, $data, $folder->getEducationalCentre(), $slot->displayName, false, $this->contextFor($activity, $slot, $submission->getCycleYear()), $this->attachments->contents($submission, $definition, $data), FormLayoutResolver::people($slot->teacher ?? $by));
         $file    = $this->documents->storeFile($content, 'application/pdf', $slot->displayName . '.pdf');
 
-        // A model with an approval chain: the revision waits for its steps whatever the folder asks.
-        $hasChain = FormApprovalChain::defines($definition);
+        // A model with a circuit of its own: the revision goes through it, whatever the folder asks.
+        $circuit  = $this->circuit->planOf($definition, $folder->getEducationalCentre());
+        $hasChain = $circuit !== [];
 
         $document = $submission->getDocument();
         if ($document === null) {
             // Same identity rule as an uploaded file: whoever is assigned to an individual slot is its uploader.
             $identity = $submission->getActivitySlot() ?? $this->activitySlots->findOrCreate($activity, $slot, $submission->getCycleYear());
-            $document = $this->documents->createFromStoredFile($folder, $slot->displayName, $slot->profile, $slot->listItem, $file, $slot->teacher ?? $by, null, $hasChain, $identity);
+            $document = $this->documents->createFromStoredFile($folder, $slot->displayName, $slot->profile, $slot->listItem, $file, $slot->teacher ?? $by, null, $hasChain ? $circuit : null, $identity);
             $submission->setDocument($document);
             $revision = $document->getRevisions()->first();
             if ($revision === false) {
                 throw new FormException('error.no_revision');
             }
         } else {
-            $revision = $this->documents->addRevision($document, $file, $by, null, $hasChain);
+            $revision = $this->documents->addRevision($document, $file, $by, null, $hasChain ? $circuit : null);
         }
 
         // The lists may change later: what was selected is frozen with the name it has now.
         $filled = new FormSubmissionRevision($submission, $revision, $modelRevision, $data, $this->lists->snapshot($definition, $data));
         $this->em->persist($filled);
         $this->values->index($filled);
-        if ($hasChain) {
-            $this->chain->start($filled, $folder->getEducationalCentre());
-        }
         $submission->closeDraft()->releaseLock();
         $this->em->flush();
 
@@ -609,7 +607,7 @@ final class FormSubmissionService
     /**
      * The steps that whoever delivered the document would decide themselves are approved at once, in order, up to the first one they
      * cannot: the head of a department who delivers the programme of a subject with no teacher does not have to approve it afterwards.
-     * Only by holding the step's profile (FormApprovalChain::holdsStepProfile()), never by managing the folder, so the quality manager
+     * Only by holding the step's profile (ApprovalCircuit::holdsStep()), never by managing the folder, so the quality manager
      * does not skip the whole chain. Through DocumentRevisionReviewer, which approves the revision itself if it was the last step.
      */
     private function approveOwnSteps(DocumentRevision $revision, Teacher $by, EducationalCentre $centre): void
@@ -617,9 +615,9 @@ final class FormSubmissionService
         $note = $this->translator->trans('approval.self_approved', [], 'forms');
         // A limited step whose element points at nobody is open to anyone with the profile so the chain is never stuck — but that is
         // no reason for whoever delivered it to approve it: somebody else has to.
-        while (($step = $this->chain->currentStep($revision)) !== null
-            && !$this->chain->isLimitedWithoutElement($step)
-            && $this->chain->holdsStepProfile($by, $step)
+        while (($step = $revision->getCurrentStep()) !== null
+            && !$this->circuit->isLimitedWithoutElement($step)
+            && $this->circuit->holdsStep($by, $step)
         ) {
             try {
                 $this->reviewer->approve($revision, $by, $note, $centre, notifyNextStep: false);
@@ -642,7 +640,7 @@ final class FormSubmissionService
     private function notifyStepSafely(DocumentRevision $revision, Teacher $by): void
     {
         try {
-            $this->stepNotifier->notifyCurrentStep($revision, $by);
+            $this->notifier->notifyReviewers($revision, $by);
         } catch (\Throwable $e) {
             $this->errors->error('The people of the approval step could not be notified.', ['exception' => $e, 'revision' => $revision->getId()->toRfc4122()]);
         }

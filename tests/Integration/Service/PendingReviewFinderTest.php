@@ -75,7 +75,7 @@ final class PendingReviewFinderTest extends RepositoryTestCase
         $uploader = $this->teacher('subidor');
         $section  = (new DocumentSection())->setEducationalCentre($centre)->setName('Sección')->setPosition(0);
         $folder   = (new Folder())->setDocumentSection($section)->setName('Carpeta')->setPosition(0);
-        $folder->addReviewProfile($profile, null);
+        $folder->addApprover($profile, null);
         $assignment = new SpecificProfileAssignment($profile, null, $manager);
         $document   = new Document($folder, 'Acta');
         $file       = $this->file();
@@ -144,7 +144,7 @@ final class PendingReviewFinderTest extends RepositoryTestCase
         $profile  = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor')->setPosition(0);
         $section  = (new DocumentSection())->setEducationalCentre($centre)->setName('Sección')->setPosition(0);
         $folder   = (new Folder())->setDocumentSection($section)->setName('Carpeta')->setPosition(0);
-        $folder->addReviewProfile($profile, null);
+        $folder->addApprover($profile, null);
         $assignment = new SpecificProfileAssignment($profile, null, $reviewer);
         $this->persist($centre, $reviewer, $profile, $section, $folder, $assignment);
 

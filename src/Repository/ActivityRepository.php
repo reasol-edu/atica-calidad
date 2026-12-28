@@ -182,9 +182,10 @@ class ActivityRepository extends ServiceEntityRepository
         $this->preloadCollection(Activity::class, $activities, 'responsibleProfiles', ['specificProfile', 'listItem']);
         $this->preloadCollection(Activity::class, $activities, 'listItemDeadlines', ['listItem']);
         $this->preloadCollection(Activity::class, $activities, 'dimensions', ['list']);
-        foreach (['uploadProfiles', 'responsibleProfiles', 'reviewProfiles', 'visibilityProfiles'] as $field) {
+        foreach (['uploadProfiles', 'responsibleProfiles', 'approvers', 'visibilityProfiles'] as $field) {
             $this->preloadCollection(Folder::class, $folders, $field, ['specificProfile', 'listItem']);
         }
+        $this->preloadCollection(Folder::class, $folders, 'approvalSteps');
     }
 
     /** @return list<Activity> whose title matches $query anywhere in the centre's categories, ordered by title */

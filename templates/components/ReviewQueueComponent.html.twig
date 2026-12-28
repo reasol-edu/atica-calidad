@@ -39,7 +39,10 @@
                 {% set document = revision.document %}
                 {% set folder = document.folder %}
                 {% set rid = revision.id.toRfc4122 %}
-                {% set checking = this.isMyCheck(item) %}
+                {% set step = item.step %}
+                {% set mine = this.canDecide(item) %}
+                {% set checking = step.review %}
+                {% set filled = this.isFilledIn(revision) %}
                 <li id="review-{{ rid }}" class="rounded-2xl border bg-white p-4 shadow-xs {{ item.urgency == 'critical' ? 'border-red-200' : 'border-gray-200' }}">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div class="min-w-0">
@@ -54,14 +57,19 @@
                             <p class="mt-1 text-xs text-gray-500">
                                 {{ 'reviews.uploaded_by'|trans({'%name%': revision.uploadedBy.name.firstName ~ ' ' ~ revision.uploadedBy.name.lastName, '%date%': revision.revisedAt|date('d/m/Y')}, 'dashboard') }}
                                 · {{ 'review_queue.waiting'|trans({'%count%': item.waitingDays}, 'dashboard') }}
-                                {% if item.check and not checking %}· {{ ('checker.state.' ~ check_state(item.check))|trans({'%profile%': item.check.profileName}, 'writing') }}{% endif %}
+                                {% if step.name or revision.steps|length > 1 or not mine %}
+                                    · {{ 'review_queue.step'|trans({'%step%': step.name ?: ('type.' ~ step.type.value)|trans({}, 'approval'), '%profiles%': step.profileNames ?: 'step.managers'|trans({}, 'approval')}, 'dashboard') }}
+                                {% endif %}
+                                {% if step.added and step_state(step) != 'waiting' %}· <span class="text-amber-700">{{ ('checker.state.' ~ step_state(step))|trans({'%profile%': step.profileNames}, 'writing') }}</span>{% endif %}
                                 {% if item.deadline %}
                                     · <span class="{{ item.daysToDeadline < 0 ? 'text-red-600 font-medium' : '' }}">{{ (item.daysToDeadline < 0 ? 'review_queue.deadline_past' : 'review_queue.deadline')|trans({'%date%': item.deadline|date('d/m/Y')}, 'dashboard') }}</span>
                                 {% endif %}
                             </p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
-                            <a {% if checking %}target="_blank" rel="noopener" {% endif %}href="{{ checking
+                            <a {% if step.added and not filled %}target="_blank" rel="noopener" {% endif %}href="{{ filled
+                                    ? path('app_form_revision_view', {revisionId: rid})
+                                    : step.added
                                     ? path('app_folder_document_revision_download', {folderId: folder.id.toRfc4122, documentId: document.id.toRfc4122, revisionId: rid, ver: 1})
                                     : item.activity
                                     ? path('app_activities', {category: item.activity.category.id.toRfc4122, activity: item.activity.id.toRfc4122, highlight: document.id.toRfc4122})
@@ -69,22 +77,15 @@
                                class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50">
                                 {{ ux_icon('heroicons:eye', {class: 'h-4 w-4'}) }}{{ 'review_queue.open'|trans({}, 'dashboard') }}
                             </a>
-                            {% if checking %}
-                                <button type="button" data-action="live#action" data-live-action-param="confirmCheck" data-live-id-param="{{ rid }}"
+                            {% if mine %}
+                                <button type="button" data-action="live#action" data-live-action-param="approve" data-live-id-param="{{ rid }}" data-live-step-param="{{ step.id.toRfc4122 }}"
                                         class="inline-flex items-center gap-1.5 rounded-lg bg-forest-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-forest-700">
-                                    {{ ux_icon('heroicons:check', {class: 'h-4 w-4'}) }}{{ 'review_queue.check'|trans({}, 'dashboard') }}
+                                    {{ ux_icon('heroicons:check', {class: 'h-4 w-4'}) }}{{ (checking ? 'review_queue.check' : 'review_queue.approve')|trans({}, 'dashboard') }}
                                 </button>
-                            {% elseif not item.check %}
-                            <button type="button" data-action="live#action" data-live-action-param="approve" data-live-id-param="{{ rid }}"
-                                    class="inline-flex items-center gap-1.5 rounded-lg bg-forest-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-forest-700">
-                                {{ ux_icon('heroicons:check', {class: 'h-4 w-4'}) }}{{ 'review_queue.approve'|trans({}, 'dashboard') }}
-                            </button>
-                            {% endif %}
-                            {% if checking or not item.check %}
-                            <button type="button" data-action="live#action" data-live-action-param="startReject" data-live-id-param="{{ rid }}"
-                                    class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-50">
-                                {{ ux_icon('heroicons:x-mark', {class: 'h-4 w-4'}) }}{{ (checking ? 'review_queue.return' : 'review_queue.reject')|trans({}, 'dashboard') }}
-                            </button>
+                                <button type="button" data-action="live#action" data-live-action-param="startReject" data-live-id-param="{{ rid }}" data-live-step-param="{{ step.id.toRfc4122 }}"
+                                        class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-50">
+                                    {{ ux_icon('heroicons:x-mark', {class: 'h-4 w-4'}) }}{{ (checking ? 'review_queue.return' : 'review_queue.reject')|trans({}, 'dashboard') }}
+                                </button>
                             {% endif %}
                         </div>
                     </div>

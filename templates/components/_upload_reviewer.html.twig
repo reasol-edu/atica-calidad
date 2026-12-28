@@ -1,0 +1,11 @@
+{# «Revisado por» for a file being uploaded: closed until somebody wants it. checkers: list<ProfileAssignmentRow>; folder; id #}
+{% if checkers is not empty %}
+    <details class="mt-2 text-xs text-gray-600">
+        <summary class="cursor-pointer text-gray-500 hover:text-gray-700">{{ 'publish.checker'|trans({}, 'writing') }}</summary>
+        <div class="mt-1 max-w-md" id="{{ id }}-box" data-live-ignore>
+            <label for="{{ id }}" class="sr-only">{{ 'publish.checker'|trans({}, 'writing') }}</label>
+            {% include 'writing/_checker_select.html.twig' with {id: id, checkers: checkers, selected: 'none'} only %}
+            <p class="mt-1 text-gray-400">{{ (folder.requiresApproval ? 'publish.checker_help_review' : 'publish.checker_help_direct')|trans({}, 'writing') }}</p>
+        </div>
+    </details>
+{% endif %}

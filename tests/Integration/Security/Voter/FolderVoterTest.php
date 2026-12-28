@@ -260,7 +260,7 @@ final class FolderVoterTest extends RepositoryTestCase
         $centre  = $this->centre();
         $folder  = $this->folder($centre);
         $profile = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
-        $folder->addReviewProfile($profile);
+        $folder->addApprover($profile);
         $teacher    = $this->teacher('docente');
         $assignment = new SpecificProfileAssignment($profile, null, $teacher);
         $this->persist($centre, $folder->getDocumentSection(), $folder, $profile, $teacher, $assignment);
@@ -275,7 +275,7 @@ final class FolderVoterTest extends RepositoryTestCase
         $folder     = $this->folder($centre);
         $subprofile = (new ListItem())->setEducationalCentre($centre)->setName('Subprofile');
         $profile    = (new SpecificProfile())->setEducationalCentre($centre)->setName('Jefatura')->setListItem($subprofile);
-        $folder->addReviewProfile($profile, null);
+        $folder->addApprover($profile, null);
         $teacher    = $this->teacher('docente');
         $assignment = new SpecificProfileAssignment($profile, $subprofile, $teacher);
         $this->persist($centre, $folder->getDocumentSection(), $folder, $subprofile, $profile, $teacher, $assignment);
@@ -288,7 +288,7 @@ final class FolderVoterTest extends RepositoryTestCase
         $centre  = $this->centre();
         $folder  = $this->folder($centre);
         $profile = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
-        $folder->addReviewProfile($profile);
+        $folder->addApprover($profile);
         $teacher = $this->teacher('docente');
         $this->persist($centre, $folder->getDocumentSection(), $folder, $profile, $teacher);
 

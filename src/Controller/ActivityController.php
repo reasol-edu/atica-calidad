@@ -18,6 +18,7 @@ use App\Service\ActivityLogger;
 use App\Service\ActivityPendingOwnersFinder;
 use App\Service\ActivitySubmissionSlotBuilder;
 use App\Service\ActivityWindowChecker;
+use App\Service\Approval\ApprovalCircuit;
 use App\Service\DocumentCreationService;
 use App\Service\DocumentRevisionReviewer;
 use App\Service\DocumentTreeAccessChecker;
@@ -61,6 +62,7 @@ class ActivityController extends AbstractController
         private readonly ActivityWindowChecker $windowChecker,
         private readonly DocumentRevisionRepository $revisions,
         private readonly DocumentRevisionReviewer $reviewer,
+        private readonly ApprovalCircuit $circuit,
         private readonly ActivityPendingOwnersFinder $pendingOwners,
         #[\Symfony\Component\DependencyInjection\Attribute\Target('activity_reminder')]
         private readonly RateLimiterFactoryInterface $activityReminderLimiter,
@@ -100,7 +102,7 @@ class ActivityController extends AbstractController
         $result   = $request->request->getString('reviewResult');
         $count    = 0;
         foreach ($this->revisions->findPendingReviewByFolder($folder) as $revision) {
-            if (!\in_array($revision->getId()->toRfc4122(), $selected, true) || $this->reviewer->isAwaitingCheck($revision)) {
+            if (!\in_array($revision->getId()->toRfc4122(), $selected, true) || !$this->circuit->canDecide($teacher, $revision->getCurrentStep())) {
                 continue;
             }
             $decision === 'approve'

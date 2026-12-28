@@ -95,12 +95,11 @@ final class SendDocumentReviewDigestHandlerTest extends RepositoryTestCase
                 self::getContainer()->get(DocumentTreeAccessChecker::class),
                 self::getContainer()->get(FolderRepository::class),
                 self::getContainer()->get(\App\Repository\FormModelRepository::class),
-                self::getContainer()->get(\App\Repository\DocumentRevisionCheckRepository::class),
-                self::getContainer()->get(\App\Service\Writing\RevisionCheckers::class),
+                self::getContainer()->get(\App\Repository\ApprovalStepRepository::class),
+                self::getContainer()->get(\App\Service\Approval\ApprovalCircuit::class),
             ),
             self::getContainer()->get(DocumentReviewNotifier::class),
             self::getContainer()->get(DocumentReviewOutcomeNotifier::class),
-            self::getContainer()->get(\App\Service\Form\FormApprovalChain::class),
             $notificationMailer,
             self::getContainer()->get(NonWorkingDayChecker::class),
             self::getContainer()->get(EntityManagerInterface::class),
@@ -150,7 +149,7 @@ final class SendDocumentReviewDigestHandlerTest extends RepositoryTestCase
         $folder  = (new Folder())->setDocumentSection($section)->setName('Carpeta');
         $reviewProfile = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
         $uploadProfile = (new SpecificProfile())->setEducationalCentre($centre)->setName('Subida');
-        $folder->addReviewProfile($reviewProfile);
+        $folder->addApprover($reviewProfile);
         $folder->addUploadProfile($uploadProfile);
 
         $teacher = $this->teacher('docente');

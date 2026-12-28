@@ -187,7 +187,7 @@ final class LoadVolumeDataCommand extends Command
                 continue;
             }
             $file = $this->documentCreation->storeFile('Programación ' . $slot->displayName, 'text/plain', 'programacion.txt');
-            $this->documentCreation->createFromStoredFile($folder, $slot->displayName, $slot->profile, $slot->listItem, $file, $heads[$count % count($heads)], null, false,
+            $this->documentCreation->createFromStoredFile($folder, $slot->displayName, $slot->profile, $slot->listItem, $file, $heads[$count % count($heads)], null, null,
                 $this->activitySlots->findOrCreate($activity, $slot, $this->slotBuilder->cycleKeyFor($activity, $slot)));
             if (++$count % 100 === 0) {
                 $this->em->flush();

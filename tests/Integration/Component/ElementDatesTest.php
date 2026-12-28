@@ -69,7 +69,7 @@ final class ElementDatesTest extends ControllerTestCase
         $reviewer      = (new SpecificProfile())->setEducationalCentre($this->centre)->setName('Jefatura');
         $section       = (new DocumentSection())->setEducationalCentre($this->centre)->setName('Operación');
         $category      = (new ActivityCategory())->setEducationalCentre($this->centre)->setName('Programar');
-        $this->folder  = (new Folder())->setDocumentSection($section)->setName('Memorias')->addUploadProfile($this->profile)->addReviewProfile($reviewer);
+        $this->folder  = (new Folder())->setDocumentSection($section)->setName('Memorias')->addUploadProfile($this->profile)->addApprover($reviewer);
         $subjects      = (new ListItem())->setEducationalCentre($this->centre)->setName('Materia');
         $items         = [];
         foreach (['Mecánica', 'Óptica', 'Ondas'] as $name) {

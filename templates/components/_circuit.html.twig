@@ -1,0 +1,75 @@
+{# The approval circuit of a folder, edited (CircuitEditing): who approves and, behind a quiet button, the reviews before that.
+   circuit: the steps, the last one the approval; rows: list<ProfileAssignmentRow>; scope: an id for the page; help: of the approval #}
+{% set last = circuit|length - 1 %}
+{# The id goes on the outside: an ignored element is never taken away on its own, and each picker is tied to the place of its step. #}
+{% macro people(scope, index, step, rows, label, kind) %}
+    <div id="{{ scope }}-{{ kind }}-{{ index }}-{{ step.keys|join('-')|replace({':': '_'}) }}"><div data-live-ignore>
+        <select multiple data-controller="tom-select" aria-label="{{ label }}"
+                data-tom-select-placeholder-value="{{ 'folder.profiles.picker_placeholder'|trans({}, 'admin') }}"
+                data-tom-select-no-results-value="{{ 'folder.profiles.picker_no_results'|trans({}, 'admin') }}"
+                data-model="norender|circuit.{{ index }}.keys" class="w-full text-sm ts-local">
+            {% for row in rows %}
+                <option value="{{ row.key }}" {{ row.key in step.keys ? 'selected' : '' }}
+                        data-always-visible="{{ row.listItem is null and row.profile.listItem is not null ? '1' : '' }}">{{ row.displayName }}</option>
+            {% endfor %}
+        </select>
+    </div></div>
+{% endmacro %}
+{% macro option(index, name, checked, text) %}
+    <label class="flex items-start gap-2 text-xs text-gray-600">
+        <input type="checkbox" data-model="norender|circuit.{{ index }}.{{ name }}" {{ checked ? 'checked' : '' }}
+               class="mt-0.5 h-3.5 w-3.5 rounded border-gray-300 text-forest-600 focus:ring-forest-500/30">
+        <span>{{ text }}</span>
+    </label>
+{% endmacro %}
+<div class="space-y-3" data-testid="circuit">
+    {% for step in circuit %}
+        {% if loop.index0 < last %}
+            {% set title = 'circuit.prior'|trans({'%number%': last > 1 ? loop.index : ''}, 'approval')|trim %}
+            <div class="space-y-2 rounded-lg border border-gray-200 bg-white p-3" data-testid="prior-review">
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-xs font-medium text-gray-700">{{ title }}</p>
+                    <button type="button" data-action="live#action" data-live-action-param="removePriorReview" data-live-index-param="{{ loop.index0 }}"
+                            aria-label="{{ 'circuit.remove_prior'|trans({}, 'approval') }}" title="{{ 'circuit.remove_prior'|trans({}, 'approval') }}"
+                            class="text-gray-400 hover:text-red-600">{{ ux_icon('heroicons:x-mark', {class: 'h-4 w-4'}) }}</button>
+                </div>
+                {{ _self.people(scope, loop.index0, step, rows, title, 'prior') }}
+                <p class="text-xs text-gray-400">{{ 'circuit.prior_help'|trans({}, 'approval') }}</p>
+                <details class="text-xs">
+                    <summary class="cursor-pointer text-gray-500 hover:text-gray-700">{{ 'circuit.options'|trans({}, 'approval') }}</summary>
+                    <div class="mt-2 space-y-2">
+                        <div class="flex flex-wrap gap-3">
+                            <label class="block min-w-0 flex-1 basis-40 text-gray-600">{{ 'circuit.name'|trans({}, 'approval') }}
+                                <input type="text" maxlength="255" data-model="norender|circuit.{{ loop.index0 }}.name" value="{{ step.name }}"
+                                       class="mt-1 block w-full rounded-md border border-gray-200 bg-white px-2 py-1 text-xs">
+                            </label>
+                            <label class="block basis-32 text-gray-600">{{ 'circuit.type'|trans({}, 'approval') }}
+                                <select data-model="norender|circuit.{{ loop.index0 }}.type" class="mt-1 block w-full rounded-md border border-gray-200 bg-white px-2 py-1 text-xs">
+                                    {% for type in ['review', 'approve'] %}<option value="{{ type }}" {{ step.type == type ? 'selected' : '' }}>{{ ('type.' ~ type)|trans({}, 'approval') }}</option>{% endfor %}
+                                </select>
+                            </label>
+                        </div>
+                        {{ _self.option(loop.index0, 'scoped', step.scoped, 'circuit.scoped'|trans({}, 'approval')) }}
+                        {{ _self.option(loop.index0, 'preparer', step.preparer, 'circuit.preparer'|trans({}, 'approval')) }}
+                    </div>
+                </details>
+            </div>
+        {% else %}
+            <div>
+                <p class="mb-1.5 text-xs font-medium text-gray-600">{{ 'circuit.approvers'|trans({}, 'approval') }}</p>
+                {{ _self.people(scope, loop.index0, step, rows, 'circuit.approvers'|trans({}, 'approval'), 'last') }}
+                <p class="mt-1 text-xs text-gray-400">{{ last > 0 ? 'circuit.approvers_help_prior'|trans({}, 'approval') : help }}</p>
+                {% if last > 0 or step.scoped or not step.preparer %}
+                    <details class="mt-1 text-xs" {{ step.scoped or not step.preparer ? 'open' : '' }}>
+                        <summary class="cursor-pointer text-gray-500 hover:text-gray-700">{{ 'circuit.options'|trans({}, 'approval') }}</summary>
+                        <div class="mt-2 space-y-2">
+                            {{ _self.option(loop.index0, 'scoped', step.scoped, 'circuit.scoped'|trans({}, 'approval')) }}
+                            {{ _self.option(loop.index0, 'preparer', step.preparer, 'circuit.preparer'|trans({}, 'approval')) }}
+                        </div>
+                    </details>
+                {% endif %}
+            </div>
+        {% endif %}
+    {% endfor %}
+    <button type="button" data-action="live#action" data-live-action-param="addPriorReview" class="text-xs font-medium text-forest-700 hover:underline">+ {{ 'circuit.add_prior'|trans({}, 'approval') }}</button>
+</div>

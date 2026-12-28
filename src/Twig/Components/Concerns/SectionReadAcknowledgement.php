@@ -144,7 +144,8 @@ trait SectionReadAcknowledgement
             $rowsByKey[$row->key()] = $row;
         }
 
-        $this->folderProfiles->syncAll($folder, $this->responsibleProfileKeys, $this->uploadProfileKeys, $this->visibilityProfileKeys, $this->reviewProfileKeys, $rowsByKey);
+        $this->folderProfiles->syncAll($folder, $this->responsibleProfileKeys, $this->uploadProfileKeys, $this->visibilityProfileKeys, $this->circuit, $rowsByKey);
+        $this->circuit = $this->folderProfiles->circuitOf($folder);
         // tryFrom(), not from(): allowedFormatKeys comes straight from client checkbox values —
         // an unrecognised one (stale/tampered request) is silently dropped rather than a 500,
         // same defensive stance as the profile-key lookups above.

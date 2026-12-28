@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Service;
 
-use App\Entity\DocumentRevisionCheck;
+use App\Entity\ApprovalStepProfile;
 use App\Entity\EducationalCentre;
+use App\Entity\FormModel;
 use App\Entity\SpecificProfile;
 use App\Service\Form\FormDefinition;
 use App\Repository\ActivityCompletionRepository;
 use App\Repository\ActivityRepository;
 use App\Repository\ActivitySlotRepository;
 use App\Repository\DocumentRepository;
-use App\Repository\DocumentRevisionCheckRepository;
-use App\Repository\FormApprovalStepRepository;
+use App\Repository\ApprovalStepRepository;
 use App\Repository\FormModelRepository;
 use App\Repository\FormModelRevisionRepository;
 use App\Repository\FormSubmissionRepository;
@@ -52,14 +52,13 @@ final class DeletionBlockers
         private readonly ActivityCompletionRepository $completions,
         private readonly FormSubmissionRepository $submissions,
         private readonly ActivitySlotRepository $slots,
-        private readonly FormApprovalStepRepository $approvalSteps,
+        private readonly ApprovalStepRepository $approvalSteps,
         private readonly SpecificProfileRepository $profiles,
         private readonly SpecificProfileAssignmentRepository $assignments,
         private readonly FormModelRepository $models,
         private readonly FormModelRevisionRepository $modelRevisions,
         private readonly IndicatorRepository $indicators,
         private readonly ImprovementActionRepository $actions,
-        private readonly DocumentRevisionCheckRepository $checks,
         private readonly UrlGeneratorInterface $urls,
     ) {}
 
@@ -77,11 +76,14 @@ final class DeletionBlockers
                 $ids[$id] = true;
             }
         }
-        foreach ($this->checks->findOpenByCentre($centre) as $check) {
-            if ($check->getListItem() !== null) {
-                $ids[$check->getListItem()->getId()->toRfc4122()] = true;
+        foreach ($this->approvalSteps->findOpenByCentre($centre) as $step) {
+            foreach ($step->getProfiles() as $asked) {
+                if ($asked->getListItem() !== null) {
+                    $ids[$asked->getListItem()->getId()->toRfc4122()] = true;
+                }
             }
         }
+        $ids += $this->listItemsOfModelCircuits($centre);
 
         return $ids;
     }
@@ -128,7 +130,7 @@ final class DeletionBlockers
         }
 
         return [...$blockers, ...$this->activityEntries($hits, $centreId), ...$this->documentEntries($documents),
-            ...$this->checkEntries($centre, static fn (DocumentRevisionCheck $c): bool => isset($ids[$c->getListItem()?->getId()->toRfc4122() ?? '']))];
+            ...$this->stepEntries($centre, static fn (ApprovalStepProfile $p): bool => isset($ids[$p->getListItem()?->getId()->toRfc4122() ?? ''])), ...$this->modelEntries($centre, static fn (array $asked): bool => isset($ids[$asked['item']]))];
     }
 
     /**
@@ -190,7 +192,7 @@ final class DeletionBlockers
         }
 
         return [...$blockers, ...$this->activityEntries($hits, $centreId), ...$this->documentEntries($documents),
-            ...$this->checkEntries($centre, static fn (DocumentRevisionCheck $c): bool => $c->getProfile() === $profile), ...$this->ownedBy($profile)];
+            ...$this->stepEntries($centre, static fn (ApprovalStepProfile $p): bool => $p->getSpecificProfile() === $profile), ...$this->ownedBy($profile)];
     }
 
     /**
@@ -203,20 +205,7 @@ final class DeletionBlockers
     {
         $centre    = $profile->getEducationalCentre();
         $profileId = $profile->getId()->toRfc4122();
-        $inForce   = $this->modelRevisions->findAllInForceByCentre($centre);
-        $entries   = [];
-        foreach ($this->models->findByCentre($centre) as $model) {
-            $modelId     = $model->getId()->toRfc4122();
-            $definitions = [$model->getDraftDefinition(), isset($inForce[$modelId]) ? $inForce[$modelId]->getDefinition() : []];
-            foreach ($definitions as $definition) {
-                $steps = FormDefinition::listOf($definition['approval'] ?? []);
-                if (array_filter($steps, static fn (array $step): bool => FormDefinition::str($step['profile'] ?? '') === $profileId) !== []) {
-                    $entries[] = $this->entry('models', $model->getDocument()->getName(), $this->urls->generate('app_form_model_edit', ['id' => $model->getId()->toRfc4122()]));
-
-                    break;
-                }
-            }
-        }
+        $entries   = $this->modelEntries($centre, static fn (array $asked): bool => $asked['profile'] === $profileId);
         foreach ($this->indicators->findByResponsibleProfile($profile) as $indicator) {
             $entries[] = $this->entry('indicators', $indicator->getName(), $this->urls->generate('app_quality_indicator', ['id' => $indicator->getId()->toRfc4122()]));
         }
@@ -375,24 +364,73 @@ final class DeletionBlockers
     }
 
     /**
-     * The documents with a version that waits for somebody of what is deleted to check it («Revisado por»): it would be left with nobody.
+     * The documents with a version under way that has a step for somebody of what is deleted: it would be left without them.
      *
-     * @param \Closure(DocumentRevisionCheck): bool $asked
+     * @param \Closure(ApprovalStepProfile): bool $asked
      *
      * @return list<Blocker>
      */
-    private function checkEntries(EducationalCentre $centre, \Closure $asked): array
+    private function stepEntries(EducationalCentre $centre, \Closure $asked): array
     {
         $entries = [];
-        foreach (array_filter($this->checks->findOpenByCentre($centre), $asked) as $check) {
-            $document  = $check->getRevision()->getDocument();
-            $folder    = $document->getFolder();
-            $entries[] = $this->entry('checks', $document->getName(), $this->urls->generate('app_document_tree', [
+        foreach ($this->approvalSteps->findOpenByCentre($centre) as $step) {
+            $document = $step->getRevision()->getDocument();
+            if (isset($entries[$document->getId()->toRfc4122()]) || !$step->getProfiles()->exists(static fn (int $i, ApprovalStepProfile $p): bool => $asked($p))) {
+                continue;
+            }
+            $folder = $document->getFolder();
+
+            $entries[$document->getId()->toRfc4122()] = $this->entry('checks', $document->getName(), $this->urls->generate('app_document_tree', [
                 'section' => $folder->getDocumentSection()->getId()->toRfc4122(), 'folder' => $folder->getId()->toRfc4122(), 'document' => $document->getId()->toRfc4122(),
             ]));
         }
 
+        return array_values($entries);
+    }
+
+    /**
+     * The models whose circuit, in force or in the draft, asks for what is deleted.
+     *
+     * @param \Closure(array{profile: string, item: string}): bool $asks
+     *
+     * @return list<Blocker>
+     */
+    private function modelEntries(EducationalCentre $centre, \Closure $asks): array
+    {
+        $entries = [];
+        foreach ($this->modelCircuits($centre) as ['model' => $model, 'asked' => $asked]) {
+            if (array_any($asked, $asks)) {
+                $entries[] = $this->entry('models', $model->getDocument()->getName(), $this->urls->generate('app_form_model_edit', ['id' => $model->getId()->toRfc4122()]));
+            }
+        }
+
         return $entries;
+    }
+
+    /** @return array<string, true> RFC4122 ids */
+    private function listItemsOfModelCircuits(EducationalCentre $centre): array
+    {
+        $ids = [];
+        foreach ($this->modelCircuits($centre) as ['asked' => $asked]) {
+            foreach (array_filter(array_column($asked, 'item')) as $id) {
+                $ids[$id] = true;
+            }
+        }
+
+        return $ids;
+    }
+
+    /** @return list<array{model: FormModel, asked: list<array{profile: string, item: string}>}> whom the circuit of each model asks, in force or in the draft */
+    private function modelCircuits(EducationalCentre $centre): array
+    {
+        $inForce = $this->modelRevisions->findAllInForceByCentre($centre);
+
+        return array_map(static function (FormModel $model) use ($inForce): array {
+            $revision = $inForce[$model->getId()->toRfc4122()] ?? null;
+            $steps    = [...FormDefinition::approvalSteps($model->getDraftDefinition()), ...FormDefinition::approvalSteps($revision?->getDefinition() ?? [])];
+
+            return ['model' => $model, 'asked' => array_merge(...array_column($steps, 'profiles'))];
+        }, $this->models->findByCentre($centre));
     }
 
     /** @return Blocker */

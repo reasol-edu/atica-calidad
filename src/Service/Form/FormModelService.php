@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Form;
 
+use App\Model\ProfileAssignmentRow;
 use App\Entity\Document;
 use App\Entity\EducationalCentre;
 use App\Repository\SpecificProfileRepository;
@@ -119,10 +120,11 @@ final class FormModelService
     public function problems(array $definition, EducationalCentre $centre, ?FormModel $model = null): array
     {
         $problems = $this->definitions->problems($definition);
-        foreach (FormDefinition::listOf($definition['approval'] ?? []) as $step) {
-            $profile = FormDefinition::str($step['profile'] ?? '');
-            if ($profile !== '' && $this->profiles->findByIdAndCentre($profile, $centre) === null) {
-                $problems[] = ['code' => 'approval_profile_missing', 'params' => ['%name%' => FormDefinition::str($step['name'] ?? '')]];
+        foreach (FormDefinition::approvalSteps($definition) as $step) {
+            $gone = array_any($step['profiles'], fn (array $asked): bool => $this->profiles->findByIdAndCentre($asked['profile'], $centre) === null
+                || ($asked['item'] !== '' && $this->listItems->findByIdAndCentre($asked['item'], $centre) === null));
+            if ($gone) {
+                $problems[] = ['code' => 'approval_profile_missing', 'params' => ['%name%' => $step['name']]];
             }
         }
 
@@ -253,11 +255,12 @@ final class FormModelService
 
     /**
      * Freezes the draft as the next revision of the document and sends it to review. `$notify` false keeps the reviewers' e-mail
-     * from going out: the revision is about to be approved by whoever sends it (FormModelController::send(), «Aprobar nueva revisión»).
+     * from going out: the revision is about to be approved by whoever sends it (FormModelController::send(), «Aprobar nueva revisión»). `$reviewer`: the
+     * profile that has to look at it before the circuit of the folder («Revisado por»).
      *
      * @throws FormException `error.model_problems` (with what to fix) when the draft cannot work yet
      */
-    public function sendToReview(FormModel $model, Teacher $by, ?string $description, FormUpdatePolicy $policy = FormUpdatePolicy::Optional, ?\DateTimeImmutable $deadline = null, bool $notify = true): DocumentRevision
+    public function sendToReview(FormModel $model, Teacher $by, ?string $description, FormUpdatePolicy $policy = FormUpdatePolicy::Optional, ?\DateTimeImmutable $deadline = null, bool $notify = true, ?ProfileAssignmentRow $reviewer = null): DocumentRevision
     {
         $definition = $this->definitions->normalize($model->getDraftDefinition());
         $document   = $model->getDocument();
@@ -273,10 +276,10 @@ final class FormModelService
         $version = $document->getNextVersion();
         // (With the rows taken from lists: every item, since nobody delivers it.)
         $blank   = $this->lists->expand($definition, $centre);
-        $content = $this->pdf->build($blank, $this->data->sample($blank), $centre, $document->getName(), $model->getCode(), $version, true, ['centre' => $centre->getName(), 'activity' => $document->getName()], null, null, null, $folder->requiresReview(), people: FormLayoutResolver::people($by));
+        $content = $this->pdf->build($blank, $this->data->sample($blank), $centre, $document->getName(), $model->getCode(), $version, true, ['centre' => $centre->getName(), 'activity' => $document->getName()], null, null, null, $reviewer !== null || $folder->requiresApproval(), people: FormLayoutResolver::people($by));
         $file    = $this->creation->storeFile($content, 'application/pdf', $document->getName() . '.pdf');
 
-        $revision = $this->creation->addRevision($document, $file, $by, $description);
+        $revision = $this->creation->addRevision($document, $file, $by, $description, reviewer: $reviewer);
         $this->em->persist(new FormModelRevision($model, $revision, $definition, $policy, $deadline));
         $model->saveDraft($definition, $by);
         $this->em->flush();

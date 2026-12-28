@@ -836,7 +836,7 @@ class LoadDemoDataCommand extends Command
                         ->setGroupByProfile(true);
                     $programaciones->addResponsibleProfile($profiles['Jefe/a de Estudios']);
                     $programaciones->addUploadProfile($profiles['Jefe/a de Departamento']);
-                    $programaciones->addReviewProfile($profiles['Jefe/a de Estudios']);
+                    $programaciones->addApprover($profiles['Jefe/a de Estudios']);
                     $this->em->persist($programaciones);
 
                     // Coordinated by Orientación, not Jefatura de Estudios — a distinct
@@ -847,7 +847,7 @@ class LoadDemoDataCommand extends Command
                         ->setGroupByProfile(true);
                     $pat->addResponsibleProfile($profiles['Orientador/a']);
                     $pat->addUploadProfile($profiles['Tutor/a']);
-                    $pat->addReviewProfile($profiles['Orientador/a']);
+                    $pat->addApprover($profiles['Orientador/a']);
                     $this->em->persist($pat);
                 }
 

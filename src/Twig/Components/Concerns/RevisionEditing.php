@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Twig\Components\Concerns;
 
+use App\Entity\ApprovalStep;
 use App\Entity\Document;
 use App\Entity\DocumentRevision;
 use App\Security\Voter\FolderVoter;
@@ -137,8 +138,8 @@ trait RevisionEditing
                 return;
             }
 
-            // Whoever sent it cannot be the one who checks it («Revisado por»): it does not change hands meanwhile.
-            if ($teacher !== $revision->getUploadedBy() && $this->checks->findByRevision($revision)?->isOpen() === true) {
+            // Whoever sent it cannot be the one who reviews it: it does not change hands meanwhile.
+            if ($teacher !== $revision->getUploadedBy() && $revision->isPendingReview() && $revision->getSteps()->exists(static fn (int $i, ApprovalStep $s): bool => !$s->isPreparerDecides())) {
                 $this->errors = ['editRevision' => $this->t('document.error.uploaded_by_checking')];
 
                 return;

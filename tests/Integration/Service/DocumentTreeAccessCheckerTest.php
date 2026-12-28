@@ -256,7 +256,7 @@ final class DocumentTreeAccessCheckerTest extends RepositoryTestCase
     }
 
     /**
-     * Unlike canReviewFolder(), holdsReviewProfile() is never widened by canManageFolder()'s
+     * Unlike canReviewFolder(), isInCircuit() is never widened by canManageFolder()'s
      * admin/quality-manager bypass — it answers "is this personally assigned to me", which is what
      * PendingReviewFinder needs for the notification bell and the dashboard's personal widget.
      */
@@ -268,7 +268,7 @@ final class DocumentTreeAccessCheckerTest extends RepositoryTestCase
         $centre->getQualityManagers()->add($qm);
         $this->persist($centre, $folder->getDocumentSection(), $folder, $qm);
 
-        self::assertFalse($this->access->holdsReviewProfile($qm, $folder));
+        self::assertFalse($this->access->isInCircuit($qm, $folder));
     }
 
     public function testHoldsReviewProfileIsTrueForATeacherPersonallyAssignedTheReviewProfile(): void
@@ -276,12 +276,12 @@ final class DocumentTreeAccessCheckerTest extends RepositoryTestCase
         $centre  = $this->centre();
         $folder  = $this->folder($this->section($centre));
         $profile = (new SpecificProfile())->setEducationalCentre($centre)->setName('Revisor');
-        $folder->addReviewProfile($profile, null);
+        $folder->addApprover($profile, null);
         $teacher    = $this->teacher('docente');
         $assignment = new SpecificProfileAssignment($profile, null, $teacher);
         $this->persist($centre, $folder->getDocumentSection(), $folder, $profile, $teacher, $assignment);
 
-        self::assertTrue($this->access->holdsReviewProfile($teacher, $folder));
+        self::assertTrue($this->access->isInCircuit($teacher, $folder));
     }
 
     // ── canManageDocumentAsUploader ──────────────────────────────────────────

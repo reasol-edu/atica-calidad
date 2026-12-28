@@ -14,7 +14,7 @@ use App\Entity\DocumentSectionProfile;
 use App\Entity\EducationalCentre;
 use App\Entity\Folder;
 use App\Entity\FolderResponsibleProfile;
-use App\Entity\FolderReviewProfile;
+use App\Entity\FolderApprover;
 use App\Entity\FolderUploadProfile;
 use App\Entity\FolderVisibilityProfile;
 use App\Entity\ListItem;
@@ -256,23 +256,16 @@ final class DocumentTreeAccessChecker implements ResetInterface
         return $only instanceof DocumentRevision && $only->getUploadedBy() === $teacher;
     }
 
+    /** Whether $teacher has a say in what comes into $folder: anybody of its circuit, or whoever manages it. What they may decide of each revision is ApprovalCircuit::canDecide(). */
     public function canReviewFolder(Teacher $teacher, Folder $folder): bool
     {
         if ($this->canManageFolder($teacher, $folder)) {
             return true;
         }
 
-        return $this->holdsReviewProfile($teacher, $folder);
+        return $this->isInCircuit($teacher, $folder);
     }
 
-    /**
-     * Whether the teacher personally holds one of the folder's own review profiles — unlike
-     * canReviewFolder(), never broadened by canManageFolder()'s admin/quality-manager bypass. Used
-     * to build a teacher's *personal* "pending review" queue (notification bell, dashboard
-     * widget): an admin/quality manager who doesn't hold any review profile themselves is entitled
-     * to review anything, but that's a different question from what's personally theirs to act on
-     * — see PendingReviewFinder::allPendingForCentre() for the admin-facing "everything" view.
-     */
     /**
      * Whether the teacher personally holds one of the folder's responsible profiles — narrower than
      * canManageFolder(), which also lets any admin/quality manager in. Used to address reminders to
@@ -283,9 +276,10 @@ final class DocumentTreeAccessChecker implements ResetInterface
         return $this->holdsAnyOf($teacher, $folder->getResponsibleProfiles());
     }
 
-    public function holdsReviewProfile(Teacher $teacher, Folder $folder): bool
+    /** Whether $teacher holds a profile of any step of the folder's circuit, never by managing it. */
+    public function isInCircuit(Teacher $teacher, Folder $folder): bool
     {
-        return $this->holdsAnyOf($teacher, $folder->getReviewProfiles());
+        return $this->holdsAnyOf($teacher, $folder->getApprovers());
     }
 
     /**
@@ -293,7 +287,7 @@ final class DocumentTreeAccessChecker implements ResetInterface
      * listed, none held. Answered from the teacher's assignments, loaded once (see holds()), not
      * with a query per check: the pages ask it of every folder or section they list.
      *
-     * @param iterable<DocumentSectionProfile|FolderVisibilityProfile|FolderResponsibleProfile|FolderUploadProfile|FolderReviewProfile> $restrictions
+     * @param iterable<DocumentSectionProfile|FolderVisibilityProfile|FolderResponsibleProfile|FolderUploadProfile|FolderApprover> $restrictions
      */
     private function holdsAnyOf(Teacher $teacher, iterable $restrictions): bool
     {
@@ -420,7 +414,7 @@ final class DocumentTreeAccessChecker implements ResetInterface
      * subprofile itself or an element above it. The rule of holds(), asked of a row instead of a teacher — for what is about a
      * profile whoever has it (ProfileDutyReportBuilder), even nobody.
      *
-     * @param iterable<ActivityProfile|DocumentSectionProfile|FolderVisibilityProfile|FolderResponsibleProfile|FolderUploadProfile|FolderReviewProfile|SchoolEventProfile> $restrictions
+     * @param iterable<ActivityProfile|DocumentSectionProfile|FolderVisibilityProfile|FolderResponsibleProfile|FolderUploadProfile|FolderApprover|SchoolEventProfile> $restrictions
      */
     public function coversRow(iterable $restrictions, ProfileAssignmentRow $row): bool
     {

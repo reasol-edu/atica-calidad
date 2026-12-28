@@ -63,7 +63,7 @@ final class ActivityRepositoryPreloadTest extends RepositoryTestCase
             self::assertNotNull($folder);
             self::assertCount(1, $folder->getUploadProfiles());
             self::assertCount(0, $folder->getResponsibleProfiles());
-            self::assertCount(0, $folder->getReviewProfiles());
+            self::assertCount(0, $folder->getApprovers());
             self::assertCount(0, $folder->getVisibilityProfiles());
             self::assertSame('Jefatura', $activity->getProfileRestrictions()->first()->getSpecificProfile()->getName());
         }

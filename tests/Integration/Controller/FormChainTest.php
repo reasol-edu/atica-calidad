@@ -12,7 +12,9 @@ use App\Entity\DocumentRevision;
 use App\Entity\DocumentSection;
 use App\Entity\EducationalCentre;
 use App\Entity\Folder;
-use App\Entity\FormApprovalStepState;
+use App\Entity\ApprovalStepState;
+use App\Entity\ApprovalStepType;
+use App\Entity\CentreSettingValue;
 use App\Entity\PersonName;
 use App\Entity\SettingDefinition;
 use App\Entity\SettingType;
@@ -22,7 +24,6 @@ use App\Entity\TeacherSettingValue;
 use App\Entity\Teacher;
 use App\Repository\DocumentRepository;
 use App\Repository\EmailNotificationLogRepository;
-use App\Repository\FormApprovalStepRepository;
 use App\Repository\FormSubmissionRepository;
 use App\Repository\FormSubmissionRevisionRepository;
 use App\Service\ActivityDeadlineChecker;
@@ -205,7 +206,7 @@ final class FormChainTest extends ControllerTestCase
     private function states(string $revisionId): array
     {
         $this->em->clear();
-        $steps = self::getContainer()->get(FormApprovalStepRepository::class)->findByRevision($this->em->getRepository(DocumentRevision::class)->find($revisionId));
+        $steps = array_values($this->em->getRepository(DocumentRevision::class)->find($revisionId)->getSteps()->toArray());
 
         return array_map(static fn ($s): string => $s->getState()->value, $steps);
     }
@@ -349,17 +350,62 @@ final class FormChainTest extends ControllerTestCase
         self::assertSame(['pending', 'waiting'], $this->states($rev));
     }
 
+    /** The people are those of the delivery; the two dates of approval are not the same one. */
+    public function testThePdfOfADeliverySaysWhoReviewedItAndWhoApprovedItAndWhen(): void
+    {
+        $footer = (new SettingDefinition())->setKey('forms.document_footer')->setType(SettingType::Layout)->setDefaultValue('')->setCentreScope(true)->setGlobalScope(true);
+        $this->persist($footer, (new CentreSettingValue())->setDefinition($footer)->setCentre($this->em->getReference(EducationalCentre::class, $this->centre->getId()))
+            ->setValue('<p>Prepara {preparado_por}; revisa {revisado_por} ({fecha_revisado}); aprueba {aprobado_por} ({fecha_aprobado}); impreso de {fecha_aprobacion}.</p>'));
+        $this->em->getConnection()->executeStatement("UPDATE document_revision SET revised_at = '2026-01-15 10:00:00', approved_at = NULL");
+        $pdf = function (string $revision): string {
+            $path = (string) tempnam(sys_get_temp_dir(), 'form_pdf_');
+            file_put_contents($path, $this->revision($revision)->getFile()->getContent());
+
+            return (string) preg_replace('/\s+/', ' ', (new \App\Search\Extractor\PdfExtractor())->extract($path, 100000));
+        };
+
+        $rev = $this->deliver($this->author, 'Visita');
+        self::assertStringContainsString('Prepara Ana Apellido; revisa (); aprueba (); impreso de 15/01/2026.', $pdf($rev));
+        $this->decide($this->daceHead, $rev, 'approve');
+        $this->decide($this->studiesHead, $rev, 'approve');
+        self::assertTrue($this->revision($rev)->isApproved());
+        self::assertMatchesRegularExpression('#revisa Dani Apellido \(\d\d/\d\d/\d{4}\); aprueba Elena Apellido \((?!15/01/2026)\d\d/\d\d/\d{4}\); impreso de 15/01/2026\.#', $pdf($rev));
+    }
+
+    /** Without steps of its own the model leaves it to the folder, where nothing is approved by delivering it. */
+    public function testWithoutACircuitInTheModelThatOfTheFolderRules(): void
+    {
+        $this->em->getConnection()->executeStatement('UPDATE form_model_revision SET definition = ?', [json_encode(['approval' => []] + $this->definition(), JSON_THROW_ON_ERROR)]);
+        $this->em->clear();
+        $folder = $this->em->find(Folder::class, $this->activityFolder->getId());
+        self::assertNotNull($folder);
+        $profile = fn (SpecificProfile $p): SpecificProfile => $this->em->find(SpecificProfile::class, $p->getId()) ?? self::fail('No profile.');
+        $folder->addApprover($profile($this->dace), null, $folder->addApprovalStep(ApprovalStepType::Review, preparerDecides: false));
+        $folder->addApprover($profile($this->studies), null, $folder->addApprovalStep(ApprovalStepType::Approve));
+        $author = $this->em->find(Teacher::class, $this->author->getId());
+        self::assertNotNull($author);
+        $this->persist(new SpecificProfileAssignment($profile($this->dace), null, $author), new SpecificProfileAssignment($profile($this->studies), null, $author));
+
+        $rev = $this->deliver($this->author, 'Visita');
+        self::assertSame(['pending', 'waiting'], $this->states($rev));
+        self::assertSame(403, $this->decide($this->author, $rev, 'approve')->getStatusCode(), 'who prepares it does not review it');
+        self::assertTrue($this->decide($this->daceHead, $rev, 'approve')->isRedirect());
+        self::assertSame(['approved', 'pending'], $this->states($rev), 'she may approve it, but has to do so');
+        self::assertTrue($this->decide($this->author, $rev, 'approve')->isRedirect());
+        self::assertTrue($this->revision($rev)->isApproved());
+    }
+
     public function testTheStepsWaitingForAPersonAreInTheirReviewQueue(): void
     {
         $this->deliver($this->author, 'Visita');
 
         $this->loginAs($this->daceHead, $this->centre);
         $this->client->request('GET', '/revisiones');
-        self::assertStringContainsString('Paso «Jefatura del DACE»', (string) $this->client->getResponse()->getContent());
+        self::assertStringContainsString('paso «Jefatura del DACE»', (string) $this->client->getResponse()->getContent());
 
         $this->loginAs($this->studiesHead, $this->centre);
         $this->client->request('GET', '/revisiones');
-        self::assertStringNotContainsString('Paso «Jefatura de Estudios»', (string) $this->client->getResponse()->getContent(), 'it is not their turn yet');
+        self::assertStringNotContainsString('paso «Jefatura de Estudios»', (string) $this->client->getResponse()->getContent(), 'it is not their turn yet');
     }
 
     public function testAModelWhoseChainHasAStepWithoutProfileCannotBeSentToReview(): void

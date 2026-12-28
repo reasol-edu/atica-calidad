@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Model\ApprovalStepPlan;
 use App\Repository\FolderRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -94,9 +95,14 @@ class Folder implements Positioned
     #[ORM\OneToMany(targetEntity: FolderVisibilityProfile::class, mappedBy: 'folder', cascade: ['persist'], orphanRemoval: true)]
     private Collection $visibilityProfiles;
 
-    /** @var Collection<int, FolderReviewProfile> */
-    #[ORM\OneToMany(targetEntity: FolderReviewProfile::class, mappedBy: 'folder', cascade: ['persist'], orphanRemoval: true)]
-    private Collection $reviewProfiles;
+    /** @var Collection<int, FolderApprovalStep> */
+    #[ORM\OneToMany(targetEntity: FolderApprovalStep::class, mappedBy: 'folder', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending])]
+    private Collection $approvalSteps;
+
+    /** @var Collection<int, FolderApprover> the people of every step of the circuit */
+    #[ORM\OneToMany(targetEntity: FolderApprover::class, mappedBy: 'folder', cascade: ['persist'], orphanRemoval: true)]
+    private Collection $approvers;
 
     /** @var Collection<int, Document> */
     #[ORM\OneToMany(targetEntity: Document::class, mappedBy: 'folder', cascade: ['persist'], orphanRemoval: true)]
@@ -116,7 +122,8 @@ class Folder implements Positioned
         $this->responsibleProfiles = new ArrayCollection();
         $this->uploadProfiles      = new ArrayCollection();
         $this->visibilityProfiles  = new ArrayCollection();
-        $this->reviewProfiles      = new ArrayCollection();
+        $this->approvalSteps       = new ArrayCollection();
+        $this->approvers           = new ArrayCollection();
         $this->documents           = new ArrayCollection();
     }
 
@@ -401,39 +408,84 @@ class Folder implements Positioned
         return $this;
     }
 
-    // ── Review profiles ──────────────────────────────────────────────────────
+    // ── Approval circuit ─────────────────────────────────────────────────────
 
-    /** @return Collection<int, FolderReviewProfile> */
-    public function getReviewProfiles(): Collection
+    /** @return Collection<int, FolderApprovalStep> in order, also those left with nobody (see getApprovalPlan()) */
+    public function getApprovalSteps(): Collection
     {
-        return $this->reviewProfiles;
+        return $this->approvalSteps;
     }
 
-    public function requiresReview(): bool
+    /** @return Collection<int, FolderApprover> the people of any step of the circuit */
+    public function getApprovers(): Collection
     {
-        return !$this->reviewProfiles->isEmpty();
+        return $this->approvers;
     }
 
-    public function hasReviewProfile(SpecificProfile $profile, ?ListItem $listItem): bool
+    /** Whether what comes into the folder waits for somebody before it is in force. */
+    public function requiresApproval(): bool
     {
-        return $this->reviewProfiles->exists(
-            static fn (int $i, FolderReviewProfile $r): bool =>
-                $r->getSpecificProfile() === $profile && $r->getListItem() === $listItem
-        );
+        return !$this->approvers->isEmpty();
     }
 
-    public function addReviewProfile(SpecificProfile $profile, ?ListItem $listItem = null): static
+    /**
+     * The circuit as it stands now, for a revision being sent: nothing when nobody has to approve. A review left with nobody (its
+     * profile was deleted) is skipped; the last step never is, or what was only reviewed would come into force.
+     *
+     * @return list<ApprovalStepPlan>
+     */
+    public function getApprovalPlan(): array
     {
-        if (!$this->hasReviewProfile($profile, $listItem)) {
-            $this->reviewProfiles->add(new FolderReviewProfile($this, $profile, $listItem));
+        if (!$this->requiresApproval()) {
+            return [];
+        }
+        $plan  = [];
+        $steps = array_values($this->approvalSteps->toArray());
+        foreach ($steps as $i => $step) {
+            $people = array_map(static fn (FolderApprover $a): array => [$a->getSpecificProfile(), $a->getListItem()], $step->getApprovers());
+            $last   = $i === \count($steps) - 1;
+            if ($people !== [] || $last) {
+                $plan[] = new ApprovalStepPlan($last ? ApprovalStepType::Approve : $step->getType(), $step->getName(), $people, $step->isElementScoped(), $step->isPreparerDecides());
+            }
+        }
+
+        return $plan;
+    }
+
+    /** Asks $profile too for the approval of what comes into the folder: in $step, or else in the last one of the circuit. */
+    public function addApprover(SpecificProfile $profile, ?ListItem $listItem = null, ?FolderApprovalStep $step = null): static
+    {
+        $step ??= $this->approvalSteps->last() ?: $this->addApprovalStep(ApprovalStepType::Approve);
+        if (!$this->approvers->exists(static fn (int $i, FolderApprover $a): bool => $a->getStep() === $step && $a->getSpecificProfile() === $profile && $a->getListItem() === $listItem)) {
+            $this->approvers->add(new FolderApprover($step, $profile, $listItem));
         }
 
         return $this;
     }
 
-    public function removeReviewProfile(FolderReviewProfile $restriction): static
+    public function removeApprover(FolderApprover $approver): static
     {
-        $this->reviewProfiles->removeElement($restriction);
+        $this->approvers->removeElement($approver);
+
+        return $this;
+    }
+
+    /** Adds a step at the end of the circuit. */
+    public function addApprovalStep(ApprovalStepType $type, string $name = '', bool $elementScoped = false, bool $preparerDecides = true): FolderApprovalStep
+    {
+        $last = $this->approvalSteps->last();
+        $step = new FolderApprovalStep($this, $last === false ? 1 : $last->getPosition() + 1, $type, $name, $elementScoped, $preparerDecides);
+        $this->approvalSteps->add($step);
+
+        return $step;
+    }
+
+    public function removeApprovalStep(FolderApprovalStep $step): static
+    {
+        foreach ($step->getApprovers() as $approver) {
+            $this->approvers->removeElement($approver);
+        }
+        $this->approvalSteps->removeElement($step);
 
         return $this;
     }

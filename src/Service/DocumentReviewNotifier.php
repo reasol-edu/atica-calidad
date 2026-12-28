@@ -4,41 +4,32 @@ declare(strict_types=1);
 
 namespace App\Service;
 
-use App\Entity\DocumentRevision;
+use App\Entity\ApprovalStep;
 use App\Entity\DocumentReviewNotificationEvent;
 use App\Entity\DocumentReviewNotificationKind;
-use App\Entity\Folder;
+use App\Entity\DocumentRevision;
 use App\Entity\Teacher;
-use App\Repository\DocumentRevisionCheckRepository;
-use App\Repository\SpecificProfileAssignmentRepository;
-use App\Service\Writing\RevisionCheckers;
+use App\Repository\FormSubmissionRevisionRepository;
+use App\Service\Approval\ApprovalCircuit;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
 /**
- * Emails a folder's review-profile holders when a new revision needs their review — deliberately
- * narrower than DocumentTreeAccessChecker::canReviewFolder(): only teachers who personally hold
- * one of the folder's own FolderReviewProfile rows are notified, never a quality manager/admin
- * acting on the folder without holding one of those profiles themselves (that broader "can review"
- * right is about what they're allowed to do if asked, not who's expected to be notified).
+ * E-mails the people of the step of a circuit that starts waiting: when the document is sent, and each time the step before is decided.
+ * Only those who hold it (ApprovalCircuit::teachersOf()), never whoever merely manages the folder: that they may decide it if need be
+ * does not mean they are expected to.
  *
- * While somebody still has to check the revision («Revisado por», DocumentRevisionCheck) it is the people of that profile who are told, and the
- * folder's reviewers only afterwards.
- *
- * Each reviewer's notifications.pending_review_notification_mode decides what happens: 'individual'
- * sends right away (as below), 'daily_digest' queues a DocumentReviewNotificationEvent for
- * SendDocumentReviewDigestHandler to pick up that night instead, 'disabled' does nothing. Only one
- * event row is queued per revision regardless of how many reviewers want the digest — the digest
- * handler re-resolves reviewers itself when it builds each teacher's summary.
+ * Each one's notifications.pending_review_notification_mode decides what happens: 'individual' sends right away, 'daily_digest' queues
+ * a DocumentReviewNotificationEvent for SendDocumentReviewDigestHandler to pick up that night instead, 'disabled' does nothing. Only
+ * one event row is queued per revision however many want the digest — the handler works out again whose turn it is.
  */
 final class DocumentReviewNotifier
 {
     public function __construct(
-        private readonly SpecificProfileAssignmentRepository $assignments,
-        private readonly DocumentRevisionCheckRepository $checks,
-        private readonly RevisionCheckers $checkers,
+        private readonly ApprovalCircuit $circuit,
+        private readonly FormSubmissionRevisionRepository $filled,
         private readonly AppSettingsInterface $settings,
         private readonly NotificationMailer $mailer,
         private readonly EntityManagerInterface $em,
@@ -47,31 +38,26 @@ final class DocumentReviewNotifier
         private readonly Environment $twig,
     ) {}
 
-    public function notifyReviewers(DocumentRevision $revision): void
+    /** @param ?Teacher $except whoever has just acted: they know */
+    public function notifyReviewers(DocumentRevision $revision, ?Teacher $except = null): void
     {
+        $step      = $revision->getCurrentStep();
+        $reviewers = array_filter($this->recipientsOf($revision), static fn (Teacher $t): bool => $except === null || !$t->getId()->equals($except->getId()));
+        if ($step === null || $reviewers === []) {
+            return;
+        }
         $document = $revision->getDocument();
         $folder   = $document->getFolder();
         $centre   = $folder->getEducationalCentre();
 
-        $check     = $this->checks->findByRevision($revision);
-        $checking  = $check?->isOpen() === true;
-        $reviewers = $this->recipientsOf($revision);
-        if ($reviewers === []) {
-            return;
-        }
-
-        // Whoever has to check it does so in the review queue; the folder's reviewers, in the folder itself.
-        $actionUrl = $checking ? $this->urlGenerator->generate('app_review_queue', [], UrlGeneratorInterface::ABSOLUTE_URL) : $this->urlGenerator->generate('app_document_tree', [
-            'section'  => $folder->getDocumentSection()->getId()->toRfc4122(),
-            'folder'   => $folder->getId()->toRfc4122(),
-            'document' => $document->getId()->toRfc4122(),
-        ], UrlGeneratorInterface::ABSOLUTE_URL);
-
-        $bodyHtml = $this->twig->render('email/_pending_review_reminder_body.html.twig', [
-            'document' => $document,
-            'folder'   => $folder,
-            'sender'   => $checking ? $revision->getUploadedBy() : null,
-        ]);
+        // The texts: a review (who asks for it), a step with a name of its own, or simply the approval.
+        $text     = match (true) {
+            $step->getName() !== '' => 'approval_step',
+            $step->isReview()       => 'pending_review_reminder',
+            default                 => 'pending_approval',
+        };
+        $bodyHtml = $this->twig->render('email/_pending_step_body.html.twig', ['document' => $document, 'folder' => $folder, 'step' => $step, 'sender' => $revision->getUploadedBy(), 'text' => $text]);
+        $url      = $this->urlFor($revision, $step);
 
         $needsDigest = false;
         foreach ($reviewers as $reviewer) {
@@ -88,12 +74,12 @@ final class DocumentReviewNotifier
             $this->mailer->send(
                 $reviewer,
                 $centre,
-                'pending_review_reminder',
-                $this->translator->trans('emails.pending_review_reminder.subject', [], 'emails'),
-                $this->translator->trans('emails.pending_review_reminder.heading', [], 'emails'),
+                $text === 'approval_step' ? 'approval_step_pending' : 'pending_review_reminder',
+                $this->translator->trans("emails.{$text}.subject", [], 'emails'),
+                $this->translator->trans("emails.{$text}.heading", ['%step%' => $step->getName()], 'emails'),
                 $bodyHtml,
-                $actionUrl,
-                $this->translator->trans('emails.pending_review_reminder.cta', [], 'emails'),
+                $url,
+                $this->translator->trans("emails.{$text}.cta", [], 'emails'),
             );
         }
 
@@ -104,37 +90,33 @@ final class DocumentReviewNotifier
     }
 
     /**
-     * Whose turn it is with a pending revision: everybody who can check it, or else the folder's reviewers.
+     * Whose turn it is with a pending revision.
      *
-     * @return list<Teacher> public so SendDocumentReviewDigestHandler can re-resolve which teacher(s) a queued PendingReview event
-     *                       applies to
+     * @return list<Teacher> public so SendDocumentReviewDigestHandler can work out again whom a queued event is for
      */
     public function recipientsOf(DocumentRevision $revision): array
     {
-        $check = $this->checks->findByRevision($revision);
+        $step = $revision->getCurrentStep();
 
-        return $check?->isOpen() === true ? $this->checkers->people($check) : $this->reviewersFor($revision->getDocument()->getFolder());
+        return $step === null ? [] : $this->circuit->teachersOf($step);
     }
 
-    /**
-     * @return list<Teacher> teachers personally holding one of the folder's review profiles,
-     *                       deduplicated
-     */
-    private function reviewersFor(Folder $folder): array
+    /** Where it is decided: a delivered form, in its own page; what is only one of the steps, in the queue; anything else, in its folder. */
+    private function urlFor(DocumentRevision $revision, ApprovalStep $step): string
     {
-        $teachers = [];
-        $seen     = [];
-        foreach ($folder->getReviewProfiles() as $restriction) {
-            foreach ($this->assignments->findTeachersHoldingProfileAndListItem($restriction->getSpecificProfile(), $restriction->getListItem()) as $teacher) {
-                $key = $teacher->getId()->toRfc4122();
-                if (isset($seen[$key])) {
-                    continue;
-                }
-                $seen[$key] = true;
-                $teachers[] = $teacher;
-            }
+        $id = $revision->getId()->toRfc4122();
+        if ($step->getName() !== '' && $this->filled->findByRevision($revision) !== null) {
+            return $this->urlGenerator->generate('app_form_revision_view', ['revisionId' => $id], UrlGeneratorInterface::ABSOLUTE_URL);
         }
+        if ($step->isReview() || $revision->getSteps()->count() > 1) {
+            return $this->urlGenerator->generate('app_review_queue', [], UrlGeneratorInterface::ABSOLUTE_URL);
+        }
+        $folder = $revision->getDocument()->getFolder();
 
-        return $teachers;
+        return $this->urlGenerator->generate('app_document_tree', [
+            'section'  => $folder->getDocumentSection()->getId()->toRfc4122(),
+            'folder'   => $folder->getId()->toRfc4122(),
+            'document' => $revision->getDocument()->getId()->toRfc4122(),
+        ], UrlGeneratorInterface::ABSOLUTE_URL);
     }
 }

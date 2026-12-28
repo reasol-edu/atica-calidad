@@ -1,0 +1,35 @@
+{# The steps of the circuit of a revision, with who decided each: nothing when all there is is one approval still to be given or already said by the state.
+   revision: DocumentRevision; always: bool, to show it anyway #}
+{% set steps = revision.steps %}
+{% if always|default(false) ? steps is not empty : (steps|length > 1 or (steps is not empty and steps|first.review)) %}
+    <ol class="space-y-1.5" aria-label="{{ 'step.title'|trans({}, 'approval') }}">
+        {% for step in steps %}
+            {% set state = step.state.value %}
+            {% set current = step == revision.currentStep %}
+            {% set tone = {waiting: 'bg-gray-100 text-gray-600', pending: 'bg-amber-50 text-amber-800', approved: 'bg-forest-50 text-forest-700', rejected: 'bg-red-50 text-red-700', cancelled: 'bg-gray-100 text-gray-500'}[state] %}
+            <li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
+                <span class="text-gray-400">{{ loop.index }}.</span>
+                <span class="font-medium text-gray-800">{{ step.name ?: (step.added ? 'step.added'|trans({}, 'approval') : ('type.' ~ step.type.value)|trans({}, 'approval')) }}</span>
+                <span class="rounded-full px-1.5 py-0.5 text-[11px] font-medium {{ tone }}">
+                    {{- (state == 'pending' ? 'step.pending.' ~ step.type.value : (state == 'approved' ? 'step.done.' ~ step.type.value : 'step.' ~ state))|trans({}, 'approval') -}}
+                </span>
+                {% if step.decidedBy %}
+                    <span class="text-gray-500">{{ step.decidedAt ? 'step.by'|trans({'%name%': step.decidedBy.name.full, '%date%': step.decidedAt|date('d/m/Y H:i')}, 'approval') : step.decidedBy.name.full }}</span>
+                {% elseif state in ['pending', 'waiting'] %}
+                    <span class="text-gray-500">{{ step.profileNames ?: 'step.managers'|trans({}, 'approval') }}</span>
+                {% endif %}
+                {% if step.note %}<span class="basis-full whitespace-pre-line pl-5 italic text-gray-500">{{ step.note }}</span>{% endif %}
+                {% if current %}
+                    {% set need = step_state(step) %}
+                    {% if step.added and need != 'waiting' %}
+                        <span class="basis-full pl-5 text-amber-700">{{ ('checker.state.' ~ need)|trans({'%profile%': step.profileNames}, 'writing') }}</span>
+                    {% elseif step.profiles is not empty and need != 'waiting' %}
+                        <span class="basis-full pl-5 text-amber-700">{{ ('step.' ~ need)|trans({}, 'approval') }}</span>
+                    {% elseif step_open_to_profile(step) %}
+                        <span class="basis-full pl-5 text-amber-700">{{ 'step.open_to_profile'|trans({}, 'approval') }}</span>
+                    {% endif %}
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+{% endif %}

@@ -15,7 +15,6 @@ use App\Entity\SpecificProfile;
 use App\Entity\Teacher;
 use App\Model\ProfileAssignmentRow;
 use App\Repository\DocumentOutlineRepository;
-use App\Repository\DocumentRevisionCheckRepository;
 use App\Repository\DocumentSectionRepository;
 use App\Repository\EducationalCentreRepository;
 use App\Repository\SettingDefinitionRepository;
@@ -24,8 +23,7 @@ use App\Repository\TeacherRepository;
 use App\Service\DocumentRevisionReviewer;
 use App\Service\Form\FormLayoutResolver;
 use App\Service\Writing\OutlineLibrary;
-use App\Service\Writing\RevisionCheckers;
-use App\Service\Writing\RevisionCheckService;
+use App\Service\Approval\PriorReviewers;
 use App\Service\Writing\WrittenDocumentService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -54,11 +52,9 @@ final class LoadDemoWritingCommand extends Command
         private readonly DocumentSectionRepository $sections,
         private readonly SpecificProfileRepository $profiles,
         private readonly DocumentOutlineRepository $outlines,
-        private readonly DocumentRevisionCheckRepository $checks,
         private readonly OutlineLibrary $library,
         private readonly WrittenDocumentService $writing,
-        private readonly RevisionCheckService $checking,
-        private readonly RevisionCheckers $checkers,
+        private readonly PriorReviewers $checkers,
         private readonly DocumentRevisionReviewer $reviewer,
     ) {
         parent::__construct();
@@ -93,7 +89,7 @@ final class LoadDemoWritingCommand extends Command
         $draft    = $this->writing->create($folder, 'Acogida del alumnado de nuevo ingreso', 'PR0101', $process, null, null, $author);
         $this->writing->save($draft, self::welcome('Tutoría'), 'PR0101', null, 1, $author);
         $revision = $this->writing->publish($draft, 2, 'Edición inicial', $author, checker: $tutors);
-        $this->checking->confirm($this->checks->findByRevision($revision) ?? throw new \LogicException('No check.'), $checker);
+        $this->reviewer->approve($revision, $checker, null, $centre);
         $this->reviewer->approve($revision, $approver, null, $centre);
         $this->sendAgain($revision, $author, $checker, $tutors);
 
@@ -118,7 +114,7 @@ final class LoadDemoWritingCommand extends Command
         $folder  = (new Folder())->setDocumentSection($section ?? throw new \LogicException(self::SECTION))->setName('Definiciones de proceso');
         $folder->addResponsibleProfile($profile('Responsable de calidad'));
         $folder->addUploadProfile($profile('Jefe/a de Departamento'));
-        $folder->addReviewProfile($profile('Jefe/a de Estudios'));
+        $folder->addApprover($profile('Jefe/a de Estudios'));
         $this->em->persist($folder);
         $this->em->flush();
 
@@ -130,7 +126,7 @@ final class LoadDemoWritingCommand extends Command
         $draft = $this->writing->startEdit($revision->getDocument(), $author);
         $this->writing->save($draft, self::welcome('Equipo docente'), 'PR0101', null, $draft->getVersion(), $author);
         $second = $this->writing->publish($draft, $draft->getVersion(), 'La acogida pasa a ser de todo el equipo docente', $author, checker: $tutors);
-        $this->checking->sendBack($this->checks->findByRevision($second) ?? throw new \LogicException('No check.'), $checker, 'Falta decir en el apartado 4 en qué fecha se avisa a las familias.');
+        $this->reviewer->reject($second, $checker, 'Falta decir en el apartado 4 en qué fecha se avisa a las familias.', $second->getDocument()->getFolder()->getEducationalCentre());
     }
 
     private static function welcome(string $who): string
