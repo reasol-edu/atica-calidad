@@ -911,6 +911,30 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
 
         $component->set('formDeliverySources', [$table => $reviews->getId()->toRfc4122()]);
         self::assertStringContainsString('La actividad de origen vence después que esta', $component->render()->crawler()->filter('[data-testid="delivery-sources"]')->text(), 'it ends on 15/07, this one on 30/06');
+        // Later or not goes by the day the centre's year starts, as everywhere else: on 15 September, unless it is set to another.
+        $late = static fn (): bool => str_contains($component->render()->crawler()->filter('[data-testid="delivery-sources"]')->text(), 'La actividad de origen vence después que esta');
+        $component->set('formEndDay', '10')->set('formEndMonth', '9');
+        self::assertFalse($late(), '10 September is the end of the year');
+        $component->set('formEndDay', '20');
+        self::assertTrue($late(), '20 September is the beginning');
+        // Within a request the settings, and the day they give, are read once.
+        $forget = static function (): void {
+            self::getContainer()->get(\App\Service\AppSettings::class)->invalidate();
+            self::getContainer()->get(\App\Service\ActivityDeadlineChecker::class)->reset();
+        };
+        $july = (new \App\Entity\SettingDefinition())->setKey(\App\Service\ActivityDeadlineChecker::START_DATE_SETTING)->setType(\App\Entity\SettingType::DayMonth)->setDefaultValue('07-01')->setGlobalScope(true)->setCentreScope(true);
+        $this->persist($july);
+        $forget();
+        $component->set('formEndDay', '21');
+        self::assertFalse($late(), 'with the year starting in July, 15 July is before 21 September');
+        $component->set('formEndDay', '30')->set('formEndMonth', '6');
+        self::assertFalse($late(), 'and before 30 June, the last day');
+        $component->set('formEndDay', '10')->set('formEndMonth', '7');
+        self::assertTrue($late(), 'but after 10 July');
+        $component->set('formEndDay', '30')->set('formEndMonth', '6');
+        $this->em->remove($this->em->getRepository(\App\Entity\SettingDefinition::class)->findOneBy(['key' => \App\Service\ActivityDeadlineChecker::START_DATE_SETTING]) ?? $july);
+        $this->em->flush();
+        $forget();
         $component->call('saveActivity');
         self::assertSame([], $component->component()->errors);
 

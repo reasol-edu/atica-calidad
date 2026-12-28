@@ -52,6 +52,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 ### Fixed
 
 - **Una página sin recargar ya no puede rechazar una versión que otra persona acaba de aprobar**: el documento se quedaba sin versión en vigor.
+- **El aviso de que la actividad de origen vence después cuenta el curso desde el inicio de los ajustes**, no siempre desde septiembre. Sale
+  en las actividades cuyo modelo reúne datos de otras entregas.
 - **Un modelo de documento en uso ya no se puede eliminar**, ni solo, ni con su carpeta o sección, ni al vaciarse la papelera. El aviso dice qué
   actividades lo usan. Si un centro ya tenía uno en la papelera, abrir la entrega lo explica en vez de dar un error, sin perder lo escrito.
 - **A un modelo ya no se le puede subir un fichero como versión nueva**: dejaba la actividad sin poder rellenarse. Donde ya hubiera pasado,

@@ -80,12 +80,4 @@ final class ActivityDeliverySources
 
         return false;
     }
-
-    /** Whether a deadline (day/month) falls after another one in the academic year (September to August). */
-    public static function endsAfter(int $day, int $month, int $otherDay, int $otherMonth): bool
-    {
-        $order = static fn (int $d, int $m): int => (($m + 3) % 12) * 100 + $d;
-
-        return $order($day, $month) > $order($otherDay, $otherMonth);
-    }
 }

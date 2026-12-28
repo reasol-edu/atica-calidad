@@ -147,9 +147,7 @@ final class ActivityDeadlineChecker implements ResetInterface
      */
     public function envelopeOf(EducationalCentre $centre, array $ranges): array
     {
-        $start    = $this->academicYearStart($centre);
-        $boundary = $start->month * 100 + $start->day;
-        $order    = static fn (int $month, int $day): int => $month * 100 + $day < $boundary ? $month * 100 + $day + 1200 : $month * 100 + $day;
+        $order = $this->orderIn($centre);
 
         $first = $last = $ranges[0];
         foreach ($ranges as $range) {
@@ -162,6 +160,26 @@ final class ActivityDeadlineChecker implements ResetInterface
         }
 
         return ['startDay' => $first['startDay'], 'startMonth' => $first['startMonth'], 'endDay' => $last['endDay'], 'endMonth' => $last['endMonth']];
+    }
+
+    /**
+     * Whether a deadline (day and month) comes after another one in the centre's academic year, by the day it starts: with a Sep 15 start,
+     * Sep 10 is at the end of the year and Sep 20 at the beginning.
+     */
+    public function endsAfter(EducationalCentre $centre, int $day, int $month, int $otherDay, int $otherMonth): bool
+    {
+        $order = $this->orderIn($centre);
+
+        return $order($month, $day) > $order($otherMonth, $otherDay);
+    }
+
+    /** @return \Closure(int, int): int the place of a month and day in the academic year of $centre, the same side of its start as cycleOf() */
+    private function orderIn(EducationalCentre $centre): \Closure
+    {
+        $start    = $this->academicYearStart($centre);
+        $boundary = $start->month * 100 + $start->day;
+
+        return static fn (int $month, int $day): int => $month * 100 + $day < $boundary ? $month * 100 + $day + 1200 : $month * 100 + $day;
     }
 
     /** @return array{0: \DateTimeImmutable, 1: \DateTimeImmutable, 2: int} the [start, end, cycle key] of the cycle $reference belongs to. */

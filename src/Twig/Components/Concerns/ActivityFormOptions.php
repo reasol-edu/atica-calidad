@@ -16,7 +16,6 @@ use App\Model\DayMonth;
 use App\Model\ActivitySubmissionSlot;
 use App\Model\ProfileAssignmentRow;
 use App\Service\ActivitySubmissionFilenameBuilder;
-use App\Service\Form\ActivityDeliverySources;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -580,7 +579,7 @@ trait ActivityFormOptions
                 if ($lateValues !== null) {
                     $late = $lateValues !== [];
                 } elseif ($this->formEndDay !== '' && $this->formEndMonth !== '') {
-                    $late       = ActivityDeliverySources::endsAfter($activity->getEndDay(), $activity->getEndMonth(), (int) $this->formEndDay, (int) $this->formEndMonth);
+                    $late       = $this->deadline->endsAfter($this->centre, $activity->getEndDay(), $activity->getEndMonth(), (int) $this->formEndDay, (int) $this->formEndMonth);
                     $lateValues = [];
                 }
             }
@@ -612,7 +611,7 @@ trait ActivityFormOptions
             if ($endDay === 0 || $endMonth === 0) {
                 continue;
             }
-            if (ActivityDeliverySources::endsAfter($override?->getEndDay() ?? $source->getEndDay(), $override?->getEndMonth() ?? $source->getEndMonth(), $endDay, $endMonth)) {
+            if ($this->deadline->endsAfter($this->centre, $override?->getEndDay() ?? $source->getEndDay(), $override?->getEndMonth() ?? $source->getEndMonth(), $endDay, $endMonth)) {
                 $late[] = $value->getName();
             }
         }

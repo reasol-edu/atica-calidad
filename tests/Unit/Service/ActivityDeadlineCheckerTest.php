@@ -430,6 +430,24 @@ final class ActivityDeadlineCheckerTest extends TestCase
         self::assertSame(['startDay' => 1, 'startMonth' => 10, 'endDay' => 15, 'endMonth' => 6], $envelope);
     }
 
+    public function testWhichDeadlineComesLaterGoesByTheStartOfTheYear(): void
+    {
+        $centre = $this->activity(1, 1, 1, 1)->getCategory()->getEducationalCentre();
+
+        foreach ([null, '09-15'] as $start) {
+            $checker = $this->checker($start);
+            self::assertTrue($checker->endsAfter($centre, 10, 9, 30, 6), '10 September is the end of the year');
+            self::assertTrue($checker->endsAfter($centre, 14, 9, 15, 9));
+            self::assertFalse($checker->endsAfter($centre, 20, 9, 10, 9));
+            self::assertTrue($checker->endsAfter($centre, 10, 1, 20, 12));
+            self::assertFalse($checker->endsAfter($centre, 30, 6, 30, 6), 'the same day is not later');
+        }
+        $checker = $this->checker('07-01');
+        self::assertFalse($checker->endsAfter($centre, 15, 7, 30, 6), 'July is the beginning of the year');
+        self::assertTrue($checker->endsAfter($centre, 10, 9, 15, 7));
+        self::assertTrue($checker->endsAfter($centre, 30, 6, 10, 9));
+    }
+
     public function testRemovingAnOverrideFallsBackToTheActivitysOwnDates(): void
     {
         self::mockTime('2026-10-10 10:00:00');
