@@ -247,6 +247,37 @@ final class ReportsControllerTest extends ControllerTestCase
         }
     }
 
+    /** The month the year starts in is two, and is called the same on screen, in the PDF and in the spreadsheet. */
+    public function testTheMonthTheYearStartsInIsToldTheSameEverywhere(): void
+    {
+        [$admin, $centre, $url, $key] = $this->centreWithDuties();
+        $profile  = $this->em->getRepository(\App\Entity\SpecificProfile::class)->findOneBy(['name' => 'Orientación']);
+        $category = $this->em->getRepository(\App\Entity\ActivityCategory::class)->findOneBy(['name' => 'Tutoría']);
+        self::assertNotNull($profile);
+        self::assertNotNull($category);
+        foreach (['Última' => [1, 10], 'Primera' => [16, 20]] as $title => [$from, $to]) {
+            $this->persist((new \App\Entity\Activity())->setCategory($category)->setTitle($title)->setStart($from, 9)->setEnd($to, 9)->setGeneral(false)->addProfileRestriction($profile));
+        }
+        $this->loginAs($admin, $centre);
+        $inOrder = '/Septiembre \d{4}, desde el día 15.*Primera.*Febrero \d{4}.*Septiembre \d{4}, hasta el día 14.*Última/su';
+
+        $screen = $this->client->request('GET', $url, ['perfiles' => [$key]])->filter('main')->text();
+        self::assertMatchesRegularExpression($inOrder, $screen);
+
+        $this->client->request('GET', $url . '.pdf', ['perfiles' => [$key]]);
+        $path = (string) tempnam(sys_get_temp_dir(), 'duties_');
+        file_put_contents($path, (string) $this->client->getResponse()->getContent());
+        self::assertMatchesRegularExpression($inOrder, (new \App\Search\Extractor\PdfExtractor())->extract($path, 100000));
+
+        $this->client->request('GET', $url . '.xlsx', ['perfiles' => [$key]]);
+        file_put_contents($path, $this->client->getInternalResponse()->getContent());
+        $zip = new \ZipArchive();
+        self::assertTrue($zip->open($path));
+        $sheet = $zip->getFromName('xl/worksheets/sheet1.xml') . $zip->getFromName('xl/sharedStrings.xml');
+        self::assertMatchesRegularExpression('/Septiembre \d{4}, desde el día 15/u', $sheet);
+        self::assertMatchesRegularExpression('/Septiembre \d{4}, hasta el día 14/u', $sheet);
+    }
+
     public function testTheDutiesAreOnlyForWhoSeesTheReportsOfThatCentre(): void
     {
         [$admin, $centre, $url, $key] = $this->centreWithDuties();

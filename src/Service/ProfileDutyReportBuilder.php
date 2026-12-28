@@ -32,8 +32,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The report «Responsabilidades por perfil»: what each profile has to do during the academic year, whoever has it — not whether it is
- * done. By month, what has a date (activities, their reviews, documents to look over, actions, indicators, events); then what lasts the
- * whole year (folders, documents to read). What everybody has to do comes once, in a section of its own.
+ * done. By month, from the day the centre starts its year, what has a date (activities, their reviews, documents to look over, actions,
+ * indicators, events); then what lasts the whole year (folders, documents to read). What everybody has to do comes once, in a section of
+ * its own.
  *
  * A section is always of what a person can hold: a plain profile or a subprofile. A whole profile or an intermediate element stands for
  * the subprofiles under it, and what is asked of them is asked of each (DocumentTreeAccessChecker::coversRow()).
@@ -52,6 +53,9 @@ final class ProfileDutyReportBuilder
 
     /** @var list<ProfileAssignmentRow> the rows of the report being built */
     private array $rows = [];
+
+    /** First day of the academic year reported (ActivityDeadlineChecker::currentCourse()). */
+    private \DateTimeImmutable $courseStart;
 
     public function __construct(
         private readonly ProfileAssignmentRowBuilder $rowBuilder,
@@ -112,6 +116,7 @@ final class ProfileDutyReportBuilder
             // The whole tree of sections at once: the paths and restrictions of each folder walk up it.
             $this->sections->findAllByCentre($centre);
             [$from, $to] = $this->deadline->currentCourse($centre);
+            $this->courseStart = $from;
 
             $this->addActivities($centre);
             $this->addFolders($centre);
@@ -119,7 +124,7 @@ final class ProfileDutyReportBuilder
             $this->addActions($centre, $from, $to);
             $this->addIndicatorsAndEvents($centre);
 
-            return [...array_map(fn (ProfileAssignmentRow $row): ProfileDutySection => $this->section($row, $from), $rows), $this->section(null, $from)];
+            return [...array_map(fn (ProfileAssignmentRow $row): ProfileDutySection => $this->section($row), $rows), $this->section(null)];
         } finally {
             $this->rows  = [];
             $this->found = [];
@@ -314,7 +319,12 @@ final class ProfileDutyReportBuilder
         }
     }
 
-    /** @param 'do'|'deliver'|'review'|'approve' $kind */
+    /**
+     * With the dates of the year reported, whatever the day it is asked for: what runs across the start of the year (1–30 September when it
+     * starts on the 15th) would otherwise jump to the next one in January (ActivityDeadlineChecker anchors it to the calendar year).
+     *
+     * @param 'do'|'deliver'|'review'|'approve' $kind
+     */
     private function activityDuty(string $kind, Activity $activity, ?ListItem $dated, string $step = ''): ProfileDuty
     {
         return new ProfileDuty(
@@ -322,8 +332,8 @@ final class ProfileDutyReportBuilder
             $activity->getTitle(),
             $step === '' ? '' : $this->translator->trans('profile_duties.step', ['%step%' => $step], 'reports'),
             self::categoryPath($activity->getCategory()),
-            $this->deadline->currentCycleEndDate($activity, $dated),
-            $this->deadline->currentCycleStartDate($activity, $dated),
+            $this->deadline->cycleEndDateNear($activity, $this->courseStart, $dated),
+            $this->deadline->cycleStartDateNear($activity, $this->courseStart, $dated),
         );
     }
 
@@ -347,7 +357,7 @@ final class ProfileDutyReportBuilder
         }
     }
 
-    private function section(?ProfileAssignmentRow $row, \DateTimeImmutable $courseStart): ProfileDutySection
+    private function section(?ProfileAssignmentRow $row): ProfileDutySection
     {
         $months  = [];
         $allYear = [];
@@ -356,10 +366,10 @@ final class ProfileDutyReportBuilder
             $detail = implode(': ', array_filter([$duty->detail, implode('; ', array_keys($details))], static fn (string $part): bool => $part !== ''));
             $duty   = new ProfileDuty($duty->kind, $duty->title, $detail, $duty->place, $duty->deadline, $duty->from, $duty->time);
             // What was due before this year and is still to be done has no month of its own.
-            if ($duty->deadline === null || (\in_array($duty->kind, ['document_review', 'action'], true) && $duty->deadline < $courseStart)) {
+            if ($duty->deadline === null || (\in_array($duty->kind, ['document_review', 'action'], true) && $duty->deadline < $this->courseStart)) {
                 $allYear[] = $duty;
             } else {
-                $months[$duty->deadline->format('Y-m')][] = $duty;
+                $months[$this->monthOf($duty->deadline)][] = $duty;
             }
         }
         ksort($months);
@@ -370,7 +380,36 @@ final class ProfileDutyReportBuilder
         usort($allYear, static fn (ProfileDuty $a, ProfileDuty $b): int => array_search($a->kind, ProfileDuty::KINDS, true) <=> array_search($b->kind, ProfileDuty::KINDS, true)
             ?: strnatcasecmp($a->place, $b->place) ?: strnatcasecmp($a->title, $b->title));
 
-        return new ProfileDutySection($row, $months, $allYear);
+        return new ProfileDutySection($row, $months, $allYear, array_map($this->monthTitle(...), array_combine(array_keys($months), array_keys($months))));
+    }
+
+    /**
+     * The month a date is told in: «2026-10». The one the year starts in, when it is not on the 1st, is two: its first days are the end of
+     * the year before («2027-09») and the rest the start of this one («2026-09-15»). In order as they are.
+     */
+    private function monthOf(\DateTimeImmutable $date): string
+    {
+        $month = $date->format('Y-m');
+
+        return $this->isSplit($month) && $date->format('d') >= $this->courseStart->format('d') ? $month . $this->courseStart->format('-d') : $month;
+    }
+
+    private function isSplit(string $month): bool
+    {
+        return $this->courseStart->format('j') !== '1' && substr($month, 5, 2) === $this->courseStart->format('m');
+    }
+
+    /** «octubre 2026»; of a month in two, which days: «septiembre 2026, desde el día 15». */
+    private function monthTitle(string $month): string
+    {
+        $title = $this->translator->trans('month.' . (int) substr($month, 5, 2), [], 'calendar') . ' ' . substr($month, 0, 4);
+        if (!$this->isSplit($month)) {
+            return $title;
+        }
+        $first = (int) $this->courseStart->format('j');
+        $from  = \strlen($month) > 7;
+
+        return $this->translator->trans($from ? 'profile_duties.month_from' : 'profile_duties.month_until', ['%month%' => $title, '%day%' => $from ? $first : $first - 1], 'reports');
     }
 
     private static function folderPath(Folder $folder): string

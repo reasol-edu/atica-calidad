@@ -90,7 +90,7 @@
                     </p>
                 {% endif %}
                 {% for month, list in section.months %}
-                    <h3 class="mt-4 border-b border-gray-200 pb-1 text-sm font-semibold text-gray-700">{{ ('month.' ~ (month|slice(5) * 1))|trans({}, 'calendar') }} {{ month|slice(0, 4) }}</h3>
+                    <h3 class="mt-4 border-b border-gray-200 pb-1 text-sm font-semibold text-gray-700">{{ section.titles[month] }}</h3>
                     {{ duty_list.duties(list) }}
                 {% endfor %}
                 {% if section.allYear is not empty %}

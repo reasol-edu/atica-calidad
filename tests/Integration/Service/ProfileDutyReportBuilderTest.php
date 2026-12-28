@@ -8,6 +8,7 @@ use App\Entity\AcademicYear;
 use App\Entity\Activity;
 use App\Entity\ActivityCategory;
 use App\Entity\ActivitySubmissionScope;
+use App\Entity\CentreSettingValue;
 use App\Entity\Document;
 use App\Entity\DocumentFile;
 use App\Entity\DocumentRevision;
@@ -21,14 +22,18 @@ use App\Entity\ListItem;
 use App\Entity\MeasurementCalendar;
 use App\Entity\PersonName;
 use App\Entity\SchoolEvent;
+use App\Entity\SettingDefinition;
+use App\Entity\SettingType;
 use App\Entity\SpecificProfile;
 use App\Entity\SpecificProfileAssignment;
 use App\Entity\Teacher;
 use App\Model\ProfileAssignmentRow;
 use App\Model\ProfileDuty;
+use App\Service\ActivityDeadlineChecker;
 use App\Service\ActivityObligationFinder;
 use App\Service\ProfileDutyReportBuilder;
 use App\Tests\Integration\RepositoryTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
@@ -302,6 +307,81 @@ final class ProfileDutyReportBuilderTest extends RepositoryTestCase
         $this->persist($calendar, $dated, $undated, $personal);
 
         self::assertSame(['2027-01' => ['indicator|Promoción|1.º trimestre|06/01/2027'], 'todo' => ['indicator|Quejas||']], $this->report()['Orientación']);
+    }
+
+    /**
+     * The months go from the day the centre starts its year, whatever the day the report is asked for within it. Of the month it starts in
+     * the middle of, the first days are the end of the year.
+     *
+     * @param list<string>          $days   when it is asked for, all in the same year
+     * @param array<string, string> $months title and what falls in it, in order
+     */
+    #[DataProvider('courseStarts')]
+    public function testTheMonthsStartWithTheYearOfTheCentre(string $start, array $days, array $months): void
+    {
+        // The setting of the platform is another: the centre's own rules.
+        $definition = (new SettingDefinition())->setKey(ActivityDeadlineChecker::START_DATE_SETTING)->setType(SettingType::DayMonth)->setDefaultValue('03-01')->setGlobalScope(true)->setCentreScope(true);
+        $this->persist($definition, (new CentreSettingValue())->setDefinition($definition)->setCentre($this->centre)->setValue($start));
+        foreach (['A' => [1, 9, 10, 9], 'B' => [15, 9, 20, 9], 'C' => [1, 9, 30, 9], 'D' => [1, 1, 31, 1], 'E' => [1, 7, 5, 7], 'F' => [1, 9, 30, 6]] as $title => [$fromDay, $fromMonth, $toDay, $toMonth]) {
+            $this->persist($this->activity($title)->setGeneral(true)->setStart($fromDay, $fromMonth)->setEnd($toDay, $toMonth));
+        }
+
+        foreach ($days as $day) {
+            self::mockTime($day);
+            self::getContainer()->get('services_resetter')->reset();
+            $this->em->clear();
+            $centre  = $this->em->getRepository(EducationalCentre::class)->find($this->centre->getId());
+            self::assertNotNull($centre);
+            $section = $this->builder()->build($centre, [])[0];
+            $found   = [];
+            foreach ($section->months as $month => $duties) {
+                $found[$section->titles[$month]] = implode(' ', array_map(static fn (ProfileDuty $d): string => $d->title, $duties));
+            }
+            self::assertSame($months, $found, $day);
+            self::assertSame([], $section->allYear);
+        }
+    }
+
+    /** @return iterable<string, array{string, list<string>, array<string, string>}> */
+    public static function courseStarts(): iterable
+    {
+        yield 'in the middle of September' => ['09-15', ['2026-09-15 08:00', '2026-11-10 10:00', '2027-02-10 10:00', '2027-09-14 23:00'], [
+            'Septiembre 2026, desde el día 15' => 'B C',
+            'Enero 2027'                       => 'D',
+            'Junio 2027'                       => 'F',
+            'Julio 2027'                       => 'E',
+            'Septiembre 2027, hasta el día 14' => 'A',
+        ]];
+        yield 'on the first of September' => ['09-01', ['2026-09-01 08:00', '2027-02-10 10:00', '2027-08-31 23:00'], [
+            'Septiembre 2026' => 'A B C',
+            'Enero 2027'      => 'D',
+            'Junio 2027'      => 'F',
+            'Julio 2027'      => 'E',
+        ]];
+        yield 'in another month' => ['07-03', ['2026-07-03 08:00', '2026-11-10 10:00', '2027-02-10 10:00', '2027-07-02 23:00'], [
+            'Julio 2026, desde el día 3' => 'E',
+            'Septiembre 2026'            => 'A B C',
+            'Enero 2027'                 => 'D',
+            'Junio 2027'                 => 'F',
+        ]];
+        yield 'with the calendar year' => ['01-01', ['2027-01-01 08:00', '2027-12-31 23:00'], [
+            'Enero 2027'      => 'D',
+            'Junio 2027'      => 'F',
+            'Julio 2027'      => 'E',
+            'Septiembre 2027' => 'A B C',
+        ]];
+    }
+
+    /** What the centre holds in the first days of September, before its year starts, is not told with what comes after: nor lost. */
+    public function testAnEventBeforeTheYearStartsHasItsOwnPlace(): void
+    {
+        foreach (['2026-09-02' => 'Claustro inicial', '2026-09-16' => 'Recepción', '2027-09-02' => 'Exámenes'] as $date => $name) {
+            $this->persist((new SchoolEvent())->setAcademicYear($this->year)->setDate(new \DateTimeImmutable($date))->setStartTime(new \DateTimeImmutable('10:00'))->setEndTime(new \DateTimeImmutable('11:00'))->setName($name)->setGeneral(true));
+        }
+        $section = $this->builder()->build($this->centre, [])[0];
+
+        self::assertSame(['Septiembre 2026, hasta el día 14', 'Septiembre 2026, desde el día 15', 'Septiembre 2027, hasta el día 14'], array_values($section->titles));
+        self::assertSame([['Claustro inicial'], ['Recepción'], ['Exámenes']], array_values(array_map(static fn (array $duties): array => array_map(static fn (ProfileDuty $d): string => $d->title, $duties), $section->months)));
     }
 
     public function testNothingOfOtherCentresGetsIn(): void

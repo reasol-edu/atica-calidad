@@ -391,9 +391,8 @@ class ReportsController extends AbstractController
             $whose  = [$row === null ? $this->t('profile_duties.everybody') : $row->profile->getName(), $row?->listItem?->getName()];
             $cells  = fn (ProfileDuty $duty, string $month): array => [...$whose, $month, $this->t('profile_duties.kind.' . $duty->kind), $duty->title, $duty->detail, $duty->when(), $duty->place, ...$who];
             foreach ($section->months as $month => $duties) {
-                $name = $this->translator->trans('month.' . (int) substr($month, 5), [], 'calendar') . ' ' . substr($month, 0, 4);
                 foreach ($duties as $duty) {
-                    yield $cells($duty, $name);
+                    yield $cells($duty, $section->titles[$month]);
                 }
             }
             foreach ($section->allYear as $duty) {

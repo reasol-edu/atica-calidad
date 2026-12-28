@@ -43,7 +43,10 @@ De cada perfil aparecen:
 
 - **Mes a mes**, según cuándo vence: las actividades y entregas; la revisión y la aprobación de entregas, con el plazo de la entrega; los documentos con
   [próxima revisión](07-arbol-documental.md#renombrar-mover-y-eliminar-documentos) en sus carpetas; las acciones de mejora; los indicadores
-  que debe registrar, y los eventos del calendario.
+  que debe registrar, y los eventos del calendario. Los meses empiezan en el
+  [inicio del curso académico](10-administrar-la-plataforma.md#curso-academico) que tenga el centro. Si el curso no empieza el día 1, ese mes
+  sale en dos partes: con el inicio el 15 de septiembre, «Septiembre 2026, desde el día 15» abre la lista y «Septiembre 2027, hasta el
+  día 14» la cierra.
 - **Durante todo el curso**: las carpetas de las que es responsable, donde sube documentos o que aprueba, y los documentos con
   [acuse de lectura](07-arbol-documental.md#acuse-de-lectura). También lo que quedó pendiente de un curso anterior (una revisión o una
   acción de mejora) y las acciones sin fecha.

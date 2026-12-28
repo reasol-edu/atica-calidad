@@ -46,7 +46,7 @@
             </thead>
             <tbody>
                 {% for month, list in section.months %}
-                    {{ duty_list.duties(('month.' ~ (month|slice(5) * 1))|trans({}, 'calendar') ~ ' ' ~ month|slice(0, 4), list) }}
+                    {{ duty_list.duties(section.titles[month], list) }}
                 {% endfor %}
                 {% if section.allYear is not empty %}{{ duty_list.duties('profile_duties.all_year'|trans({}, 'reports'), section.allYear) }}{% endif %}
             </tbody>
