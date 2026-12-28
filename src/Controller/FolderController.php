@@ -8,11 +8,13 @@ use App\Attribute\CurrentCentre;
 use App\Entity\Document;
 use App\Entity\DocumentFile;
 use App\Entity\DocumentRevision;
+use App\Entity\DocumentRevisionCheck;
 use App\Entity\EducationalCentre;
 use App\Entity\Folder;
 use App\Entity\Teacher;
 use App\Repository\DocumentDraftRepository;
 use App\Repository\DocumentRepository;
+use App\Repository\DocumentRevisionCheckRepository;
 use App\Repository\DocumentRevisionRepository;
 use App\Repository\FolderRepository;
 use App\Security\Voter\DocumentVoter;
@@ -66,6 +68,7 @@ class FolderController extends AbstractController
         private readonly UploadLimits $uploadLimits,
         private readonly DocumentVersioning $versioning,
         private readonly DocumentDraftRepository $drafts,
+        private readonly DocumentRevisionCheckRepository $checks,
     ) {}
 
     /**
@@ -196,6 +199,12 @@ class FolderController extends AbstractController
         // Somebody is writing the next version in the application: a file in the middle would leave that draft starting from an old one.
         if ($this->drafts->findByDocument($document) !== null) {
             $this->addFlash('error', $this->t('revision.error.being_written'));
+
+            return $this->redirectToFolder($folder, $request);
+        }
+        // Somebody still has to check a version: confirming it later would put it in force over this newer one.
+        if (array_any($this->checks->findByDocuments([$document]), static fn (DocumentRevisionCheck $check): bool => $check->isOpen())) {
+            $this->addFlash('error', $this->t('revision.error.being_checked'));
 
             return $this->redirectToFolder($folder, $request);
         }

@@ -25,11 +25,13 @@ use App\Repository\FolderRepository;
 use App\Repository\TeacherRepository;
 use App\Search\Extractor\PdfExtractor;
 use App\Service\DocumentRevisionReviewer;
+use App\Service\DocumentTreeAccessChecker;
 use App\Service\Integrity\RevisionIntegrity;
 use App\Service\PendingReviewFinder;
 use App\Service\Writing\RevisionCheckService;
 use App\Service\Writing\WritingException;
 use App\Tests\Integration\ControllerTestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
@@ -40,6 +42,7 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
 
     private EducationalCentre $centre;
     private Folder $folder;
+    private SpecificProfile $writers;
     private Teacher $author;
     private Teacher $checker;
     private Teacher $approver;
@@ -54,7 +57,7 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         $this->centre->setActiveAcademicYear($year);
         $section      = (new DocumentSection())->setEducationalCentre($this->centre)->setName('Procesos');
         $this->folder = (new Folder())->setDocumentSection($section)->setName('Definiciones');
-        $writers      = (new SpecificProfile())->setEducationalCentre($this->centre)->setName('Redacción');
+        $writers      = $this->writers = (new SpecificProfile())->setEducationalCentre($this->centre)->setName('Redacción');
         $approvers    = (new SpecificProfile())->setEducationalCentre($this->centre)->setName('Aprobación');
         $this->folder->addUploadProfile($writers);
         $this->folder->addReviewProfile($approvers);
@@ -191,6 +194,34 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         self::assertSame([$id], $this->queueOf($this->approver));
         $this->client->request('GET', $url);
         self::assertResponseStatusCodeSame(404, 'nothing left to change');
+    }
+
+    public function testTheOneAskedDoesNotTakeThemselvesAwayForSharingTheProfile(): void
+    {
+        $this->persist(new SpecificProfileAssignment($this->writers, null, $this->checker));
+        $id = $this->send($this->checker);
+        $this->document($id)->setUploadProfile($this->em->getReference(SpecificProfile::class, $this->writers->getId()), null);
+        $this->em->flush();
+        self::assertTrue($this->service(DocumentTreeAccessChecker::class)->canManageDocumentAsUploader($this->now($this->checker), $this->document($id)));
+
+        $this->loginAs($this->now($this->checker), $this->centreNow());
+        $this->client->request('GET', "/arbol-documental/redactar/{$id}/revisor");
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testNoFileIsUploadedOverAVersionStillToBeChecked(): void
+    {
+        $id       = $this->send($this->checker);
+        $folderId = $this->folder->getId()->toRfc4122();
+        $path     = (string) tempnam(sys_get_temp_dir(), 'written_test_');
+        file_put_contents($path, 'otra');
+        $this->loginAs($this->now($this->quality), $this->centreNow());
+        $this->client->request('GET', '/revisiones');
+        $this->client->request('POST', "/arbol-documental/carpetas/{$folderId}/documentos/{$id}/revisiones", ['_token' => $this->csrfToken('folder_document_revision_' . $id)], ['file' => new UploadedFile($path, 'otra.txt', null, null, true)]);
+        self::assertResponseRedirects();
+        self::assertCount(1, $this->document($id)->getRevisions());
+        $this->client->followRedirect();
+        self::assertStringContainsString('esperando a que alguien la revise', (string) $this->client->getResponse()->getContent());
     }
 
     public function testOnlySomebodyWhoCanSeeTheFolderCanBeAsked(): void

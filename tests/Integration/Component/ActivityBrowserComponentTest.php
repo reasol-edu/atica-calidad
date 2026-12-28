@@ -1641,6 +1641,10 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
         $document = $this->documentWithActiveRevision($folder, 'Norma de convivencia', $admin);
         $this->persist($centre, $category, $folder->getDocumentSection(), $folder, $admin, $document);
 
+        // One still being written, never published: its id sent by hand is not linked.
+        $unpublished = new \App\Entity\Document($folder, 'Borrador');
+        $this->persist($unpublished, new \App\Entity\DocumentDraft($unpublished, '<p>x</p>', null, $admin));
+
         $this->loginAs($admin, $centre);
         $component = $this->createLiveComponent('ActivityBrowserComponent', [
             'centre'            => $centre,
@@ -1651,7 +1655,7 @@ final class ActivityBrowserComponentTest extends ControllerTestCase
             ->set('formTitle', 'Actividad')
             ->set('formStartDay', '1')->set('formStartMonth', '9')
             ->set('formEndDay', '30')->set('formEndMonth', '6')
-            ->set('formRelatedDocumentIds', [$document->getId()->toRfc4122()])
+            ->set('formRelatedDocumentIds', [$document->getId()->toRfc4122(), $unpublished->getId()->toRfc4122()])
             ->call('saveActivity');
 
         $this->em->clear();

@@ -152,6 +152,7 @@ class ActivityBrowserComponent extends AbstractController
         private readonly \App\Service\Form\ActivityDeliverySources $deliverySources,
         private readonly \App\Service\Form\FormDeliveredRows $deliveredRows,
         private readonly \App\Repository\FormSubmissionRevisionRepository $formRevisions,
+        private readonly \App\Repository\DocumentDraftRepository $documentDrafts,
     ) {}
 
     /** The lowest revision number the centre allows (0 or 1): the floor of the version typed when editing a submission's revision. */

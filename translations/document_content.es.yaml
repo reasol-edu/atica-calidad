@@ -94,6 +94,7 @@ revision.delete: 'Eliminar revisión'
 revision.uploaded_by_placeholder: 'Buscar docente…'
 revision.error.invalid_version: 'El número de versión debe ser un número entero, %min% o mayor.'
 revision.error.being_written: 'Hay cambios sin publicar en este documento: publícalos o descártalos antes de subir un fichero.'
+revision.error.being_checked: 'Hay una versión esperando a que alguien la revise. Podrás subir otra cuando la confirme o la devuelva.'
 revision.error.version_in_use: 'La versión %version% ya está en uso por otra revisión de este documento.'
 
 review.result_placeholder: 'Resultado de la revisión (opcional)…'

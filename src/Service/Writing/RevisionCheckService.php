@@ -77,10 +77,17 @@ final class RevisionCheckService
             && $this->access->canReachFolder($teacher, $check->getRevision()->getDocument()->getFolder());
     }
 
-    /** Whether $teacher may change or take away the person: whoever may manage the document, or who sent the revision while they may still upload. */
-    public function canChange(Teacher $teacher, DocumentRevision $revision): bool
+    /**
+     * Whether $teacher may change or take away the person: whoever may manage the document, or who sent the revision while they may still upload. The person
+     * asked does not take themselves away just for sharing the document's profile: they confirm it or send it back.
+     */
+    public function canChange(Teacher $teacher, DocumentRevisionCheck $check): bool
     {
+        $revision = $check->getRevision();
         $document = $revision->getDocument();
+        if ($check->getTeacher()->getId()->equals($teacher->getId())) {
+            return $this->access->canManageFolder($teacher, $document->getFolder());
+        }
 
         return $this->access->canManageDocumentAsUploader($teacher, $document)
             || ($revision->getUploadedBy()->getId()->equals($teacher->getId()) && $this->access->canUploadToFolder($teacher, $document->getFolder()));

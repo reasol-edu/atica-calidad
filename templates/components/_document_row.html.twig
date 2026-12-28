@@ -142,7 +142,7 @@
             </form>
         {% endif %}
 
-        {% if check and this.canChangeChecker(check.revision) %}
+        {% if check and this.canChangeChecker(check) %}
             <a href="{{ path('app_document_tree_write_checker', {documentId: did}) }}" class="shrink-0 text-gray-400 hover:text-forest-600"
                aria-label="{{ 'checker.button'|trans({}, 'writing') }}" title="{{ 'checker.waiting_help'|trans({'%name%': check.teacher.name.full}, 'writing') }} {{ 'checker.button'|trans({}, 'writing') }}">
                 {{ ux_icon('heroicons:user-circle', {class: 'h-4 w-4'}) }}
@@ -372,7 +372,7 @@
                 {% if revision_check and revision_check.open %}
                     <p class="ml-2 rounded-md border border-amber-100 bg-amber-50/50 px-2.5 py-2 text-xs text-amber-800">
                         {{ 'checker.waiting_help'|trans({'%name%': revision_check.teacher.name.full}, 'writing') }}
-                        {% if this.canChangeChecker(revision) %}<a href="{{ path('app_document_tree_write_checker', {documentId: did}) }}" class="font-medium underline">{{ 'checker.button'|trans({}, 'writing') }}</a>{% endif %}
+                        {% if this.canChangeChecker(revision_check) %}<a href="{{ path('app_document_tree_write_checker', {documentId: did}) }}" class="font-medium underline">{{ 'checker.button'|trans({}, 'writing') }}</a>{% endif %}
                     </p>
                 {% elseif can_review and revision.pendingReview %}
                     <div class="ml-2 flex flex-wrap items-center gap-2 rounded-md border border-amber-100 bg-amber-50/50 px-2.5 py-2">

@@ -712,7 +712,8 @@ trait ActivityFormActions
     private function findViewableDocumentById(string $id): ?Document
     {
         $document = $this->findDocument($id);
-        if ($document === null) {
+        // A document still being written, never published, is nobody else's to see: it is not offered, and an id sent by hand is refused.
+        if ($document === null || ($document->getRevisions()->isEmpty() && $this->documentDrafts->findByDocument($document) !== null)) {
             return null;
         }
 

@@ -257,7 +257,7 @@ final class WrittenDocumentController extends AbstractController
     {
         $document = $this->documents->findByIdAndCentre($documentId, $centre);
         $check    = $document === null ? null : array_find($this->checks->findByDocuments([$document]), static fn (DocumentRevisionCheck $c): bool => $c->isOpen());
-        if ($document === null || $check === null || !$this->checking->canChange($this->teacher(), $check->getRevision())) {
+        if ($document === null || $check === null || !$this->checking->canChange($this->teacher(), $check)) {
             throw $this->createNotFoundException();
         }
         $folder = $document->getFolder();

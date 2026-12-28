@@ -56,9 +56,9 @@ trait SectionWriting
         return null;
     }
 
-    public function canChangeChecker(DocumentRevision $revision): bool
+    public function canChangeChecker(DocumentRevisionCheck $check): bool
     {
-        return $this->checking->canChange($this->teacher(), $revision);
+        return $this->checking->canChange($this->teacher(), $check);
     }
 
     public function canWriteInFolder(Folder $folder): bool
