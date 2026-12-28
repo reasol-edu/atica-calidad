@@ -273,7 +273,7 @@ final class FormModelService
         $version = $document->getNextVersion();
         // (With the rows taken from lists: every item, since nobody delivers it.)
         $blank   = $this->lists->expand($definition, $centre);
-        $content = $this->pdf->build($blank, $this->data->sample($blank), $centre, $document->getName(), $model->getCode(), $version, true, ['centre' => $centre->getName(), 'activity' => $document->getName()], null, null, null, $folder->requiresReview());
+        $content = $this->pdf->build($blank, $this->data->sample($blank), $centre, $document->getName(), $model->getCode(), $version, true, ['centre' => $centre->getName(), 'activity' => $document->getName()], null, null, null, $folder->requiresReview(), people: FormLayoutResolver::people($by));
         $file    = $this->creation->storeFile($content, 'application/pdf', $document->getName() . '.pdf');
 
         $revision = $this->creation->addRevision($document, $file, $by, $description);

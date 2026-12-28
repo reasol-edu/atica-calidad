@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Service\Form;
 
+use App\Entity\DocumentRevision;
 use App\Entity\EducationalCentre;
+use App\Entity\Teacher;
 use App\Service\AppSettingsInterface;
 use App\Service\Form\Layout\Image;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -74,11 +76,12 @@ final class FormLayoutResolver
     }
 
     /**
-     * @param int|string $revision the number of the revision (or a word for a draft)
+     * @param int|string            $revision the number of the revision (or a word for a draft)
+     * @param array<string, string> $people   who made and approved the revision, see people(); empty fields without it
      *
      * @return array<string, string>
      */
-    public function values(EducationalCentre $centre, string $title, ?string $code, int|string $revision, \DateTimeImmutable $revisedAt, ?\DateTimeImmutable $approvedAt = null, bool $pendingApproval = false): array
+    public function values(EducationalCentre $centre, string $title, ?string $code, int|string $revision, \DateTimeImmutable $revisedAt, ?\DateTimeImmutable $approvedAt = null, bool $pendingApproval = false, array $people = []): array
     {
         return [
             'centro'           => $centre->getName(),
@@ -89,7 +92,29 @@ final class FormLayoutResolver
             'fecha_revision'   => $revisedAt->format('d/m/Y'),
             // A revision that needed no review is approved when it is made: the same date. One still pending has no date yet.
             'fecha_aprobacion' => $pendingApproval ? '' : ($approvedAt ?? $revisedAt)->format('d/m/Y'),
+        ] + $people + self::people(null);
+    }
+
+    /**
+     * The people of a revision, for values(): who uploaded it (or sent it), and who approved it — nobody while it is pending, if it was
+     * rejected, or when its folder asks for no approval.
+     *
+     * @return array{preparado_por: string, aprobado_por: string}
+     */
+    public static function people(?Teacher $preparedBy, ?DocumentRevision $revision = null): array
+    {
+        $approvedBy = $revision?->isApproved() === true ? $revision->getReviewedBy() : null;
+
+        return [
+            'preparado_por' => $preparedBy?->getName()->full() ?? '',
+            'aprobado_por'  => $approvedBy?->getName()->full() ?? '',
         ];
+    }
+
+    /** @return array{preparado_por: string, aprobado_por: string} */
+    public static function peopleOf(DocumentRevision $revision): array
+    {
+        return self::people($revision->getUploadedBy(), $revision);
     }
 
     /** @return array<string, Image> */

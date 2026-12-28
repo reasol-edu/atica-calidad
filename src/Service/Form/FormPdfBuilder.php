@@ -6,9 +6,7 @@ namespace App\Service\Form;
 
 use App\Entity\EducationalCentre;
 use App\Entity\FormModelRevision;
-use App\Service\Form\Layout\LayoutHtml;
-use App\Service\PdfHeader;
-use App\Service\PdfMargins;
+use App\Service\Form\Layout\PageFramer;
 use App\Service\PdfRenderer;
 
 /**
@@ -28,7 +26,7 @@ final class FormPdfBuilder
         private readonly PdfRenderer $pdf,
         private readonly FormResolver $resolver,
         private readonly FormLayoutResolver $layouts,
-        private readonly LayoutHtml $html,
+        private readonly PageFramer $frames,
     ) {}
 
     /**
@@ -39,31 +37,15 @@ final class FormPdfBuilder
      * @param ?\DateTimeImmutable   $revisedAt  the date of the revision of the model ({fecha_revision}; by default today)
      * @param array<string, array{name: string, mime: string, content: string}> $files the files of the fields «Adjuntos», by id (the
      *                                                                                 document is built without them when not given: names only)
+     * @param array<string, string> $people     who made and approved the revision, see FormLayoutResolver::people()
      *
      * @return string the PDF content
      */
-    public function build(array $definition, array $data, EducationalCentre $centre, string $title, ?string $code, int $modelVersion, bool $blank = false, array $context = [], ?string $modelTitle = null, ?\DateTimeImmutable $revisedAt = null, ?\DateTimeImmutable $approvedAt = null, bool $pendingApproval = false, bool $draft = false, array $files = []): string
+    public function build(array $definition, array $data, EducationalCentre $centre, string $title, ?string $code, int $modelVersion, bool $blank = false, array $context = [], ?string $modelTitle = null, ?\DateTimeImmutable $revisedAt = null, ?\DateTimeImmutable $approvedAt = null, bool $pendingApproval = false, bool $draft = false, array $files = [], array $people = []): string
     {
-        $layout = $this->layouts->resolve($definition, $centre, $this->layouts->values($centre, $modelTitle ?? $title, $code, $modelVersion, $revisedAt ?? new \DateTimeImmutable(), $approvedAt, $pendingApproval));
+        $layout = $this->layouts->resolve($definition, $centre, $this->layouts->values($centre, $modelTitle ?? $title, $code, $modelVersion, $revisedAt ?? new \DateTimeImmutable(), $approvedAt, $pendingApproval, $people));
 
-        // The header, the footer and the first page's header are as tall as the tables drawn in them: they are measured, and the body
-        // starts below the header and stops above the footer, with the margins of the layout from the edge of the paper.
-        $m           = $layout->margins;
-        $orientation = $layout->isLandscape() ? 'L' : 'P';
-        // The width of the text: the logos are fitted to the cells of the tables, which share it.
-        $contentCm   = (($layout->isLandscape() ? 297 : 210) - $m['left'] - $m['right']) / 10;
-        $headerHtml  = $this->html->toPdfHtml($this->html->parse($layout->headerHtml), 9, $layout->images, $contentCm);
-        $footer      = $this->html->toPdfHtml($this->html->parse($layout->footerHtml), 8, $layout->images, $contentCm);
-        $headerMm    = $this->pdf->heightMm($headerHtml, $orientation, $m['left'], $m['right']);
-        $footerMm    = $this->pdf->heightMm($footer, $orientation, $m['left'], $m['right']);
-        $firstHtml   = null;
-        $firstExtra  = 0.0;
-        if ($layout->hasFirstHeader()) {
-            $firstHtml  = $this->html->toPdfHtml($this->html->parse($layout->firstHeaderHtml), 9, $layout->images, $contentCm);
-            $firstExtra = max(0.0, $this->pdf->heightMm($firstHtml, $orientation, $m['left'], $m['right']) - $headerMm);
-        }
-        $header  = new PdfHeader($headerHtml, $m['top'] + $headerMm + 4, false, $firstHtml, $firstExtra);
-        $margins = new PdfMargins($m['left'], $m['right'], $m['bottom'] + $footerMm + 3, $m['top'], $m['bottom']);
+        $frame  = $this->frames->frame($layout);
 
         $sections = $this->resolver->resolve($definition, $data, $context);
         $annexes  = FormAttachments::fromResolved($sections);
@@ -89,10 +71,10 @@ final class FormPdfBuilder
             // Only the content is used: the response's own Content-Disposition cannot carry a title with accents.
             'document.pdf',
             draftWatermark: $draft,
-            header: $header,
-            orientation: $orientation,
-            footerHtml: $footer,
-            margins: $margins,
+            header: $frame->header,
+            orientation: $frame->orientation,
+            footerHtml: $frame->footerHtml,
+            margins: $frame->margins,
             embeddedFiles: $extra['embedded'],
             appendedPdfs: $extra['pages'],
         );
@@ -123,6 +105,7 @@ final class FormPdfBuilder
             $document->getRevisedAt(),
             $document->getApprovedAt(),
             files: $files,
+            people: $this->layouts->peopleOf($document),
         );
     }
 

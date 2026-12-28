@@ -8,7 +8,7 @@
                  platform's logos) or `centre` and the centre of the page (its data and logos); otherwise the session's centre.
    Wrap it in data-live-ignore where a LiveComponent re-renders. #}
 {% set tokens = {} %}
-{% for key in ['centro', 'localidad', 'logo', 'logo2', 'pagina', 'paginas', 'codigo', 'titulo', 'revision', 'fecha_revision', 'fecha_aprobacion'] %}
+{% for key in ['centro', 'localidad', 'logo', 'logo2', 'pagina', 'paginas', 'codigo', 'titulo', 'revision', 'fecha_revision', 'fecha_aprobacion', 'preparado_por', 'aprobado_por'] %}
     {% set tokens = tokens|merge({(key): ('layout.token.' ~ key)|trans({}, 'forms')}) %}
 {% endfor %}
 {% set labels = {} %}

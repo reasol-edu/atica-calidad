@@ -634,6 +634,8 @@ Inside header/footer HTML, `{token}` stands for data known when the file is gene
 | `{revision}` | Revision number |
 | `{fecha_revision}` | Date of the revision |
 | `{fecha_aprobacion}` | Date of approval |
+| `{preparado_por}` | Who sent the revision |
+| `{aprobado_por}` | Who approved the revision (empty while it is pending, or if nobody has to) |
 
 ### 10.2 The default header and footer
 

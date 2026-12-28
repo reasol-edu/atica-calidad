@@ -138,7 +138,7 @@ class FormReviewController extends AbstractController
         $layout = $this->layouts->resolve(
             $modelRev->getDefinition(),
             $centre,
-            $this->layouts->values($centre, $modelTitle, $modelRev->getCode(), $modelRev->getRevision()->getVersion(), $modelRev->getRevision()->getRevisedAt()),
+            $this->layouts->values($centre, $modelTitle, $modelRev->getCode(), $modelRev->getRevision()->getVersion(), $modelRev->getRevision()->getRevisedAt(), people: $this->layouts->peopleOf($modelRev->getRevision())),
         );
         $definition = $this->lists->delivered($filled);
         $body       = $this->office->build(
