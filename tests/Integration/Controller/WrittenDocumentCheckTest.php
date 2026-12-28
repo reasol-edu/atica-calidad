@@ -85,12 +85,12 @@ final class WrittenDocumentCheckTest extends ControllerTestCase
         $this->checking = (new SpecificProfile())->setEducationalCentre($this->centre)->setName('Revisión');
         $this->others   = (new SpecificProfile())->setEducationalCentre($this->centre)->setName('Otra revisión');
         // A profile of a list with two levels: Niveles › ESO › 1º, 2º; and Bachillerato.
-        $item         = fn (string $name, ?ListItem $parent): ListItem => (new ListItem())->setEducationalCentre($this->centre)->setName($name)->setParent($parent);
+        $item         = fn (string $name, ?ListItem $parent, int $position = 0): ListItem => (new ListItem())->setEducationalCentre($this->centre)->setName($name)->setParent($parent)->setPosition($position);
         $levels       = $item('Niveles', null);
         $this->eso    = $item('ESO', $levels);
         $this->first  = $item('1º ESO', $this->eso);
-        $this->second = $item('2º ESO', $this->eso);
-        $this->bach   = $item('Bachillerato', $levels);
+        $this->second = $item('2º ESO', $this->eso, 1);
+        $this->bach   = $item('Bachillerato', $levels, 1);
         $this->tutors = (new SpecificProfile())->setEducationalCentre($this->centre)->setName('Tutoría')->setListItem($levels);
         $footer = (new SettingDefinition())->setKey('forms.document_footer')->setType(SettingType::Layout)->setDefaultValue('')->setCentreScope(true)->setGlobalScope(true);
         $this->persist(

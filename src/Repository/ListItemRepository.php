@@ -96,7 +96,7 @@ class ListItemRepository extends ServiceEntityRepository implements ResetInterfa
             ->where('li.educationalCentre = :centre')
             ->andWhere('li.parent IS NULL')
             ->setParameter('centre', $centre->getId(), 'uuid')
-            ->orderBy('li.position')
+            ->orderBy('li.position')->addOrderBy('li.id')
             ->getQuery()
             ->getResult();
     }
@@ -118,7 +118,7 @@ class ListItemRepository extends ServiceEntityRepository implements ResetInterfa
         return $this->createQueryBuilder('li')
             ->where('li.parent = :parent')
             ->setParameter('parent', $parent->getId(), 'uuid')
-            ->orderBy('li.position')
+            ->orderBy('li.position')->addOrderBy('li.id')
             ->getQuery()
             ->getResult();
     }
@@ -136,25 +136,26 @@ class ListItemRepository extends ServiceEntityRepository implements ResetInterfa
         return $result instanceof ListItem ? $result : null;
     }
 
+    /** After the last one: not how many there are, which is already taken once one in the middle has been deleted. */
     public function nextRootPosition(EducationalCentre $centre): int
     {
-        return (int) $this->createQueryBuilder('li')
-            ->select('COUNT(li.id)')
+        return 1 + (int) ($this->createQueryBuilder('li')
+            ->select('MAX(li.position)')
             ->where('li.educationalCentre = :centre')
             ->andWhere('li.parent IS NULL')
             ->setParameter('centre', $centre->getId(), 'uuid')
             ->getQuery()
-            ->getSingleScalarResult();
+            ->getSingleScalarResult() ?? -1);
     }
 
     public function nextChildPosition(ListItem $parent): int
     {
-        return (int) $this->createQueryBuilder('li')
-            ->select('COUNT(li.id)')
+        return 1 + (int) ($this->createQueryBuilder('li')
+            ->select('MAX(li.position)')
             ->where('li.parent = :parent')
             ->setParameter('parent', $parent->getId(), 'uuid')
             ->getQuery()
-            ->getSingleScalarResult();
+            ->getSingleScalarResult() ?? -1);
     }
 
     /**
@@ -196,7 +197,7 @@ class ListItemRepository extends ServiceEntityRepository implements ResetInterfa
             ->addSelect('tt')
             ->where('li.educationalCentre = :centre')
             ->setParameter('centre', $centre->getId(), 'uuid')
-            ->orderBy('li.position')
+            ->orderBy('li.position')->addOrderBy('li.id')
             ->getQuery()
             ->getResult();
 
@@ -402,7 +403,7 @@ class ListItemRepository extends ServiceEntityRepository implements ResetInterfa
         // ListItem::getEffectiveTeachers(). One query per kind (the same entities fill their
         // collections): joined in one they would multiply each other's rows.
         /** @var ListItem[] $all */
-        $all = $this->centreItemsWith($centre, 'profileAssociations')->orderBy('li.position')->getQuery()->getResult();
+        $all = $this->centreItemsWith($centre, 'profileAssociations')->orderBy('li.position')->addOrderBy('li.id')->getQuery()->getResult();
         $this->centreItemsWith($centre, 'links', 'linkedLists')->getQuery()->getResult();
         $this->centreItemsWith($centre, 'teacherAssociations')->leftJoin('teacherAssociations.teacher', 'tt')->addSelect('tt')->getQuery()->getResult();
 
