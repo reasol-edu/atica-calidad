@@ -7,6 +7,17 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.28.0] - 2026-12-28
+
+Los documentos se pueden redactar en la propia aplicación, y todos siguen el mismo circuito: quien prepara, quien revisa y quien aprueba.
+
+- **Para todo el profesorado**, cada elemento con plazo propio es una tarea con su fecha. Al actualizar pueden cambiar algunos plazos visibles.
+- **Para quien organiza el centro**, hay un informe nuevo con lo que le toca a cada perfil durante el curso.
+- **Para quien llega por primera vez**, el manual empieza con una guía de una página para cada perfil.
+
+**Haz una copia de seguridad antes de actualizar**: incluye cuatro migraciones, que se aplican solas. Una de ellas traslada a los pasos del
+circuito nuevo quién aprueba en cada carpeta y en cada modelo, y lo que estaba pendiente de aprobar.
+
 ### Added
 
 - **Redactar documentos en la aplicación**: en las carpetas donde puedes subir documentos, «Redactar documento» abre un editor con tablas,
