@@ -516,6 +516,9 @@ trap: a list-fed field normalized against the raw definition has no options, so 
   approval: with a review pending it is empty there (`FormLayoutResolver::values(..., pendingApproval: true)`). On approval
   `DocumentRevisionReviewer::approve()` calls `FormModelService::refreshBlankPdf()`, which makes it again and swaps the revision's file
   (no change if the header does not use the token: the file is deduplicated by hash). With an approval chain, only the last step does it.
+- **`{preparado_por}`, `{aprobado_por}`, `{revisado_por}` and `{fecha_revisado}`** come from `FormLayoutResolver::people()`; the last two only
+  mean something in written documents ([`writing.md`](writing.md)). The page itself (header, footer, margins, logos) is drawn by
+  `Form/Layout/PageFramer`, shared by `FormPdfBuilder` and `WrittenPdfBuilder`.
 - **Margins** (`layout.margins` or the settings `forms.margin_top|bottom|left|right`, mm; top/bottom are the distance from the paper's edge
   to the header/footer). The PDF does not use mPDF's auto-stretch: `PdfRenderer::heightMm()` measures the header, footer and first-page
   header and `FormPdfBuilder` sets the real margins. **First-page header**: `layout.firstHeader` (null = the normal one). mPDF: both are
