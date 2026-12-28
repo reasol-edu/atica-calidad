@@ -72,7 +72,7 @@ Las capturas de `img/` salen de scripts de Node/[Playwright](https://playwright.
 selección de centro), `perfil` (Mi perfil), `actividades`, `arbol`, `calendar`, `centro` (Centro educativo: cursos,
 docentes y su importación, días no lectivos, registro de avisos), `sustituciones` (sustituir a un docente: **registra un docente y empieza una sustitución**, así que va después de los de solo lectura y antes de `gestion`), `informes` (portada y PDF; necesita
 `pdftoppm`), `plataforma` (administración global y ajustes), `responsabilidades` (listas, perfiles,
-asignaciones e importaciones de Séneca; necesita la CLI `sqlite3`), `mejora` (Mejora continua; solo lee, no envía nada), `modelos` (modelos de documento rellenables; **rellena y entrega** un formulario, y necesita `app:load-demo-form-models` y la CLI `sqlite3`) y `gestion` (preparar el nuevo
+asignaciones e importaciones de Séneca; necesita la CLI `sqlite3`), `mejora` (Mejora continua; solo lee, no envía nada), `modelos` (modelos de documento rellenables; **rellena y entrega** un formulario, y necesita `app:load-demo-form-models` y la CLI `sqlite3`), `redactar` (documentos redactados en la aplicación; necesita su propia base con `app:load-demo-writing`, y `pdftoppm`) y `gestion` (preparar el nuevo
 curso, papelera y registro de actividad). Se ejecutan contra un servidor local con una **base de
 datos desechable** sembrada con los datos de demostración, **nunca contra la real**: `gestion`
 elimina una actividad y una entrega para que la papelera tenga contenido, y `responsabilidades`
@@ -92,6 +92,7 @@ php bin/console app:load-demo-form-models -n   # solo para `capture-modelos-shot
 php bin/console app:load-demo-module-programs -n   # para `capture-docentes`, `capture-evaluaciones` y el tutorial
 php bin/console app:load-demo-evaluations -n       # para `capture-evaluaciones` y el tutorial
 php bin/console app:load-demo-tutorial -n          # solo para `capture-tutorial-shots.mjs` (capítulo 19)
+# php bin/console app:load-demo-writing -n         # solo para `capture-redactar-shots.mjs`, en otra base, tras load-demo-data
 php bin/console app:index-documents   # lee el texto de los PDF de la demo (no hay worker): imprescindible para `arbol-busqueda-contenido`
 php bin/console tailwind:build
 
