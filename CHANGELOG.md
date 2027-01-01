@@ -7,6 +7,8 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [2.29.0] - 2027-01-01
+
 Las sustituciones entre docentes funcionan también cuando falta quien sustituye, y al volver el titular decides qué pasa con cada cosa.
 
 **Haz una copia de seguridad antes de actualizar**: incluye una migración, que se aplica sola y convierte las sustituciones ya registradas. No
