@@ -12,6 +12,7 @@ use App\Repository\AcademicYearRepository;
 use App\Repository\EducationalCentreRepository;
 use App\Repository\TeacherSubstitutionRepository;
 use App\Security\Voter\EducationalCentreVoter;
+use App\Service\SubstitutionStacks;
 use App\Service\AcademicYearActivator;
 use App\Service\TeacherReplacement;
 use Doctrine\ORM\EntityManagerInterface;
@@ -59,7 +60,7 @@ class AcademicYearController extends AbstractController
             'years'     => $years,
             'deletions' => $deletions,
             // They will end when another year is activated: it is said before.
-            'openSubstitutions' => \count($this->substitutions->findOpenByCentre($centre)),
+            'openSubstitutions' => SubstitutionStacks::open($this->substitutions->findOpenByCentre($centre))->count(),
         ]);
     }
 
@@ -153,12 +154,8 @@ class AcademicYearController extends AbstractController
             $this->em->wrapInTransaction(function () use ($centre, $year, $user): void {
                 // One left open by an earlier version, which did not end them with the year: the record of what has to be taken away
                 // from the substitute would be deleted with it.
-                foreach ($this->substitutions->findOpenByCentre($centre) as $substitution) {
-                    if ($substitution->getAcademicYear() === $year) {
-                        $this->replacement->end($substitution->getReplaced(), $year, $user instanceof Teacher ? $user : null);
-                        $this->em->flush();
-                    }
-                }
+                $this->replacement->endAll($centre, $user instanceof Teacher ? $user : null, $year);
+                $this->em->flush();
                 $this->years->deleteCalendarOf($year);
                 $this->em->remove($year);
             });

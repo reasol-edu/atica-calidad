@@ -13,6 +13,7 @@ use App\Repository\AcademicYearRepository;
 use App\Repository\EducationalCentreRepository;
 use App\Repository\TeacherSubstitutionRepository;
 use App\Security\Voter\EducationalCentreVoter;
+use App\Service\SubstitutionStacks;
 use App\Service\AcademicYearActivator;
 use App\Service\AcademicYearSetupChecklist;
 use App\Service\ActivityLogger;
@@ -64,7 +65,7 @@ class AcademicYearSetupController extends AbstractController
             'copySources'   => $this->checklist->copySources($centre, $target),
             'stale'         => $target === null ? [] : $this->checklist->staleAssignments($centre, $target),
             'staleSubjects' => $staleSubjects,
-            'openSubstitutions' => \count($this->substitutions->findOpenByCentre($centre)),
+            'openSubstitutions' => SubstitutionStacks::open($this->substitutions->findOpenByCentre($centre))->count(),
         ]);
     }
 

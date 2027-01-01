@@ -8,6 +8,7 @@ use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
 use App\Entity\Teacher;
 use App\Entity\TeacherSubstitution;
+use App\Service\SubstitutionStacks;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -69,43 +70,30 @@ class TeacherSubstitutionRepository extends ServiceEntityRepository
         return array_values(array_filter($result, static fn (TeacherSubstitution $s): bool => $s->isOpen()));
     }
 
-    /** The substitution going on for a teacher (who replaces them now) in the centre of the year, if any. */
-    public function findOpenByReplaced(AcademicYear $year, Teacher $replaced): ?TeacherSubstitution
+    /** Who replaces whom now in the centre of the year. */
+    public function findOpenStacks(AcademicYear $year): SubstitutionStacks
     {
-        foreach ($this->findOpenByCentre($year->getEducationalCentre()) as $substitution) {
-            if ($substitution->getReplaced() === $replaced) {
-                return $substitution;
-            }
-        }
-
-        return null;
+        return SubstitutionStacks::open($this->findOpenByCentre($year->getEducationalCentre()));
     }
 
     /**
-     * The substitutions going on that a teacher is doing (whom they replace now) in the centre of the year.
+     * The years, of any centre, with substitutions going on a teacher takes part in, on either side.
      *
-     * @return list<TeacherSubstitution>
-     */
-    public function findOpenBySubstitute(AcademicYear $year, Teacher $substitute): array
-    {
-        return array_values(array_filter(
-            $this->findOpenByCentre($year->getEducationalCentre()),
-            static fn (TeacherSubstitution $s): bool => $s->getSubstitute() === $substitute,
-        ));
-    }
-
-    /**
-     * The substitutions going on a teacher takes part in, on either side and in any centre.
+     * The years and not the substitutions, so they can be locked before reading those: the ones already in memory are not refreshed when
+     * queried again, and someone else may end them while waiting.
      *
-     * @return list<TeacherSubstitution>
+     * @return list<AcademicYear> always in the same order, so two requests do not block each other
      */
-    public function findOpenInvolving(Teacher $teacher): array
+    public function findYearsWithOpenInvolving(Teacher $teacher): array
     {
-        /** @var list<TeacherSubstitution> $result */
-        $result = $this->createQueryBuilder('s')
-            ->where('s.replaced = :teacher OR s.substitute = :teacher')
-            ->andWhere('s.endedOn IS NULL')
+        /** @var list<AcademicYear> $result */
+        $result = $this->getEntityManager()->createQueryBuilder()
+            ->select('y')
+            ->from(AcademicYear::class, 'y')
+            ->where('EXISTS (SELECT s.id FROM ' . TeacherSubstitution::class . ' s'
+                . ' WHERE s.academicYear = y AND s.endedOn IS NULL AND (s.replaced = :teacher OR s.substitute = :teacher))')
             ->setParameter('teacher', $teacher->getId(), 'uuid')
+            ->orderBy('y.id')
             ->getQuery()
             ->getResult();
 

@@ -17,6 +17,7 @@ use App\Entity\PersonName;
 use App\Entity\SpecificProfile;
 use App\Entity\Teacher;
 use App\Entity\TeacherSubstitution;
+use App\Repository\TeacherSubstitutionRepository;
 use App\Service\TeacherReplacement;
 use App\Service\TeacherReplacementException;
 use App\Tests\Integration\RepositoryTestCase;
@@ -246,7 +247,7 @@ final class TeacherReplacementTest extends RepositoryTestCase
         self::assertSame($this->carla, $asMember->getLeadAuditor());
         self::assertSame([$this->ben], $asMember->getAuditors()->toArray(), 'she leaves the team and he joins once');
 
-        // Ending does not give them back: they have a single holder.
+        // Without deciding anything, ending does not give them back.
         $this->service()->end($this->ana, $this->year);
         $this->em->flush();
         self::assertSame($this->ben, $indicator->getResponsibleTeacher());
@@ -355,9 +356,7 @@ final class TeacherReplacementTest extends RepositoryTestCase
         }
         $this->reload();
 
-        $substitution = $this->em->getRepository(TeacherSubstitution::class)->findOneBy(['replaced' => $this->ana]);
-        self::assertNotNull($substitution);
-        $breakdown = $this->service()->breakdown($substitution);
+        $breakdown = $this->service()->breakdown($this->ana, $this->year);
 
         $labels = static fn (array $items): array => array_column($items, 'label');
         self::assertEqualsCanonicalizing(['Jefatura', 'Física'], $labels($breakdown['inherited']));
@@ -365,7 +364,6 @@ final class TeacherReplacementTest extends RepositoryTestCase
         self::assertSame(['Matemáticas'], $labels($breakdown['others']));
         self::assertSame($this->carla, $breakdown['others'][0]->from);
         self::assertSame(['Coordinación › Física'], $labels($breakdown['lost']));
-        self::assertNotNull($breakdown['lost'][0]->lostOn);
     }
 
     public function testWhatIsGivenAgainAfterACascadeIsTheirOwn(): void
@@ -387,27 +385,21 @@ final class TeacherReplacementTest extends RepositoryTestCase
         self::assertSame(['Jefatura'], $this->profilesOf($this->carla));
     }
 
-    public function testWhatIsTakenAwayByHandAndGivenAgainIsTheirOwn(): void
+    public function testWhatIsTakenAwayByHandIsNotGivenBackAndIfGivenAgainItGoesAtTheEnd(): void
     {
         $this->service()->start($this->ana, $this->ben, $this->year);
         $this->reload();
-        foreach ($this->head->getAssignments() as $assignment) {
-            if ($assignment->getTeacher() === $this->ben) {
-                $this->head->removeAssignment($assignment);
-            }
-        }
         $this->physics->removeTeacher($this->ben);
-        $this->reload();
-        $this->head->addAssignment($this->ben);
-        $this->physics->addTeacher($this->ben);
+        $this->maths->removeTeacher($this->ben);
         $this->reload();
 
+        self::assertSame([0, 2], array_values(array_intersect_key($this->service()->start($this->ana, $this->ben, $this->year), ['lists' => 1, 'withheld' => 1])));
+        $this->physics->addTeacher($this->ben);
+        $this->reload();
         $this->service()->end($this->ana, $this->year);
         $this->reload();
 
-        self::assertSame(['Jefatura'], $this->profilesOf($this->ben), 'the copy he kept goes, the one he was given stays');
-        self::assertTrue($this->physics->hasTeacher($this->ben));
-        self::assertFalse($this->maths->hasTeacher($this->ben));
+        self::assertFalse($this->physics->hasTeacher($this->ben), 'it was given for the substitution, whoever gave it again');
     }
 
     public function testStartingAgainWithADayCorrectsSinceWhenAndWithoutItKeepsIt(): void
@@ -454,5 +446,245 @@ final class TeacherReplacementTest extends RepositoryTestCase
         self::assertNull($result['heir']);
         self::assertSame([], $this->profilesOf($this->ben));
         self::assertSame([], $this->em->getRepository(TeacherSubstitution::class)->findBy(['endedOn' => null]));
+    }
+
+    /** Ana < Ben, and Carla replaces Ben. */
+    private function chain(): void
+    {
+        $this->service()->start($this->ana, $this->ben, $this->year, null, $this->daysAgo(20));
+        $this->reload();
+        $this->service()->start($this->ben, $this->carla, $this->year, null, $this->daysAgo(10));
+        $this->reload();
+    }
+
+    private function daysAgo(int $days): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable('today -' . $days . ' days');
+    }
+
+    /** @return list<string> «holder<substitute» of those going on */
+    private function open(): array
+    {
+        $open = array_map(
+            static fn (TeacherSubstitution $s): string => $s->getReplaced()->getUsername() . '<' . $s->getSubstitute()->getUsername(),
+            $this->em->getRepository(TeacherSubstitution::class)->findBy(['endedOn' => null]),
+        );
+        sort($open);
+
+        return $open;
+    }
+
+    private function idOf(Teacher $teacher): string
+    {
+        return $teacher->getId()->toRfc4122();
+    }
+
+    public function testAChainIsAStackOnThePostOfTheFirstOne(): void
+    {
+        $this->chain();
+
+        self::assertSame(['ana<ben', 'ana<carla'], $this->open(), 'Ben had nothing of his own: his is not a post');
+        $stacks = self::getContainer()->get(TeacherSubstitutionRepository::class)->findOpenStacks($this->year);
+        self::assertSame($this->ben, $stacks->over($this->ana)[0]->getSubstitute());
+        self::assertSame($this->carla, $stacks->over($this->ben)[0]->getSubstitute());
+        self::assertSame($this->ben, $stacks->below($stacks->by($this->carla)[0]));
+        self::assertCount(2, $stacks->above($this->ana));
+        self::assertSame(2, $stacks->count());
+    }
+
+    public function testWhenTheOneInTheMiddleComesBackOnlyWhoArrivedLaterLeaves(): void
+    {
+        $this->chain();
+
+        $this->service()->end($this->ben, $this->year);
+        $this->reload();
+
+        self::assertSame(['ana<ben'], $this->open());
+        self::assertSame([], $this->profilesOf($this->carla));
+        self::assertSame(['Coordinación/Física', 'Jefatura'], $this->profilesOf($this->ben));
+    }
+
+    public function testWhenTheFirstComesBackEveryoneLeaves(): void
+    {
+        $this->chain();
+
+        $this->service()->end($this->ana, $this->year);
+        $this->reload();
+
+        self::assertSame([], $this->open());
+        self::assertSame([], $this->profilesOf($this->ben));
+        self::assertSame([], $this->profilesOf($this->carla));
+        self::assertSame(['Coordinación/Física', 'Jefatura'], $this->profilesOf($this->ana));
+    }
+
+    public function testWhatTheMiddleOneHadOfTheirOwnIsAnotherPost(): void
+    {
+        $chemistry = (new ListItem())->setEducationalCentre($this->centre)->setName('Química');
+        $chemistry->addTeacher($this->ben);
+        $this->persist($chemistry);
+        $this->chain();
+        $chemistry = $this->find(ListItem::class, $chemistry);
+        self::assertSame(['ana<ben', 'ana<carla', 'ben<carla'], $this->open());
+
+        // Ben leaves the year: Carla goes on in both posts.
+        $result = $this->service()->endAllBy($this->ben, $this->year);
+        $this->em->flush();
+        self::assertSame([$this->ana], $result['replaced']);
+        self::assertSame(['ana<carla', 'ben<carla'], $this->open());
+
+        // Each one ends on its own.
+        $this->service()->end($this->ana, $this->year);
+        $this->em->flush();
+        self::assertSame(['ben<carla'], $this->open());
+        self::assertSame([], $this->profilesOf($this->carla));
+        self::assertTrue($chemistry->hasTeacher($this->carla));
+        $this->service()->end($this->ben, $this->year);
+        $this->em->flush();
+        self::assertFalse($chemistry->hasTeacher($this->carla));
+    }
+
+    public function testTheDayOfTheReturnIsRecorded(): void
+    {
+        $this->chain();
+        foreach ([[new \DateTimeImmutable('today +1 day'), TeacherReplacementException::FUTURE_END], [$this->daysAgo(21), TeacherReplacementException::END_BEFORE_START]] as [$day, $error]) {
+            try {
+                $this->service()->end($this->ana, $this->year, null, $day);
+                self::fail('Expected ' . $error);
+            } catch (TeacherReplacementException $e) {
+                self::assertSame($error, $e->getMessage());
+            }
+        }
+
+        // Carla arrived when Ana was already back: she never covered her.
+        $this->service()->end($this->ana, $this->year, null, $this->daysAgo(15));
+        $this->reload();
+
+        foreach ($this->em->getRepository(TeacherSubstitution::class)->findAll() as $substitution) {
+            self::assertSame($this->daysAgo(15)->format('Y-m-d'), $substitution->getEndedOn()?->format('Y-m-d'));
+        }
+    }
+
+    public function testWhatWasGivenMeanwhileCanPassToWhoeverComesBackAndWhatWasLostBeDropped(): void
+    {
+        $this->service()->start($this->ana, $this->ben, $this->year);
+        $this->reload();
+        $chemistry = (new ListItem())->setEducationalCentre($this->centre)->setName('Química');
+        $biology   = (new ListItem())->setEducationalCentre($this->centre)->setName('Biología');
+        $chemistry->addTeacher($this->ben);
+        $biology->addTeacher($this->ben);
+        $this->maths->removeTeacher($this->ben);
+        $this->persist($chemistry, $biology);
+
+        $ending = $this->service()->ending($this->ana, $this->year);
+        $given  = [TeacherReplacement::keyOf($chemistry), TeacherReplacement::keyOf($biology)];
+        $maths  = TeacherReplacement::keyOf($this->maths);
+        self::assertEqualsCanonicalizing($given, array_keys($ending->gained));
+        self::assertEqualsCanonicalizing($given, array_keys($ending->proposed));
+        self::assertSame([$maths], array_keys($ending->lost));
+        self::assertSame([$this->ben], $ending->leaving);
+
+        // What is not offered is not attended to (physics is hers and nobody took it away).
+        $result = $this->service()->end($this->ana, $this->year, null, null, [$given[0], 'list:nada'], [$maths, TeacherReplacement::keyOf($this->physics)]);
+        $this->em->flush();
+
+        self::assertSame([1, 1, []], [$result['passed'] ?? null, $result['dropped'] ?? null, $result['left'] ?? null]);
+        self::assertTrue($chemistry->hasTeacher($this->ana));
+        self::assertFalse($chemistry->hasTeacher($this->ben));
+        self::assertTrue($biology->hasTeacher($this->ben), 'not marked: he keeps it');
+        self::assertFalse($this->maths->hasTeacher($this->ana));
+        self::assertTrue($this->physics->hasTeacher($this->ana));
+    }
+
+    public function testTheResponsibilitiesHandedOverComeBackThroughTheWholeStack(): void
+    {
+        $hers  = (new Indicator($this->centre, 'Satisfacción', $this->now))->assignTo($this->ana, null);
+        $his   = (new Indicator($this->centre, 'Abandono', $this->now))->assignTo($this->ben, null);
+        $audit = new Audit($program = new AuditProgram($this->centre, $this->year), 'AI-1', 'Auditoría', $this->now, $this->now);
+        $audit->setLeadAuditor($this->ana);
+        $this->persist($hers, $his, $program, $audit);
+        $this->service()->start($this->ana, $this->ben, $this->year);
+        $this->em->flush();
+        $this->service()->start($this->ben, $this->carla, $this->year);
+        $this->em->flush();
+        self::assertSame([$this->carla, $this->carla, $this->carla], [$hers->getResponsibleTeacher(), $his->getResponsibleTeacher(), $audit->getLeadAuditor()]);
+
+        // Ana comes back with Carla still covering Ben: only what was Ana's is offered.
+        $ending = $this->service()->ending($this->ana, $this->year);
+        $keys   = [TeacherReplacement::INDICATOR . $hers->getId()->toRfc4122(), TeacherReplacement::AUDIT . $audit->getId()->toRfc4122()];
+        self::assertEqualsCanonicalizing($keys, array_keys($ending->proposed));
+        self::assertEqualsCanonicalizing(['Satisfacción', 'AI-1 · Auditoría'], array_column($ending->gained, 'label'));
+        self::assertSame([$this->ben], $ending->leavers, 'Carla has another substitution going on');
+
+        $this->service()->end($this->ana, $this->year, null, null, $keys);
+        $this->em->flush();
+        self::assertSame([$this->ana, $this->carla, $this->ana], [$hers->getResponsibleTeacher(), $his->getResponsibleTeacher(), $audit->getLeadAuditor()]);
+
+        $this->service()->end($this->ben, $this->year, null, null, array_keys($this->service()->ending($this->ben, $this->year)->proposed));
+        $this->em->flush();
+        self::assertSame($this->ben, $his->getResponsibleTeacher());
+    }
+
+    public function testAnAuditBothWereInStaysWithTheSubstitute(): void
+    {
+        $audit = new Audit($program = new AuditProgram($this->centre, $this->year), 'AI-1', 'Auditoría', $this->now, $this->now);
+        $audit->setLeadAuditor($this->ana)->setAuditors([$this->ben]);
+        $this->persist($program, $audit);
+        $this->service()->start($this->ana, $this->ben, $this->year);
+        $this->em->flush();
+
+        self::assertSame([], $this->service()->ending($this->ana, $this->year)->gained);
+    }
+
+    public function testTheWholeStackLeavesTheYearButWhoeverStillAnswersForSomethingStays(): void
+    {
+        $indicator = (new Indicator($this->centre, 'Satisfacción', $this->now))->assignTo($this->ana, null);
+        $this->persist($indicator);
+        $this->chain();
+        $indicator = $this->find(Indicator::class, $indicator);
+        $ending    = $this->service()->ending($this->ana, $this->year);
+        self::assertSame([$this->ben, $this->carla], $ending->leaving);
+
+        $result = $this->service()->end($this->ana, $this->year, leavers: array_map($this->idOf(...), $ending->leaving));
+        $this->em->flush();
+
+        self::assertSame([[$this->ben], [$this->carla]], [$result['left'] ?? null, $result['staying'] ?? null]);
+        self::assertSame($this->carla, $indicator->getResponsibleTeacher());
+        self::assertFalse($this->year->getTeachers()->contains($this->ben));
+        self::assertTrue($this->year->getTeachers()->contains($this->carla));
+        self::assertTrue($this->ben->isActive(), 'the account is kept');
+    }
+
+    public function testWhoIsNotOfferedOrNotProposedToLeaveTheYear(): void
+    {
+        $this->maths->addTeacher($this->ben);
+        $this->em->flush();
+        $this->service()->start($this->ana, $this->ben, $this->year);
+        $this->em->flush();
+        $ending = $this->service()->ending($this->ana, $this->year);
+        self::assertSame([[$this->ben], []], [$ending->leavers, $ending->leaving], 'maths is his');
+        self::assertSame([], $this->service()->ending($this->ana, $this->year, $this->ben)->leavers, 'nobody removes themselves');
+
+        $this->centre->addQualityManager($this->ben);
+        $this->em->flush();
+        self::assertSame([], $this->service()->ending($this->ana, $this->year)->leavers, 'quality manager');
+        $this->centre->removeQualityManager($this->ben);
+
+        $this->service()->start($this->carla, $this->ben, $this->year);
+        $this->em->flush();
+        self::assertSame([], $this->service()->ending($this->ana, $this->year)->leavers, 'he still replaces Carla');
+    }
+
+    public function testInAnEarlierSubstitutionItIsNotKnownWhatWasGivenMeanwhile(): void
+    {
+        $this->service()->start($this->ana, $this->ben, $this->year);
+        $this->em->flush();
+        $this->em->createQuery('UPDATE ' . TeacherSubstitution::class . ' s SET s.own = NULL')->execute();
+        $this->reload();
+        $chemistry = (new ListItem())->setEducationalCentre($this->centre)->setName('Química');
+        $chemistry->addTeacher($this->ben);
+        $this->persist($chemistry);
+
+        $ending = $this->service()->ending($this->ana, $this->year);
+        self::assertSame([[], [$this->ben], []], [$ending->gained, $ending->leavers, $ending->leaving]);
     }
 }

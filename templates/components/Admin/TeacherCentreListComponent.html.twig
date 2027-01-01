@@ -41,8 +41,8 @@
                 <ul class="mt-2 space-y-2">
                     {% for substitution in substitutions.unlisted %}
                         <li class="flex items-center justify-between gap-3 flex-wrap text-sm text-amber-800">
-                            {{ 'centre_teachers.replacement.unlisted_item'|trans({'%name%': substitution.replaced.name.full(), '%substitute%': substitution.substitute.name.full(), '%date%': substitution.startsOn|date('d/m/Y')}, 'admin') }}
-                            <a href="{{ path('app_centre_teachers_replacement', {centreId: centre.id, teacherId: substitution.replaced.id}) }}"
+                            {{ 'centre_teachers.replacement.unlisted_item'|trans({'%name%': substitution.teacher.name.full(), '%substitute%': substitution.substitute.name.full(), '%date%': substitution.since|date('d/m/Y')}, 'admin') }}
+                            <a href="{{ path('app_centre_teachers_replacement', {centreId: centre.id, teacherId: substitution.teacher.id}) }}"
                                class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 px-3 py-1.5 text-xs font-medium
                                       text-amber-700 hover:bg-amber-50 transition-colors">
                                 {{ ux_icon('heroicons:arrows-right-left', {class: 'h-3.5 w-3.5 shrink-0'}) }}
@@ -84,7 +84,7 @@
                                     <span class="block text-xs text-amber-700" data-testid="replaced-by">{{ 'centre_teachers.replacement.replaced_by'|trans({'%name%': replaced_by.substitute.name.full(), '%date%': replaced_by.startsOn|date('d/m/Y')}, 'admin') }}</span>
                                 {% endif %}
                                 {% for substitution in substitutions.substitutes[teacher_id] ?? [] %}
-                                    <span class="block text-xs text-gray-500" data-testid="replaces">{{ 'centre_teachers.replacement.replaces'|trans({'%name%': substitution.replaced.name.full(), '%date%': substitution.startsOn|date('d/m/Y')}, 'admin') }}</span>
+                                    <span class="block text-xs text-gray-500" data-testid="replaces">{{ 'centre_teachers.replacement.replaces'|trans({'%name%': substitution.teacher.name.full(), '%date%': substitution.since|date('d/m/Y')}, 'admin') }}</span>
                                 {% endfor %}
                             </td>
                             <td class="px-6 py-4 font-mono text-xs text-gray-600 hidden sm:table-cell">{{ teacher.username }}</td>
@@ -132,11 +132,11 @@
                                         </a>
                                     {% endif %}
                                     {% for orphan in substitutions.orphans[teacher_id] ?? [] %}
-                                        <a href="{{ path('app_centre_teachers_replacement', {centreId: centre.id, teacherId: orphan.replaced.id}) }}"
+                                        <a href="{{ path('app_centre_teachers_replacement', {centreId: centre.id, teacherId: orphan.teacher.id}) }}"
                                            class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 px-3 py-1.5 text-xs font-medium
                                                   text-amber-700 hover:bg-amber-50 transition-colors">
                                             {{ ux_icon('heroicons:arrows-right-left', {class: 'h-3.5 w-3.5 shrink-0'}) }}
-                                            {{ 'centre_teachers.replacement.manage_of'|trans({'%name%': orphan.replaced.name.full()}, 'admin') }}
+                                            {{ 'centre_teachers.replacement.manage_of'|trans({'%name%': orphan.teacher.name.full()}, 'admin') }}
                                         </a>
                                     {% endfor %}
                                     <form method="post"

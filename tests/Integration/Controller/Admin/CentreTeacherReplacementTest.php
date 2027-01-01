@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Controller\Admin;
 
 use App\Entity\AcademicYear;
 use App\Entity\EducationalCentre;
+use App\Entity\Indicator;
 use App\Entity\ListItem;
 use App\Entity\PersonName;
 use App\Entity\SpecificProfile;
@@ -484,7 +485,6 @@ final class CentreTeacherReplacementTest extends ControllerTestCase
         self::assertStringContainsString('Jefatura', $page->filter('[data-testid="breakdown-inherited"]')->text());
         self::assertStringContainsString('Química', $page->filter('[data-testid="breakdown-own"]')->text());
         self::assertStringContainsString('Física', $page->filter('[data-testid="breakdown-lost"]')->text());
-        self::assertStringContainsString('Dejó de tenerlo el', $page->filter('[data-testid="breakdown-lost"]')->text());
         self::assertCount(0, $page->filter('[data-testid="breakdown-others"]'));
 
         // Starting it again does not give it back, and says so.
@@ -492,6 +492,54 @@ final class CentreTeacherReplacementTest extends ControllerTestCase
         self::assertStringContainsString('No se le han devuelto a Ben Blanco 1 cosa(s)', $this->client->followRedirect()->filter('body')->text());
         $this->em->clear();
         self::assertFalse($this->hasInherited('ben'));
+    }
+
+    public function testTheEndingFormProposesTheUsualAndTellsWhatWasDone(): void
+    {
+        $indicator = (new Indicator($this->centre, 'Satisfacción', new \DateTimeImmutable()))->assignTo($this->ana, null);
+        $this->persist($indicator);
+        $this->startReplacementByPost();
+        $this->em->clear();
+        $this->em->find(ListItem::class, $this->physics->getId())?->removeTeacher($this->teacherByUsername('ben'));
+        $this->em->flush();
+        $manage = $this->base . '/' . $this->id($this->ana) . '/sustitucion';
+
+        $form = $this->client->request('GET', $manage)->filter('form[action$="/terminar-sustitucion"]');
+        self::assertSelectorTextContains('[data-testid="ending-pass"]', 'Satisfacción');
+        self::assertSelectorExists('[data-testid="ending-pass"] input[checked]');
+        self::assertSelectorTextContains('[data-testid="ending-drop"]', 'Física');
+        self::assertSelectorNotExists('[data-testid="ending-drop"] input[checked]');
+        self::assertSelectorTextContains('[data-testid="ending-leave"]', 'Ben Blanco');
+        self::assertSelectorExists('[data-testid="ending-leave"] input[checked]');
+
+        // An impossible day ends nothing and says why.
+        foreach (['ayer' => 'Escribe una fecha válida', '2999-01-01' => 'no puede ser posterior a hoy', '2000-01-01' => 'no puede ser anterior'] as $day => $error) {
+            $this->client->request('POST', (string) $form->attr('action'), ['_token' => $form->filter('input[name="_token"]')->attr('value'), 'ended_on' => $day]);
+            self::assertResponseRedirects($manage);
+            self::assertStringContainsString($error, $this->client->followRedirect()->filter('body')->text());
+        }
+
+        $this->client->submit($form->form());
+        self::assertResponseRedirects($this->base);
+        $text = $this->client->followRedirect()->filter('body')->text();
+        self::assertStringContainsString('Han pasado a Ana Alonso 1', $text);
+        self::assertStringContainsString('Ya no está(n) en el curso: Ben Blanco', $text);
+        $this->em->clear();
+        self::assertSame('ana', $this->em->find(Indicator::class, $indicator->getId())?->getResponsibleTeacher()?->getUsername());
+        self::assertFalse($this->em->find(AcademicYear::class, $this->year->getId())?->getTeachers()->contains($this->teacherByUsername('ben')));
+    }
+
+    public function testWhoeverKeepsAResponsibilityStaysInTheYear(): void
+    {
+        $this->persist((new Indicator($this->centre, 'Satisfacción', new \DateTimeImmutable()))->assignTo($this->ana, null));
+        $this->startReplacementByPost();
+        $this->client->request('GET', $this->base);
+        $this->client->request('POST', $this->base . '/' . $this->id($this->ana) . '/terminar-sustitucion', [
+            '_token' => $this->csrfToken('end_replacement_' . $this->id($this->ana)),
+            'leave'  => [$this->id($this->ben)],
+        ]);
+
+        self::assertStringContainsString('Siguen en el curso porque conservan responsabilidades vigentes: Ben Blanco', $this->client->followRedirect()->filter('body')->text());
     }
 
     public function testTheManagePageCorrectsTheDate(): void

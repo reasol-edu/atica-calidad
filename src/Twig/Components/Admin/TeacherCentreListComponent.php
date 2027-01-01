@@ -12,6 +12,7 @@ use App\Repository\TeacherRepository;
 use App\Repository\TeacherSubstitutionRepository;
 use App\Security\Voter\EducationalCentreVoter;
 use App\Service\AppSettingsInterface;
+use App\Service\SubstitutionStacks;
 use App\Service\TenantContext;
 use App\Twig\Components\PaginatedListTrait;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -58,7 +59,9 @@ class TeacherCentreListComponent extends AbstractController
      * `orphans` are those of teachers no longer in the year: they have no row, so they are managed from the substitute's. `unlisted`,
      * those of which neither teacher is in the year (only one of those left open by version 2.24).
      *
-     * @return array{replaced: array<string, TeacherSubstitution>, substitutes: array<string, list<TeacherSubstitution>>, orphans: array<string, list<TeacherSubstitution>>, unlisted: list<TeacherSubstitution>} by teacher id
+     * Whoever occupies several posts of the same person (their own and that of whom they were replacing) is shown once.
+     *
+     * @return array{replaced: array<string, TeacherSubstitution>, substitutes: array<string, array<string, array{teacher: Teacher, substitute: Teacher, since: \DateTimeImmutable}>>, orphans: array<string, array<string, array{teacher: Teacher, substitute: Teacher, since: \DateTimeImmutable}>>, unlisted: array<string, array{teacher: Teacher, substitute: Teacher, since: \DateTimeImmutable}>} by teacher id
      */
     public function getSubstitutions(): array
     {
@@ -70,19 +73,22 @@ class TeacherCentreListComponent extends AbstractController
 
         $open = $year === $this->centre->getActiveAcademicYear()
             ? $this->substitutions->findOpenByCentre($this->centre)
-            : array_filter($this->substitutions->findByAcademicYear($year), static fn (TeacherSubstitution $s): bool => $s->isOpen());
+            : array_values(array_filter($this->substitutions->findByAcademicYear($year), static fn (TeacherSubstitution $s): bool => $s->isOpen()));
+        $stacks = SubstitutionStacks::open($open);
         $inYear = $open !== [] ? $this->teachers->findIdsByAcademicYear($year) : [];
         foreach ($open as $substitution) {
-            $replaced   = $substitution->getReplaced()->getId()->toRfc4122();
+            $teacher    = $stacks->below($substitution);
+            $replaced   = $teacher->getId()->toRfc4122();
             $substitute = $substitution->getSubstitute()->getId()->toRfc4122();
+            $entry      = ['teacher' => $teacher, 'substitute' => $substitution->getSubstitute(), 'since' => $substitution->getStartsOn()];
 
-            $result['replaced'][$replaced]        = $substitution;
-            $result['substitutes'][$substitute][] = $substitution;
+            $result['replaced'][$replaced]                 = $substitution;
+            $result['substitutes'][$substitute][$replaced] = $entry;
             if (!isset($inYear[$replaced])) {
                 if (isset($inYear[$substitute])) {
-                    $result['orphans'][$substitute][] = $substitution;
+                    $result['orphans'][$substitute][$replaced] = $entry;
                 } else {
-                    $result['unlisted'][] = $substitution;
+                    $result['unlisted'][$replaced] = $entry;
                 }
             }
         }

@@ -12,7 +12,8 @@ use Symfony\Component\Uid\Uuid;
 use function Symfony\Component\Clock\now;
 
 /**
- * One teacher takes over from another in an academic year, from a day until it is ended, by hand or because another year is activated
+ * One teacher covers the post of another (`replaced`, always its holder and never the previous substitute: {@see
+ * \App\Service\SubstitutionStacks}) in an academic year, from a day until it is ended, by hand or because another year is activated
  * ({@see \App\Service\AcademicYearActivator}). It records what was added to the substitute
  * (profile assignments and list-item associations) so exactly that can be taken away again when it ends
  * ({@see \App\Service\TeacherReplacement}).
@@ -33,6 +34,7 @@ class TeacherSubstitution
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private AcademicYear $academicYear;
 
+    /** The holder of the post. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Teacher $replaced;
@@ -45,12 +47,13 @@ class TeacherSubstitution
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]
     private \DateTimeImmutable $startsOn;
 
-    /** The day it was ended (null: still going on). */
+    /** The day the teacher came back (null: still going on). Before `startsOn`, the substitute never covered a day. */
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $endedOn = null;
 
     /**
-     * What was added to the substitute, as the keys of {@see \App\Service\TeacherReplacement} («assignment:<profile>:<item>», «list:<item>»).
+     * What was given to the substitute, as the keys of {@see \App\Service\TeacherReplacement} («assignment:<profile>:<item>»,
+     * «list:<item>», and the responsibilities handed over: «indicator:<id>», «action:<id>», «finding:<id>», «audit:<id>»).
      *
      * @var list<string>
      */
@@ -58,13 +61,13 @@ class TeacherSubstitution
     private array $inherited = [];
 
     /**
-     * What the substitute had been given and lost before the end, and the day (Y-m-d), by key. It is not taken away at the end (given
-     * again, it is theirs) nor given back when the substitution is started again.
+     * What the substitute already had when they started, with the same keys: anything else was given to them during the substitution (null:
+     * not known, it is from before it was recorded).
      *
-     * @var array<string, string>|null
+     * @var list<string>|null
      */
     #[ORM\Column(type: Types::JSON, nullable: true)]
-    private ?array $lost = null;
+    private ?array $own = null;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
@@ -130,10 +133,15 @@ class TeacherSubstitution
         return $this;
     }
 
-    /** @return list<string> */
+    /** @return list<string> what was given to the substitute, even if it was taken away from them in the meantime */
     public function getInherited(): array
     {
         return $this->inherited;
+    }
+
+    public function hasInherited(string $key): bool
+    {
+        return \in_array($key, $this->inherited, true);
     }
 
     public function setStartsOn(\DateTimeImmutable $startsOn): static
@@ -143,27 +151,24 @@ class TeacherSubstitution
         return $this;
     }
 
-    /** @return array<string, string> what was inherited and the substitute no longer has, and since what day (Y-m-d) */
-    public function getLost(): array
-    {
-        return $this->lost ?? [];
-    }
-
-    /** @param list<string> $keys what the substitute no longer has; those that were not inherited are ignored */
-    public function markLost(array $keys, \DateTimeImmutable $day): static
-    {
-        $lost            = array_values(array_intersect($this->inherited, $keys));
-        $this->inherited = array_values(array_diff($this->inherited, $lost));
-        $this->lost      = array_merge($this->lost ?? [], array_fill_keys($lost, $day->format('Y-m-d'))) ?: null;
-
-        return $this;
-    }
-
     /** @param list<string> $keys */
     public function addInherited(array $keys): static
     {
         $this->inherited = array_values(array_unique([...$this->inherited, ...$keys]));
-        $this->lost      = array_diff_key($this->lost ?? [], array_flip($keys)) ?: null;
+
+        return $this;
+    }
+
+    /** @return list<string>|null */
+    public function getOwn(): ?array
+    {
+        return $this->own;
+    }
+
+    /** @param list<string> $keys */
+    public function setOwn(array $keys): static
+    {
+        $this->own = $keys;
 
         return $this;
     }

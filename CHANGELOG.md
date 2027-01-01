@@ -7,6 +7,29 @@ a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+Las sustituciones entre docentes funcionan también cuando falta quien sustituye, y al volver el titular decides qué pasa con cada cosa.
+
+**Haz una copia de seguridad antes de actualizar**: incluye una migración, que se aplica sola y convierte las sustituciones ya registradas. No
+hay pasos manuales.
+
+### Added
+
+- **Decidir qué pasa cuando alguien vuelve**: al terminar una sustitución se indica el día de la vuelta, qué responsabilidades y asignaciones
+  pasan a quien vuelve, qué deja de tener y qué sustitutos dejan el curso. Quien conserva una responsabilidad vigente sigue en él.
+
+### Changed
+
+- **Las responsabilidades vuelven a su titular**: las acciones de mejora, los indicadores, los análisis de fichas y las auditorías que se pasaron
+  al sustituto y siguen vigentes se ofrecen ya marcados para devolverlos. Antes se quedaban con el sustituto. En las sustituciones que ya
+  estaban abiertas no consta cuáles se pasaron: hay que reasignarlas a mano.
+- **Sustituir a quien sustituye**: cada plaza recuerda a su titular y a quienes han ido llegando. Si vuelve el titular, terminan todas las
+  sustituciones de su plaza; si vuelve alguien intermedio, solo las de quienes llegaron después.
+
+### Fixed
+
+- **Eliminar la cuenta de un docente a la vez que otra persona cambia sus sustituciones** ya no puede dejar a nadie con asignaciones que no le
+  corresponden.
+
 ## [2.28.1] - 2026-12-28
 
 Pone al día una biblioteca con avisos de seguridad y corrige dos detalles. Sin migraciones ni pasos manuales.

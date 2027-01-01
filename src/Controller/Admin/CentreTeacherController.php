@@ -10,7 +10,6 @@ use App\Entity\EducationalCentre;
 use App\Entity\PersonName;
 use App\Entity\AcademicYear;
 use App\Entity\Teacher;
-use App\Entity\TeacherSubstitution;
 use App\Repository\EducationalCentreRepository;
 use App\Repository\TeacherRepository;
 use App\Repository\TeacherSubstitutionRepository;
@@ -463,7 +462,7 @@ class CentreTeacherController extends AbstractController
             $day      = DateInput::parse($startsOn);
             $changed  = $day === null
                 ? $this->t('centre_teachers.replace.error.date')
-                : $this->em->wrapInTransaction(function () use ($teacher, $year, $day): TeacherSubstitution|string|null {
+                : $this->em->wrapInTransaction(function () use ($teacher, $year, $day): Teacher|string|null {
                     $this->em->lock($year, LockMode::PESSIMISTIC_WRITE);
                     try {
                         return $this->replacement->changeStart($teacher, $year, $day);
@@ -476,15 +475,16 @@ class CentreTeacherController extends AbstractController
             } elseif ($changed !== null) {
                 $this->addFlash('success', $this->translator->trans('centre_teachers.replacement.flash.date_changed', [
                     '%name%'       => $teacher->getName()->full(),
-                    '%substitute%' => $changed->getSubstitute()->getName()->full(),
-                    '%date%'       => $changed->getStartsOn()->format('d/m/Y'),
+                    '%substitute%' => $changed->getName()->full(),
+                    '%date%'       => $day->format('d/m/Y'),
                 ], 'admin'));
 
                 return $this->redirectToRoute('app_centre_teachers_replacement', ['centreId' => $centre->getId(), 'teacherId' => $teacherId]);
             }
         }
 
-        $substitution = $this->substitutions->findOpenByReplaced($year, $teacher);
+        $stacks       = $this->substitutions->findOpenStacks($year);
+        $substitution = $stacks->over($teacher)[0] ?? null;
         if ($substitution === null) {
             $this->addFlash('error', $this->translator->trans('centre_teachers.replacement.flash.not_replaced', ['%name%' => $teacher->getName()->full()], 'admin'));
 
@@ -493,19 +493,21 @@ class CentreTeacherController extends AbstractController
 
         return $this->render('admin/centre_teacher/replacement.html.twig', [
             'centre'       => $centre,
+            'replaced'     => $teacher,
             'substitution' => $substitution,
-            'breakdown'    => $this->replacement->breakdown($substitution),
+            'breakdown'    => $this->replacement->breakdown($teacher, $year),
             // Si al sustituto/a también le sustituyen, quien hace el trabajo ahora mismo es otra persona.
-            'next'         => $this->substitutions->findOpenByReplaced($year, $substitution->getSubstitute()),
+            'next'         => $stacks->over($substitution->getSubstitute())[0] ?? null,
             'startsOn'     => $startsOn ?? $substitution->getStartsOn()->format('Y-m-d'),
             'today'        => $this->clock->now()->format('Y-m-d'),
             'error'        => $error,
+            'ending'       => $this->replacement->ending($teacher, $year, $this->currentTeacher()),
         ]);
     }
 
     /**
-     * «Terminar sustitución» del docente sustituido: al sustituto/a se le quita lo que se le añadió (las responsabilidades que se le
-     * pasaron se quedan como están).
+     * «Terminar sustitución» del docente sustituido: vuelve un día y a quienes llegaron después se les quita lo que se les añadió. El
+     * formulario decide qué pasa a quien vuelve, qué deja de tener y quién deja el curso.
      */
     #[Route('/{teacherId}/terminar-sustitucion', name: 'app_centre_teachers_end_replacement', methods: ['POST'])]
     public function endReplacement(string $centreId, string $teacherId, Request $request): Response
@@ -521,12 +523,37 @@ class CentreTeacherController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $ended = $this->em->wrapInTransaction(function () use ($teacher, $year): ?array {
-            $this->em->lock($year, LockMode::PESSIMISTIC_WRITE);
+        $manage   = $this->redirectToRoute('app_centre_teachers_replacement', ['centreId' => $centre->getId(), 'teacherId' => $teacherId]);
+        $returned = trim($request->request->getString('ended_on'));
+        $day      = DateInput::parse($returned);
+        if ($returned !== '' && $day === null) {
+            $this->addFlash('error', $this->t('centre_teachers.replace.error.date'));
 
-            return $this->replacement->end($teacher, $year, $this->currentTeacher());
+            return $manage;
+        }
+
+        $ended = $this->em->wrapInTransaction(function () use ($teacher, $year, $day, $request): array|string|null {
+            $this->em->lock($year, LockMode::PESSIMISTIC_WRITE);
+            try {
+                return $this->replacement->end(
+                    $teacher,
+                    $year,
+                    $this->currentTeacher(),
+                    $day,
+                    $this->stringList($request, 'pass'),
+                    $this->stringList($request, 'drop'),
+                    $this->stringList($request, 'leave'),
+                );
+            } catch (TeacherReplacementException $e) {
+                return $this->replacementError($e);
+            }
         });
 
+        if (\is_string($ended)) {
+            $this->addFlash('error', $ended);
+
+            return $manage;
+        }
         if ($ended === null) {
             $this->addFlash('error', $this->translator->trans('centre_teachers.replacement.flash.not_replaced', ['%name%' => $teacher->getName()->full()], 'admin'));
         } else {
@@ -535,6 +562,21 @@ class CentreTeacherController extends AbstractController
                 '%substitute%' => $ended['substitute']->getName()->full(),
                 '%removed%'    => $ended['removed'],
             ], 'admin'));
+            foreach (['passed', 'dropped'] as $decision) {
+                if ($ended[$decision] > 0) {
+                    $this->addFlash('success', $this->translator->trans('centre_teachers.replacement.flash.' . $decision, [
+                        '%name%'  => $teacher->getName()->full(),
+                        '%count%' => $ended[$decision],
+                    ], 'admin'));
+                }
+            }
+            foreach (['left' => 'success', 'staying' => 'error'] as $who => $type) {
+                if ($ended[$who] !== []) {
+                    $this->addFlash($type, $this->translator->trans('centre_teachers.replacement.flash.' . $who, [
+                        '%names%' => implode(', ', array_map(static fn (Teacher $t): string => $t->getName()->full(), $ended[$who])),
+                    ], 'admin'));
+                }
+            }
         }
 
         return $this->redirectToRoute('app_centre_teachers_index', ['centreId' => $centre->getId()]);
