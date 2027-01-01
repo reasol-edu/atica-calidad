@@ -96,26 +96,38 @@ the user. Use it for any other «read the maximum, save the next one».
 
 ## Substitutions between teachers (`TeacherReplacement`)
 
-Ported from gestconv-plus and adapted: a `TeacherSubstitution` (open while `endedOn` is null) records what a
-substitute inherited, as keys (`assignment:<profile>:<item|->`, `list:<item>`), so that exactly that is taken away at the end.
+Ported from gestconv-plus (1.51.0) and adapted: a `TeacherSubstitution` (open while `endedOn` is null) is one person at one **post**.
+`replaced` is always the **holder** of the post, never the previous substitute, and `inherited` records what was given, as keys
+(`assignment:<profile>:<item|->`, `list:<item>`, `indicator:`, `action:`, `finding:` and `audit:<id>`).
 
+- **One stack per post** (`SubstitutionStacks`, no database): the open rows of a holder, sorted by id (UUID v7), from the first to the last
+  to arrive. Whom somebody replaces *directly* is computed (`below()`), never read from `getReplaced()`. Ana ← Nico ← Quim is two rows of
+  Ana, plus one of Nico if he had something of his own (`TeacherReplacement::byPost()` shares it out). When someone comes back,
+  everything `above()` them ends, and nothing else.
 - **Copied and undone**: `SpecificProfileAssignment` and `ListItemTeacher` of the replaced teacher in the year's centre. Neither
   depends on the academic year (see their docblocks), so the substitute would keep them after a change of year.
 - **It ends with its year**: a year is made active only through `AcademicYearActivator::activate()` (the list of years and «Preparar el
   nuevo curso»), which ends the open ones, never with `setActiveAcademicYear()` alone. Open ones are looked up by **centre**, not by
   year, because 2.24 left them open on a change of year.
-- **Handed over, never given back**: the open responsibilities, with the same definition as `TeacherRepository::findConnectedIdsForYear()`
+- **Handed over, and offered back**: the open responsibilities, with the same definition as `TeacherRepository::findConnectedIdsForYear()`
   (the two must stay in step: it is what keeps the import from removing someone who answers for something). They have a single holder, so
-  they are moved with `assignTo()` / `setAnalysisResponsible()` / the audit team, and `end()` does not return them.
-- **Not inherited**: the centre-wide roles (admins, quality managers, internal auditors): they belong to the person.
-- A key goes from `inherited` to `lost` (with the day) as soon as the substitute loses that item in any way
-  (`InheritedAssignmentListener`, on flush): given again later, it is theirs, and starting the substitution again does not give it back.
-  `breakdown()` is what «Gestionar sustitución» shows. Whatever deletes a teacher must end their substitutions first (`TeacherController::endSubstitutionsOf()`): the row,
-  with the record of what to take away, goes with the account.
-- Chains: whoever is being replaced cannot replace anyone; `endAllBy()` (the substitute leaves the year) hands their substitutions to
-  their own substitute (`handOver()`), and `withdraw()` keeps what another open substitution of the same teacher still needs.
+  they are moved with `handOver()`. Only «Terminar sustitución» offers them back, already checked (a decision of the centre's expert); the
+  automatic endings (change of year, leaving it) leave them where they are.
+- **Not inherited**: the centre-wide roles (admins, quality managers, internal auditors): they belong to the person. Whoever has one is
+  never offered to leave the year.
+- **Coming back** (`ending()` says what there is to decide, `end()` attends only to what `ending()` offers): what goes to whoever comes back,
+  what they lose too, and who leaves the year. What was given in the meantime is known by comparing with `own`, what the substitute had at
+  the start; **`own` is null in the substitutions from before 2027-01**: nothing can be told apart, so nothing is offered.
+- `inherited` is what was given, not what is left: what was taken away since is `inherited` minus what they have now, and starting the
+  substitution again does not give it back. `breakdown()` is what «Gestionar sustitución» shows.
+- Whatever deletes a teacher must end their substitutions first (`TeacherController::endSubstitutionsOf()`): the row, with the record of what
+  to take away, goes with the account. Lock the years **before** reading the substitutions, or what was read may be out of date.
+- Whoever is being replaced cannot start replacing anyone. `finish()` closes all the rows before taking anything away, and `withdraw()` keeps
+  what another open substitution of the same teacher still needs.
+- `SubstitutionChainConverter` is used only by `Version20270101100000`, which turned the old chains into stacks: do not change it.
 - The service never flushes and queries the database: **flush between two calls that depend on each other** (the import does). Controllers wrap it in a transaction with a pessimistic lock on the year (two people starting a
   substitution of the same teacher at once); starting one goes through `AcademicYearActivator::lockActive()`, which also checks, once
   locked, that the year is still the active one. The exception must not leave the transaction (it would close the EntityManager): return its
   message instead, as `CentreTeacherController::startReplacement()` does.
-- Tests: `TeacherReplacementTest` (service, with the container service on SQLite) and `CentreTeacherReplacementTest` (screens).
+- Tests: `TeacherReplacementTest` (service, with the container service on SQLite), `CentreTeacherReplacementTest` (screens) and
+  `SubstitutionChainConverterTest` (the migration's conversion).

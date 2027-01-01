@@ -137,7 +137,9 @@ sustituido pasa a tener **Gestionar sustitución** en lugar de *Sustituir*. Se a
 Reglas que conviene saber:
 
 - Un docente solo puede tener **un sustituto/a a la vez**, y quien está siendo sustituido no puede
-  sustituir a nadie mientras tanto.
+  empezar a sustituir a nadie mientras tanto.
+- Si quien sustituye **también falta**, se le sustituye igual que a cualquiera: lo explicamos en
+  [Cuando también falta quien sustituye](#sustituir-a-quien-sustituye).
 - La sustitución no puede empezar en una fecha futura.
 - Si el sustituto ya tenía lo que ahora comparte con el sustituido **solo por sustituirle**, marca
   *Ya se le habían copiado cosas para esta sustitución* para que también se le quite al terminar;
@@ -155,17 +157,32 @@ Reglas que conviene saber:
 
 | Apartado | Qué contiene | Al terminar |
 |---|---|---|
-| **Heredado** | Lo que tiene por esta sustitución. | Se le quita, salvo lo que necesite para otra. |
-| **Suyo** | Lo que tiene por su cuenta. | Lo conserva. |
-| **Heredado que ya no tiene** | Lo que se le quitó durante la sustitución, y qué día. | Nada que quitar. Si se le vuelve a asignar, pasa a ser suyo. |
+| **Heredado** | Los perfiles y elementos de lista que tiene por esta sustitución. | Se le quita, salvo lo que necesite para otra. |
+| **Suyo** | Lo que tiene por su cuenta o se le asignó durante la sustitución. | Lo conserva, salvo lo que decidas al terminar. |
+| **Heredado que ya no tiene** | Lo que se le quitó durante la sustitución. | Decides si también se le quita a quien vuelve. Si se le asigna otra vez, vuelve a contar como heredado. |
 | **De otras sustituciones** | Lo que tiene por sustituir también a otra persona (solo aparece si lo hay). | Lo conserva hasta que termine la otra. |
 
-- **Terminar sustitución**, cuando vuelve el sustituido. Quita al sustituto/a **exactamente lo que se le
-  añadió**: los perfiles y los elementos de lista. Las **responsabilidades que se le pasaron no se
-  devuelven**, porque tienen un único responsable: quedan como estén y, si hace falta, se reasignan desde
-  la acción, el indicador, la ficha o la auditoría. El sustituto sigue en el curso.
+- **Terminar sustitución**, cuando vuelve el sustituido. Al sustituto/a se le quitan los perfiles y
+  los elementos de lista que se le añadieron. Antes de confirmar, revisa estos datos (cada apartado
+  solo aparece si hay algo que decidir):
 
-![La página «Gestionar sustitución» de Noelia Bravo Escudero: la fecha de inicio, lo que ha heredado Lucía Escudero Ríos, lo que es suyo, lo heredado que ya no tiene y el botón «Terminar sustitución»](img/centro-docentes-gestionar-sustitucion.png)
+| Dato | Qué decides |
+|---|---|
+| **Día en que vuelve** | La fecha real de la vuelta: hoy o un día anterior, nunca antes de que empezara la sustitución. |
+| **Responsabilidades y asignaciones durante la sustitución** | Lo que pasa a quien vuelve. Las **responsabilidades que se le pasaron al sustituto/a** (acciones, indicadores, análisis de fichas y auditorías) y siguen vigentes vienen **ya marcadas**. También está lo que se le dio al sustituto/a después de empezar, marcado si no tiene nada más en el curso. Lo que desmarques se queda con quien lo tiene. |
+| **Quitado durante la sustitución** | Lo que se le quitó al sustituto/a y quien vuelve todavía conserva. Márcalo si tampoco debe tenerlo ya. |
+| **Quitar del curso académico** | Qué sustitutos dejan el curso. Viene marcado quien no tiene nada más en él. Conserva su cuenta y todo lo que registró, y puedes volver a añadirlo. |
+
+Si quien ibas a quitar del curso se queda con alguna responsabilidad vigente, **sigue en el curso** y un
+aviso lo dice: reasígnala y después usa *Quitar del curso académico* en su fila. La administración del
+centro, la responsabilidad de calidad y la auditoría interna no se ofrecen para dejar el curso.
+
+![La página «Gestionar sustitución» de Noelia Bravo Escudero: la fecha de inicio, lo que ha heredado Lucía Escudero Ríos, lo que es suyo, lo heredado que ya no tiene y el formulario para terminarla, con el día de la vuelta, lo que pasa a Noelia, lo que se quitó durante la sustitución y quién deja el curso](img/centro-docentes-gestionar-sustitucion.png)
+
+!!! note "Sustituciones empezadas antes de actualizar"
+    En las que ya estaban abiertas no consta qué tenía cada sustituto/a al empezar ni qué responsabilidades
+    se le pasaron. No se ofrecen a la vuelta: reasígnalas, si hace falta, desde la acción, el indicador, la
+    ficha o la auditoría.
 
 Si el sustituido **ya no está en el curso**, no tiene fila en el listado: se abre con **Gestionar la
 sustitución de…**, en la fila de quien le sustituye.
@@ -179,6 +196,21 @@ Una sustitución también termina sin pulsar el botón:
 - Si **quitas del curso** a quien estaba sustituyendo, su sustitución termina con él. Y si a él
   también le sustituía alguien, esa persona pasa a sustituir directamente al docente original
   y conserva lo heredado.
+
+#### Cuando también falta quien sustituye {#sustituir-a-quien-sustituye}
+
+Cada plaza recuerda a su titular y a quienes han ido llegando a ella. Por ejemplo, Nico sustituye a Ana y,
+más tarde, Nico también falta y llega Quim. Registra que **Quim sustituye a Nico**: recibe lo que Nico
+tenía, tanto lo heredado de Ana como lo suyo.
+
+| Qué ocurre | Qué pasa |
+|---|---|
+| **Vuelve Ana** | Ana recupera su plaza, y Nico y Quim dejan lo que tenían por ella. Si Quim cubre además algo propio de Nico, lo sigue cubriendo. |
+| **Vuelve Nico** | Termina la sustitución de Quim. Nico sigue sustituyendo a Ana. |
+| **Nico deja el curso** | Quim pasa a sustituir directamente a Ana y conserva lo que heredó de ella. |
+
+Termina siempre la sustitución en la fila de **quien vuelve**: en la de Ana si vuelve Ana, y en la de Nico
+si vuelve Nico.
 
 ### Importar el listado desde Séneca
 
