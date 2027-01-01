@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "de69c5393b5bb59d672a533ac6492e3d",
+    "content-hash": "b570b6696c588fa934d019e5637f4c37",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -1611,8 +1611,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-28T15:37:14+00:00",
-            "published-time": "2026-12-28T15:38:22+00:00"
+            "time": "2026-12-28T15:37:14+00:00"
         },
         {
             "name": "johngrogg/ics-parser",
@@ -1968,16 +1967,16 @@
         },
         {
             "name": "mpdf/mpdf",
-            "version": "v8.3.2",
+            "version": "v8.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/mpdf/mpdf.git",
-                "reference": "d4e195a353fadecac99be69d9458007cc719acc5"
+                "reference": "c99dd624962db95022f7b1a0596b53825a41387a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/mpdf/mpdf/zipball/d4e195a353fadecac99be69d9458007cc719acc5",
-                "reference": "d4e195a353fadecac99be69d9458007cc719acc5",
+                "url": "https://api.github.com/repos/mpdf/mpdf/zipball/c99dd624962db95022f7b1a0596b53825a41387a",
+                "reference": "c99dd624962db95022f7b1a0596b53825a41387a",
                 "shasum": ""
             },
             "require": {
@@ -2002,6 +2001,7 @@
             "suggest": {
                 "ext-bcmath": "Needed for generation of some types of barcodes",
                 "ext-imagick": "Needed if developing the Mpdf library",
+                "ext-intl": "Needed for locale-aware sorting of index entries",
                 "ext-xml": "Needed mainly for SVG manipulation",
                 "ext-zlib": "Needed for compression of embedded resources, such as fonts"
             },
@@ -2046,7 +2046,7 @@
                     "type": "custom"
                 }
             ],
-            "time": "2026-12-01T09:05:37+00:00"
+            "time": "2026-12-30T16:41:13+00:00"
         },
         {
             "name": "mpdf/psr-http-message-shim",
@@ -2202,16 +2202,16 @@
         },
         {
             "name": "openspout/openspout",
-            "version": "v5.16.2",
+            "version": "v5.21.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/openspout/openspout.git",
-                "reference": "bbda0e3b10d717aa4851e1a4a8402bae9b36e546"
+                "reference": "702253aa500c1c05dbc2370c387322940f19c505"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/openspout/openspout/zipball/bbda0e3b10d717aa4851e1a4a8402bae9b36e546",
-                "reference": "bbda0e3b10d717aa4851e1a4a8402bae9b36e546",
+                "url": "https://api.github.com/repos/openspout/openspout/zipball/702253aa500c1c05dbc2370c387322940f19c505",
+                "reference": "702253aa500c1c05dbc2370c387322940f19c505",
                 "shasum": ""
             },
             "require": {
@@ -2233,7 +2233,7 @@
                 "phpstan/phpstan": "^2.4.1",
                 "phpstan/phpstan-phpunit": "^2.1.11",
                 "phpstan/phpstan-strict-rules": "^2.1.3",
-                "phpunit/phpunit": "^13.5.5"
+                "phpunit/phpunit": "^13.5.7"
             },
             "suggest": {
                 "ext-iconv": "To handle non UTF-8 CSV files (if \"php-mbstring\" is not already installed or is too limited)",
@@ -2282,7 +2282,7 @@
             ],
             "support": {
                 "issues": "https://github.com/openspout/openspout/issues",
-                "source": "https://github.com/openspout/openspout/tree/v5.16.2"
+                "source": "https://github.com/openspout/openspout/tree/v5.21.0"
             },
             "funding": [
                 {
@@ -2294,7 +2294,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-23T07:09:34+00:00"
+            "time": "2026-12-31T08:19:21+00:00"
         },
         {
             "name": "paragonie/constant_time_encoding",

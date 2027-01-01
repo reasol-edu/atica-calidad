@@ -27,6 +27,8 @@ hay pasos manuales.
 
 ### Fixed
 
+- **Las bibliotecas que generan los PDF y las hojas de cálculo, al día**: tenían avisos de seguridad publicados estos días, tres de ellos graves
+  en la de los PDF. Conviene actualizar pronto. Los PDF salen igual que antes.
 - **Eliminar la cuenta de un docente a la vez que otra persona cambia sus sustituciones** ya no puede dejar a nadie con asignaciones que no le
   corresponden.
 
